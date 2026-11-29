@@ -962,24 +962,41 @@ const void *test_mode_lcd_text_data;
 const void *test_mode_lcd_text_4_to_7_data;
 const void *test_mode_lcd_text_8_to_11_data;
 const void *test_mode_lcd_text_12_to_15_data;
+const void *test_mode_menu_text_data;
 const void *test_mode_menu_headings_data;
 const void *test_mode_menu_cursor_cells_data;
+const void *test_mode_write_count_text_data;
+const void *memory_test_page_text_data;
 const void *memory_test_now_testing_text_data;
 const void *memory_test_result_cells_data;
 const void *memory_test_result_texts_data;
+const void *volume_adjustment_page_text_data;
 const void *volume_adjustment_cursor_cells_data;
 const void *volume_adjustment_cancel_cell_data;
+const void *volume_adjustment_controls_text_data;
+const void *volume_adjusting_text_data;
+const void *volume_adjustment_bar_cells_data;
+const void *volume_adjustment_bars_text_data;
+const void *input_test_page_text_data;
+const void *input_test_bars_text_data;
+const void *input_test_items_data;
 const void *input_test_on_off_cells_data;
+const void *input_test_bar_cells_data;
+const void *output_test_page_text_data;
 const void *output_test_cursor_cells_data;
 const void *output_test_exit_cell_data;
 const void *output_test_outputs_data;
 const void *test_mode_output_test_item_jumps_data;
 const void *output_test_on_off_cells_data;
 const void *test_mode_sound_test_item_jumps_data;
+const void *sound_test_page_text_data;
 const void *sound_test_cursor_cells_data;
 const void *sound_test_exit_cell_data;
 const void *sound_test_codes_data;
+const void *crt_test_first_page_text_data;
+const void *crt_test_second_page_text_data;
 const void *test_mode_game_assignments_item_jumps_data;
+const void *game_assignments_page_text_data;
 const void *game_assignments_cursor_cells_data;
 const void *game_assignments_exit_cell_data;
 const void *steering_wheel_reaction_texts_data;
@@ -987,21 +1004,33 @@ const void *advertise_sound_texts_data;
 const void *game_assignments_setting_places_data;
 const void *test_mode_coin_assignments_item_jumps_data;
 const void *test_mode_coin_assignments_manual_item_jumps_data;
+const void *coin_assignments_page_text_data;
+const void *coin_manual_page_text_data;
 const void *coin_assignments_cursor_cells_data;
 const void *coin_manual_cursor_cells_data;
 const void *coin_manual_exit_cell_data;
+const void *coin_assignments_line_text_data;
 const void *coin_setting_descriptions_data;
+const void *no_bonus_adder_text_data;
+const void *bonus_free_play_text_data;
+const void *bonus_adder_text_data;
 const void *coin_setting_records_data;
 const void *coin_assignments_setting_places_data;
 const void *test_mode_network_assignments_item_jumps_data;
+const void *network_assignments_page_text_data;
 const void *network_assignments_cursor_cells_data;
 const void *network_assignments_exit_cell_data;
 const void *communication_texts_data;
 const void *privilege_mode_texts_data;
 const void *network_assignments_setting_places_data;
 const void *privilege_mode_settings_data;
+const void *bookkeeping_first_page_text_data;
+const void *bookkeeping_second_page_text_data;
+const void *backup_data_clear_page_text_data;
 const void *backup_data_clear_cursor_cells_data;
 const void *backup_data_clear_no_cell_data;
+const void *backup_data_clear_completed_text_data;
+const void *eeprom_caution_text_data;
 const void *test_mode_instructions_text_data;
 const void *exit_prompt_text_data;
 const void *continue_prompt_text_data;
@@ -1540,24 +1569,41 @@ const game_table game_tables[] =
 	{ "test_mode_lcd_text_4_to_7", 0x01C37Cu, &test_mode_lcd_text_4_to_7_data },
 	{ "test_mode_lcd_text_8_to_11", 0x01C380u, &test_mode_lcd_text_8_to_11_data },
 	{ "test_mode_lcd_text_12_to_15", 0x01C384u, &test_mode_lcd_text_12_to_15_data },
+	{ "test_mode_menu_text", 0x01C490u, &test_mode_menu_text_data },
 	{ "test_mode_menu_headings", 0x01C560u, &test_mode_menu_headings_data },
 	{ "test_mode_menu_cursor_cells", 0x01C588u, &test_mode_menu_cursor_cells_data },
+	{ "test_mode_write_count_text", 0x01C5A2u, &test_mode_write_count_text_data },
+	{ "memory_test_page_text", 0x01CC9Cu, &memory_test_page_text_data },
 	{ "memory_test_now_testing_text", 0x01CD87u, &memory_test_now_testing_text_data },
 	{ "memory_test_result_cells", 0x01CD96u, &memory_test_result_cells_data },
 	{ "memory_test_result_texts", 0x01CDC8u, &memory_test_result_texts_data },
+	{ "volume_adjustment_page_text", 0x01CF71u, &volume_adjustment_page_text_data },
 	{ "volume_adjustment_cursor_cells", 0x01CF9Cu, &volume_adjustment_cursor_cells_data },
 	{ "volume_adjustment_cancel_cell", 0x01CF9Eu, &volume_adjustment_cancel_cell_data },
+	{ "volume_adjustment_controls_text", 0x01CFA0u, &volume_adjustment_controls_text_data },
+	{ "volume_adjusting_text", 0x01D021u, &volume_adjusting_text_data },
+	{ "volume_adjustment_bar_cells", 0x01D030u, &volume_adjustment_bar_cells_data },
+	{ "volume_adjustment_bars_text", 0x01D03Cu, &volume_adjustment_bars_text_data },
+	{ "input_test_page_text", 0x01D26Cu, &input_test_page_text_data },
+	{ "input_test_bars_text", 0x01D30Au, &input_test_bars_text_data },
+	{ "input_test_items", 0x01D380u, &input_test_items_data },
 	{ "input_test_on_off_cells", 0x01D3C0u, &input_test_on_off_cells_data },
+	{ "input_test_bar_cells", 0x01D3D8u, &input_test_bar_cells_data },
+	{ "output_test_page_text", 0x01D4F8u, &output_test_page_text_data },
 	{ "output_test_cursor_cells", 0x01D5AAu, &output_test_cursor_cells_data },
 	{ "output_test_exit_cell", 0x01D5BEu, &output_test_exit_cell_data },
 	{ "output_test_outputs", 0x01D5C0u, &output_test_outputs_data },
 	{ "test_mode_output_test_item_jumps", 0x01D5ECu, &test_mode_output_test_item_jumps_data },
 	{ "output_test_on_off_cells", 0x01D618u, &output_test_on_off_cells_data },
 	{ "test_mode_sound_test_item_jumps", 0x01D77Cu, &test_mode_sound_test_item_jumps_data },
+	{ "sound_test_page_text", 0x01D788u, &sound_test_page_text_data },
 	{ "sound_test_cursor_cells", 0x01D7C0u, &sound_test_cursor_cells_data },
 	{ "sound_test_exit_cell", 0x01D7C4u, &sound_test_exit_cell_data },
 	{ "sound_test_codes", 0x01D7C6u, &sound_test_codes_data },
+	{ "crt_test_first_page_text", 0x01D9C7u, &crt_test_first_page_text_data },
+	{ "crt_test_second_page_text", 0x01D9DCu, &crt_test_second_page_text_data },
 	{ "test_mode_game_assignments_item_jumps", 0x01DBD0u, &test_mode_game_assignments_item_jumps_data },
+	{ "game_assignments_page_text", 0x01DBF8u, &game_assignments_page_text_data },
 	{ "game_assignments_cursor_cells", 0x01DCCEu, &game_assignments_cursor_cells_data },
 	{ "game_assignments_exit_cell", 0x01DCE0u, &game_assignments_exit_cell_data },
 	{ "steering_wheel_reaction_texts", 0x01DCE4u, &steering_wheel_reaction_texts_data },
@@ -1565,21 +1611,33 @@ const game_table game_tables[] =
 	{ "game_assignments_setting_places", 0x01DD14u, &game_assignments_setting_places_data },
 	{ "test_mode_coin_assignments_item_jumps", 0x01E0D8u, &test_mode_coin_assignments_item_jumps_data },
 	{ "test_mode_coin_assignments_manual_item_jumps", 0x01E0E4u, &test_mode_coin_assignments_manual_item_jumps_data },
+	{ "coin_assignments_page_text", 0x01E0F4u, &coin_assignments_page_text_data },
+	{ "coin_manual_page_text", 0x01E13Fu, &coin_manual_page_text_data },
 	{ "coin_assignments_cursor_cells", 0x01E200u, &coin_assignments_cursor_cells_data },
 	{ "coin_manual_cursor_cells", 0x01E206u, &coin_manual_cursor_cells_data },
 	{ "coin_manual_exit_cell", 0x01E20Cu, &coin_manual_exit_cell_data },
+	{ "coin_assignments_line_text", 0x01E20Eu, &coin_assignments_line_text_data },
 	{ "coin_setting_descriptions", 0x01E220u, &coin_setting_descriptions_data },
+	{ "no_bonus_adder_text", 0x01E39Eu, &no_bonus_adder_text_data },
+	{ "bonus_free_play_text", 0x01E3BCu, &bonus_free_play_text_data },
+	{ "bonus_adder_text", 0x01E3CBu, &bonus_adder_text_data },
 	{ "coin_setting_records", 0x01E3E8u, &coin_setting_records_data },
 	{ "coin_assignments_setting_places", 0x01E44Du, &coin_assignments_setting_places_data },
 	{ "test_mode_network_assignments_item_jumps", 0x01E61Cu, &test_mode_network_assignments_item_jumps_data },
+	{ "network_assignments_page_text", 0x01E62Cu, &network_assignments_page_text_data },
 	{ "network_assignments_cursor_cells", 0x01E67Cu, &network_assignments_cursor_cells_data },
 	{ "network_assignments_exit_cell", 0x01E682u, &network_assignments_exit_cell_data },
 	{ "communication_texts", 0x01E684u, &communication_texts_data },
 	{ "privilege_mode_texts", 0x01E68Cu, &privilege_mode_texts_data },
 	{ "network_assignments_setting_places", 0x01E6E0u, &network_assignments_setting_places_data },
 	{ "privilege_mode_settings", 0x01E6E5u, &privilege_mode_settings_data },
+	{ "bookkeeping_first_page_text", 0x01EA5Cu, &bookkeeping_first_page_text_data },
+	{ "bookkeeping_second_page_text", 0x01EBB9u, &bookkeeping_second_page_text_data },
+	{ "backup_data_clear_page_text", 0x01EE79u, &backup_data_clear_page_text_data },
 	{ "backup_data_clear_cursor_cells", 0x01EEAEu, &backup_data_clear_cursor_cells_data },
 	{ "backup_data_clear_no_cell", 0x01EEB0u, &backup_data_clear_no_cell_data },
+	{ "backup_data_clear_completed_text", 0x01EEB2u, &backup_data_clear_completed_text_data },
+	{ "eeprom_caution_text", 0x01EF12u, &eeprom_caution_text_data },
 	{ "test_mode_instructions_text", 0x01F282u, &test_mode_instructions_text_data },
 	{ "exit_prompt_text", 0x01F2BCu, &exit_prompt_text_data },
 	{ "continue_prompt_text", 0x01F2DEu, &continue_prompt_text_data },
@@ -1642,7 +1700,7 @@ const game_table game_tables[] =
 	{ "kanji_font", 0x1CF000u, &kanji_font_data },
 };
 
-const size_t game_table_count = 574;
+const size_t game_table_count = 603;
 
 /* the code at the reset vector */
 void game_entry(void)

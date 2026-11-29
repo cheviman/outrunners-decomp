@@ -4008,7 +4008,7 @@ param kanji_text_viewer_draw_quarter r13 rows kanji_character_rows
 01C37C  table  test_mode_lcd_text_4_to_7  u32
 01C380  table  test_mode_lcd_text_8_to_11  u32
 01C384  table  test_mode_lcd_text_12_to_15  u32
-01C560  table  test_mode_menu_headings  u32       # by test_mode_flags bit 0 ("mov.w 1C560[PC](R0), R10", 01C3BE, 01C5C9): the text records INDIVIDUAL (01C568), CONTINUE (01C578)
+01C560  table  test_mode_menu_headings  u32 test_mode_text_bytes       # by test_mode_flags bit 0 ("mov.w 1C560[PC](R0), R10", 01C3BE, 01C5C9): the text records INDIVIDUAL (01C568), CONTINUE (01C578)
 01C568  data  test_mode_menu_heading_texts      # INDIVIDUAL and CONTINUE, test_mode_draw_texts' lists, which test_mode_menu_headings points at
 01C588  table  test_mode_menu_cursor_cells  u16   # by test_mode_cursor (01C3D6, 01C414): F312 F412 ... F992, 13 items
 01C45C  table  test_mode_page_jumps[13]  u32          # by test_mode_cursor ("mov.w 1C45C[PC](R0), 704[R24]", 01C42A: test_mode_routine, which test_mode_frame calls): 01C5BA test_mode_memory_test test_mode_volume_adjustment test_mode_input_test test_mode_output_test test_mode_sound_test test_mode_crt_test test_mode_game_assignments test_mode_coin_assignments test_mode_network_assignments_start test_mode_bookkeeping_start test_mode_backup_data_clear_start test_mode_exit
@@ -4026,9 +4026,9 @@ param kanji_text_viewer_draw_quarter r13 rows kanji_character_rows
 # test's bars (01D3D8, 6: test_mode_input_test_draw 01D16F, R14)
 elements test_mode_cells u16
 01CD96  table  memory_test_result_cells[25]  u16   # test_mode_memory_test_draw: the cell of each chip's result, the program ROM's 4, then the RAM's 21
-01D030  data  volume_adjustment_bar_cells
-01D380  data  input_test_items                # test_mode_input_test_draw 01D160 (R11): six numbers' cells, then the switches (port, bit, cell A, cell B; FFFF ends them), then TEST's three cells: one pointer over two layouts, left untyped
-01D3D8  data  input_test_bar_cells
+01D030  table  volume_adjustment_bar_cells  test_mode_cells
+01D380  table  input_test_items  input_test_bytes                # test_mode_input_test_draw 01D160 (R11): six numbers' cells, then the switches (port, bit, cell A, cell B; FFFF ends them), then TEST's three cells: one pointer over two layouts, left untyped
+01D3D8  table  input_test_bar_cells  test_mode_cells
 local test_mode_memory_test_draw 01C948 r11 result_cells test_mode_cells
 local test_mode_memory_test_draw 01C96B r11 result_cells
 local test_mode_memory_test_draw 01C96B t1 cell
@@ -4060,7 +4060,7 @@ local test_mode_memory_test_nibbles 01CBA0,01CBA9 R12 tested_address
 # test_mode_coin_assignments_draw "movea.b 1E20E[PC], R13" 01DDE9, "mov.b [R13+], R1")
 elements test_mode_characters u8
 01CD87  table  memory_test_now_testing_text[12]  u8   # "NOW TESTING", closed by 0 (test_mode_memory_test_blink)
-01E20E  data  coin_assignments_line_text
+01E20E  table  coin_assignments_line_text  test_mode_characters
 local test_mode_memory_test_blink 01CC8C r28 now_testing test_mode_characters
 local test_mode_coin_assignments_draw 01DDE9 r13 line_text test_mode_characters
 local test_mode_coin_assignments_draw 01DDF1 r13 line_text
@@ -4089,8 +4089,8 @@ local test_mode_output_test_toggle 01D4CC r10 output
 01D7C4  table  sound_test_exit_cell  u16        # sound_test_cursor_cells[2], where test_mode_sound_test starts the cursor
 01DCCE  table  game_assignments_cursor_cells  u16   # by test_mode_page_cursor (01DA18, 01DA56): 10 items, EXIT FA8C
 01DCE0  table  game_assignments_exit_cell  u16      # game_assignments_cursor_cells[9], where test_mode_game_assignments starts the cursor
-01DCE4  table  steering_wheel_reaction_texts  u32   # by steering_wheel_reaction ("mov.w 1DCE4[PC](R0), R10", 01DB3F): text records 01DCF4, 01DCFC
-01DCEC  table  advertise_sound_texts  u32           # by advertise_sound ("mov.w 1DCEC[PC](R0), R10", 01DB4F): text records 01DD04, 01DD0C
+01DCE4  table  steering_wheel_reaction_texts  u32 test_mode_text_bytes   # by steering_wheel_reaction ("mov.w 1DCE4[PC](R0), R10", 01DB3F): text records 01DCF4, 01DCFC
+01DCEC  table  advertise_sound_texts  u32 test_mode_text_bytes           # by advertise_sound ("mov.w 1DCEC[PC](R0), R10", 01DB4F): text records 01DD04, 01DD0C
 01DCF4  data  game_assignments_value_texts   # the text records steering_wheel_reaction_texts and advertise_sound_texts point at, two each, lists for test_mode_draw_texts: the value's cell (F8C0 the steering wheel reaction's, F9C0 the advertise sound's) and the value in the test mode's characters (9B 13 14, 9B 11 12), each list closed by 0; 01DCF4-01DD13
 # The settings a page's EXIT checks, as the low bytes of their addresses in settings_magic's page, closed
 # by 0 ("movea.b TABLE[PC], R10", "mov.b [R10+], R20", "cmp.b [R20], 3C[R20]": the copy 3C bytes on):
@@ -4125,8 +4125,8 @@ local test_mode_coin_assignments_next_setting 01DE69 r10 setting
 local test_mode_coin_assignments_next_setting 01DE8F,01DE94 r10 setting
 01E67C  table  network_assignments_cursor_cells  u16   # by test_mode_page_cursor (01E4AA, 01E4FD): 4 items, EXIT F80C
 01E682  table  network_assignments_exit_cell  u16      # network_assignments_cursor_cells[3], where test_mode_network_assignments_start starts the cursor
-01E684  table  communication_texts  u32                # by stand_alone ("mov.w 1E684[PC](R0), R10", 01E52F): text records NETWORK 01E698, STAND-ALONE 01E6AA
-01E68C  table  privilege_mode_texts  u32               # by test_mode_privilege_mode ("mov.w 1E68C[PC](R0), R10", 01E53D): text records SLAVE 01E6BC, MASTER 01E6C8
+01E684  table  communication_texts  u32 test_mode_text_bytes                # by stand_alone ("mov.w 1E684[PC](R0), R10", 01E52F): text records NETWORK 01E698, STAND-ALONE 01E6AA
+01E68C  table  privilege_mode_texts  u32 test_mode_text_bytes               # by test_mode_privilege_mode ("mov.w 1E68C[PC](R0), R10", 01E53D): text records SLAVE 01E6BC, MASTER 01E6C8
 01E698  data  privilege_mode_text_lists   # the test_mode_draw_texts lists privilege_mode_texts points at: NETWORK, STAND-ALONE, SLAVE, MASTER, ISDN
 # A privilege mode's settings (01E6E5, by test_mode_privilege_mode * 2: test_mode_network_assignments_
 # toggle_privilege_mode 01E5D4 "movea.h 1E6E5[PC](R0), R10", "mov.b [R10+], 21[R20]" link_master,
@@ -4158,7 +4158,7 @@ local test_mode_bookkeeping_draw_histogram 01E94A,01E956 r13 digit_step
 # colour codes and characters closed by 0; test_mode_draw_instructions 01F02C "movea.b 1F282[PC], R10"):
 # test_mode_backup_data_clear_run reads its first halfword, the line's cell, to grey the line out ("mov.h
 # 1F282[PC], R10", 01EE4F)
-01F282  table  test_mode_instructions_text  u16
+01F282  table  test_mode_instructions_text  test_mode_text_bytes
 # The test mode's text palettes for each screen, each after its size in bytes (test_mode_set_up_colours:
 # "movea.b 1F302[PC], R10" 01EF8C and "movea.b 1F504[PC], R10" 01EFA2, then "mov.h [R10+], R0", the size,
 # 200, and "movcu.h [R10], R0, ..." the palettes after it)
@@ -4173,21 +4173,21 @@ local test_mode_bookkeeping_draw_histogram 01E94A,01E956 r13 digit_step
 01AB62  data  credit_free_play_text            # FREE PLAY (credit_display_update)
 01AB72  data  credit_singular_text             # Credit
 01AB80  data  credit_plural_text               # Credits
-01C490  data  test_mode_menu_text              # TEST MODE and the twelve items (test_mode_menu)
-01CC9C  data  memory_test_page_text            # MEMORY TEST, the chips' names, NOW TESTING (test_mode_memory_test_draw)
-01CF71  data  volume_adjustment_page_text      # VOLUME ADJUSTMENT, ADJUST, CANCEL (test_mode_volume_adjustment)
-01CFA0  data  volume_adjustment_controls_text  # MONITOR A and B, STEERING WHEEL, ACCELERATOR, BRAKE
-01D021  data  volume_adjusting_text            # ADJUSTING (test_mode_volume_adjustment_select)
-01D03C  data  volume_adjustment_bars_text      # the six empty bars (tile 03), drawn each frame (test_mode_volume_adjustment_draw)
-01D30A  data  input_test_bars_text             # the input test's bars and inputs' names (test_mode_input_test_draw)
-01D4F8  data  output_test_page_text            # OUTPUT TEST and the ten outputs (test_mode_output_test)
-01D788  data  sound_test_page_text             # SOUND TEST, MONITOR A No., MONITOR B No., EXIT (test_mode_sound_test)
-01DBF8  data  game_assignments_page_text       # GAME ASSIGNMENTS and its items (test_mode_game_assignments)
-01E0F4  data  coin_assignments_page_text       # COIN ASSIGNMENTS, COIN/CREDIT SETTING, MANUAL SETTING, EXIT (test_mode_coin_assignments_show)
-01E13F  data  coin_manual_page_text            # COIN ASSIGNMENTS' MANUAL SETTING page (test_mode_coin_assignments_manual_start)
-01E62C  data  network_assignments_page_text    # NETWORK ASSIGNMENTS and its items (test_mode_network_assignments_start)
-01EE79  data  backup_data_clear_page_text      # BACKUP DATA CLEAR, YES (CLEAR), NO (CANCEL) (test_mode_backup_data_clear_start)
-01EEB2  data  backup_data_clear_completed_text # COMPLETED (test_mode_backup_data_clear_run)
+01C490  table  test_mode_menu_text  test_mode_text_bytes              # TEST MODE and the twelve items (test_mode_menu)
+01CC9C  table  memory_test_page_text  test_mode_text_bytes            # MEMORY TEST, the chips' names, NOW TESTING (test_mode_memory_test_draw)
+01CF71  table  volume_adjustment_page_text  test_mode_text_bytes      # VOLUME ADJUSTMENT, ADJUST, CANCEL (test_mode_volume_adjustment)
+01CFA0  table  volume_adjustment_controls_text  test_mode_text_bytes  # MONITOR A and B, STEERING WHEEL, ACCELERATOR, BRAKE
+01D021  table  volume_adjusting_text  test_mode_text_bytes            # ADJUSTING (test_mode_volume_adjustment_select)
+01D03C  table  volume_adjustment_bars_text  test_mode_text_bytes      # the six empty bars (tile 03), drawn each frame (test_mode_volume_adjustment_draw)
+01D30A  table  input_test_bars_text  test_mode_text_bytes             # the input test's bars and inputs' names (test_mode_input_test_draw)
+01D4F8  table  output_test_page_text  test_mode_text_bytes            # OUTPUT TEST and the ten outputs (test_mode_output_test)
+01D788  table  sound_test_page_text  test_mode_text_bytes             # SOUND TEST, MONITOR A No., MONITOR B No., EXIT (test_mode_sound_test)
+01DBF8  table  game_assignments_page_text  test_mode_text_bytes       # GAME ASSIGNMENTS and its items (test_mode_game_assignments)
+01E0F4  table  coin_assignments_page_text  test_mode_text_bytes       # COIN ASSIGNMENTS, COIN/CREDIT SETTING, MANUAL SETTING, EXIT (test_mode_coin_assignments_show)
+01E13F  table  coin_manual_page_text  test_mode_text_bytes            # COIN ASSIGNMENTS' MANUAL SETTING page (test_mode_coin_assignments_manual_start)
+01E62C  table  network_assignments_page_text  test_mode_text_bytes    # NETWORK ASSIGNMENTS and its items (test_mode_network_assignments_start)
+01EE79  table  backup_data_clear_page_text  test_mode_text_bytes      # BACKUP DATA CLEAR, YES (CLEAR), NO (CANCEL) (test_mode_backup_data_clear_start)
+01EEB2  table  backup_data_clear_completed_text  test_mode_text_bytes # COMPLETED (test_mode_backup_data_clear_run)
 # The interrupts
 03F82A  table  vblank_timer_period  u16         # int_vector_40 starts timer 0 with it ("mov.h 3F82A[PC], D00008", 03F50C): 1
 03F82C  table  lcd_timer_period  u16            # int_vector_43 starts timer 0 again with it ("mov.h 3F82C[PC], D00008", 03F7F5): 1
@@ -6991,7 +6991,7 @@ local race_background_start_upper_animation 017923 R10 tile_pages
 local race_background_upper_animation_cycle 017968,01796C,017974 R0 step
 122B74  table  sprite_size_steps  sprite_size_step   # the sprites' size steps, 12 bytes each, by a piece's sprite (a multiple of 3: "movea.w 122B74(R26), R26" with R26 = sprite * 4, put_object_sprites 00EFB0, fork_branch_sprite 01407A, the road rows, race_car_put_sprite 009CC4)
 1CF000  table  kanji_font  u8   # the kanji font of the unused text viewer, 32 bytes a character (kanji_character_rows): kanji_text_viewer_character_address 01B200-01B203 "add.w R13, R13; movea.w 1CF000(R13), R13": character * 8 on
-01C5A2  data  test_mode_write_count_text   # E2PROM WRITE COUNT at cell FD10 (test_mode_menu_show_write_count 01C43E "movea.b 1C5A2[PC], R10", for test_mode_draw_texts)
+01C5A2  table  test_mode_write_count_text  test_mode_text_bytes   # E2PROM WRITE COUNT at cell FD10 (test_mode_menu_show_write_count 01C43E "movea.b 1C5A2[PC], R10", for test_mode_draw_texts)
 constant test_mode_memory_test 3FFF8 LOW_ROM_TESTED_BYTES    # 01C60C "mov.w #3FFF8, R0": the bytes test_mode_memory_test_checksum sums from 000000 (IC37 and IC40), up to the checksums at 03FFF8
 constant test_mode_memory_test FF000 HIGH_ROM_TESTED_BYTES   # 01C64A "mov.w #FF000, R0": the bytes it sums from 100000 (IC36 and IC39), 100000-1FEFFF
 local set_up_background 017A1A,017A1D,017A28,017A2B R0 mixer_bits
@@ -7461,7 +7461,7 @@ local test_mode_volume_adjustment_draw 01CEDB R10 text
 local test_mode_volume_adjustment_draw 01CEE3,01CF0D,01CF16,01CF3A,01CF43,01CF62 R10 cell text_layer_cells
 local test_mode_volume_adjustment_draw 01CEF4,01CF1D,01CF21,01CF4A,01CF58,01CF6C R9 controls_left
 # The input test
-01D26C  data  input_test_page_text           # INPUT TEST, MONITOR A, MONITOR B and the inputs' names, a text record of test_mode_draw_texts' (test_mode_input_test 01D114 "movea.b 1D26C[PC], R10"; its first line 1E F1 97 "INPUT TEST" 00 ... "TEST" 00 00 at 01D309)
+01D26C  table  input_test_page_text  test_mode_text_bytes           # INPUT TEST, MONITOR A, MONITOR B and the inputs' names, a text record of test_mode_draw_texts' (test_mode_input_test 01D114 "movea.b 1D26C[PC], R10"; its first line 1E F1 97 "INPUT TEST" 00 ... "TEST" 00 00 at 01D309)
 local test_mode_input_test 01D111 R0 character
 local test_mode_input_test 01D119 R0 character
 local test_mode_input_test 01D114 R10 text
@@ -7536,8 +7536,8 @@ param test_mode_queue_sound R0 request
 local test_mode_queue_sound 01F26B R1 write_index
 param test_mode_queue_sound_screen_2 R0 request          # (batch L6: it calls test_mode_queue_sound)
 # The C.R.T. test
-01D9C7  data  crt_test_first_page_text      # C.R.T. TEST 1/2 (test_mode_crt_test 01D853 "movea.b 1D9C7[PC], R10"): 18 F1 97 "C.R.T. TEST 1/2" 00 00
-01D9DC  data  crt_test_second_page_text     # C.R.T. TEST 2/2 (test_mode_crt_test_grid 01D87D "movea.b 1D9DC[PC], R10"): 16 F1 97 " C.R.T. TEST 2/2 " 00 00
+01D9C7  table  crt_test_first_page_text  test_mode_text_bytes      # C.R.T. TEST 1/2 (test_mode_crt_test 01D853 "movea.b 1D9C7[PC], R10"): 18 F1 97 "C.R.T. TEST 1/2" 00 00
+01D9DC  table  crt_test_second_page_text  test_mode_text_bytes     # C.R.T. TEST 2/2 (test_mode_crt_test_grid 01D87D "movea.b 1D9DC[PC], R10"): 16 F1 97 " C.R.T. TEST 2/2 " 00 00
 local test_mode_crt_test 01D840 R0 character
 local test_mode_crt_test 01D858,01D85B R0 character
 local test_mode_crt_test 01D853 R10 text
@@ -7621,9 +7621,9 @@ local test_mode_coin_assignments_manual_start 01DEEC R10 cell
 local test_mode_coin_assignments_manual_run 01DF08,01DF0D,01DF1C R0 page_cursor
 local test_mode_coin_assignments_manual_run 01DF0F,01DF13,entry R1 item_count   # 4 (the item table's 16 bytes / 4)
 local test_mode_coin_assignments_manual_run 01DF2B R10 cell
-01E39E  data  no_bonus_adder_text           # "NO BONUS ADDER" (test_mode_coin_assignments_manual_draw 01DF79 "movea.b 1E39E[PC], R10", bonus_adder 0): 1E F5 9B, ten blanks to cover the longer text, then the words, 00 00
-01E3BC  data  bonus_free_play_text          # "FREE PLAY" (test_mode_coin_assignments_manual_draw 01DF83 "movea.b 1E3BC[PC], R10", bonus_adder negative): 3C F5 9D "FREE PLAY" 00 00
-01E3CB  data  bonus_adder_text              # "COINS GIVE 1 EXTRA COIN" after bonus_adder's digit (test_mode_coin_assignments_manual_draw 01DF9C "movea.b 1E3CB[PC], R10"): 22 F5 9B ... 00 00
+01E39E  table  no_bonus_adder_text  test_mode_text_bytes           # "NO BONUS ADDER" (test_mode_coin_assignments_manual_draw 01DF79 "movea.b 1E39E[PC], R10", bonus_adder 0): 1E F5 9B, ten blanks to cover the longer text, then the words, 00 00
+01E3BC  table  bonus_free_play_text  test_mode_text_bytes          # "FREE PLAY" (test_mode_coin_assignments_manual_draw 01DF83 "movea.b 1E3BC[PC], R10", bonus_adder negative): 3C F5 9D "FREE PLAY" 00 00
+01E3CB  table  bonus_adder_text  test_mode_text_bytes              # "COINS GIVE 1 EXTRA COIN" after bonus_adder's digit (test_mode_coin_assignments_manual_draw 01DF9C "movea.b 1E3CB[PC], R10"): 22 F5 9B ... 00 00
 param test_mode_coin_assignments_manual_draw R1 item_count
 local test_mode_coin_assignments_manual_draw 01DF5D,01DFC2 R0 coins_for_credit   # coins_per_credit: drawn, then what the table divides by (and what the function hands back)
 local test_mode_coin_assignments_manual_draw 01DF6F,01DF99 R0 shown_bonus
@@ -7681,8 +7681,8 @@ local test_mode_network_assignments_toggle_communication 01E5A8,01E5B4 R10 cell
 local test_mode_network_assignments_toggle_privilege_mode 01E5C3,01E5C8,01E5CC R0 privilege
 local test_mode_network_assignments_toggle_privilege_mode 01E5C8 t2 stepped_privilege
 # The bookkeeping
-01EA5C  data  bookkeeping_first_page_text   # BOOKKEEPING 1/2 and its labels, a text record of test_mode_draw_texts' (test_mode_bookkeeping_start 01E6EE "movea.b 1EA5C[PC], R10"): 18 F1 97 "BOOKKEEPING 1/2" ... closed at 01EBB8
-01EBB9  data  bookkeeping_second_page_text  # BOOKKEEPING 2/2, TIME HISTOGRAM and its stages, OutRunner of OutRunners (test_mode_bookkeeping_second_page_start 01E718 "movea.b 1EBB9[PC], R10"): 18 F1 97 "BOOKKEEPING 2/2" 00 ...
+01EA5C  table  bookkeeping_first_page_text  test_mode_text_bytes   # BOOKKEEPING 1/2 and its labels, a text record of test_mode_draw_texts' (test_mode_bookkeeping_start 01E6EE "movea.b 1EA5C[PC], R10"): 18 F1 97 "BOOKKEEPING 1/2" ... closed at 01EBB8
+01EBB9  table  bookkeeping_second_page_text  test_mode_text_bytes  # BOOKKEEPING 2/2, TIME HISTOGRAM and its stages, OutRunner of OutRunners (test_mode_bookkeeping_second_page_start 01E718 "movea.b 1EBB9[PC], R10"): 18 F1 97 "BOOKKEEPING 2/2" 00 ...
 local test_mode_bookkeeping_start 01E6EB R0 character
 local test_mode_bookkeeping_start 01E6F3,01E6F6 R0 character
 local test_mode_bookkeeping_start 01E6EE R10 text
@@ -7769,7 +7769,7 @@ local test_mode_backup_data_clear_run 01EE54,01EE58 R0 hidden_colour     # 6E: g
 local test_mode_backup_data_clear_run 01EE10 R10 cell
 local test_mode_backup_data_clear_run 01EE40 R10 text
 local test_mode_backup_data_clear_run 01EE4F R10 instructions_cell
-01EF12  data  eeprom_caution_text           # CAUTION, YOU HAVE EXCEEDED THE EEPROM'S WRITING FREQUENCY LIMIT OF 10,000 TIMES. (test_mode_exit 01EEDC "movea.b 1EF12[PC], R10"): 20 F4 9D "CAUTION" 00 ... 00 00 00
+01EF12  table  eeprom_caution_text  test_mode_text_bytes           # CAUTION, YOU HAVE EXCEEDED THE EEPROM'S WRITING FREQUENCY LIMIT OF 10,000 TIMES. (test_mode_exit 01EEDC "movea.b 1EF12[PC], R10"): 20 F4 9D "CAUTION" 00 ... 00 00 00
 constant test_mode_exit 2710 EEPROM_WRITE_LIMIT   # 10000: "cmp.h #2710, 60A[R24]" (eeprom_write_count), past it the CAUTION
 local test_mode_exit 01EEC1 t2 flags_before        # test_mode_flags (and the three bytes after it) before bit 1 is cleared
 local test_mode_exit 01EED9 R0 character

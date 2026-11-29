@@ -172,6 +172,9 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
 # the prompt's text record on the prompt pages (test_mode_prompt_text), the cursor's cell of the text layer on the
 # pages with a cursor
 memory.ROM_MIXED = {"screen.lcd_scroll": "lcd_scroll_spaces", "global.test_mode_prompt_text": "test_mode_blink_address"}
+# the kinds of the program's data whose links the C passes through parameters as typed pointers (the test
+# mode's text records: test_mode_draw_texts(character, test_mode_menu_text))
+memory.ROM_PARAM_KINDS = frozenset(("test_mode_text_bytes",))
 memory.ROM_FIELD_SYNCS = frozenset((("reserve_object_slot", "move_halfwords"), ("start_object", "slot"),
                                     ("clear_race_state", "move_halfwords")))
 # the race car's rider and spray records, which race_car_draw and race_car_draw_spray point into the car with: the
