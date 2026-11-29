@@ -3427,7 +3427,7 @@ field screen F10 lcd_text u8[10]   # the 16 characters of the LCD's line (lcd_st
 field screen F30 dj_mouth_shapes u32 dj_mouth_shape_numbers
 field screen F34 dj_mouth_frames u8
 field screen F35 dj_face u8
-field screen F40 lcd_scroll_request u32
+field screen F40 lcd_scroll_request u32 text_characters
 field screen F44 lcd_scroll u32 text_characters   # the text lcd_update scrolls in (a ROM text, closed by 0), then the spaces still to shift in after it
 field screen F48 lcd_scroll_step u8
 field screen F49 lcd_scroll_frames u8
@@ -3976,7 +3976,7 @@ elements title_logo_palettes u16
 01AC62  table  title_logo_copy_flash_palettes  title_logo_palettes   # title_logo_copy_update's palette list (title_logo_palettes, 6 frames): 26D 26D 26E 26E 26F 26F 26C, to title_pictures (01AC62-01AC6F)
 01AC44  table  title_logo_car_palettes  u16     # by car model 0-7 ("mov.h 1AC44[PC](R0), 3A[R20]", 01A374): 7E 7E 97 97 7E 8D 97 92
 # The prompt under the title (coin_prompt and its pieces)
-01A9BC  table  coin_prompt_lcd_texts  u32       # by message ("mov.w 1A9BC[PC](R0), F40[R25]", 01A7BB: screen lcd_scroll_request): Insert Coin(s), Insert More Coin(s), Turn the Ignition Key (01A9C8, 01A9D7, 01A9EB)
+01A9BC  table  coin_prompt_lcd_texts  u32 text_characters       # by message ("mov.w 1A9BC[PC](R0), F40[R25]", 01A7BB: screen lcd_scroll_request): Insert Coin(s), Insert More Coin(s), Turn the Ignition Key (01A9C8, 01A9D7, 01A9EB)
 01A9C8  data  coin_prompt_lcd_strings   # the LCD's texts coin_prompt_lcd_texts points at, strings closed by 0
 01A986  table  coin_prompt_car_animations  u16  # by car ("movz.hw 1A986[PC](R0), R9", 01A7DC): 401 475 4E9 55D 5D1 645 6B9 72D
 01A996  table  coin_prompt_car_palettes  u16    # by car_colour ("mov.h 1A996[PC](R0), R0", 01A7EC; + 4): 7E 7E 97 97 7E 8D 97 8D
@@ -4438,27 +4438,27 @@ scoped object time_digits 94 hundreds_remaining u32
 scoped object race_car 84 body_attributes u16
 scoped object race_car 8C first_body_piece u16
 scoped object race_car 8E first_body_animation u16
-scoped object race_car 90 driver_places u32 rom
+scoped object race_car 90 driver_places u32 car_part_place
 scoped object race_car 94 driver_animation u16
 scoped object race_car 96 driver_palette u16
 scoped object race_car 98 driver_gesture_mask u8
 scoped object race_car 9A driver_frame u8
 scoped object race_car 9B driver_frames u8
-scoped object race_car A0 passenger_places u32 rom
+scoped object race_car A0 passenger_places u32 car_part_place
 scoped object race_car A4 passenger_animation u16
 scoped object race_car A6 passenger_palette u16
 scoped object race_car A8 passenger_gesture_mask u8
 scoped object race_car AA passenger_frame u8
 scoped object race_car AB passenger_frames u8
 scoped object race_car BF hard_acceleration_frame u8
-scoped object race_car C0 spray_2_animations u32 rom
-scoped object race_car C4 spray_2_places u32 rom
+scoped object race_car C0 spray_2_animations u32 spray_animation_numbers
+scoped object race_car C4 spray_2_places u32 car_part_place
 scoped object race_car C8 spray_2_effect u32
 scoped object race_car CC spray_2_frame u8
 scoped object race_car CD spray_2_side u8
 scoped object race_car CE spray_2_kind u8
-scoped object race_car D0 spray_1_animations u32 rom
-scoped object race_car D4 spray_1_places u32 rom
+scoped object race_car D0 spray_1_animations u32 spray_animation_numbers
+scoped object race_car D4 spray_1_places u32 car_part_place
 scoped object race_car D8 spray_1_effect u32
 scoped object race_car DC spray_1_frame u8
 scoped object race_car DD spray_1_side u8
@@ -5484,10 +5484,10 @@ local player_car_build_torque_curves 00A066 t1 next_force
 local player_car_drive 00A40F,00A490,00A526,00A530 R13 road_x
 local player_car_drive 00A3B1,00A3F8,00A447,00A477,00A486 R15 segment_fraction
 local player_car_drive 00A41F,00A423,00A434,00A43B,00A47B,00A4C5,00A4C9,00A4DA,00A4E8 R17 segment_length
-009F2C  table  race_car_spray_2_animations  u16   # race_cars_start "spray_2_animations = 9F2C": the second spray's animation by its kind (3A 3A 3A 3C 3B ..., race_car_draw_spray through spray_2_animations)
-009F4C  table  race_car_spray_1_animations  u16   # race_cars_start "spray_1_animations = 9F4C": the first spray's animation by its kind (3F 3F 3F 41 40 ...)
-00CB98  data  check_point_lcd_text_branch_0   # ~~~ CHECK POINT ~~~ (7E: the LCD's arrow character), branch_arrow_update 00CAF4 into screen lcd_scroll_request for car branch 0
-00CBAC  data  check_point_lcd_text_branch_1   # the same with character 7F, for car branch 1 (branch_arrow_update 00CB04)
+009F2C  table  race_car_spray_2_animations[16]  u16   # race_cars_start "spray_2_animations = 9F2C": the second spray's animation by its kind (3A 3A 3A 3C 3B ..., race_car_draw_spray through spray_2_animations)
+009F4C  table  race_car_spray_1_animations[16]  u16   # race_cars_start "spray_1_animations = 9F4C": the first spray's animation by its kind (3F 3F 3F 41 40 ...)
+00CB98  table  check_point_lcd_text_branch_0  text_characters   # ~~~ CHECK POINT ~~~ (7E: the LCD's arrow character), branch_arrow_update 00CAF4 into screen lcd_scroll_request for car branch 0
+00CBAC  table  check_point_lcd_text_branch_1  text_characters   # the same with character 7F, for car branch 1 (branch_arrow_update 00CB04)
 00D08E  data  total_time_text                 # TOTAL TIME (x 58, y 30, attribute B0; goal_update, draw_text)
 00D0A0  table  branch_arrow_palette_steps  object_palette_steps  # 5D 5D 5E 5E 5F 5F, then FFF2 back to the start: the arrow's colour cycle (branch_arrow_update into palette_list)
 00D0AE  data  dream_flying_song_title         # Dream Flying (goal_update 00C987 "movea.b D0AE, R10", start_song_title)
@@ -7865,7 +7865,7 @@ param road_row_pair_crash_check R15 next_hit_box
 0034C4  data  demo_race_objects             # the same for the demo's race (demo_flags bit 8): the count (9), then demo_race_object_handlers
 0034EC  data  route_map_objects             # game_mode_play's list for the route map (game step 12): the count (1), then route_map_object_handlers
 003504  data  meaning_of_the_light_title    # a song title (song_title_record: x 48, then "Meaning of the Light"), which game_mode_play starts
-005014  data  thank_you_lcd_text            # "Thank you for your playing.", which route_map_update keeps scrolling on the LCD (screen lcd_scroll_request)
+005014  table  thank_you_lcd_text  text_characters            # "Thank you for your playing.", which route_map_update keeps scrolling on the LCD (screen lcd_scroll_request)
 006DCC  table  welcome_letter_palette_steps  object_palette_steps  # welcome_letter_show's palette list (object_palette_steps: 18 19 1A 1B 1C 1B 1A 19, then -12 back)
 006E18  table  transmission_panel_palette_steps  object_palette_steps  # the automatic and manual panels' palette list (object_palette_steps: 2A8 2A9 2AA 2AB 2AC 2AD 2AC 2AB 2AA 2A9, then -16 back)
 006EB0  data  entry_lcd_text                # "Entry:", which car_select_entries_run copies to the LCD's text (screen F12)
@@ -8562,15 +8562,15 @@ elements mixer_register_copies u16 ram        # a screen's mixer register copies
 elements road_palette_lists u32               # a stage's road palettes (stage_road_palettes): the address of its fade list ("mov.w [R19+], 208[R25]" 016CF4: screen road_palette_fades), then its palette list (queue_palette_list)
 # The race cars' riders and sprays (race_car_draw, race_car_draw_spray): 16 bytes each in the race car, from 90
 struct race_car_rider 10      # a rider of the car, 16 bytes in the race car: the driver at 90, the passenger at A0 (race_cars_start 0095C8-009643, race_car_draw first_rider and second_rider)
-field race_car_rider 00 places u32 car_part_place   # its places by the car's view (race_car_rider_places by model; race_car_draw "mov.w [R27], R11" -> race_car_draw_part)
+field race_car_rider 00 seat_places u32 car_part_place   # its places by the car's view (race_car_rider_places by model; race_car_draw "mov.w [R27], R11" -> race_car_draw_part)
 field race_car_rider 04 animation u16     # its animation (race_car_driver_animations, race_car_passenger_animations), plus the car's view
 field race_car_rider 06 palette u16       # its palette
 field race_car_rider 08 gesture_mask u8   # the gesture bits it shows (race_car gesture_shown): drawn when none of them is set
 field race_car_rider 0A frame u8          # the frame it is at (1 on to frames, 0 while the car stands)
 field race_car_rider 0B frames u8         # how many frames it has
 struct race_car_spray 10      # a spray at the car's wheels, 16 bytes in the race car: spray 2 at C0, spray 1 at D0 (race_cars_start 00964A-009680; race_car_draw_spray R27)
-field race_car_spray 00 animations u32 spray_animation_numbers   # its animation by its kind (race_car_spray_2_animations, race_car_spray_1_animations)
-field race_car_spray 04 places u32 car_part_place   # its places by the car's view (race_car_rider_places + 8 or + C)
+field race_car_spray 00 kind_animations u32 spray_animation_numbers   # its animation by its kind (race_car_spray_2_animations, race_car_spray_1_animations)
+field race_car_spray 04 wheel_places u32 car_part_place   # its places by the car's view (race_car_rider_places + 8 or + C)
 field race_car_spray 08 effect u32 wheel_effect_values   # the race record's wheel effect it shows (race wheel_effect_2 for spray 2, wheel_effect_1 for spray 1)
 field race_car_spray 0C frame u8          # the frame it is at (0: none shown)
 field race_car_spray 0D side u8           # its side's bit (2, 1): shown while race wheel_effect_sides has it

@@ -3,7 +3,7 @@
  *    Description: the road's objects: the streams that start them along the course, the scenery, the signs, the start gate and flagmen, the goal parades, the fork's branch
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    27-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -90,7 +90,7 @@ uint32_t road_object_stream_start_object(uint16_t position, uint32_t entry)
 	object->handler = function_number(ROAD_OBJECT_STREAM_ENTRY(entry - 0x4u)->handler);
 	entry += 4u;
 	object->parameter = ROAD_OBJECT_STREAM_ENTRY(entry - 0x8u)->parameter;
-	object_sync(object);
+	object_sync_field(object, &object->parameter);
 	entry += 4u;
 	current_object->road_object_stream.stream = entry;
 	return entry;
@@ -706,7 +706,6 @@ void kangaroo_update(void)
 			if ((int16_t)(0u - current_object->kangaroo.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 			{
 				current_object->position_fraction = position_fraction;
-				object_sync(current_object);
 				animation_advance(0u);
 				draw_object(position_fraction);
 				if (current_object->kangaroo.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->kangaroo.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
@@ -717,7 +716,6 @@ void kangaroo_update(void)
 			return;
 		}
 		current_object->position_fraction = position_fraction;
-		object_sync(current_object);
 		animation_advance(0u);
 		draw_object(position_fraction);
 		if (current_object->kangaroo.screen_x < FROM_MIDDLE(PAST_LEFT(0x50)) || current_object->kangaroo.screen_x > FROM_MIDDLE(PAST_RIGHT(0x90)))
@@ -751,7 +749,6 @@ void kangaroo_update(void)
 			if ((int16_t)(0u - current_object->kangaroo.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 			{
 				current_object->position_fraction = position_fraction;
-				object_sync(current_object);
 				animation_advance(0u);
 				draw_object(position_fraction);
 				if (current_object->kangaroo.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->kangaroo.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
@@ -762,7 +759,6 @@ void kangaroo_update(void)
 			return;
 		}
 		current_object->position_fraction = position_fraction;
-		object_sync(current_object);
 		animation_advance(0u);
 		draw_object(position_fraction);
 		if (current_object->kangaroo.screen_x < FROM_MIDDLE(PAST_LEFT(0x50)) || current_object->kangaroo.screen_x > FROM_MIDDLE(PAST_RIGHT(0x90)))
@@ -788,7 +784,6 @@ void kangaroo_update(void)
 			if ((int16_t)(0u - current_object->kangaroo.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 			{
 				current_object->position_fraction = position_fraction;
-				object_sync(current_object);
 				animation_advance(0u);
 				draw_object(position_fraction);
 				if (current_object->kangaroo.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->kangaroo.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
@@ -799,7 +794,6 @@ void kangaroo_update(void)
 			return;
 		}
 		current_object->position_fraction = position_fraction;
-		object_sync(current_object);
 		animation_advance(0u);
 		draw_object(position_fraction);
 		if (current_object->kangaroo.screen_x < FROM_MIDDLE(PAST_LEFT(0x50)) || current_object->kangaroo.screen_x > FROM_MIDDLE(PAST_RIGHT(0x90)))

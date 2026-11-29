@@ -145,11 +145,25 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
                                "object.sounding_scenery.record", "object.start_balloon.record",
                                "object.start_flagman.record", "object.start_gate.record", "object.sunset_fade.data",
                                "object.swooping_helicopter.record",
+                               "object.race_car.driver_places", "object.race_car.passenger_places",
+                               "object.race_car.spray_1_animations", "object.race_car.spray_1_places",
+                               "object.race_car.spray_2_animations", "object.race_car.spray_2_places",
+                               # (the views of race_car's: host_of(first_rider)->seat_places, memory.ROM_VIEWS)
+                               "race_car_rider.seat_places", "race_car_spray.kind_animations",
+                               "race_car_spray.wheel_places",
                                # (the screens' cars: struct car, host_of(player_car)->member)
                                "car.crash_table", "car.gear_ratios", "car.handling", "car.surface_entry_1",
-                               "car.surface_entry_2", "car.torque_curves"))
+                               "car.surface_entry_2", "car.torque_curves",
+                               # (the screens' links: host_of(screen)->member)
+                               "screen.dj_mouth_shapes", "screen.lcd_scroll_request"))
 memory.ROM_FIELD_SYNCS = frozenset((("reserve_object_slot", "move_halfwords"), ("start_object", "slot"),
                                     ("clear_race_state", "move_halfwords")))
+# the race car's rider and spray records, which race_car_draw and race_car_draw_spray point into the car with: the
+# place of each in race_car's fields
+memory.ROM_VIEWS = {"race_car_rider": {"driver": "object.race_car.driver_places",
+                                       "passenger": "object.race_car.passenger_places"},
+                    "race_car_spray": {"spray_2": "object.race_car.spray_2_animations",
+                                       "spray_1": "object.race_car.spray_1_animations"}}
 memory.CODE_TABLES = True
 memory.CODE_LIST_ELEMENTS = "object_handlers"
 pointers.RECORD_POINTERS = True

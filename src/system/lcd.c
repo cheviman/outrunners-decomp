@@ -3,7 +3,7 @@
  *    Description: the cabinets' LCD: its driver and the race's information on it
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -424,9 +424,9 @@ void lcd_send_next_nibble(void)
 void lcd_update(void)
 {
 	uint8_t character = 0, space_character = 0;
-	uint32_t ignored = 0, lcd_scroll_request = 0, mouth_shape = 0, scroll_width = 0, text_end = 0, text_place = 0;
+	uint32_t ignored = 0, mouth_shape = 0, scroll_width = 0, text_end = 0, text_place = 0;
 	const uint8_t *mouth_shapes = NULL;
-	const uint8_t *lcd_scroll = NULL;
+	const uint8_t *lcd_scroll = NULL, *lcd_scroll_request = NULL;
 	uint8_t dj_mouth_frames = 0, lcd_scroll_frames = 0, lcd_scroll_frames_2 = 0;
 	uint32_t lcd_text_0_halfword = 0, lcd_text_0_halfword_2 = 0, lcd_text_0_halfword_3 = 0;
 
@@ -435,7 +435,7 @@ void lcd_update(void)
 		scroll_width = 0xFu;
 	else
 	{
-		mouth_shapes = rom_pointer(screen->dj_mouth_shapes);
+		mouth_shapes = host_of(screen)->dj_mouth_shapes;
 		if (mouth_shapes == NULL)
 		{
 			lcd_text_0_halfword = dj_face_characters[0];
@@ -460,7 +460,7 @@ void lcd_update(void)
 				mouth_shapes++;
 				if ((int8_t)mouth_shape < 0)
 				{
-					screen->dj_mouth_shapes = 0u;
+					host_of(screen)->dj_mouth_shapes = NULL;
 					lcd_text_0_halfword_2 = dj_face_characters[0];
 					SCREEN(text_place - 0xF10u)->lcd_text[0] = (uint8_t)lcd_text_0_halfword_2;
 					SCREEN(text_place - 0xF10u)->lcd_text[1] = (uint8_t)(lcd_text_0_halfword_2 >> 8u);
@@ -473,7 +473,7 @@ void lcd_update(void)
 					lcd_text_0_halfword_3 = dj_face_characters[mouth_shape];
 					SCREEN(text_place - 0xF10u)->lcd_text[0] = (uint8_t)lcd_text_0_halfword_3;
 					SCREEN(text_place - 0xF10u)->lcd_text[1] = (uint8_t)(lcd_text_0_halfword_3 >> 8u);
-					screen->dj_mouth_shapes = address_of(mouth_shapes);
+					host_of(screen)->dj_mouth_shapes = mouth_shapes;
 					screen->dj_mouth_frames = 3u;
 					scroll_width = 0xDu;
 					text_place += 2u;
@@ -481,11 +481,11 @@ void lcd_update(void)
 			}
 		}
 	}
-	lcd_scroll_request = screen->lcd_scroll_request;
-	if (lcd_scroll_request != 0u)
+	lcd_scroll_request = host_of(screen)->lcd_scroll_request;
+	if (lcd_scroll_request != NULL)
 	{
-		screen->lcd_scroll = lcd_scroll_request;
-		screen->lcd_scroll_request = 0u;
+		screen->lcd_scroll = address_of(lcd_scroll_request);
+		host_of(screen)->lcd_scroll_request = NULL;
 		screen->lcd_scroll_step = 0u;
 		space_character = 0x20u;
 		set_bytes(text_place, scroll_width + 1u, space_character);
@@ -584,10 +584,10 @@ void clear_lcd(void)
 	text_place->lcd_text[13] = 0x20u;
 	text_place->lcd_text[14] = 0x20u;
 	text_place->lcd_text[15] = 0x20u;
-	screen->dj_mouth_shapes = 0u;
+	host_of(screen)->dj_mouth_shapes = NULL;
 	screen->dj_mouth_frames = 3u;
 	screen->dj_face = 0u;
-	screen->lcd_scroll_request = 0u;
+	host_of(screen)->lcd_scroll_request = NULL;
 	screen->lcd_scroll = 0u;
 }
 

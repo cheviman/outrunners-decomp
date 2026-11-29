@@ -3,7 +3,7 @@
  *    Description: the cars of the race drawn as the screen's view sees them: the body, the spray, the pieces
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -17,7 +17,8 @@
 void race_cars_start(void)
 {
 	uint8_t rider = 0;
-	uint32_t car_number = 0, cars_left = 0, driver_occupant = 0, model = 0, player = 0, race = 0, rider_places = 0;
+	uint32_t car_number = 0, cars_left = 0, driver_occupant = 0, model = 0, player = 0, race = 0;
+	const struct car_part_place *rider_places = NULL;
 	struct object *object = NULL, *occupant = NULL;
 	struct race *record = NULL;
 
@@ -44,15 +45,15 @@ void race_cars_start(void)
 		object->race_car.passenger_palette = race_car_passenger_palettes[model];
 		object->race_car.passenger_frames = race_car_passenger_frame_counts[model];
 		object->race_car.passenger_gesture_mask = race_car_passenger_gesture_masks[model];
-		rider_places = race_car_rider_places[model];
-		object->race_car.driver_places = rider_places;
-		object->race_car.passenger_places = rider_places + 4u;
-		object->race_car.spray_2_animations = race_car_spray_2_animations_ADDRESS;
-		object->race_car.spray_2_places = rider_places + 8u;
+		rider_places = rom_pointer(race_car_rider_places[model]);
+		host_of(object)->race_car.driver_places = rider_places;
+		host_of(object)->race_car.passenger_places = rider_places + 1;
+		host_of(object)->race_car.spray_2_animations = race_car_spray_2_animations;
+		host_of(object)->race_car.spray_2_places = rider_places + 2;
 		object->race_car.spray_2_effect = address_of(record) + 0x52u;
 		object->race_car.spray_2_side = 2u;
-		object->race_car.spray_1_animations = race_car_spray_1_animations_ADDRESS;
-		object->race_car.spray_1_places = rider_places + 0xCu;
+		host_of(object)->race_car.spray_1_animations = race_car_spray_1_animations;
+		host_of(object)->race_car.spray_1_places = rider_places + 3;
 		object->race_car.spray_1_effect = address_of(record) + 0x51u;
 		object->race_car.spray_1_side = 1u;
 		car_number = record->car_number;
@@ -107,7 +108,8 @@ void race_car_draw(void)
 {
 	uint8_t hard_acceleration_frame = 0, wheel_effect_sides = 0;
 	uint16_t crash_text_y = 0, element = 0, far_segment = 0, other_spray = 0, segment = 0, sprite_x = 0, sprite_y = 0, window_segment = 0, x_offset = 0, y_offset = 0;
-	uint32_t animation = 0, blink_counter = 0, body_animation = 0, body_attributes = 0, car = 0, depth = 0, depth_layer = 0, ignored = 0, palette = 0, piece = 0, relative_y = 0, rider_places = 0, scale = 0, screen_x = 0, screen_y = 0, second_rider_frame = 0, spray = 0, sprite_entry = 0, view = 0, view_offset = 0, x_term = 0, y_term = 0;
+	uint32_t animation = 0, blink_counter = 0, body_animation = 0, body_attributes = 0, car = 0, depth = 0, depth_layer = 0, ignored = 0, palette = 0, piece = 0, relative_y = 0, scale = 0, screen_x = 0, screen_y = 0, second_rider_frame = 0, spray = 0, sprite_entry = 0, view = 0, view_offset = 0, x_term = 0, y_term = 0;
+	const struct car_part_place *rider_places = NULL;
 	struct race *race = NULL;
 	struct race_car_rider *first_rider = NULL, *second_rider = NULL;
 	uint16_t swapped_rider = 0, swapped_spray = 0;
@@ -256,19 +258,19 @@ void race_car_draw(void)
 			r12 = (r12 & ~0xFFu) | current_object->race_car.gesture_shown;
 			if ((r12 & first_rider->gesture_mask) == 0u)
 			{
-				rider_places = first_rider->places;
+				rider_places = host_of(first_rider)->seat_places;
 				palette = first_rider->palette;
 				r12 = first_rider->animation + view;
-				sprite_entry = race_car_draw_part(view_offset, x_offset, y_offset, scale, sprite_entry, rom_pointer(rider_places), palette, (uint16_t)screen_x, (uint16_t)screen_y);
+				sprite_entry = race_car_draw_part(view_offset, x_offset, y_offset, scale, sprite_entry, rider_places, palette, (uint16_t)screen_x, (uint16_t)screen_y);
 			}
 			r12 = (r12 & ~0xFFu) | current_object->race_car.gesture_shown;
 			if ((r12 & second_rider->gesture_mask) == 0u)
 			{
 				r14 = second_rider_frame;
-				rider_places = second_rider->places;
+				rider_places = host_of(second_rider)->seat_places;
 				palette = second_rider->palette;
 				r12 = second_rider->animation + view;
-				sprite_entry = race_car_draw_part(view_offset, x_offset, y_offset, scale, sprite_entry, rom_pointer(rider_places), palette, (uint16_t)screen_x, (uint16_t)screen_y);
+				sprite_entry = race_car_draw_part(view_offset, x_offset, y_offset, scale, sprite_entry, rider_places, palette, (uint16_t)screen_x, (uint16_t)screen_y);
 			}
 			spray = address_of(current_object) + 0xC0u;
 			other_spray = (uint16_t)(address_of(current_object) + 0xD0u);
@@ -479,7 +481,8 @@ void race_car_draw_link(uint32_t depth_layer, uint32_t sprite_entry)
    wheel effects), cycling its frames. */
 uint32_t race_car_draw_spray(uint32_t view_offset, uint16_t x_offset, uint16_t y_offset, uint8_t wheel_effect_sides, uint32_t scale, uint32_t sprite_entry, uint16_t screen_x, uint16_t screen_y, struct race_car_spray *spray)
 {
-	uint32_t effect = 0, frame = 0, kind = 0, palette = 0, places = 0;
+	uint32_t effect = 0, frame = 0, kind = 0, palette = 0;
+	const struct car_part_place *places = NULL;
 
 	frame = spray->frame;
 	if (frame == 0u && (wheel_effect_sides & spray->side) == 0u)
@@ -501,10 +504,10 @@ uint32_t race_car_draw_spray(uint32_t view_offset, uint16_t x_offset, uint16_t y
 	if (race_car_spray_frame_counts[kind] <= frame)
 		frame = 0u;
 	spray->frame = frame;
-	places = spray->places;
-	r12 = SPRAY_ANIMATION_NUMBERS(spray->animations)[(int32_t)kind];
+	places = host_of(spray)->wheel_places;
+	r12 = host_of(spray)->kind_animations[(int32_t)kind];
 	palette = race_car_spray_palettes[kind];
-	return race_car_draw_part(view_offset, x_offset, y_offset, scale, sprite_entry, rom_pointer(places), palette, screen_x, screen_y);
+	return race_car_draw_part(view_offset, x_offset, y_offset, scale, sprite_entry, places, palette, screen_x, screen_y);
 }
 
 /* Draws a part of the car (a wheel, a spray) at its offset from the car's place, scaled with the car. */

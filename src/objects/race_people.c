@@ -3,7 +3,7 @@
  *    Description: the race's people and moments: the cars' occupants and their gestures, the opening, the stage end, the camera at the forks, the goal's actors
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    26-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -577,7 +577,7 @@ void goal_actor_rider_place(struct object *scene)
 	view = (uint16_t)(view + (uint16_t)(piece->sprite - scene->race_car.first_body_piece) / 3u);
 	y = (uint16_t)piece->y_offset;
 	x_offset = (uint16_t)piece->x_offset;
-	view_offsets = rom_pointer(RACE_CAR_RIDER(r12)->places + (view << 4));
+	view_offsets = host_of(RACE_CAR_RIDER(r12))->seat_places + (view << 2);
 	x_offset = (uint16_t)(x_offset + view_offsets->x);
 	y = (uint16_t)(y + view_offsets->y);
 	animation = RACE_CAR_RIDER(r12)->animation + view;

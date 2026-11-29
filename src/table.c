@@ -3,7 +3,7 @@
  *    Description: the registers the whole program shares, the code calls through memory slots reach (by address), and the reset entry
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    26-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -610,6 +610,7 @@ const void *stage_result_labels_data;
 const void *stage_result_places_data;
 const void *stage_result_retire_data;
 const void *route_map_landmarks_data;
+const void *thank_you_lcd_text_data;
 const void *car_select_state_jumps_data;
 const void *car_select_choice_turn_jumps_data;
 const void *car_select_rowscroll_copies_jumps_data;
@@ -723,6 +724,8 @@ const void *time_left_display_state_jumps_data;
 const void *stage_entry_state_jumps_data;
 const void *goal_state_jumps_data;
 const void *branch_arrow_state_jumps_data;
+const void *check_point_lcd_text_branch_0_data;
+const void *check_point_lcd_text_branch_1_data;
 const void *checkpoint_board_state_jumps_data;
 const void *checkpoint_board_row_state_jumps_data;
 const void *checkpoint_board_car_places_data;
@@ -1183,6 +1186,7 @@ const game_table game_tables[] =
 	{ "stage_result_places", 0x004BDAu, &stage_result_places_data },
 	{ "stage_result_retire", 0x004C0Au, &stage_result_retire_data },
 	{ "route_map_landmarks", 0x004C14u, &route_map_landmarks_data },
+	{ "thank_you_lcd_text", 0x005014u, &thank_you_lcd_text_data },
 	{ "car_select_state_jumps", 0x005058u, &car_select_state_jumps_data },
 	{ "car_select_choice_turn_jumps", 0x0053ECu, &car_select_choice_turn_jumps_data },
 	{ "car_select_rowscroll_copies_jumps", 0x00548Cu, &car_select_rowscroll_copies_jumps_data },
@@ -1296,6 +1300,8 @@ const game_table game_tables[] =
 	{ "stage_entry_state_jumps", 0x00C880u, &stage_entry_state_jumps_data },
 	{ "goal_state_jumps", 0x00C8C4u, &goal_state_jumps_data },
 	{ "branch_arrow_state_jumps", 0x00CAC8u, &branch_arrow_state_jumps_data },
+	{ "check_point_lcd_text_branch_0", 0x00CB98u, &check_point_lcd_text_branch_0_data },
+	{ "check_point_lcd_text_branch_1", 0x00CBACu, &check_point_lcd_text_branch_1_data },
 	{ "checkpoint_board_state_jumps", 0x00CBCCu, &checkpoint_board_state_jumps_data },
 	{ "checkpoint_board_row_state_jumps", 0x00CC70u, &checkpoint_board_row_state_jumps_data },
 	{ "checkpoint_board_car_places", 0x00CF68u, &checkpoint_board_car_places_data },
@@ -1632,7 +1638,7 @@ const game_table game_tables[] =
 	{ "kanji_font", 0x1CF000u, &kanji_font_data },
 };
 
-const size_t game_table_count = 569;
+const size_t game_table_count = 572;
 
 /* the code at the reset vector */
 void game_entry(void)

@@ -3,7 +3,7 @@
  *    Description: the car radio: the songs, the DJ and his messages, the songs' titles
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -321,12 +321,12 @@ void car_radio_talk(void)
 	{
 		current_object->state = 0u;
 		current_object->car_radio.talk_step = 4u;
-		screen->dj_mouth_shapes = 0u;
+		host_of(screen)->dj_mouth_shapes = NULL;
 		sound = 0x1Fu;
 		request_sound(sound);
 		return;
 	}
-	if (screen->dj_mouth_shapes != 0u)
+	if (host_of(screen)->dj_mouth_shapes != NULL)
 	{
 		current_object->car_radio.queued_message = 0u;
 		return;
@@ -547,7 +547,7 @@ void song_title_show(void)
 		current_object->x = record->x;
 		record = record + 1;
 		current_object->song_title.text = address_of(record);
-		screen->lcd_scroll_request = address_of(record);
+		host_of(screen)->lcd_scroll_request = rom_pointer(address_of(record));
 		current_object->song_title.slide = 0xD2;
 		current_object->song_title.y = 0xC8u;
 		current_object->song_title.speed = 0x14u;
@@ -628,7 +628,7 @@ void song_title_show(void)
 /* Starts DJ message R0 (start_dj_message) unless one is being said (screen dj_mouth_shapes). */
 void start_dj_message_if_quiet(uint8_t dj_message)
 {
-	if (screen->dj_mouth_shapes != 0u)
+	if (host_of(screen)->dj_mouth_shapes != NULL)
 		return;
 	start_dj_message(dj_message);
 }
@@ -642,6 +642,6 @@ void start_dj_message(uint8_t message)
 
 	message_entry = dj_messages[message];
 	sound = (uint8_t)byte_swap32(message_entry);
-	screen->dj_mouth_shapes = message_entry & 0xFFFFFFu;
+	host_of(screen)->dj_mouth_shapes = rom_pointer(message_entry & 0xFFFFFFu);
 	request_sound(sound);
 }

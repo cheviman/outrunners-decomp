@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    28-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -384,12 +384,10 @@ extern const void *unused_car_animations_data;
 #define unused_car_animations (*(const uint16_t *)unused_car_animations_data)
 extern const void *race_car_spray_palettes_data;
 #define race_car_spray_palettes ((const uint16_t *)race_car_spray_palettes_data)
-#define race_car_spray_2_animations_ADDRESS 0x009F2Cu
 extern const void *race_car_spray_2_animations_data;
-#define race_car_spray_2_animations (*(const uint16_t *)race_car_spray_2_animations_data)
-#define race_car_spray_1_animations_ADDRESS 0x009F4Cu
+#define race_car_spray_2_animations ((const uint16_t *)race_car_spray_2_animations_data)
 extern const void *race_car_spray_1_animations_data;
-#define race_car_spray_1_animations (*(const uint16_t *)race_car_spray_1_animations_data)
+#define race_car_spray_1_animations ((const uint16_t *)race_car_spray_1_animations_data)
 extern const void *race_car_spray_frame_counts_data;
 #define race_car_spray_frame_counts ((const uint8_t *)race_car_spray_frame_counts_data)
 extern const void *race_car_tag_palettes_data;
@@ -1176,12 +1174,9 @@ extern const void *kanji_font_data;
 #define default_settings_ADDRESS 0x0004C0u
 #define second_task_start_frame_ADDRESS 0x000C98u
 #define meaning_of_the_light_title_ADDRESS 0x003504u
-#define thank_you_lcd_text_ADDRESS 0x005014u
 #define entry_lcd_text_ADDRESS 0x006EB0u
 #define mega_driver_title_ADDRESS 0x006EB6u
 #define rival_warning_text_ADDRESS 0x007CDBu
-#define check_point_lcd_text_branch_0_ADDRESS 0x00CB98u
-#define check_point_lcd_text_branch_1_ADDRESS 0x00CBACu
 #define total_time_text_ADDRESS 0x00D08Eu
 #define dream_flying_song_title_ADDRESS 0x00D0AEu
 #define network_check_text_ADDRESS 0x00DF84u
@@ -4576,7 +4571,7 @@ struct backup_course_record
 
 struct race_car_rider
 {
-	uint32_t places;
+	uint32_t seat_places;
 	uint16_t animation;
 	uint16_t palette;
 	uint8_t gesture_mask;
@@ -4588,8 +4583,8 @@ struct race_car_rider
 
 struct race_car_spray
 {
-	uint32_t animations;
-	uint32_t places;
+	uint32_t kind_animations;
+	uint32_t wheel_places;
 	uint32_t effect;
 	uint8_t frame;
 	uint8_t side;
@@ -5118,6 +5113,8 @@ extern const void *stage_result_retire_data;
 #define stage_result_retire ((const struct stage_result_text *)(stage_result_retire_data))
 extern const void *route_map_landmarks_data;
 #define route_map_landmarks ((const struct route_map_landmark_record *)(route_map_landmarks_data))
+extern const void *thank_you_lcd_text_data;
+#define thank_you_lcd_text ((const uint8_t *)(thank_you_lcd_text_data))
 extern const void *traffic_path_data;
 #define traffic_path ((const struct traffic_path_step *)(traffic_path_data))
 extern const void *car_select_tilemap_setups_data;
@@ -5141,6 +5138,10 @@ extern const void *driver_couple_looks_data;
 #define driver_couple_looks ((const struct animation_palette *)(driver_couple_looks_data))
 extern const void *stage_roadside_surface_lists_data;
 #define stage_roadside_surface_lists ((const struct stage_roadside_surfaces *)(stage_roadside_surface_lists_data))
+extern const void *check_point_lcd_text_branch_0_data;
+#define check_point_lcd_text_branch_0 ((const uint8_t *)(check_point_lcd_text_branch_0_data))
+extern const void *check_point_lcd_text_branch_1_data;
+#define check_point_lcd_text_branch_1 ((const uint8_t *)(check_point_lcd_text_branch_1_data))
 extern const void *checkpoint_board_car_places_data;
 #define checkpoint_board_car_places ((const struct checkpoint_board_place *)(checkpoint_board_car_places_data))
 extern const void *checkpoint_board_number_places_data;
@@ -5463,6 +5464,21 @@ _Static_assert(offsetof(struct game, isdn_races) == 0x1E000, "isdn_races at its 
 _Static_assert(offsetof(struct game, stacks) == 0x1F000, "stacks at its place in the work RAM");
 extern struct game *game;
 
+/* the host part of a struct race_car_rider, a view of race_car's ROM fields at its driver and passenger
+   (memory.ROM_VIEWS): host_of(race_car_rider) is its object's at its place */
+struct race_car_rider_host
+{
+	const struct car_part_place *seat_places;
+};
+
+/* the host part of a struct race_car_spray, a view of race_car's ROM fields at its spray_1 and spray_2
+   (memory.ROM_VIEWS): host_of(race_car_spray) is its object's at its place */
+struct race_car_spray_host
+{
+	const uint16_t *kind_animations;
+	const struct car_part_place *wheel_places;
+};
+
 /* an object's fields that hold an address in the program ROM, as the pointers the C keeps (memory.ROM_FIELDS):
    each family's in the slot of its offset in the object (offset / 4), so that two families' fields at the
    same bytes share a slot as they share the bytes; host_of(object) is the object's, and the projection puts
@@ -5539,6 +5555,41 @@ union object_host
 		const void *unused_0[0xA];
 		const uint32_t *next_page_words;
 	} race_background;
+	struct
+	{
+		const void *unused_0[0x24];
+		union
+		{
+			const struct car_part_place *driver_places;
+			struct race_car_rider_host driver;
+		};
+		const void *unused_25[0x3];
+		union
+		{
+			const struct car_part_place *passenger_places;
+			struct race_car_rider_host passenger;
+		};
+		const void *unused_29[0x7];
+		union
+		{
+			struct
+			{
+				const uint16_t *spray_2_animations;
+				const struct car_part_place *spray_2_places;
+			};
+			struct race_car_spray_host spray_2;
+		};
+		const void *unused_32[0x2];
+		union
+		{
+			struct
+			{
+				const uint16_t *spray_1_animations;
+				const struct car_part_place *spray_1_places;
+			};
+			struct race_car_spray_host spray_1;
+		};
+	} race_car;
 	struct
 	{
 		const void *unused_0[0x6];
@@ -5638,6 +5689,14 @@ struct car_host
 	const struct roadside_surface *surface_entry_2;
 };
 
+/* a struct screen's fields that hold an address in the program ROM, as the pointers the C keeps
+   (memory.ROM_FIELDS): host_of(screen) is the screen's, and the projection puts the addresses into its bytes */
+struct screen_host
+{
+	const uint8_t *dj_mouth_shapes;
+	const uint8_t *lcd_scroll_request;
+};
+
 /* the game's variables the code reaches only by name, in the host's memory (their places in the work
    RAM, struct game, are where world_project puts them) */
 struct world
@@ -5711,6 +5770,8 @@ struct world
 	union object_host object_area_2_objects[0x7C];
 	struct car_host screen_1_car;
 	struct car_host screen_2_car;
+	struct screen_host screen_1;
+	struct screen_host screen_2;
 };
 extern struct world *world;
 void world_project(void);
@@ -5718,8 +5779,14 @@ void world_unproject(void);
 void world_clear(void);
 union object_host *object_host(const struct object *object);
 void object_sync(const struct object *object);
+void object_sync_field(const struct object *object, const void *place);
+struct race_car_rider_host *race_car_rider_host(const struct race_car_rider *race_car_rider);
+struct race_car_spray_host *race_car_spray_host(const struct race_car_spray *race_car_spray);
 struct car_host *car_host(const struct car *car);
-#define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host, struct car *: car_host, const struct car *: car_host)(record)
+void car_sync(const struct car *car);
+struct screen_host *screen_host(const struct screen *screen);
+void screen_sync(const struct screen *screen);
+#define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host, struct race_car_rider *: race_car_rider_host, const struct race_car_rider *: race_car_rider_host, struct race_car_spray *: race_car_spray_host, const struct race_car_spray *: race_car_spray_host, struct car *: car_host, const struct car *: car_host, struct screen *: screen_host, const struct screen *: screen_host)(record)
 void host_sync_at(uint32_t address);
 
 #endif

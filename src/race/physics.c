@@ -3,7 +3,7 @@
  *    Description: the car's physics: the gears and torque curves, the controls, driving along the road, the engine, the road's drag and its edges, the wheels' effects
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    28-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -16,18 +16,19 @@
    (gear_ratio), and the roadside surfaces of the first stage (player_car_next_surfaces). */
 void player_car_load_gears(void)
 {
-	uint32_t handling = 0, model = 0, model_transmission = 0;
+	uint32_t model = 0, model_transmission = 0;
+	const struct car_handling *handling = NULL;
 	const struct gear_list *gear_list = NULL;
 
 	model = player_car->model;
-	handling = car_handlings[model];
+	handling = rom_pointer(car_handlings[model]);
 	model_transmission = player_car->transmission + model * 2u;
 	host_of(player_car)->torque_curves = rom_pointer(car_torque_curves[model_transmission]);
 	gear_list = rom_pointer(car_gear_lists[model_transmission]);
 	player_car->top_gear = gear_list->top_gear;
 	host_of(player_car)->gear_ratios = &gear_list->first_ratio;
 	player_car->gear_ratio = gear_list->first_ratio;
-	host_of(player_car)->handling = rom_pointer(handling);
+	host_of(player_car)->handling = handling;
 	player_car_next_surfaces();
 }
 

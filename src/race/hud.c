@@ -3,7 +3,7 @@
  *    Description: the race's display: the rev meter, the speedometer, the gear, the place, the lap timer, the time left, the stage and goal messages, the race result, the checkpoint board
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    28-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1112,8 +1112,9 @@ void branch_arrow_update(void)
 {
 	uint8_t dj_message = 0;
 	uint16_t new_scale = 0, new_y = 0;
-	uint32_t animation = 0, lcd_text = 0, palette = 0;
+	uint32_t animation = 0, palette = 0;
 	const int16_t *palette_list = NULL;
+	const uint8_t *lcd_text = NULL;
 
 	switch (current_object->state)
 	{
@@ -1124,14 +1125,14 @@ void branch_arrow_update(void)
 		start_dj_message_if_quiet(dj_message);
 		current_object->draw_mode = 8u;
 		current_object->depth_layer = 0x19Du;
-		lcd_text = check_point_lcd_text_branch_0_ADDRESS;
+		lcd_text = check_point_lcd_text_branch_0;
 		animation = BRANCH_ARROW_LEFT;
 		if (player_car->branch != 0u)
 		{
-			lcd_text = check_point_lcd_text_branch_1_ADDRESS;
+			lcd_text = check_point_lcd_text_branch_1;
 			animation = BRANCH_ARROW_RIGHT;
 		}
-		screen->lcd_scroll_request = lcd_text;
+		host_of(screen)->lcd_scroll_request = lcd_text;
 		animation_start(animation);
 		current_object->x = 0xA0u;
 		current_object->y = 0xD0u;

@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    28-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -323,6 +323,7 @@ enum object_family
 	OBJECT_FAMILY_moving_scenery,
 	OBJECT_FAMILY_palette_cycle,
 	OBJECT_FAMILY_race_background,
+	OBJECT_FAMILY_race_car,
 	OBJECT_FAMILY_race_opening,
 	OBJECT_FAMILY_road_crosser,
 	OBJECT_FAMILY_road_row,
@@ -353,6 +354,7 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_welcome_letter_show] = OBJECT_FAMILY_welcome_letter,
 	[FUNCTION_automatic_panel_show] = OBJECT_FAMILY_automatic_panel,
 	[FUNCTION_manual_panel_show] = OBJECT_FAMILY_manual_panel,
+	[FUNCTION_race_car_draw] = OBJECT_FAMILY_race_car,
 	[FUNCTION_branch_arrow_update] = OBJECT_FAMILY_branch_arrow,
 	[FUNCTION_scenery_update] = OBJECT_FAMILY_road_row,
 	[FUNCTION_scenery_pair_update] = OBJECT_FAMILY_road_row,
@@ -375,6 +377,7 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_goal_parade_dragon_update] = OBJECT_FAMILY_goal_parade,
 	[FUNCTION_race_opening_update] = OBJECT_FAMILY_race_opening,
 	[FUNCTION_stage_end_sounds_update] = OBJECT_FAMILY_stage_end_sounds,
+	[FUNCTION_race_car_start_ending] = OBJECT_FAMILY_race_car,
 	[FUNCTION_race_background_update] = OBJECT_FAMILY_race_background,
 	[FUNCTION_palette_cycle_update] = OBJECT_FAMILY_palette_cycle,
 	[FUNCTION_sunset_fade_start] = OBJECT_FAMILY_sunset_fade,
@@ -403,6 +406,12 @@ static uint32_t rom_address(const void *pointer, uint32_t bias)
 static const void *rom_place(uint32_t address, uint32_t bias)
 {
 	return address == 0u ? NULL : rom_pointer(address - bias);
+}
+
+/* the stop for a place no host part is for: the board's, for an address outside its memories */
+static GAME_NORETURN void host_outside(const void *place)
+{
+	board_outside(address_of(place));
 }
 
 /* the family of an object's handler (OBJECT_FAMILY_NONE for a number that is no function's) */
@@ -457,6 +466,14 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_race_background:
 		object->race_background.next_page_words = rom_address(host->race_background.next_page_words, 0u);
+		break;
+	case OBJECT_FAMILY_race_car:
+		object->race_car.driver_places = rom_address(host->race_car.driver_places, 0u);
+		object->race_car.passenger_places = rom_address(host->race_car.passenger_places, 0u);
+		object->race_car.spray_2_animations = rom_address(host->race_car.spray_2_animations, 0u);
+		object->race_car.spray_2_places = rom_address(host->race_car.spray_2_places, 0u);
+		object->race_car.spray_1_animations = rom_address(host->race_car.spray_1_animations, 0u);
+		object->race_car.spray_1_places = rom_address(host->race_car.spray_1_places, 0u);
 		break;
 	case OBJECT_FAMILY_race_opening:
 		object->race_opening.sound_list = rom_address(host->race_opening.sound_list, 1u);
@@ -563,6 +580,14 @@ static void object_unproject(const struct object *object, union object_host *hos
 	case OBJECT_FAMILY_race_background:
 		host->race_background.next_page_words = rom_place(object->race_background.next_page_words, 0u);
 		break;
+	case OBJECT_FAMILY_race_car:
+		host->race_car.driver_places = rom_place(object->race_car.driver_places, 0u);
+		host->race_car.passenger_places = rom_place(object->race_car.passenger_places, 0u);
+		host->race_car.spray_2_animations = rom_place(object->race_car.spray_2_animations, 0u);
+		host->race_car.spray_2_places = rom_place(object->race_car.spray_2_places, 0u);
+		host->race_car.spray_1_animations = rom_place(object->race_car.spray_1_animations, 0u);
+		host->race_car.spray_1_places = rom_place(object->race_car.spray_1_places, 0u);
+		break;
 	case OBJECT_FAMILY_race_opening:
 		host->race_opening.sound_list = rom_place(object->race_opening.sound_list, 1u);
 		break;
@@ -632,7 +657,7 @@ union object_host *object_host(const struct object *object)
 		return &world->object_area_2_spare_object;
 	if (place - (uintptr_t)game->object_area_2.objects < sizeof game->object_area_2.objects)
 		return &world->object_area_2_objects[(place - (uintptr_t)game->object_area_2.objects) / sizeof (struct object)];
-	board_outside(address_of(object));
+	host_outside(object);
 }
 
 /* an object's host part made again from its bytes, after code wrote them without its family's names: a link
@@ -640,6 +665,201 @@ union object_host *object_host(const struct object *object)
 void object_sync(const struct object *object)
 {
 	object_unproject(object, object_host(object));
+}
+
+/* one slot of an object's host part made again from its bytes, after code wrote the bytes of 'place' under
+   another name than the field's (a link a spawner stores: its parameter, its list_data): the ROM field of
+   the object's live family at that slot, if it has one there; the other slots stay as the C left them */
+void object_sync_field(const struct object *object, const void *place)
+{
+	union object_host *host = object_host(object);
+	const size_t slot = (size_t)((const uint8_t *)place - (const uint8_t *)object) / 4u;
+
+	switch (object_family(object))
+	{
+	case OBJECT_FAMILY_automatic_panel:
+		if (slot == offsetof(struct object, automatic_panel.palette_list) / 4u)
+			host->automatic_panel.palette_list = rom_place(object->automatic_panel.palette_list, 0u);
+		break;
+	case OBJECT_FAMILY_backdrop:
+		if (slot == offsetof(struct object, backdrop.data) / 4u)
+			host->backdrop.data = rom_place(object->backdrop.data, 0u);
+		break;
+	case OBJECT_FAMILY_backdrop_flashing:
+		if (slot == offsetof(struct object, backdrop_flashing.data) / 4u)
+			host->backdrop_flashing.data = rom_place(object->backdrop_flashing.data, 0u);
+		break;
+	case OBJECT_FAMILY_backdrop_landmark:
+		if (slot == offsetof(struct object, backdrop_landmark.data) / 4u)
+			host->backdrop_landmark.data = rom_place(object->backdrop_landmark.data, 0u);
+		break;
+	case OBJECT_FAMILY_backdrop_translucent:
+		if (slot == offsetof(struct object, backdrop_translucent.data) / 4u)
+			host->backdrop_translucent.data = rom_place(object->backdrop_translucent.data, 0u);
+		break;
+	case OBJECT_FAMILY_branch_arrow:
+		if (slot == offsetof(struct object, branch_arrow.palette_list) / 4u)
+			host->branch_arrow.palette_list = rom_place(object->branch_arrow.palette_list, 0u);
+		break;
+	case OBJECT_FAMILY_car_name_letter:
+		if (slot == offsetof(struct object, car_name_letter.palette_list) / 4u)
+			host->car_name_letter.palette_list = rom_place(object->car_name_letter.palette_list, 0u);
+		break;
+	case OBJECT_FAMILY_flagman:
+		if (slot == offsetof(struct object, flagman.record) / 4u)
+			host->flagman.record = rom_place(object->flagman.record, 0u);
+		break;
+	case OBJECT_FAMILY_goal_parade:
+		if (slot == offsetof(struct object, goal_parade.record) / 4u)
+			host->goal_parade.record = rom_place(object->goal_parade.record, 0u);
+		break;
+	case OBJECT_FAMILY_kangaroo:
+		if (slot == offsetof(struct object, kangaroo.record) / 4u)
+			host->kangaroo.record = rom_place(object->kangaroo.record, 0u);
+		break;
+	case OBJECT_FAMILY_manual_panel:
+		if (slot == offsetof(struct object, manual_panel.palette_list) / 4u)
+			host->manual_panel.palette_list = rom_place(object->manual_panel.palette_list, 0u);
+		break;
+	case OBJECT_FAMILY_moving_scenery:
+		if (slot == offsetof(struct object, moving_scenery.record) / 4u)
+			host->moving_scenery.record = rom_place(object->moving_scenery.record, 0u);
+		break;
+	case OBJECT_FAMILY_palette_cycle:
+		if (slot == offsetof(struct object, palette_cycle.data) / 4u)
+			host->palette_cycle.data = rom_place(object->palette_cycle.data, 0u);
+		break;
+	case OBJECT_FAMILY_race_background:
+		if (slot == offsetof(struct object, race_background.next_page_words) / 4u)
+			host->race_background.next_page_words = rom_place(object->race_background.next_page_words, 0u);
+		break;
+	case OBJECT_FAMILY_race_car:
+		if (slot == offsetof(struct object, race_car.driver_places) / 4u)
+			host->race_car.driver_places = rom_place(object->race_car.driver_places, 0u);
+		if (slot == offsetof(struct object, race_car.passenger_places) / 4u)
+			host->race_car.passenger_places = rom_place(object->race_car.passenger_places, 0u);
+		if (slot == offsetof(struct object, race_car.spray_2_animations) / 4u)
+			host->race_car.spray_2_animations = rom_place(object->race_car.spray_2_animations, 0u);
+		if (slot == offsetof(struct object, race_car.spray_2_places) / 4u)
+			host->race_car.spray_2_places = rom_place(object->race_car.spray_2_places, 0u);
+		if (slot == offsetof(struct object, race_car.spray_1_animations) / 4u)
+			host->race_car.spray_1_animations = rom_place(object->race_car.spray_1_animations, 0u);
+		if (slot == offsetof(struct object, race_car.spray_1_places) / 4u)
+			host->race_car.spray_1_places = rom_place(object->race_car.spray_1_places, 0u);
+		break;
+	case OBJECT_FAMILY_race_opening:
+		if (slot == offsetof(struct object, race_opening.sound_list) / 4u)
+			host->race_opening.sound_list = rom_place(object->race_opening.sound_list, 1u);
+		break;
+	case OBJECT_FAMILY_road_crosser:
+		if (slot == offsetof(struct object, road_crosser.record) / 4u)
+			host->road_crosser.record = rom_place(object->road_crosser.record, 0u);
+		break;
+	case OBJECT_FAMILY_road_row:
+		if (slot == offsetof(struct object, road_row.record) / 4u)
+			host->road_row.record = rom_place(object->road_row.record, 0u);
+		break;
+	case OBJECT_FAMILY_santa_sleigh:
+		if (slot == offsetof(struct object, santa_sleigh.record) / 4u)
+			host->santa_sleigh.record = rom_place(object->santa_sleigh.record, 0u);
+		break;
+	case OBJECT_FAMILY_sounding_scenery:
+		if (slot == offsetof(struct object, sounding_scenery.record) / 4u)
+			host->sounding_scenery.record = rom_place(object->sounding_scenery.record, 0u);
+		break;
+	case OBJECT_FAMILY_staff_credits_code:
+		if (slot == offsetof(struct object, staff_credits_code.code_place) / 4u)
+			host->staff_credits_code.code_place = rom_place(object->staff_credits_code.code_place, 0u);
+		break;
+	case OBJECT_FAMILY_stage_end_sounds:
+		if (slot == offsetof(struct object, stage_end_sounds.sound_list) / 4u)
+			host->stage_end_sounds.sound_list = rom_place(object->stage_end_sounds.sound_list, 1u);
+		break;
+	case OBJECT_FAMILY_start_balloon:
+		if (slot == offsetof(struct object, start_balloon.record) / 4u)
+			host->start_balloon.record = rom_place(object->start_balloon.record, 0u);
+		break;
+	case OBJECT_FAMILY_start_flagman:
+		if (slot == offsetof(struct object, start_flagman.record) / 4u)
+			host->start_flagman.record = rom_place(object->start_flagman.record, 0u);
+		break;
+	case OBJECT_FAMILY_start_gate:
+		if (slot == offsetof(struct object, start_gate.record) / 4u)
+			host->start_gate.record = rom_place(object->start_gate.record, 0u);
+		break;
+	case OBJECT_FAMILY_step_palette:
+		if (slot == offsetof(struct object, step_palette.palette_list) / 4u)
+			host->step_palette.palette_list = rom_place(object->step_palette.palette_list, 0u);
+		break;
+	case OBJECT_FAMILY_sunset_fade:
+		if (slot == offsetof(struct object, sunset_fade.data) / 4u)
+			host->sunset_fade.data = rom_place(object->sunset_fade.data, 0u);
+		break;
+	case OBJECT_FAMILY_swooping_helicopter:
+		if (slot == offsetof(struct object, swooping_helicopter.record) / 4u)
+			host->swooping_helicopter.record = rom_place(object->swooping_helicopter.record, 0u);
+		break;
+	case OBJECT_FAMILY_title_logo:
+		if (slot == offsetof(struct object, title_logo.palette_list) / 4u)
+			host->title_logo.palette_list = rom_place(object->title_logo.palette_list, 0u);
+		break;
+	case OBJECT_FAMILY_title_logo_copy:
+		if (slot == offsetof(struct object, title_logo_copy.palette_list) / 4u)
+			host->title_logo_copy.palette_list = rom_place(object->title_logo_copy.palette_list, 0u);
+		break;
+	case OBJECT_FAMILY_title_screen:
+		if (slot == offsetof(struct object, title_screen.wave_times) / 4u)
+			host->title_screen.wave_times = rom_place(object->title_screen.wave_times, 0u);
+		break;
+	case OBJECT_FAMILY_welcome_letter:
+		if (slot == offsetof(struct object, welcome_letter.palette_list) / 4u)
+			host->welcome_letter.palette_list = rom_place(object->welcome_letter.palette_list, 0u);
+		break;
+	default:
+		break;
+	}
+}
+
+/* the object of the state's whose bytes hold 'place' (a view's: memory.ROM_VIEWS) */
+static const struct object *object_containing(const void *place)
+{
+	const uintptr_t at = (uintptr_t)place;
+
+	if (at - (uintptr_t)&game->object_area_1.spare_object < sizeof game->object_area_1.spare_object)
+		return &game->object_area_1.spare_object;
+	if (at - (uintptr_t)game->object_area_1.objects < sizeof game->object_area_1.objects)
+		return &game->object_area_1.objects[(at - (uintptr_t)game->object_area_1.objects) / sizeof (struct object)];
+	if (at - (uintptr_t)&game->object_area_2.spare_object < sizeof game->object_area_2.spare_object)
+		return &game->object_area_2.spare_object;
+	if (at - (uintptr_t)game->object_area_2.objects < sizeof game->object_area_2.objects)
+		return &game->object_area_2.objects[(at - (uintptr_t)game->object_area_2.objects) / sizeof (struct object)];
+	host_outside(place);
+}
+
+/* the host part of a struct race_car_rider (host_of): its object's at its place */
+struct race_car_rider_host *race_car_rider_host(const struct race_car_rider *view)
+{
+	const struct object *object = object_containing(view);
+	union object_host *host = object_host(object);
+
+	if ((const void *)view == (const void *)&object->race_car.driver_places)
+		return &host->race_car.driver;
+	if ((const void *)view == (const void *)&object->race_car.passenger_places)
+		return &host->race_car.passenger;
+	host_outside(view);
+}
+
+/* the host part of a struct race_car_spray (host_of): its object's at its place */
+struct race_car_spray_host *race_car_spray_host(const struct race_car_spray *view)
+{
+	const struct object *object = object_containing(view);
+	union object_host *host = object_host(object);
+
+	if ((const void *)view == (const void *)&object->race_car.spray_1_animations)
+		return &host->race_car.spray_1;
+	if ((const void *)view == (const void *)&object->race_car.spray_2_animations)
+		return &host->race_car.spray_2;
+	host_outside(view);
 }
 
 /* a record's link: the pointer for an address of the program's data, 'bias' bytes into the record it
@@ -686,7 +906,43 @@ struct car_host *car_host(const struct car *car)
 		return &world->screen_1_car;
 	if (car == &game->screen_2.car)
 		return &world->screen_2_car;
-	board_outside(address_of(car));
+	host_outside(car);
+}
+
+/* a struct car's host part made again from its bytes, after a clear of them (memory.ROM_FIELD_SYNCS) */
+void car_sync(const struct car *car)
+{
+	car_unproject(car, car_host(car));
+}
+
+/* a struct screen's ROM fields into its bytes: the addresses the original holds there */
+static void screen_project(struct screen *record, const struct screen_host *host)
+{
+	record->dj_mouth_shapes = rom_link_address(host->dj_mouth_shapes, record->dj_mouth_shapes, 0u);
+	record->lcd_scroll_request = rom_link_address(host->lcd_scroll_request, record->lcd_scroll_request, 0u);
+}
+
+/* and back: the pointers from its bytes */
+static void screen_unproject(const struct screen *record, struct screen_host *host)
+{
+	host->dj_mouth_shapes = rom_link(record->dj_mouth_shapes, 0u);
+	host->lcd_scroll_request = rom_link(record->lcd_scroll_request, 0u);
+}
+
+/* the host part of a struct screen of the state's (host_of): its struct screen_host in struct world, by its place */
+struct screen_host *screen_host(const struct screen *screen)
+{
+	if (screen == &game->screen_1)
+		return &world->screen_1;
+	if (screen == &game->screen_2)
+		return &world->screen_2;
+	host_outside(screen);
+}
+
+/* a struct screen's host part made again from its bytes, after a clear of them (memory.ROM_FIELD_SYNCS) */
+void screen_sync(const struct screen *screen)
+{
+	screen_unproject(screen, screen_host(screen));
 }
 
 /* the host part of the record at an address made again from its bytes, after a clear of them by address
@@ -703,6 +959,16 @@ void host_sync_at(uint32_t address)
 	if (place == &game->screen_2.car)
 	{
 		car_unproject(&game->screen_2.car, &world->screen_2_car);
+		return;
+	}
+	if (place == &game->screen_1)
+	{
+		screen_unproject(&game->screen_1, &world->screen_1);
+		return;
+	}
+	if (place == &game->screen_2)
+	{
+		screen_unproject(&game->screen_2, &world->screen_2);
 		return;
 	}
 	object_sync((const struct object *)place);
@@ -798,6 +1064,8 @@ void world_project(void)
 		object_project(&game->object_area_2.objects[index], &world->object_area_2_objects[index]);
 	car_project(&game->screen_1.car, &world->screen_1_car);
 	car_project(&game->screen_2.car, &world->screen_2_car);
+	screen_project(&game->screen_1, &world->screen_1);
+	screen_project(&game->screen_2, &world->screen_2);
 	game->object_area_1.spare_object.handler = function_address(game->object_area_1.spare_object.handler);
 	for (size_t index = 0; index < 0x7C; index++)
 		game->object_area_1.objects[index].handler = function_address(game->object_area_1.objects[index].handler);
@@ -823,6 +1091,8 @@ void world_unproject(void)
 		object_unproject(&game->object_area_2.objects[index], &world->object_area_2_objects[index]);
 	car_unproject(&game->screen_1.car, &world->screen_1_car);
 	car_unproject(&game->screen_2.car, &world->screen_2_car);
+	screen_unproject(&game->screen_1, &world->screen_1);
+	screen_unproject(&game->screen_2, &world->screen_2);
 	world->waiting_task_stack = game->waiting_task_stack;
 	world->vblanks_since_start = game->vblanks_since_start;
 	world->debug_timer_rounds = game->debug_timer_rounds;
