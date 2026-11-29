@@ -3,7 +3,7 @@
  *    Description: the screen's car each frame: its place, the view, the rivals' warning, the crash physics
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    28-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -384,7 +384,7 @@ void player_car_update(void)
 		player_car_move();
 		return;
 	case 0:
-		crash_entry = rom_pointer(player_car->crash_table);
+		crash_entry = host_of(player_car)->crash_table;
 		impact = current_object->player_car.impact_speed;
 		if (impact >= 0xFFFFu)
 			impact = 0xFFFFu;
@@ -443,7 +443,7 @@ void player_car_update(void)
 		break;
 	}
 	own_weight = car_weights[player_car->model];
-	crash_entry = rom_pointer(player_car->crash_table);
+	crash_entry = host_of(player_car)->crash_table;
 	impact -= own_speed;
 	speed_difference = impact;
 	if ((int32_t)impact < 0)
@@ -1377,7 +1377,7 @@ void player_car_load_crash_physics(void)
 	player_car->speed_change_decay = crash_physics->speed_change_decay;
 	player_car->push_decay = crash_physics->push_decay;
 	player_car->gravity = crash_physics->gravity;
-	player_car->crash_table = address_of(&crash_physics->gravity) + 2u;
+	host_of(player_car)->crash_table = crash_physics->crash_entries;
 }
 
 /* The crash playing out, each frame of player_car_update's state 5 and the frame a hit starts it: at the

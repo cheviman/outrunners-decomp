@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    27-11-2026
+ *    Modified:    28-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -3953,12 +3953,24 @@ struct goal_stop
 	uint16_t speed;
 };
 
+struct crash_entry
+{
+	uint16_t animation[0x2];
+	uint16_t speed_factor;
+	uint16_t push[0x2];
+	uint16_t bounce_speed;
+	uint8_t hit_sound;
+	uint8_t crash_sound;
+	uint16_t car_speed_factor;
+};
+
 struct crash_physics
 {
 	uint16_t bounce_damping;
 	uint16_t speed_change_decay;
 	uint16_t push_decay;
 	uint16_t gravity;
+	struct crash_entry crash_entries[];
 };
 
 struct car_handling
@@ -4488,17 +4500,6 @@ struct screen_lamps
 	uint8_t leader_blinks;
 	uint8_t leader_period;
 	uint8_t leader_timer;
-};
-
-struct crash_entry
-{
-	uint16_t animation[0x2];
-	uint16_t speed_factor;
-	uint16_t push[0x2];
-	uint16_t bounce_speed;
-	uint8_t hit_sound;
-	uint8_t crash_sound;
-	uint16_t car_speed_factor;
 };
 
 struct course_start
@@ -5625,6 +5626,18 @@ union object_host
 	} welcome_letter;
 };
 
+/* a struct car's fields that hold an address in the program ROM, as the pointers the C keeps
+   (memory.ROM_FIELDS): host_of(car) is the car's, and the projection puts the addresses into its bytes */
+struct car_host
+{
+	const struct torque_point *torque_curves;
+	const uint8_t *gear_ratios;
+	const struct car_handling *handling;
+	const struct crash_entry *crash_table;
+	const struct roadside_surface *surface_entry_1;
+	const struct roadside_surface *surface_entry_2;
+};
+
 /* the game's variables the code reaches only by name, in the host's memory (their places in the work
    RAM, struct game, are where world_project puts them) */
 struct world
@@ -5696,14 +5709,17 @@ struct world
 	union object_host object_area_1_objects[0x7C];
 	union object_host object_area_2_spare_object;
 	union object_host object_area_2_objects[0x7C];
+	struct car_host screen_1_car;
+	struct car_host screen_2_car;
 };
 extern struct world *world;
 void world_project(void);
 void world_unproject(void);
 void world_clear(void);
 union object_host *object_host(const struct object *object);
-#define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host)(record)
 void object_sync(const struct object *object);
-void object_sync_at(uint32_t address);
+struct car_host *car_host(const struct car *car);
+#define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host, struct car *: car_host, const struct car *: car_host)(record)
+void host_sync_at(uint32_t address);
 
 #endif

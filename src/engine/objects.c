@@ -3,7 +3,7 @@
  *    Description: the objects: the object loop, starting and freeing objects and their lists, the random numbers
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    26-11-2026
+ *    Modified:    28-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -141,7 +141,7 @@ uint32_t reserve_object_slot(void)
 	OBJECT_SLOT_FLAGS(free_flag)[0] = 0xFFu;
 	object = LINKED(free_flag, (uint16_t)(free_flag << 8));
 	move_halfwords(object, zero_block_ADDRESS, 0x80u);
-	object_sync_at(object);
+	host_sync_at(object);
 	return object;
 }
 

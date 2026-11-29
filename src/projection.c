@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    27-11-2026
+ *    Modified:    28-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -642,10 +642,70 @@ void object_sync(const struct object *object)
 	object_unproject(object, object_host(object));
 }
 
-/* the same for the object at an address, after a clear of its bytes by address (memory.ROM_FIELD_SYNCS) */
-void object_sync_at(uint32_t address)
+/* a record's link: the pointer for an address of the program's data, 'bias' bytes into the record it
+   points at; none for 0 or for a value that is no such address (with no family to tell when a record's
+   bytes are live, they hold whatever the code wrote: the test mode's memory test's patterns) */
+static const void *rom_link(uint32_t address, uint32_t bias)
 {
-	object_sync((const struct object *)ram(address));
+	return address == 0u ? NULL : rom_pointer_if_any(address - bias);
+}
+
+/* the address for a record's link: the pointer's; for none, what the bytes hold when that is no link (so
+   that any value the code wrote by address comes back as it was) */
+static uint32_t rom_link_address(const void *pointer, uint32_t held, uint32_t bias)
+{
+	return pointer != NULL || rom_link(held, bias) != NULL ? rom_address(pointer, bias) : held;
+}
+
+/* a struct car's ROM fields into its bytes: the addresses the original holds there */
+static void car_project(struct car *record, const struct car_host *host)
+{
+	record->torque_curves = rom_link_address(host->torque_curves, record->torque_curves, 0u);
+	record->gear_ratios = rom_link_address(host->gear_ratios, record->gear_ratios, 0u);
+	record->handling = rom_link_address(host->handling, record->handling, 0u);
+	record->crash_table = rom_link_address(host->crash_table, record->crash_table, 0u);
+	record->surface_entry_1 = rom_link_address(host->surface_entry_1, record->surface_entry_1, 0u);
+	record->surface_entry_2 = rom_link_address(host->surface_entry_2, record->surface_entry_2, 0u);
+}
+
+/* and back: the pointers from its bytes */
+static void car_unproject(const struct car *record, struct car_host *host)
+{
+	host->torque_curves = rom_link(record->torque_curves, 0u);
+	host->gear_ratios = rom_link(record->gear_ratios, 0u);
+	host->handling = rom_link(record->handling, 0u);
+	host->crash_table = rom_link(record->crash_table, 0u);
+	host->surface_entry_1 = rom_link(record->surface_entry_1, 0u);
+	host->surface_entry_2 = rom_link(record->surface_entry_2, 0u);
+}
+
+/* the host part of a struct car of the state's (host_of): its struct car_host in struct world, by its place */
+struct car_host *car_host(const struct car *car)
+{
+	if (car == &game->screen_1.car)
+		return &world->screen_1_car;
+	if (car == &game->screen_2.car)
+		return &world->screen_2_car;
+	board_outside(address_of(car));
+}
+
+/* the host part of the record at an address made again from its bytes, after a clear of them by address
+   (memory.ROM_FIELD_SYNCS) */
+void host_sync_at(uint32_t address)
+{
+	const void *place = ram(address);
+
+	if (place == &game->screen_1.car)
+	{
+		car_unproject(&game->screen_1.car, &world->screen_1_car);
+		return;
+	}
+	if (place == &game->screen_2.car)
+	{
+		car_unproject(&game->screen_2.car, &world->screen_2_car);
+		return;
+	}
+	object_sync((const struct object *)place);
 }
 
 /* the game's variables the C keeps in the host's memory (struct world), the runtime's one world's */
@@ -736,6 +796,8 @@ void world_project(void)
 	object_project(&game->object_area_2.spare_object, &world->object_area_2_spare_object);
 	for (size_t index = 0; index < 0x7C; index++)
 		object_project(&game->object_area_2.objects[index], &world->object_area_2_objects[index]);
+	car_project(&game->screen_1.car, &world->screen_1_car);
+	car_project(&game->screen_2.car, &world->screen_2_car);
 	game->object_area_1.spare_object.handler = function_address(game->object_area_1.spare_object.handler);
 	for (size_t index = 0; index < 0x7C; index++)
 		game->object_area_1.objects[index].handler = function_address(game->object_area_1.objects[index].handler);
@@ -759,6 +821,8 @@ void world_unproject(void)
 	object_unproject(&game->object_area_2.spare_object, &world->object_area_2_spare_object);
 	for (size_t index = 0; index < 0x7C; index++)
 		object_unproject(&game->object_area_2.objects[index], &world->object_area_2_objects[index]);
+	car_unproject(&game->screen_1.car, &world->screen_1_car);
+	car_unproject(&game->screen_2.car, &world->screen_2_car);
 	world->waiting_task_stack = game->waiting_task_stack;
 	world->vblanks_since_start = game->vblanks_since_start;
 	world->debug_timer_rounds = game->debug_timer_rounds;

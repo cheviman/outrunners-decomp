@@ -3,7 +3,7 @@
  *    Description: the race's display: the rev meter, the speedometer, the gear, the place, the lap timer, the time left, the stage and goal messages, the race result, the checkpoint board
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    26-11-2026
+ *    Modified:    28-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -155,13 +155,13 @@ void gear_indicator_update(void)
 		}
 		if ((buttons_pressed & 0x20u) != 0u && gear != 0u)
 		{
-			old_ratio = CAR_GEAR_RATIOS(player_car->gear_ratios)[(int32_t)gear];
+			old_ratio = host_of(player_car)->gear_ratios[(int32_t)gear];
 			gear = (uint8_t)(gear - 1u);
-			if (divide_u32(player_car->revs * old_ratio, CAR_GEAR_RATIOS(player_car->gear_ratios)[(int32_t)gear]) >= 0xFFFFu)
+			if (divide_u32(player_car->revs * old_ratio, host_of(player_car)->gear_ratios[(int32_t)gear]) >= 0xFFFFu)
 				player_car->shift_spin = 0x1Eu;
 		}
 		player_car->gear = gear;
-		player_car->gear_ratio = CAR_GEAR_RATIOS(player_car->gear_ratios)[(int32_t)gear];
+		player_car->gear_ratio = host_of(player_car)->gear_ratios[(int32_t)gear];
 		current_object->frame = gear;
 		if (gear == top_gear_then_frames)
 		{

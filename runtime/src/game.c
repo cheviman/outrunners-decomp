@@ -317,6 +317,13 @@ const void *rom_pointer(uint32_t address)
 	return pointer_to(address);    /* the game's state, a memory of the board, none for 0, else a copy */
 }
 
+const void *rom_pointer_if_any(uint32_t address)
+{
+	const uint32_t area = (address >> 20) & 0xf;
+
+	return address != 0 && (area < 0x2 || area == 0xf) ? data_if_any(address) : NULL;
+}
+
 uint32_t address_outside(const void *pointer)
 {
 	const uintptr_t place = (uintptr_t)pointer;

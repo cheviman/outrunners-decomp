@@ -3,7 +3,7 @@
  *    Description: the car's physics: the gears and torque curves, the controls, driving along the road, the engine, the road's drag and its edges, the wheels' effects
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    28-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -22,12 +22,12 @@ void player_car_load_gears(void)
 	model = player_car->model;
 	handling = car_handlings[model];
 	model_transmission = player_car->transmission + model * 2u;
-	player_car->torque_curves = car_torque_curves[model_transmission];
+	host_of(player_car)->torque_curves = rom_pointer(car_torque_curves[model_transmission]);
 	gear_list = rom_pointer(car_gear_lists[model_transmission]);
 	player_car->top_gear = gear_list->top_gear;
-	player_car->gear_ratios = address_of(&gear_list->first_ratio);
+	host_of(player_car)->gear_ratios = &gear_list->first_ratio;
 	player_car->gear_ratio = gear_list->first_ratio;
-	player_car->handling = handling;
+	host_of(player_car)->handling = rom_pointer(handling);
 	player_car_next_surfaces();
 }
 
@@ -41,7 +41,7 @@ void player_car_build_torque_curves(void)
 	uint16_t next_speed = 0, next_force = 0;
 
 	curve_entry = pointer_to(address_of(screen) + 0x1300u);
-	torque_point = rom_pointer(player_car->torque_curves);
+	torque_point = host_of(player_car)->torque_curves;
 	gears_left = player_car->top_gear;
 	gears_left = (uint8_t)(gears_left + 1u);
 	do
@@ -194,7 +194,7 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 	const struct car_handling *car_handling = NULL;
 	uint16_t target_sideways_speed = 0, gap_to_ahead = 0, catch_up_change = 0;
 
-	car_handling = rom_pointer(player_car->handling);
+	car_handling = host_of(player_car)->handling;
 	player_car->wheel_effect_sides = 0u;
 	player_car->wheel_effect_1 = 0u;
 	player_car->wheel_effect_2 = 0u;
@@ -876,8 +876,8 @@ void player_car_next_surfaces(void)
 	player_car->surface_start = player_car->surface_next_start;
 	player_car->surface_next_start += stage_length;
 	stage_then_surfaces = &stage_roadside_surface_lists[address_of(stage_then_surfaces) & 0x7Fu];
-	player_car->surface_entry_1 = stage_then_surfaces->first;
-	player_car->surface_entry_2 = stage_then_surfaces->second;
+	host_of(player_car)->surface_entry_1 = rom_pointer(stage_then_surfaces->first);
+	host_of(player_car)->surface_entry_2 = rom_pointer(stage_then_surfaces->second);
 }
 
 /* The drag on the car: speed squared, times the model's off-road factor while slowed (car slowed_frames)
@@ -891,25 +891,25 @@ uint32_t player_car_road_drag(uint32_t drag, uint16_t road_x, uint16_t road_half
 	uint32_t empty_bits = 0, segment = 0, surface_bits = 0, surface_start = 0;
 	const struct roadside_surface *roadside_surface = NULL, *roadside_surface_2 = NULL;
 
-	roadside_surface = rom_pointer(player_car->surface_entry_1);
-	roadside_surface_2 = rom_pointer(player_car->surface_entry_2);
+	roadside_surface = host_of(player_car)->surface_entry_1;
+	roadside_surface_2 = host_of(player_car)->surface_entry_2;
 	if (roadside_surface->end < 0 && roadside_surface_2->end < 0 && player_car->surface_next_start <= player_car->segment)
 	{
 		player_car_next_surfaces();
-		roadside_surface = rom_pointer(player_car->surface_entry_1);
-		roadside_surface_2 = rom_pointer(player_car->surface_entry_2);
+		roadside_surface = host_of(player_car)->surface_entry_1;
+		roadside_surface_2 = host_of(player_car)->surface_entry_2;
 	}
 	segment = player_car->segment;
 	surface_start = player_car->surface_start;
 	if ((uint16_t)roadside_surface->end + surface_start <= segment)
 	{
 		roadside_surface = roadside_surface + 1;
-		player_car->surface_entry_1 = address_of(roadside_surface);
+		host_of(player_car)->surface_entry_1 = roadside_surface;
 	}
 	if ((uint16_t)roadside_surface_2->end + surface_start <= segment)
 	{
 		roadside_surface_2 = roadside_surface_2 + 1;
-		player_car->surface_entry_2 = address_of(roadside_surface_2);
+		host_of(player_car)->surface_entry_2 = roadside_surface_2;
 	}
 	if (player_car->slowed_frames != 0u)
 	{
