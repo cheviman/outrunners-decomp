@@ -3,7 +3,7 @@
  *    Description: the machine's main program: the boot and its checks, the second task, the frame wait, the start of a game, a screen and the board, the reset
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -222,7 +222,8 @@ uint16_t signature_checksum(void)
    game mode 1 with a fade in (fade 1), network_check_again, and the boot task's part again. */
 void second_task(uint32_t entry_point)
 {
-	uint32_t attract_car_list = 0, block_count = 0, clear_address = 0, fill = 0, fill_high = 0, input_changes = 0, mode = 0;
+	uint32_t attract_car_list = 0, block_count = 0, fill = 0, fill_high = 0, input_changes = 0, mode = 0;
+	uint32_t *clear_address = NULL;
 
 	switch (entry_point)
 	{
@@ -319,21 +320,21 @@ void second_task(uint32_t entry_point)
 		fill = 0u;
 		fill_high = 0u;
 		block_count = 0x100u;
-		clear_address = GAME_VARIABLES;
+		clear_address = &game->waiting_task_frame;
 		do
 		{
-			CLEARED_RAM_WORDS(clear_address)[0] = fill;
-			CLEARED_RAM_WORDS(clear_address)[1] = fill_high;
-			clear_address += 8u;
-			CLEARED_RAM_WORDS(clear_address)[0] = fill;
-			CLEARED_RAM_WORDS(clear_address)[1] = fill_high;
-			clear_address += 8u;
-			CLEARED_RAM_WORDS(clear_address)[0] = fill;
-			CLEARED_RAM_WORDS(clear_address)[1] = fill_high;
-			clear_address += 8u;
-			CLEARED_RAM_WORDS(clear_address)[0] = fill;
-			CLEARED_RAM_WORDS(clear_address)[1] = fill_high;
-			clear_address += 8u;
+			clear_address[0] = fill;
+			clear_address[1] = fill_high;
+			clear_address += 2;
+			clear_address[0] = fill;
+			clear_address[1] = fill_high;
+			clear_address += 2;
+			clear_address[0] = fill;
+			clear_address[1] = fill_high;
+			clear_address += 2;
+			clear_address[0] = fill;
+			clear_address[1] = fill_high;
+			clear_address += 2;
 			block_count--;
 		} while (block_count != 0u);
 		move_halfwords(WORK_RAM + 0x1FF84u, second_task_start_frame_ADDRESS, 0x3Eu);

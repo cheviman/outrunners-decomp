@@ -3,7 +3,7 @@
  *    Description: the link between the cabinets: the ISDN connection, the network check at boot, the race's entries and progress, the course records, the records sent and received
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1263,8 +1263,10 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 	uint32_t racer_copy = *p_racer_copy;
 	uint8_t branch = 0, host_pass_count = 0, pass_branch = 0, pass_count = 0, place = 0, player = 0;
 	uint16_t order = 0, pass_time = 0;
-	uint32_t ahead_player = 0, checkpoint = 0, checkpoint_offset = 0, comparisons_left = 0, counted_stages = 0, fork_index = 0, host_order = 0, host_racer_count = 0, next_player = 0, order_entry = 0, order_place = 0, pass_checkpoint = 0, pass_order = 0, pass_player = 0, racer = 0, racer_count = 0, racers_left = 0, sort_place = 0;
-	struct race *ahead_race = NULL, *checked_race = NULL, *passing_race = NULL, *race = NULL, *race_2 = NULL, *race_3 = NULL;
+	uint32_t ahead_player = 0, checkpoint = 0, checkpoint_offset = 0, comparisons_left = 0, fork_index = 0, host_racer_count = 0, next_player = 0, order_place = 0, pass_checkpoint = 0, pass_order = 0, pass_player = 0, racer = 0, racer_count = 0, racers_left = 0, sort_place = 0;
+	struct race *ahead_race = NULL, *checked_race = NULL, *host_order = NULL, *passing_race = NULL, *race = NULL, *race_2 = NULL, *race_3 = NULL;
+	uint8_t *order_entry = NULL;
+	struct screen *counted_stages = NULL;
 	uint8_t racer_total = 0;
 	uint32_t swapped_player = 0;
 
@@ -1274,34 +1276,33 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 	{
 		if (screen->is_host != 0u)
 		{
-			host_order = address_of(race_2) + 0x1Fu;
-			host_racer_count = RACE(host_order - 0x1Fu)->racer_count;
+			host_order = race_2;
+			host_racer_count = host_order->racer_count;
 			host_pass_count = race->state.pass_count;
-			host_order++;
-			order_entry = host_order;
+			order_entry = &host_order->race_order;
 			racers_left = host_racer_count;
 			do
 			{
-				checked_race = pointer_to(race_copy_offsets[RACE_ORDER_PLAYERS(order_entry)[0]] + GAME_VARIABLES);
+				checked_race = pointer_to(race_copy_offsets[order_entry[0]] + GAME_VARIABLES);
 				racers_left--;
 				order_entry++;
 			} while ((racers_left != 0u) & (checked_race->state.pass_seen == host_pass_count));
 			if (checked_race->state.pass_seen == host_pass_count)
 			{
-				order_entry = host_order;
-				counted_stages = address_of(screen) + 0x330u;
+				order_entry = &host_order->race_order;
+				counted_stages = screen;
 				racers_left = host_racer_count;
 				do
 				{
-					racer = RACE_ORDER_PLAYERS(order_entry)[0];
+					racer = order_entry[0];
 					passing_race = pointer_to(race_copy_offsets[racer] + GAME_VARIABLES);
 					racers_left--;
 					order_entry++;
-				} while ((racers_left != 0u) & (SCREEN(counted_stages - 0x330u)->progress.counted_stages[(int32_t)racer] == passing_race->state.stage_count));
-				if (SCREEN(counted_stages - 0x330u)->progress.counted_stages[(int32_t)racer] != passing_race->state.stage_count)
+				} while ((racers_left != 0u) & (counted_stages->progress.counted_stages[(int32_t)racer] == passing_race->state.stage_count));
+				if (counted_stages->progress.counted_stages[(int32_t)racer] != passing_race->state.stage_count)
 				{
 					checkpoint = passing_race->state.stage_count;
-					SCREEN(counted_stages - 0x330u)->progress.counted_stages[(int32_t)racer] = checkpoint;
+					counted_stages->progress.counted_stages[(int32_t)racer] = checkpoint;
 					race->state.pass_player = racer;
 					checkpoint = (uint8_t)(checkpoint - 1u);
 					race->state.pass_checkpoint = checkpoint;

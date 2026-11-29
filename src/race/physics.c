@@ -191,8 +191,9 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0;
 	uint8_t tyre_noise = 0;
 	uint16_t catch_up_target = 0, half_width = 0, max_road_x = 0, min_road_x = 0, new_sideways_speed = 0, road_half_width = 0, segment_then_offset = 0, start_road_x = 0, window_segment = 0;
-	uint32_t brake_force = 0, catch_up = 0, cornering = 0, drag = 0, drift = 0, drive_force = 0, forward_speed = 0, gas = 0, gear = 0, gear_curve = 0, gear_ratio = 0, grip = 0, new_speed = 0, next_segment = 0, origin_x = 0, origin_z = 0, road_force = 0, road_x = 0, segment_fraction = 0, segment_length = 0, segment_pitch = 0, speed = 0, steering = 0, wheel = 0;
+	uint32_t brake_force = 0, catch_up = 0, cornering = 0, drag = 0, drift = 0, drive_force = 0, forward_speed = 0, gas = 0, gear = 0, gear_ratio = 0, grip = 0, new_speed = 0, next_segment = 0, origin_x = 0, origin_z = 0, road_force = 0, road_x = 0, segment_fraction = 0, segment_length = 0, segment_pitch = 0, speed = 0, steering = 0, wheel = 0;
 	const struct car_handling *car_handling = NULL;
+	uint16_t *gear_curve = NULL;
 	uint16_t target_sideways_speed = 0, gap_to_ahead = 0, catch_up_change = 0;
 
 	car_handling = host_of(player_car)->handling;
@@ -228,9 +229,9 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 	current_object->player_car.brake_force = brake_force;
 	brake_force = brake_force * car_handling->brake_factor;
 	gear = player_car->gear;
-	gear_curve = address_of(screen) + 0x1300u + (uint16_t)(gear << 9);
+	gear_curve = pointer_to(address_of(screen) + 0x1300u + (uint16_t)(gear << 9));
 	speed = player_car->speed;
-	drive_force = (int32_t)((uint32_t)gas_pedal_curve[gas] * TORQUE_CURVE_FORCES(gear_curve)[speed >> 8]) >> 6;
+	drive_force = (int32_t)((uint32_t)gas_pedal_curve[gas] * gear_curve[speed >> 8]) >> 6;
 	gear_ratio = player_car->gear_ratio;
 	player_car_engine(road_force, drive_force, brake_force, car_handling, gear_ratio);
 	if (game->eeprom.settings.isdn_mode != 0u)

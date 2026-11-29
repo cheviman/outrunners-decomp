@@ -3,7 +3,7 @@
  *    Description: the screen's car each frame: its place, the view, the rivals' warning, the crash physics
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    28-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -37,11 +37,14 @@ void player_car_update(void)
 	uint32_t overflow = 0;
 	uint8_t crash_hit_sound = 0, dj_message = 0, frame_time = 0, tyre_noise = 0;
 	uint16_t grid_segment = 0, view_height_offset = 0;
-	uint32_t arrival_animation = 0, brake_index = 0, crash_animation = 0, distance_index = 0, draw_distances = 0, goal_stop = 0, grid_list = 0, grid_place = 0, grid_road_place = 0, hit_side = 0, impact = 0, model = 0, other_slide = 0, other_weight = 0, other_x = 0, own_slide = 0, own_speed = 0, own_weight = 0, player_time = 0, road_x = 0, screen_view_default = 0, segment_fraction = 0, segment_length = 0, segment_record = 0, side_gap = 0, speed_difference = 0, speed_loss = 0, start_record = 0;
+	uint32_t arrival_animation = 0, brake_index = 0, crash_animation = 0, distance_index = 0, grid_list = 0, grid_place = 0, grid_road_place = 0, hit_side = 0, impact = 0, model = 0, other_slide = 0, other_weight = 0, other_x = 0, own_slide = 0, own_speed = 0, own_weight = 0, player_time = 0, road_x = 0, segment_fraction = 0, segment_length = 0, segment_record = 0, side_gap = 0, speed_difference = 0, speed_loss = 0;
 	const struct crash_entry *crash_entry = NULL;
+	const uint16_t *draw_distances = NULL;
+	const struct goal_stop *goal_stop = NULL;
 	struct object *hit_object = NULL, *object = NULL;
 	struct race *other_record = NULL;
-	struct road_segment *car_segment_record = NULL;
+	struct road_segment *car_segment_record = NULL, *start_record = NULL;
+	const struct screen_view_default *screen_view_default = NULL;
 	uint8_t hit_guard = 0;
 	uint16_t timer = 0, timer_2 = 0, timer_3 = 0, timer_4 = 0;
 	uint32_t stage_count_place = 0;
@@ -56,24 +59,22 @@ void player_car_update(void)
 		{
 		case 0:
 			screen->current_stage = screen->built_stage;
-			draw_distances = screen_view_defaults[0].draw_distances;
+			draw_distances = rom_pointer(screen_view_defaults[0].draw_distances);
 			distance_index = RACE(screen->host_record)->racer_count;
-			screen_view_default = screen_view_defaults_ADDRESS + 0x4u;
+			screen_view_default = screen_view_defaults;
 			if (game->eeprom.settings.isdn_mode != 0u)
 				distance_index = 0u;
-			screen->draw_distance = DRAW_DISTANCE_LIST(draw_distances)[(int32_t)distance_index];
-			screen->eye_distance = SCREEN_VIEW_DEFAULT(screen_view_default - 0x4u)->eye_distance;
-			screen_view_default += 2u;
-			screen->sprite_origin_x = SCREEN_VIEW_DEFAULT(screen_view_default - 0x6u)->sprite_origin_x;
-			screen_view_default += 2u;
-			screen->sprite_origin_y = SCREEN_VIEW_DEFAULT(screen_view_default - 0x8u)->sprite_origin_y;
-			screen->view_pitch_base = SCREEN_VIEW_DEFAULT(screen_view_default - 0x8u)->view_pitch_bases[player_car->model];
+			screen->draw_distance = draw_distances[(int32_t)distance_index];
+			screen->eye_distance = screen_view_default->eye_distance;
+			screen->sprite_origin_x = screen_view_default->sprite_origin_x;
+			screen->sprite_origin_y = screen_view_default->sprite_origin_y;
+			screen->view_pitch_base = screen_view_default->view_pitch_bases[player_car->model];
 			player_car_set_horizon();
 			current_object->state++;
 			player_car->object = address_of(current_object);
 			player_car_start_course();
-			start_record = address_of(screen) + 0x2000u;
-			player_car->window_record = start_record;
+			start_record = &screen->road_segments[0];
+			player_car->window_record = address_of(start_record);
 			grid_segment = 0x10u;
 			player_car->window_segment = 0u;
 			grid_place = screen->places[screen->player];
@@ -87,18 +88,15 @@ void player_car_update(void)
 			player_car->segment = grid_segment;
 			grid_segment = (uint16_t)(grid_segment * 0x20u);
 			player_car->segment_offset = grid_segment;
-			start_record = LINKED(start_record, (uint16_t)(start_record + grid_segment));
+			start_record = pointer_to(LINKED(address_of(start_record), (uint16_t)(address_of(start_record) + grid_segment)));
 			grid_road_place = GRID_ROAD_PLACES(grid_road_place_lists[grid_list])[(int32_t)grid_place];
 			player_car->road_x = (uint16_t)grid_road_place;
 			player_car->segment_remaining = (uint16_t)(grid_road_place >> 16u);
-			current_object->player_car.heading = ROAD_SEGMENT(start_record)->heading;
-			start_record += 2u;
-			current_object->player_car.pitch = ROAD_SEGMENT(start_record - 0x2u)->pitch;
-			start_record += 2u;
-			current_object->player_car.world_x = grid_road_place + ROAD_SEGMENT(start_record - 0x4u)->x;
-			start_record += 4u;
-			current_object->player_car.world_z = ROAD_SEGMENT(start_record - 0x8u)->z;
-			current_object->player_car.world_y = ROAD_SEGMENT(start_record - 0x8u)->y;
+			current_object->player_car.heading = start_record->heading;
+			current_object->player_car.pitch = start_record->pitch;
+			current_object->player_car.world_x = grid_road_place + start_record->x;
+			current_object->player_car.world_z = start_record->z;
+			current_object->player_car.world_y = start_record->y;
 			current_object->palette = player_car_palettes[player_car->model];
 			current_object->player_car.timer = 8u;
 			if ((screen->demo_flags & 0x100u) == 0u)
@@ -258,11 +256,10 @@ void player_car_update(void)
 				player_car->race_time = player_time * 0xAu;
 				RACE(screen->race)->state.finished = 0xFFu;
 				current_object->player_car.step++;
-				goal_stop = goal_stops[screen->places[screen->player]];
-				current_object->player_car.stop_position += GOAL_STOP(goal_stop)->position;
-				goal_stop += 2u;
-				current_object->player_car.stop_x = GOAL_STOP(goal_stop - 0x2u)->x;
-				current_object->player_car.stop_speed = GOAL_STOP(goal_stop - 0x2u)->speed;
+				goal_stop = rom_pointer(goal_stops[screen->places[screen->player]]);
+				current_object->player_car.stop_position += goal_stop->position;
+				current_object->player_car.stop_x = goal_stop->x;
+				current_object->player_car.stop_speed = goal_stop->speed;
 				current_object->player_car.stop_wheel = current_object->player_car.wheel;
 				current_object->player_car.stop_gas = current_object->player_car.gas;
 			case 2:

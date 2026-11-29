@@ -108,10 +108,12 @@ void race_car_draw(void)
 {
 	uint8_t hard_acceleration_frame = 0, wheel_effect_sides = 0;
 	uint16_t crash_text_y = 0, element = 0, far_segment = 0, other_spray = 0, segment = 0, sprite_x = 0, sprite_y = 0, window_segment = 0, x_offset = 0, y_offset = 0;
-	uint32_t animation = 0, blink_counter = 0, body_animation = 0, body_attributes = 0, car = 0, depth = 0, depth_layer = 0, ignored = 0, palette = 0, piece = 0, relative_y = 0, scale = 0, screen_x = 0, screen_y = 0, second_rider_frame = 0, spray = 0, sprite_entry = 0, view = 0, view_offset = 0, x_term = 0, y_term = 0;
+	uint32_t animation = 0, blink_counter = 0, body_animation = 0, body_attributes = 0, depth = 0, depth_layer = 0, ignored = 0, palette = 0, relative_y = 0, scale = 0, screen_x = 0, screen_y = 0, second_rider_frame = 0, spray = 0, sprite_entry = 0, view = 0, view_offset = 0, x_term = 0, y_term = 0;
+	struct car *car = NULL;
 	const struct car_part_place *rider_places = NULL;
 	struct race *race = NULL;
 	struct race_car_rider *first_rider = NULL, *second_rider = NULL;
+	const struct sprite_piece *piece = NULL;
 	uint16_t swapped_rider = 0, swapped_spray = 0;
 
 	current_object->race_car.blink_counter++;
@@ -139,22 +141,17 @@ void race_car_draw(void)
 		if (far_segment <= segment)
 			return;
 	}
-	car = address_of(player_car) + 0xDCu;
+	car = player_car;
 	r12 = (uint32_t)race->state.world_x - player_car->view_x;
 	relative_y = (uint32_t)race->state.world_y - player_car->view_y;
 	r14 = (uint32_t)race->state.world_z - player_car->view_z;
-	x_term = r12 * CAR(car - 0xDCu)->view_matrix_xx;
-	car += 4u;
-	y_term = relative_y * CAR(car - 0xE0u)->view_matrix_xy;
-	car += 4u;
-	screen_x = (int32_t)(x_term + r14 * CAR(car - 0xE4u)->view_matrix_xz + y_term) >> 14;
-	car += 4u;
-	x_term = r12 * CAR(car - 0xE8u)->view_matrix_yx;
-	car += 4u;
-	y_term = relative_y * CAR(car - 0xECu)->view_matrix_yy;
-	car += 4u;
-	screen_y = (int32_t)(x_term + r14 * CAR(car - 0xF0u)->view_matrix_yz + y_term) >> 14;
-	depth = (int32_t)(r12 * CAR(car - 0xF0u)->view_matrix_zx + r14 * CAR(car - 0xF0u)->view_matrix_zz + relative_y * CAR(car - 0xF0u)->view_matrix_zy) >> 14;
+	x_term = r12 * car->view_matrix_xx;
+	y_term = relative_y * car->view_matrix_xy;
+	screen_x = (int32_t)(x_term + r14 * car->view_matrix_xz + y_term) >> 14;
+	x_term = r12 * car->view_matrix_yx;
+	y_term = relative_y * car->view_matrix_yy;
+	screen_y = (int32_t)(x_term + r14 * car->view_matrix_yz + y_term) >> 14;
+	depth = (int32_t)(r12 * car->view_matrix_zx + r14 * car->view_matrix_zz + relative_y * car->view_matrix_zy) >> 14;
 	if (depth <= 0x40u || depth >= 0x3000u)
 	{
 		if (current_object->race_car.rival != 0u)
@@ -243,18 +240,16 @@ void race_car_draw(void)
 			}
 			first_rider->frame = r14;
 			second_rider->frame = second_rider_frame;
-			piece = SPRITE_ANIMATION(sprite_animations[animation])->frames[race->state.frame] + 2u;
-			view = SPRITE_PIECE(piece)->attributes;
-			piece += 2u;
+			piece = rom_pointer(SPRITE_ANIMATION(sprite_animations[animation])->frames[race->state.frame] + 2u);
+			view = piece->attributes;
 			view = view & 0x40u;
 			view = view >> 6;
 			view = (uint16_t)(view * 0x34u);
-			view = (uint16_t)(view + (uint16_t)(SPRITE_PIECE(piece - 0x2u)->sprite - current_object->race_car.first_body_piece) / 3u);
+			view = (uint16_t)(view + (uint16_t)(piece->sprite - current_object->race_car.first_body_piece) / 3u);
 			current_object->race_car.view = view;
 			view_offset = (uint16_t)(view << 4);
-			piece += 2u;
-			y_offset = (uint16_t)SPRITE_PIECE(piece - 0x4u)->y_offset;
-			x_offset = (uint16_t)SPRITE_PIECE(piece - 0x4u)->x_offset;
+			y_offset = (uint16_t)piece->y_offset;
+			x_offset = (uint16_t)piece->x_offset;
 			r12 = (r12 & ~0xFFu) | current_object->race_car.gesture_shown;
 			if ((r12 & first_rider->gesture_mask) == 0u)
 			{

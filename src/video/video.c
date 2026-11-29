@@ -3,7 +3,7 @@
  *    Description: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -22,38 +22,40 @@
 uint32_t init_screen(void)
 {
 	uint16_t course_length = 0, section_length = 0;
-	uint32_t command_routine = 0, course_place = 0, courses_left = 0, index = 0, length = 0, length_place = 0, screen_hardware = 0, stage_course = 0;
+	uint32_t command_routine = 0, courses_left = 0, index = 0, length = 0;
+	const uint8_t *course_place = NULL;
+	const uint32_t *stage_course = NULL;
+	const struct screen_hardware *screen_hardware = NULL;
+	uint16_t *length_place = NULL;
 	uint32_t command = 0;
 
 	index = address_of(screen) >> 16;
 	index = index & 1u;
 	screen->index = index;
-	screen_hardware = screen_hardware_records[index];
-	screen->sprite_screen_bit = SCREEN_HARDWARE(screen_hardware)->sprite_screen_bit;
-	screen_hardware += 2u;
-	screen->palette_ram = SCREEN_HARDWARE(screen_hardware - 0x2u)->palette_ram;
-	screen_hardware += 4u;
-	screen->mixer = SCREEN_HARDWARE(screen_hardware - 0x6u)->mixer;
-	screen->io_chip = SCREEN_HARDWARE(screen_hardware - 0x6u)->io_chip;
+	screen_hardware = rom_pointer(screen_hardware_records[index]);
+	screen->sprite_screen_bit = screen_hardware->sprite_screen_bit;
+	screen->palette_ram = screen_hardware->palette_ram;
+	screen->mixer = screen_hardware->mixer;
+	screen->io_chip = screen_hardware->io_chip;
 	screen->draw_distance = DRAW_DISTANCE_LIST(screen_view_defaults[0].draw_distances)[1];
 	screen->eye_distance = screen_view_defaults[0].eye_distance;
 	screen->sprite_origin_x = screen_view_defaults[0].sprite_origin_x;
 	screen->sprite_origin_y = screen_view_defaults[0].sprite_origin_y;
 	screen->view_pitch_base = screen_view_defaults[0].view_pitch_bases[0];
-	stage_course = stage_courses_ADDRESS;
-	length_place = address_of(screen) + 0x700u;
+	stage_course = stage_courses;
+	length_place = &screen->stage_lengths[0];
 	courses_left = 0x1Fu;
 	do
 	{
-		course_place = COURSE_POINTER(stage_course)[0];
+		course_place = rom_pointer(stage_course[0]);
 		section_length = 0u;
 		course_length = 0u;
-		stage_course += 4u;
+		stage_course++;
 		course_length += section_length;
 		for (;;)
 		{
-			length = (COURSE_BYTES(course_place)[0] | ((uint32_t)COURSE_BYTES(course_place)[1] << 8u));
-			course_place += 6u;
+			length = (course_place[0] | ((uint32_t)course_place[1] << 8u));
+			course_place += 6;
 			if ((int16_t)length >= 0)
 			{
 				course_length += length;
@@ -67,11 +69,11 @@ uint32_t init_screen(void)
 			case 4:
 				continue;
 			case 0:
-				course_place -= 4u;
-				course_place = (COURSE_BYTES(course_place)[0] | ((uint32_t)COURSE_BYTES(course_place)[1] << 8u) | ((uint32_t)COURSE_BYTES(course_place)[2] << 16u) | ((uint32_t)COURSE_BYTES(course_place)[3] << 24u));
+				course_place -= 4;
+				course_place = rom_pointer((course_place[0] | ((uint32_t)course_place[1] << 8u) | ((uint32_t)course_place[2] << 16u) | ((uint32_t)course_place[3] << 24u)));
 				continue;
 			case 3:
-				course_place -= 2u;
+				course_place -= 2;
 				continue;
 			case 1:
 			case 5:
@@ -79,11 +81,11 @@ uint32_t init_screen(void)
 			}
 			break;
 		}
-		STAGE_LENGTH_LIST(length_place)[0] = course_length;
+		length_place[0] = course_length;
 		courses_left--;
-		length_place += 2u;
+		length_place++;
 	} while (courses_left != 0u);
-	STAGE_LENGTH_LIST(length_place)[0] = 0x14Au;
+	length_place[0] = 0x14Au;
 	return command_routine;
 }
 

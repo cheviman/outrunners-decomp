@@ -850,13 +850,13 @@ void turntable_scenery_show(void)
 		size = group->size;
 		current_object->size_step = size >> 12;
 		current_object->turntable_scenery.size = size & 0xFFFu;
-		current_object->turntable_scenery.item_list = address_of(&group->item_list_offset) + group->item_list_offset;
+		host_of(current_object)->turntable_scenery.item_list = rom_pointer(address_of(&group->item_list_offset) + group->item_list_offset);
 		current_object->state++;
 		break;
 	case 1:
 		break;
 	}
-	item_place = rom_pointer(current_object->turntable_scenery.item_list);
+	item_place = host_of(current_object)->turntable_scenery.item_list;
 	saved_place = &current_object->turntable_scenery.item_places;
 	current_object->turntable_scenery.angle = OBJECT(current_object->turntable_scenery.car_select)->car_select.angle;
 	for (;;)

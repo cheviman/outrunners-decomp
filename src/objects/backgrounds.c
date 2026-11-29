@@ -521,7 +521,7 @@ void palette_cycle_update(void)
 		palette_cycle_record = host_of(current_object)->palette_cycle.data;
 		current_object->palette_cycle.delay = palette_cycle_record->delay;
 		current_object->palette_cycle.frames_left = palette_cycle_record->frames_left;
-		current_object->palette_cycle.palette_list = palette_cycle_record->palette_list;
+		host_of(current_object)->palette_cycle.palette_list = rom_pointer(palette_cycle_record->palette_list);
 		step_frames = (uint16_t)palette_cycle_record->step_frames;
 		current_object->palette_cycle.step_frames = step_frames;
 		current_object->palette_cycle.step_countdown = step_frames;
@@ -599,7 +599,7 @@ void palette_cycle_update(void)
 	if (step_countdown != 1u)
 		return;
 	current_object->palette_cycle.step_countdown = current_object->palette_cycle.step_frames;
-	palette_list = rom_pointer(current_object->palette_cycle.palette_list);
+	palette_list = host_of(current_object)->palette_cycle.palette_list;
 	palettes = palette_list[0];
 	palette_list++;
 	if ((int32_t)palettes < 0)
@@ -608,7 +608,7 @@ void palette_cycle_update(void)
 		palettes = palette_list[0];
 		palette_list++;
 	}
-	current_object->palette_cycle.palette_list = address_of(palette_list);
+	host_of(current_object)->palette_cycle.palette_list = palette_list;
 	queue_palette_list(palettes);
 }
 

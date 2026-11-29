@@ -150,7 +150,7 @@ field road_row_record 08 x_offset s16           # -> object 20
 field road_row_record 0A y_offset s16           # -> object 24
 field road_row_record 0C spacing u16            # -> object 10
 field road_row_record 0E count u16              # -> object 12
-field road_row_record 10 hit_box u16[4]             # its hit box, an item_hit_box: the bounds along the road (along_start, along_end), then across it (across_start, across_end), which the hit checks read a halfword each; the code that starts the object tests the first two as one word (0128CA, 012B42 "test.w [R10]"): none when both are 0; its address -> object 60, where road_row_hit_check reads it (020EBF: 30 -30 50 250, decimal)
+member road_row_record 10 hit_box item_hit_box         # its hit box, an item_hit_box: the bounds along the road (along_start, along_end), then across it (across_start, across_end), which the hit checks read a halfword each; the code that starts the object tests the first two as one word (0128CA, 012B42 "test.w [R10]"): none when both are 0; its address -> object 60, where road_row_hit_check reads it (020EBF: 30 -30 50 250, decimal)
 # The objects of a road's stream (road_object_streams), each a (position, command) halfword pair; command 0
 # goes on with the object's handler and its parameter (12 bytes in all; 1 and 2 are 4, 3 a fork: the table of
 # its branches' streams follows): road_object_stream_read 01273D "movz.hw [R10+], R0" (compared with car
@@ -176,7 +176,7 @@ field flashing_scenery_record 0A x_offset s16           # 012942 -> object 20
 field flashing_scenery_record 0C y_offset s16           # 012947 -> object 24
 field flashing_scenery_record 0E spacing u16            # 01294C -> object 10
 field flashing_scenery_record 10 count u16              # 012951 -> object 12
-field flashing_scenery_record 12 hit_box u16[4]             # its hit box, an item_hit_box: the bounds along the road (along_start, along_end), then across it (across_start, across_end), which the hit checks read a halfword each; the code that starts the object tests the first two as one word (012956 "test.w [R10]"): none when both are 0; its address -> object 60
+member flashing_scenery_record 12 hit_box item_hit_box         # its hit box, an item_hit_box: the bounds along the road (along_start, along_end), then across it (across_start, across_end), which the hit checks read a halfword each; the code that starts the object tests the first two as one word (012956 "test.w [R10]"): none when both are 0; its address -> object 60
 # The palettes a flashing_scenery cycles through, one a frame (flashing_scenery_update 012990 "movs.hw [R10+],
 # R0"): a negative entry goes back that many bytes (012997 "add.w R0, R10") to the list's start (-8 after
 # three, -18 after eight, decimal: 021041, 022FF2, 023E56, 024C16, 0287AA, 02C444). Halfwords at an odd address,
@@ -254,7 +254,7 @@ field start_gate_record 08 x_offset s16           # 012FFA -> object 20
 field start_gate_record 0A y_offset s16           # 012FFF -> object 24
 field start_gate_record 0C spacing u16            # 013004 -> object 10
 field start_gate_record 0E count u16              # 013009 -> object 12
-field start_gate_record 10 hit_box u16[4]             # its hit box, an item_hit_box: the bounds along the road (along_start, along_end), then across it (across_start, across_end), which the hit checks read a halfword each; the code that starts the object tests the first two as one word (01300E "test.w [R10]"): none when both are 0; its address -> object 60
+member start_gate_record 10 hit_box item_hit_box         # its hit box, an item_hit_box: the bounds along the road (along_start, along_end), then across it (across_start, across_end), which the hit checks read a halfword each; the code that starts the object tests the first two as one word (01300E "test.w [R10]"): none when both are 0; its address -> object 60
 # The record of a man with a chequered flag: the one at the start (start_flagman_update 01309B-0130B7, 020D14)
 # and the ones at the forks and the goal (flagman_update 01311C-013138, 02DA44 and 02DC07): the standing and
 # the waving animations (6E, 6F), the palette (7B), the side and the offsets
@@ -298,6 +298,7 @@ field goal_parade_record 0A draw_mode u8       # 01349A -> object 3E (9)
 field goal_parade_record 0B scale_shift u8     # 01349F -> object 44 (1)
 # The record of a sounding_scenery (sounding_scenery_update 01353F-013572, from field 18; three, 02B69C,
 # 02BA44, 02CAD0): road_row_record's fields, then the sound where a hit box would be
+elements sounding_scenery_sound u16   # a sounding_scenery_record's sound (sounding_scenery sound_entry)
 struct sounding_scenery_record 12 rom
 field sounding_scenery_record 00 animation u16          # 013543 "movz.hw [R10+], R9": animation_start's
 field sounding_scenery_record 02 palette u16            # 013546 -> object 3A
@@ -326,7 +327,7 @@ field traffic_sprite_record 02 palette u16       # 01390F -> object 3A
 field traffic_sprite_record 04 passing_sound u8  # 01391A -> object 81
 field traffic_sprite_record 05 hit_sound u8      # 013920 -> object 82
 field traffic_sprite_record 06 weight u16        # 013926 -> object 6A
-field traffic_sprite_record 08 hit_box u16[4]    # its address -> object 60 (01392B), where traffic_hit_check reads it (030B60: 48 0 -20 20, decimal)
+member traffic_sprite_record 08 hit_box item_hit_box # its address -> object 60 (01392B), where traffic_hit_check reads it (030B60: 48 0 -20 20, decimal)
 # The traffic of a stage (each list of stage_road_object_lists, from traffic_spawner field 18; 647 entries, closed by
 # 8000 FFFF): traffic_spawner_update 013821-013814 starts the entries whose position, plus the stage's start, is
 # within the draw distance of the leader's view, when their level is not above traffic_level
@@ -644,7 +645,7 @@ scoped object flashing_scenery 3F side s8
 scoped object flashing_scenery 45 size_table u8
 scoped object flashing_scenery 56 first_position s16
 scoped object flashing_scenery 58 end_position s16
-scoped object flashing_scenery 60 hit_box u32 rom
+scoped object flashing_scenery 60 hit_box u32 item_hit_box
 scoped object overhead_scenery 5C screen_centered u8
 scoped object flagman 10 draw_distance u16
 scoped object flagman 18 record u32 flagman_record
@@ -1193,7 +1194,7 @@ scoped object crest_clip 86 clip_right u16
 # which the object's own code writes as one word (crest_clip clip_entry); each is a family of its one function
 scoped object draw_object_entry 38 entry u32      # 00F104, 00F10B "movcu.h [38[R20]], #8, [R10], #8": the entry it copies into the list
 scoped object draw_object_command 38 entry u32    # 00F126, 00F12D "movcu.h [38[R20]], #8, [R10], #8"
-scoped object traffic_spawner 18 list u32 rom
+scoped object traffic_spawner 18 list u32 traffic_spawn_entry
 scoped object traffic_spawner 1C stage_start s16
 scoped object traffic_spawner 1E stage u8
 scoped object traffic_spawner 2C traffic_level u16
@@ -1257,7 +1258,7 @@ scoped object start_gate 24 y_offset s16
 scoped object start_gate 3F side s8
 scoped object start_gate 56 first_position s16
 scoped object start_gate 58 end_position s16
-scoped object start_gate 60 hit_box u32 rom
+scoped object start_gate 60 hit_box u32 item_hit_box
 scoped object start_flagman 18 record u32 flagman_record
 scoped object start_flagman 1C position s16
 scoped object start_flagman 20 x_offset s16
@@ -2634,7 +2635,7 @@ scoped object car_attendant 2E radius u16
 scoped object turntable_car 09 car u8
 scoped object turntable_car 1C size u16
 scoped object turntable_scenery 09 group u8
-scoped object turntable_scenery 18 item_list u32 rom
+scoped object turntable_scenery 18 item_list u32 turntable_scenery_item
 scoped object turntable_scenery 1C size u16
 scoped object turntable_scenery 2C angle u16
 scoped object turntable_scenery 50 previous_place u32
@@ -2743,8 +2744,8 @@ field road_surface_layer_setup 1C line_select_table u32   # "mov.w [R10], R10" (
 # put back (+ 34, + 52, 30 each); road_tiles_change_update walks them a byte at a time: "movz.bw [R12+], R0"
 # (017205...), "movz.bw [R13+], R0", "mov.b [R12+], [R11]" (01729C...), "mov.b [R10+], [R11]" (0172F4...)
 elements road_tiles_change_bytes u8
-017444  table road_tiles_change_first_data  u8   # the data list of the first flag's road_tiles_change (events 1 and 3): road_surface_start_tiles_change "movea.b 17444[PC], 38[R21]" (01719D); census ROM 017444-0174B3
-0174B4  table road_tiles_change_second_data  u8   # the second flag's (events 2 and 3): road_surface_update "movea.b 174B4[PC], 38[R21]" (0171C0); census ROM 0174B4-017523
+017444  table road_tiles_change_first_data  road_tiles_change_bytes   # the data list of the first flag's road_tiles_change (events 1 and 3): road_surface_start_tiles_change "movea.b 17444[PC], 38[R21]" (01719D); census ROM 017444-0174B3
+0174B4  table road_tiles_change_second_data  road_tiles_change_bytes   # the second flag's (events 2 and 3): road_surface_update "movea.b 174B4[PC], 38[R21]" (0171C0); census ROM 0174B4-017523
 local road_tiles_change_update 017229 t1 target_page
 local road_tiles_change_update 017350 t1 target_page_back
 017524  func  race_background_update
@@ -4487,7 +4488,7 @@ scoped object pulled_vehicle 84 stop_distance u16
 scoped object flagman 58 trigger_position s16
 scoped object santa_sleigh 58 trigger_position s16
 scoped object goal_parade 58 trigger_position s16
-scoped object sounding_scenery 60 sound_entry u32 rom
+scoped object sounding_scenery 60 sound_entry u32 sounding_scenery_sound   # the address of its record's sound, where road_row_start's record has its hit box; nothing reads it
 scoped object palette_fade 28 upload_length u16
 scoped object palette_fade 2C upload_colours u32
 scoped object checkpoint_board F0 row_steps u8[8]   # each row's step (checkpoint_board_row_state_jumps), by the row's player

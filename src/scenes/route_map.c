@@ -43,8 +43,10 @@
 void route_map_update(void)
 {
 	uint8_t dj_message = 0, landmark_index = 0, leg_number = 0;
-	uint32_t background_setup = 0, branch_road_length = 0, colour_block = 0, landmarks_left = 0, leg_distance = 0, legs_left = 0, lengths_place = 0, route_branches = 0, route_map_registers = 0, setup_base = 0, stage_length = 0, stage_lengths = 0;
+	uint32_t background_setup = 0, branch_road_length = 0, colour_block = 0, landmarks_left = 0, leg_distance = 0, legs_left = 0, route_branches = 0, setup_base = 0, stage_length = 0, stage_lengths = 0;
 	struct object *object = NULL;
+	const struct route_map_registers *route_map_registers = NULL;
+	struct screen *lengths_place = NULL;
 	uint8_t timer = 0, timer_2 = 0, start_leg_frames = 0, turn_leg_frames = 0, approach_leg_frames = 0, branch_leg_frames = 0, stage_leg_frames = 0, timer_3 = 0, timer_4 = 0, timer_5 = 0;
 	uint32_t zoom_x_address = 0, zoom_y_address = 0, page_select_long = 0, scroll_x_address = 0, scroll_x_address_2 = 0, scroll_x_address_3 = 0, scroll_x_address_4 = 0, scroll_y_address = 0, scroll_x_address_5 = 0, scroll_y_address_2 = 0, scroll_x_address_6 = 0, scroll_x_address_7 = 0, scroll_x_address_8 = 0, page_select_long_2 = 0, scroll_x_address_9 = 0, scroll_x_address_10 = 0, scroll_y_address_3 = 0, scroll_x_address_11 = 0, scroll_y_address_4 = 0, scroll_x_address_12 = 0, scroll_y_address_5 = 0, zoom_x_address_2 = 0, zoom_y_address_2 = 0, scroll_x_address_13 = 0, scroll_y_address_6 = 0, page_select_long_3 = 0, second_scroll_x_address = 0, second_scroll_y_address = 0;
 
@@ -56,37 +58,23 @@ void route_map_update(void)
 		{
 		case 0:
 			screen->route_map_signals = 0u;
-			route_map_registers = route_map_register_sets_ADDRESS + ((uint32_t)screen->index << 4) * 4u;
-			current_object->route_map.pages_address = ROUTE_MAP_REGISTERS(route_map_registers)->pages_address;
-			route_map_registers += 4u;
-			current_object->route_map.scroll_x_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x4u)->scroll_x_address;
-			route_map_registers += 4u;
-			current_object->route_map.scroll_y_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x8u)->scroll_y_address;
-			route_map_registers += 4u;
-			current_object->route_map.zoom_x_address = ROUTE_MAP_REGISTERS(route_map_registers - 0xCu)->zoom_x_address;
-			route_map_registers += 4u;
-			current_object->route_map.zoom_y_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x10u)->zoom_y_address;
-			route_map_registers += 4u;
-			current_object->route_map.zoom_center_x_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x14u)->zoom_center_x_address;
-			route_map_registers += 4u;
-			current_object->route_map.zoom_center_y_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x18u)->zoom_center_y_address;
-			route_map_registers += 4u;
-			current_object->route_map.register_scroll_x_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x1Cu)->register_scroll_x_address;
-			route_map_registers += 4u;
-			current_object->route_map.register_scroll_y_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x20u)->register_scroll_y_address;
-			route_map_registers += 4u;
-			current_object->route_map.tile_bank_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x24u)->tile_bank_address;
-			route_map_registers += 4u;
-			current_object->route_map.second_pages_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x28u)->second_pages_address;
-			route_map_registers += 4u;
-			current_object->route_map.second_scroll_x_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x2Cu)->second_scroll_x_address;
-			route_map_registers += 4u;
-			current_object->route_map.second_scroll_y_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x30u)->second_scroll_y_address;
-			route_map_registers += 4u;
-			current_object->route_map.second_register_scroll_x_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x34u)->second_register_scroll_x_address;
-			route_map_registers += 4u;
-			current_object->route_map.second_register_scroll_y_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x38u)->second_register_scroll_y_address;
-			current_object->route_map.second_tile_bank_address = ROUTE_MAP_REGISTERS(route_map_registers - 0x38u)->second_tile_bank_address;
+			route_map_registers = &route_map_register_sets[screen->index];
+			current_object->route_map.pages_address = route_map_registers->pages_address;
+			current_object->route_map.scroll_x_address = route_map_registers->scroll_x_address;
+			current_object->route_map.scroll_y_address = route_map_registers->scroll_y_address;
+			current_object->route_map.zoom_x_address = route_map_registers->zoom_x_address;
+			current_object->route_map.zoom_y_address = route_map_registers->zoom_y_address;
+			current_object->route_map.zoom_center_x_address = route_map_registers->zoom_center_x_address;
+			current_object->route_map.zoom_center_y_address = route_map_registers->zoom_center_y_address;
+			current_object->route_map.register_scroll_x_address = route_map_registers->register_scroll_x_address;
+			current_object->route_map.register_scroll_y_address = route_map_registers->register_scroll_y_address;
+			current_object->route_map.tile_bank_address = route_map_registers->tile_bank_address;
+			current_object->route_map.second_pages_address = route_map_registers->second_pages_address;
+			current_object->route_map.second_scroll_x_address = route_map_registers->second_scroll_x_address;
+			current_object->route_map.second_scroll_y_address = route_map_registers->second_scroll_y_address;
+			current_object->route_map.second_register_scroll_x_address = route_map_registers->second_register_scroll_x_address;
+			current_object->route_map.second_register_scroll_y_address = route_map_registers->second_register_scroll_y_address;
+			current_object->route_map.second_tile_bank_address = route_map_registers->second_tile_bank_address;
 			setup_base = screen->index * 5u * 2u;
 			route_branches = screen->progress.route_branches[0];
 			current_object->route_map.first_branch = route_branches;
@@ -254,9 +242,9 @@ void route_map_update(void)
 			}
 			else
 			{
-				lengths_place = address_of(screen) + 0x700u;
-				leg_distance = (uint32_t)game->race_copies[screen->player].state.segment - player_car->reached_stage_start - SCREEN(lengths_place - 0x700u)->stage_lengths[screen->current_stage];
-				branch_road_length = SCREEN(lengths_place - 0x700u)->branch_road_length;
+				lengths_place = screen;
+				leg_distance = (uint32_t)game->race_copies[screen->player].state.segment - player_car->reached_stage_start - lengths_place->stage_lengths[screen->current_stage];
+				branch_road_length = lengths_place->branch_road_length;
 				current_object->route_map.last_leg_progress = divide_s32(leg_distance << 2, branch_road_length);
 				current_object->route_map.leg_frames = divide_s32(leg_distance * 3u * 2u, branch_road_length);
 				screen->route_map_signals |= 0x40u;
@@ -383,9 +371,9 @@ void route_map_update(void)
 			}
 			else
 			{
-				lengths_place = address_of(screen) + 0x700u;
-				leg_distance = (uint32_t)game->race_copies[screen->player].state.segment - player_car->reached_stage_start - SCREEN(lengths_place - 0x700u)->stage_lengths[screen->current_stage];
-				branch_road_length = SCREEN(lengths_place - 0x700u)->branch_road_length;
+				lengths_place = screen;
+				leg_distance = (uint32_t)game->race_copies[screen->player].state.segment - player_car->reached_stage_start - lengths_place->stage_lengths[screen->current_stage];
+				branch_road_length = lengths_place->branch_road_length;
 				current_object->route_map.last_leg_progress = divide_s32(leg_distance << 2, branch_road_length);
 				current_object->route_map.leg_frames = divide_s32(leg_distance * 5u * 2u, branch_road_length);
 				screen->route_map_signals |= 0x40u;

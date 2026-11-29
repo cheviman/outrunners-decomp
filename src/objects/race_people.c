@@ -486,7 +486,7 @@ void race_car_start_ending(void)
 			actor = start_object();
 			actor->handler = function_number(OBJECT_LIST_PAIR(actor_list)->handler);
 			actor_list += 4u;
-			actor->goal_actor.script = OBJECT_LIST_PAIR(actor_list - 0x4u)->data;
+			host_of(actor)->goal_actor.script = rom_pointer(OBJECT_LIST_PAIR(actor_list - 0x4u)->data);
 			actor->goal_actor.scene = address_of(current_object);
 			actor_list += 4u;
 			actor_count--;
@@ -619,12 +619,12 @@ void goal_actor_run(void)
 	uint32_t carry = 0;
 	uint8_t frame_time = 0;
 	uint16_t step_flags = 0;
-	uint32_t animation = 0, ignored = 0, script = 0, step_value = 0;
-	const uint16_t *script_word = NULL;
+	uint32_t animation = 0, ignored = 0, step_value = 0;
+	const uint16_t *script = NULL, *script_word = NULL;
 	uint16_t wait_count = 0, repeat_count = 0;
 	uint32_t next_step = 0, command = 0, step_end = 0;
 
-	script_word = rom_pointer(current_object->goal_actor.script);
+	script_word = host_of(current_object)->goal_actor.script;
 	for (;;)
 	{
 		step_flags = script_word[0];
@@ -642,7 +642,7 @@ void goal_actor_run(void)
 				return;
 			}
 			current_object->goal_actor.counter = 0u;
-			current_object->goal_actor.script = address_of(script_word);
+			host_of(current_object)->goal_actor.script = script_word;
 			continue;
 		}
 		carry = (uint16_t)(step_flags * 2u) < step_flags;
@@ -654,12 +654,12 @@ void goal_actor_run(void)
 			script_word++;
 			if (current_object->goal_actor.counter <= repeat_count)
 			{
-				script_word = rom_pointer(current_object->goal_actor.step);
-				current_object->goal_actor.script = address_of(script_word);
+				script_word = host_of(current_object)->goal_actor.step;
+				host_of(current_object)->goal_actor.script = script_word;
 				continue;
 			}
 			current_object->goal_actor.counter = 0u;
-			current_object->goal_actor.script = address_of(script_word);
+			host_of(current_object)->goal_actor.script = script_word;
 			continue;
 		}
 		carry = (uint16_t)(step_flags * 2u) < step_flags;
@@ -762,9 +762,9 @@ void goal_actor_run(void)
 		if (carry == 0u)
 		{
 			next_step = address_of(script_word);
-			script = current_object->goal_actor.script;
-			current_object->goal_actor.script = next_step;
-			current_object->goal_actor.step = script;
+			script = host_of(current_object)->goal_actor.script;
+			host_of(current_object)->goal_actor.script = rom_pointer(next_step);
+			host_of(current_object)->goal_actor.step = script;
 			draw_object(step_value);
 			return;
 		}
@@ -775,9 +775,9 @@ void goal_actor_run(void)
 		case 0:
 			OBJECT(current_object->goal_actor.scene)->state = 2u;
 			next_step = address_of(script_word);
-			script = current_object->goal_actor.script;
-			current_object->goal_actor.script = next_step;
-			current_object->goal_actor.step = script;
+			script = host_of(current_object)->goal_actor.script;
+			host_of(current_object)->goal_actor.script = rom_pointer(next_step);
+			host_of(current_object)->goal_actor.step = script;
 			draw_object(step_value);
 			return;
 		case 1:
@@ -786,24 +786,24 @@ void goal_actor_run(void)
 			return;
 		case 2:
 			step_end = address_of(script_word);
-			script = current_object->goal_actor.script;
-			current_object->goal_actor.script = step_end;
-			current_object->goal_actor.step = script;
+			script = host_of(current_object)->goal_actor.script;
+			host_of(current_object)->goal_actor.script = rom_pointer(step_end);
+			host_of(current_object)->goal_actor.step = script;
 			return;
 		case 3:
 			current_object->flags ^= 0x40u;
 			next_step = address_of(script_word);
-			script = current_object->goal_actor.script;
-			current_object->goal_actor.script = next_step;
-			current_object->goal_actor.step = script;
+			script = host_of(current_object)->goal_actor.script;
+			host_of(current_object)->goal_actor.script = rom_pointer(next_step);
+			host_of(current_object)->goal_actor.step = script;
 			draw_object(step_value);
 			return;
 		case 4:
 			player_car->segment_progress = (player_car->segment_progress & 0xFFFF0000u) | ((uint16_t)player_car->segment_progress + 0x4000u & 0xFFFFu);
 			next_step = address_of(script_word);
-			script = current_object->goal_actor.script;
-			current_object->goal_actor.script = next_step;
-			current_object->goal_actor.step = script;
+			script = host_of(current_object)->goal_actor.script;
+			host_of(current_object)->goal_actor.script = rom_pointer(next_step);
+			host_of(current_object)->goal_actor.step = script;
 			draw_object(step_value);
 			return;
 		case 5:
@@ -814,11 +814,11 @@ void goal_actor_run(void)
 		script_word++;
 		if (current_object->goal_actor.counter <= step_value)
 		{
-			script_word = rom_pointer(current_object->goal_actor.step);
-			current_object->goal_actor.script = address_of(script_word);
+			script_word = host_of(current_object)->goal_actor.step;
+			host_of(current_object)->goal_actor.script = script_word;
 			continue;
 		}
 		current_object->goal_actor.counter = 0u;
-		current_object->goal_actor.script = address_of(script_word);
+		host_of(current_object)->goal_actor.script = script_word;
 	}
 }

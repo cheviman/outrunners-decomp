@@ -87,6 +87,7 @@ uint32_t road_object_stream_start_object(uint16_t position, uint32_t entry)
 
 	object = start_object();
 	object->position = position + current_object->road_object_stream.stage_start;
+	object_sync_field(object, &object->position);
 	object->handler = function_number(ROAD_OBJECT_STREAM_ENTRY(entry - 0x4u)->handler);
 	entry += 4u;
 	object->parameter = ROAD_OBJECT_STREAM_ENTRY(entry - 0x8u)->parameter;
@@ -222,9 +223,9 @@ void road_row_start(void)
 	current_object->y_offset = road_row_record->y_offset;
 	current_object->road_row.spacing = road_row_record->spacing;
 	current_object->road_row.count = road_row_record->count;
-	if ((road_row_record->hit_box[0] | road_row_record->hit_box[1]) == 0u)
+	if ((road_row_record->hit_box.along_start | road_row_record->hit_box.along_end) == 0u)
 		current_object->state++;
-	current_object->road_row.hit_box = address_of(&road_row_record->hit_box[0]);
+	host_of(current_object)->road_row.hit_box = &road_row_record->hit_box;
 	animation_start(animation);
 	position = (uint16_t)current_object->position;
 	row_length = (uint16_t)(current_object->road_row.spacing * (current_object->road_row.count - 1u) + 1u);
@@ -259,9 +260,9 @@ void flashing_scenery_update(void)
 		current_object->y_offset = record->y_offset;
 		current_object->flashing_scenery.spacing = record->spacing;
 		current_object->flashing_scenery.count = record->count;
-		if ((record->hit_box[0] | record->hit_box[1]) == 0u)
+		if ((record->hit_box.along_start | record->hit_box.along_end) == 0u)
 			current_object->state++;
-		current_object->flashing_scenery.hit_box = address_of(&record->hit_box[0]);
+		host_of(current_object)->flashing_scenery.hit_box = &record->hit_box;
 		animation_start(animation);
 		position = (uint16_t)current_object->position;
 		row_length = (uint16_t)(current_object->flashing_scenery.spacing * (current_object->flashing_scenery.count - 1u) + 1u);
@@ -496,9 +497,9 @@ void road_row_start_copy(void)
 	current_object->y_offset = road_row_record->y_offset;
 	current_object->road_row.spacing = road_row_record->spacing;
 	current_object->road_row.count = road_row_record->count;
-	if ((road_row_record->hit_box[0] | road_row_record->hit_box[1]) == 0u)
+	if ((road_row_record->hit_box.along_start | road_row_record->hit_box.along_end) == 0u)
 		current_object->state++;
-	current_object->road_row.hit_box = address_of(&road_row_record->hit_box[0]);
+	host_of(current_object)->road_row.hit_box = &road_row_record->hit_box;
 	animation_start(animation);
 	position = (uint16_t)current_object->position;
 	row_length = (uint16_t)(current_object->road_row.spacing * (current_object->road_row.count - 1u) + 1u);
@@ -1026,9 +1027,9 @@ void start_gate_update(void)
 		current_object->y_offset = start_gate_record->y_offset;
 		current_object->start_gate.spacing = start_gate_record->spacing;
 		current_object->start_gate.count = start_gate_record->count;
-		if ((start_gate_record->hit_box[0] | start_gate_record->hit_box[1]) == 0u)
+		if ((start_gate_record->hit_box.along_start | start_gate_record->hit_box.along_end) == 0u)
 			current_object->state++;
-		current_object->start_gate.hit_box = address_of(&start_gate_record->hit_box[0]);
+		host_of(current_object)->start_gate.hit_box = &start_gate_record->hit_box;
 		animation_start(animation);
 		position = (uint16_t)current_object->position;
 		row_length = (uint16_t)(current_object->start_gate.spacing * (current_object->start_gate.count - 1u) + 1u);
@@ -1586,7 +1587,7 @@ void sounding_scenery_update(void)
 		current_object->sounding_scenery.count = sounding_scenery_record->count;
 		current_object->sounding_scenery.sound = sounding_scenery_record->sound;
 		current_object->sounding_scenery.sound_countdown = 0x3Cu;
-		current_object->sounding_scenery.sound_entry = address_of(&sounding_scenery_record->sound);
+		host_of(current_object)->sounding_scenery.sound_entry = &sounding_scenery_record->sound;
 		animation_start(animation);
 		position = (uint16_t)current_object->position;
 		row_length = (uint16_t)(current_object->sounding_scenery.spacing * (current_object->sounding_scenery.count - 1u) + 1u);

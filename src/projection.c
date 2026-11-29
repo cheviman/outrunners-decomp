@@ -317,16 +317,20 @@ enum object_family
 	OBJECT_FAMILY_branch_arrow,
 	OBJECT_FAMILY_car_name_letter,
 	OBJECT_FAMILY_flagman,
+	OBJECT_FAMILY_flashing_scenery,
+	OBJECT_FAMILY_goal_actor,
 	OBJECT_FAMILY_goal_parade,
 	OBJECT_FAMILY_kangaroo,
 	OBJECT_FAMILY_manual_panel,
 	OBJECT_FAMILY_moving_scenery,
 	OBJECT_FAMILY_palette_cycle,
+	OBJECT_FAMILY_palette_fade,
 	OBJECT_FAMILY_race_background,
 	OBJECT_FAMILY_race_car,
 	OBJECT_FAMILY_race_opening,
 	OBJECT_FAMILY_road_crosser,
 	OBJECT_FAMILY_road_row,
+	OBJECT_FAMILY_road_tiles_change,
 	OBJECT_FAMILY_santa_sleigh,
 	OBJECT_FAMILY_sounding_scenery,
 	OBJECT_FAMILY_staff_credits_code,
@@ -340,6 +344,9 @@ enum object_family
 	OBJECT_FAMILY_title_logo,
 	OBJECT_FAMILY_title_logo_copy,
 	OBJECT_FAMILY_title_screen,
+	OBJECT_FAMILY_traffic,
+	OBJECT_FAMILY_traffic_spawner,
+	OBJECT_FAMILY_turntable_scenery,
 	OBJECT_FAMILY_welcome_letter,
 };
 
@@ -350,6 +357,7 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_staff_credits_code_show] = OBJECT_FAMILY_staff_credits_code,
 	[FUNCTION_staff_credits_code_done] = OBJECT_FAMILY_staff_credits_code,
 	[FUNCTION_car_name_letter_update] = OBJECT_FAMILY_car_name_letter,
+	[FUNCTION_turntable_scenery_show] = OBJECT_FAMILY_turntable_scenery,
 	[FUNCTION_welcome_letter_start] = OBJECT_FAMILY_welcome_letter,
 	[FUNCTION_welcome_letter_show] = OBJECT_FAMILY_welcome_letter,
 	[FUNCTION_automatic_panel_show] = OBJECT_FAMILY_automatic_panel,
@@ -357,6 +365,7 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_race_car_draw] = OBJECT_FAMILY_race_car,
 	[FUNCTION_branch_arrow_update] = OBJECT_FAMILY_branch_arrow,
 	[FUNCTION_scenery_update] = OBJECT_FAMILY_road_row,
+	[FUNCTION_flashing_scenery_update] = OBJECT_FAMILY_flashing_scenery,
 	[FUNCTION_scenery_pair_update] = OBJECT_FAMILY_road_row,
 	[FUNCTION_overhead_scenery_update] = OBJECT_FAMILY_road_row,
 	[FUNCTION_fork_sign_update] = OBJECT_FAMILY_road_row,
@@ -375,9 +384,23 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_sounding_scenery_update] = OBJECT_FAMILY_sounding_scenery,
 	[FUNCTION_goal_parade_leftward_update] = OBJECT_FAMILY_goal_parade,
 	[FUNCTION_goal_parade_dragon_update] = OBJECT_FAMILY_goal_parade,
+	[FUNCTION_traffic_spawner_update] = OBJECT_FAMILY_traffic_spawner,
+	[FUNCTION_traffic_car_start_convoy] = OBJECT_FAMILY_traffic,
+	[FUNCTION_traffic_car_update] = OBJECT_FAMILY_traffic,
+	[FUNCTION_traffic_follower_update] = OBJECT_FAMILY_traffic,
+	[FUNCTION_pulled_vehicle_update] = OBJECT_FAMILY_traffic,
+	[FUNCTION_traffic_stopping_car_update] = OBJECT_FAMILY_traffic,
+	[FUNCTION_traffic_figure_start_team] = OBJECT_FAMILY_traffic,
+	[FUNCTION_traffic_figure_update] = OBJECT_FAMILY_traffic,
 	[FUNCTION_race_opening_update] = OBJECT_FAMILY_race_opening,
 	[FUNCTION_stage_end_sounds_update] = OBJECT_FAMILY_stage_end_sounds,
 	[FUNCTION_race_car_start_ending] = OBJECT_FAMILY_race_car,
+	[FUNCTION_goal_actor_car_start] = OBJECT_FAMILY_goal_actor,
+	[FUNCTION_goal_actor_driver_start] = OBJECT_FAMILY_goal_actor,
+	[FUNCTION_goal_actor_passenger_start] = OBJECT_FAMILY_goal_actor,
+	[FUNCTION_goal_actor_start] = OBJECT_FAMILY_goal_actor,
+	[FUNCTION_goal_actor_run] = OBJECT_FAMILY_goal_actor,
+	[FUNCTION_road_tiles_change_update] = OBJECT_FAMILY_road_tiles_change,
 	[FUNCTION_race_background_update] = OBJECT_FAMILY_race_background,
 	[FUNCTION_palette_cycle_update] = OBJECT_FAMILY_palette_cycle,
 	[FUNCTION_sunset_fade_start] = OBJECT_FAMILY_sunset_fade,
@@ -390,6 +413,8 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_backdrop_flashing_update] = OBJECT_FAMILY_backdrop_flashing,
 	[FUNCTION_backdrop_translucent_start] = OBJECT_FAMILY_backdrop_translucent,
 	[FUNCTION_backdrop_translucent_update] = OBJECT_FAMILY_backdrop_translucent,
+	[FUNCTION_palette_fade_prepare] = OBJECT_FAMILY_palette_fade,
+	[FUNCTION_palette_fade_step] = OBJECT_FAMILY_palette_fade,
 	[FUNCTION_title_screen_update] = OBJECT_FAMILY_title_screen,
 	[FUNCTION_title_logo_update] = OBJECT_FAMILY_title_logo,
 	[FUNCTION_title_logo_copy_update] = OBJECT_FAMILY_title_logo_copy,
@@ -449,6 +474,13 @@ static void object_project(struct object *object, const union object_host *host)
 	case OBJECT_FAMILY_flagman:
 		object->flagman.record = rom_address(host->flagman.record, 0u);
 		break;
+	case OBJECT_FAMILY_flashing_scenery:
+		object->flashing_scenery.hit_box = rom_address(host->flashing_scenery.hit_box, 0u);
+		break;
+	case OBJECT_FAMILY_goal_actor:
+		object->goal_actor.script = rom_address(host->goal_actor.script, 0u);
+		object->goal_actor.step = rom_address(host->goal_actor.step, 0u);
+		break;
 	case OBJECT_FAMILY_goal_parade:
 		object->goal_parade.record = rom_address(host->goal_parade.record, 0u);
 		break;
@@ -462,7 +494,12 @@ static void object_project(struct object *object, const union object_host *host)
 		object->moving_scenery.record = rom_address(host->moving_scenery.record, 0u);
 		break;
 	case OBJECT_FAMILY_palette_cycle:
+		object->palette_cycle.palette_list = rom_address(host->palette_cycle.palette_list, 0u);
 		object->palette_cycle.data = rom_address(host->palette_cycle.data, 0u);
+		break;
+	case OBJECT_FAMILY_palette_fade:
+		object->palette_fade.from = rom_address(host->palette_fade.from, 0u);
+		object->palette_fade.to = rom_address(host->palette_fade.to, 0u);
 		break;
 	case OBJECT_FAMILY_race_background:
 		object->race_background.next_page_words = rom_address(host->race_background.next_page_words, 0u);
@@ -483,12 +520,17 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_road_row:
 		object->road_row.record = rom_address(host->road_row.record, 0u);
+		object->road_row.hit_box = rom_address(host->road_row.hit_box, 0u);
+		break;
+	case OBJECT_FAMILY_road_tiles_change:
+		object->road_tiles_change.data = rom_address(host->road_tiles_change.data, 0u);
 		break;
 	case OBJECT_FAMILY_santa_sleigh:
 		object->santa_sleigh.record = rom_address(host->santa_sleigh.record, 0u);
 		break;
 	case OBJECT_FAMILY_sounding_scenery:
 		object->sounding_scenery.record = rom_address(host->sounding_scenery.record, 0u);
+		object->sounding_scenery.sound_entry = rom_address(host->sounding_scenery.sound_entry, 0u);
 		break;
 	case OBJECT_FAMILY_staff_credits_code:
 		object->staff_credits_code.code_place = rom_address(host->staff_credits_code.code_place, 0u);
@@ -504,6 +546,7 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_start_gate:
 		object->start_gate.record = rom_address(host->start_gate.record, 0u);
+		object->start_gate.hit_box = rom_address(host->start_gate.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_step_palette:
 		object->step_palette.palette_list = rom_address(host->step_palette.palette_list, 0u);
@@ -522,6 +565,15 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_title_screen:
 		object->title_screen.wave_times = rom_address(host->title_screen.wave_times, 0u);
+		break;
+	case OBJECT_FAMILY_traffic:
+		object->traffic.hit_box = rom_address(host->traffic.hit_box, 0u);
+		break;
+	case OBJECT_FAMILY_traffic_spawner:
+		object->traffic_spawner.list = rom_address(host->traffic_spawner.list, 0u);
+		break;
+	case OBJECT_FAMILY_turntable_scenery:
+		object->turntable_scenery.item_list = rom_address(host->turntable_scenery.item_list, 0u);
 		break;
 	case OBJECT_FAMILY_welcome_letter:
 		object->welcome_letter.palette_list = rom_address(host->welcome_letter.palette_list, 0u);
@@ -562,6 +614,13 @@ static void object_unproject(const struct object *object, union object_host *hos
 	case OBJECT_FAMILY_flagman:
 		host->flagman.record = rom_place(object->flagman.record, 0u);
 		break;
+	case OBJECT_FAMILY_flashing_scenery:
+		host->flashing_scenery.hit_box = rom_place(object->flashing_scenery.hit_box, 0u);
+		break;
+	case OBJECT_FAMILY_goal_actor:
+		host->goal_actor.script = rom_place(object->goal_actor.script, 0u);
+		host->goal_actor.step = rom_place(object->goal_actor.step, 0u);
+		break;
 	case OBJECT_FAMILY_goal_parade:
 		host->goal_parade.record = rom_place(object->goal_parade.record, 0u);
 		break;
@@ -575,7 +634,12 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->moving_scenery.record = rom_place(object->moving_scenery.record, 0u);
 		break;
 	case OBJECT_FAMILY_palette_cycle:
+		host->palette_cycle.palette_list = rom_place(object->palette_cycle.palette_list, 0u);
 		host->palette_cycle.data = rom_place(object->palette_cycle.data, 0u);
+		break;
+	case OBJECT_FAMILY_palette_fade:
+		host->palette_fade.from = rom_place(object->palette_fade.from, 0u);
+		host->palette_fade.to = rom_place(object->palette_fade.to, 0u);
 		break;
 	case OBJECT_FAMILY_race_background:
 		host->race_background.next_page_words = rom_place(object->race_background.next_page_words, 0u);
@@ -596,12 +660,17 @@ static void object_unproject(const struct object *object, union object_host *hos
 		break;
 	case OBJECT_FAMILY_road_row:
 		host->road_row.record = rom_place(object->road_row.record, 0u);
+		host->road_row.hit_box = rom_place(object->road_row.hit_box, 0u);
+		break;
+	case OBJECT_FAMILY_road_tiles_change:
+		host->road_tiles_change.data = rom_place(object->road_tiles_change.data, 0u);
 		break;
 	case OBJECT_FAMILY_santa_sleigh:
 		host->santa_sleigh.record = rom_place(object->santa_sleigh.record, 0u);
 		break;
 	case OBJECT_FAMILY_sounding_scenery:
 		host->sounding_scenery.record = rom_place(object->sounding_scenery.record, 0u);
+		host->sounding_scenery.sound_entry = rom_place(object->sounding_scenery.sound_entry, 0u);
 		break;
 	case OBJECT_FAMILY_staff_credits_code:
 		host->staff_credits_code.code_place = rom_place(object->staff_credits_code.code_place, 0u);
@@ -617,6 +686,7 @@ static void object_unproject(const struct object *object, union object_host *hos
 		break;
 	case OBJECT_FAMILY_start_gate:
 		host->start_gate.record = rom_place(object->start_gate.record, 0u);
+		host->start_gate.hit_box = rom_place(object->start_gate.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_step_palette:
 		host->step_palette.palette_list = rom_place(object->step_palette.palette_list, 0u);
@@ -635,6 +705,15 @@ static void object_unproject(const struct object *object, union object_host *hos
 		break;
 	case OBJECT_FAMILY_title_screen:
 		host->title_screen.wave_times = rom_place(object->title_screen.wave_times, 0u);
+		break;
+	case OBJECT_FAMILY_traffic:
+		host->traffic.hit_box = rom_place(object->traffic.hit_box, 0u);
+		break;
+	case OBJECT_FAMILY_traffic_spawner:
+		host->traffic_spawner.list = rom_place(object->traffic_spawner.list, 0u);
+		break;
+	case OBJECT_FAMILY_turntable_scenery:
+		host->turntable_scenery.item_list = rom_place(object->turntable_scenery.item_list, 0u);
 		break;
 	case OBJECT_FAMILY_welcome_letter:
 		host->welcome_letter.palette_list = rom_place(object->welcome_letter.palette_list, 0u);
@@ -709,6 +788,16 @@ void object_sync_field(const struct object *object, const void *place)
 		if (slot == offsetof(struct object, flagman.record) / 4u)
 			host->flagman.record = rom_place(object->flagman.record, 0u);
 		break;
+	case OBJECT_FAMILY_flashing_scenery:
+		if (slot == offsetof(struct object, flashing_scenery.hit_box) / 4u)
+			host->flashing_scenery.hit_box = rom_place(object->flashing_scenery.hit_box, 0u);
+		break;
+	case OBJECT_FAMILY_goal_actor:
+		if (slot == offsetof(struct object, goal_actor.script) / 4u)
+			host->goal_actor.script = rom_place(object->goal_actor.script, 0u);
+		if (slot == offsetof(struct object, goal_actor.step) / 4u)
+			host->goal_actor.step = rom_place(object->goal_actor.step, 0u);
+		break;
 	case OBJECT_FAMILY_goal_parade:
 		if (slot == offsetof(struct object, goal_parade.record) / 4u)
 			host->goal_parade.record = rom_place(object->goal_parade.record, 0u);
@@ -726,8 +815,16 @@ void object_sync_field(const struct object *object, const void *place)
 			host->moving_scenery.record = rom_place(object->moving_scenery.record, 0u);
 		break;
 	case OBJECT_FAMILY_palette_cycle:
+		if (slot == offsetof(struct object, palette_cycle.palette_list) / 4u)
+			host->palette_cycle.palette_list = rom_place(object->palette_cycle.palette_list, 0u);
 		if (slot == offsetof(struct object, palette_cycle.data) / 4u)
 			host->palette_cycle.data = rom_place(object->palette_cycle.data, 0u);
+		break;
+	case OBJECT_FAMILY_palette_fade:
+		if (slot == offsetof(struct object, palette_fade.from) / 4u)
+			host->palette_fade.from = rom_place(object->palette_fade.from, 0u);
+		if (slot == offsetof(struct object, palette_fade.to) / 4u)
+			host->palette_fade.to = rom_place(object->palette_fade.to, 0u);
 		break;
 	case OBJECT_FAMILY_race_background:
 		if (slot == offsetof(struct object, race_background.next_page_words) / 4u)
@@ -758,6 +855,12 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_road_row:
 		if (slot == offsetof(struct object, road_row.record) / 4u)
 			host->road_row.record = rom_place(object->road_row.record, 0u);
+		if (slot == offsetof(struct object, road_row.hit_box) / 4u)
+			host->road_row.hit_box = rom_place(object->road_row.hit_box, 0u);
+		break;
+	case OBJECT_FAMILY_road_tiles_change:
+		if (slot == offsetof(struct object, road_tiles_change.data) / 4u)
+			host->road_tiles_change.data = rom_place(object->road_tiles_change.data, 0u);
 		break;
 	case OBJECT_FAMILY_santa_sleigh:
 		if (slot == offsetof(struct object, santa_sleigh.record) / 4u)
@@ -766,6 +869,8 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_sounding_scenery:
 		if (slot == offsetof(struct object, sounding_scenery.record) / 4u)
 			host->sounding_scenery.record = rom_place(object->sounding_scenery.record, 0u);
+		if (slot == offsetof(struct object, sounding_scenery.sound_entry) / 4u)
+			host->sounding_scenery.sound_entry = rom_place(object->sounding_scenery.sound_entry, 0u);
 		break;
 	case OBJECT_FAMILY_staff_credits_code:
 		if (slot == offsetof(struct object, staff_credits_code.code_place) / 4u)
@@ -786,6 +891,8 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_start_gate:
 		if (slot == offsetof(struct object, start_gate.record) / 4u)
 			host->start_gate.record = rom_place(object->start_gate.record, 0u);
+		if (slot == offsetof(struct object, start_gate.hit_box) / 4u)
+			host->start_gate.hit_box = rom_place(object->start_gate.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_step_palette:
 		if (slot == offsetof(struct object, step_palette.palette_list) / 4u)
@@ -810,6 +917,18 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_title_screen:
 		if (slot == offsetof(struct object, title_screen.wave_times) / 4u)
 			host->title_screen.wave_times = rom_place(object->title_screen.wave_times, 0u);
+		break;
+	case OBJECT_FAMILY_traffic:
+		if (slot == offsetof(struct object, traffic.hit_box) / 4u)
+			host->traffic.hit_box = rom_place(object->traffic.hit_box, 0u);
+		break;
+	case OBJECT_FAMILY_traffic_spawner:
+		if (slot == offsetof(struct object, traffic_spawner.list) / 4u)
+			host->traffic_spawner.list = rom_place(object->traffic_spawner.list, 0u);
+		break;
+	case OBJECT_FAMILY_turntable_scenery:
+		if (slot == offsetof(struct object, turntable_scenery.item_list) / 4u)
+			host->turntable_scenery.item_list = rom_place(object->turntable_scenery.item_list, 0u);
 		break;
 	case OBJECT_FAMILY_welcome_letter:
 		if (slot == offsetof(struct object, welcome_letter.palette_list) / 4u)

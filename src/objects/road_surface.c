@@ -3,7 +3,7 @@
  *    Description: the road's surface drawn line by line, and its tiles' changes
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -120,7 +120,7 @@ void road_surface_update(void)
 		object->road_tiles_change.table_half = 1u;
 		object->road_tiles_change.road = address_of(current_object);
 		object->road_tiles_change.flag = address_of(current_object) + 0xBu;
-		object->road_tiles_change.data = road_tiles_change_second_data_ADDRESS;
+		host_of(object)->road_tiles_change.data = road_tiles_change_second_data;
 		object->handler = FUNCTION_road_tiles_change_update;
 		return;
 	case 2:
@@ -132,7 +132,7 @@ void road_surface_update(void)
 		object->road_tiles_change.table_half = 1u;
 		object->road_tiles_change.road = address_of(current_object);
 		object->road_tiles_change.flag = address_of(current_object) + 0xBu;
-		object->road_tiles_change.data = road_tiles_change_second_data_ADDRESS;
+		host_of(object)->road_tiles_change.data = road_tiles_change_second_data;
 		object->handler = FUNCTION_road_tiles_change_update;
 		return;
 	}
@@ -205,12 +205,14 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0;
 	uint8_t fraction_shift = 0;
 	uint16_t line_select = 0, max_depth = 0;
-	uint32_t depth_step = 0, ignored = 0, ignored_2 = 0, line = 0, line_count = 0, point_depth = 0, point_entry = 0, point_line = 0, point_x = 0, rounding = 0, scroll_place = 0, segment = 0, select_place = 0, skip_state = 0, sprite_origin_y = 0, table_offset = 0, view_segment = 0, x_step = 0;
+	uint32_t depth_step = 0, ignored = 0, ignored_2 = 0, line = 0, line_count = 0, point_depth = 0, point_line = 0, point_x = 0, rounding = 0, scroll_place = 0, segment = 0, select_place = 0, skip_state = 0, sprite_origin_y = 0, table_offset = 0, x_step = 0;
+	struct projected_segment *view_segment = NULL;
+	uint16_t *point_entry = NULL;
 	uint32_t scroll_bottom = 0;
 	uint16_t segment_scale = 0, remaining_scale = 0;
 	uint32_t line_reached = 0, line_reached_first = 0, pairs_left = 0;
 
-	view_segment = address_of(screen) + 0x3000u;
+	view_segment = &screen->projected_segments[0];
 	table_offset = (uint8_t)(game->video_registers[2] >> 8u);
 	table_offset = (uint8_t)(table_offset + 8u);
 	table_offset = (table_offset & 0xCu) << 7;
@@ -224,23 +226,23 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 	sprite_origin_y = (int16_t)screen->sprite_origin_y;
 	max_depth = 0xFFu;
 	skip_state = 1u;
-	point_entry = address_of(screen) + 0x3800u + current_object->road_surface.points_buffer * 2u * 4u;
+	point_entry = pointer_to(address_of(screen) + 0x3800u + current_object->road_surface.points_buffer * 2u * 4u);
 	line = 0xE0u;
-	while (PROJECTED_SEGMENT(view_segment)->scale == 0u)
+	while (view_segment->scale == 0u)
 	{
-		view_segment += 0x10u;
+		view_segment++;
 		segment++;
 	}
-	current_object->road_surface.segment_page_set = PROJECTED_SEGMENT(view_segment)->width_code;
-	current_object->road_surface.event = PROJECTED_SEGMENT(view_segment)->road_event;
+	current_object->road_surface.segment_page_set = view_segment->width_code;
+	current_object->road_surface.event = view_segment->road_event;
 	current_object->road_surface.segment = segment;
-	ROAD_POINTS(point_entry)[0] = segment;
+	point_entry[0] = segment;
 	segment = 0u - (segment & ~0xFFFCu);
 	overflow = v60_overflow_add32(segment, 2u, 0u);
 	zero = segment + 2u == 0u;
 	negative = (segment + 2u) >> 31;
 	segment += 2u;
-	point_entry += 2u;
+	point_entry++;
 	if ((negative ^ overflow) | zero)
 	{
 		segment += 2u;
@@ -248,22 +250,19 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 	}
 	for (;;)
 	{
-		segment_scale = PROJECTED_SEGMENT(view_segment)->scale;
-		view_segment += 2u;
+		segment_scale = view_segment->scale;
 		if (segment_scale != 0u)
 		{
-			point_depth = PROJECTED_SEGMENT(view_segment - 0x2u)->width >> 2;
-			ROAD_POINTS(point_entry)[0] = point_depth;
-			point_entry += 2u;
-			view_segment += 2u;
-			point_x = 0u - (int16_t)PROJECTED_SEGMENT(view_segment - 0x4u)->x;
-			ROAD_POINTS(point_entry)[0] = point_x;
-			point_entry += 2u;
-			view_segment += 2u;
-			point_line = (int16_t)PROJECTED_SEGMENT(view_segment - 0x6u)->y + sprite_origin_y;
-			ROAD_POINTS(point_entry)[0] = point_line;
-			point_entry += 2u;
-			view_segment += 0xAu;
+			point_depth = view_segment->width >> 2;
+			point_entry[0] = point_depth;
+			point_entry++;
+			point_x = 0u - (int16_t)view_segment->x;
+			point_entry[0] = point_x;
+			point_entry++;
+			point_line = (int16_t)view_segment->y + sprite_origin_y;
+			point_entry[0] = point_line;
+			point_entry++;
+			view_segment++;
 			if (skip_state == 0u)
 			{
 				line_reached = line;
@@ -287,20 +286,17 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 					{
 						for (;;)
 						{
-							remaining_scale = PROJECTED_SEGMENT(view_segment)->scale;
-							view_segment += 2u;
+							remaining_scale = view_segment->scale;
 							if (remaining_scale == 0u)
 								break;
-							ROAD_POINTS(point_entry)[0] = PROJECTED_SEGMENT(view_segment - 0x2u)->width >> 2;
-							point_entry += 2u;
-							view_segment += 2u;
-							ROAD_POINTS(point_entry)[0] = 0u - PROJECTED_SEGMENT(view_segment - 0x4u)->x;
-							point_entry += 2u;
-							view_segment += 2u;
-							point_line = (int16_t)PROJECTED_SEGMENT(view_segment - 0x6u)->y + sprite_origin_y;
-							ROAD_POINTS(point_entry)[0] = point_line;
-							point_entry += 2u;
-							view_segment += 0xAu;
+							point_entry[0] = view_segment->width >> 2;
+							point_entry++;
+							point_entry[0] = 0u - view_segment->x;
+							point_entry++;
+							point_line = (int16_t)view_segment->y + sprite_origin_y;
+							point_entry[0] = point_line;
+							point_entry++;
+							view_segment++;
 						}
 						break;
 					}
@@ -338,20 +334,17 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 						{
 							for (;;)
 							{
-								remaining_scale = PROJECTED_SEGMENT(view_segment)->scale;
-								view_segment += 2u;
+								remaining_scale = view_segment->scale;
 								if (remaining_scale == 0u)
 									break;
-								ROAD_POINTS(point_entry)[0] = PROJECTED_SEGMENT(view_segment - 0x2u)->width >> 2;
-								point_entry += 2u;
-								view_segment += 2u;
-								ROAD_POINTS(point_entry)[0] = 0u - PROJECTED_SEGMENT(view_segment - 0x4u)->x;
-								point_entry += 2u;
-								view_segment += 2u;
-								point_line = (int16_t)PROJECTED_SEGMENT(view_segment - 0x6u)->y + sprite_origin_y;
-								ROAD_POINTS(point_entry)[0] = point_line;
-								point_entry += 2u;
-								view_segment += 0xAu;
+								point_entry[0] = view_segment->width >> 2;
+								point_entry++;
+								point_entry[0] = 0u - view_segment->x;
+								point_entry++;
+								point_line = (int16_t)view_segment->y + sprite_origin_y;
+								point_entry[0] = point_line;
+								point_entry++;
+								view_segment++;
 							}
 							break;
 						}
@@ -381,20 +374,17 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 			{
 				for (;;)
 				{
-					remaining_scale = PROJECTED_SEGMENT(view_segment)->scale;
-					view_segment += 2u;
+					remaining_scale = view_segment->scale;
 					if (remaining_scale == 0u)
 						break;
-					ROAD_POINTS(point_entry)[0] = PROJECTED_SEGMENT(view_segment - 0x2u)->width >> 2;
-					point_entry += 2u;
-					view_segment += 2u;
-					ROAD_POINTS(point_entry)[0] = 0u - PROJECTED_SEGMENT(view_segment - 0x4u)->x;
-					point_entry += 2u;
-					view_segment += 2u;
-					point_line = (int16_t)PROJECTED_SEGMENT(view_segment - 0x6u)->y + sprite_origin_y;
-					ROAD_POINTS(point_entry)[0] = point_line;
-					point_entry += 2u;
-					view_segment += 0xAu;
+					point_entry[0] = view_segment->width >> 2;
+					point_entry++;
+					point_entry[0] = 0u - view_segment->x;
+					point_entry++;
+					point_line = (int16_t)view_segment->y + sprite_origin_y;
+					point_entry[0] = point_line;
+					point_entry++;
+					view_segment++;
 				}
 				break;
 			}
@@ -432,7 +422,7 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 		break;
 	}
 	screen->road_top_line = point_line;
-	ROAD_POINTS(point_entry)[0] = 0xFFFFu;
+	point_entry[0] = 0xFFFFu;
 	road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &previous_x, &previous_depth, &select_place, &stripe);
 	current_object->road_surface.near_scroll = LINE_SCROLL_VALUES(scroll_bottom - 0x2u)[0];
 	*p_previous_line = previous_line;
@@ -821,7 +811,7 @@ void road_surface_start_tiles_change(void)
 	object->road_tiles_change.table_half = 0u;
 	object->road_tiles_change.road = address_of(current_object);
 	object->road_tiles_change.flag = address_of(current_object) + 0xAu;
-	object->road_tiles_change.data = road_tiles_change_first_data_ADDRESS;
+	host_of(object)->road_tiles_change.data = road_tiles_change_first_data;
 	object->handler = FUNCTION_road_tiles_change_update;
 }
 
@@ -835,13 +825,13 @@ void road_surface_start_tiles_change(void)
    the table. */
 void road_tiles_change_update(void)
 {
-	uint32_t byte_count = 0, data = 0, halfword_count = 0, page_count = 0, page_set = 0, row_bytes = 0, row_count = 0, source_end = 0, step = 0, target_end = 0;
+	uint32_t byte_count = 0, halfword_count = 0, page_count = 0, page_set = 0, row_bytes = 0, row_count = 0, source_end = 0, step = 0, target_end = 0;
 	uint8_t *table_place = NULL;
-	const uint8_t *page_numbers = NULL, *table_source = NULL, *target_page_numbers = NULL;
+	const uint8_t *data = NULL, *page_numbers = NULL, *table_source = NULL, *target_page_numbers = NULL;
 	uint32_t *source_slot = NULL, *target_slot = NULL;
 	uint8_t target_page = 0, pages_left = 0, step_2 = 0, target_page_back = 0, pages_left_2 = 0, step_3 = 0;
 
-	data = current_object->road_tiles_change.data;
+	data = host_of(current_object)->road_tiles_change.data;
 	switch (current_object->state)
 	{
 	case 0:
@@ -849,8 +839,8 @@ void road_tiles_change_update(void)
 		target_slot = &current_object->road_tiles_change.target_pages[0];
 		page_set = OBJECT(current_object->road_tiles_change.road)->road_surface.page_set;
 		current_object->road_tiles_change.page_set = page_set;
-		r12 = data - 0xCu + page_set * 4u;
-		target_page_numbers = rom_pointer(data + 0x18u + screen->index * 4u);
+		r12 = address_of(data) - 0xCu + page_set * 4u;
+		target_page_numbers = data + 24 + screen->index * 4u;
 		page_count = 4u;
 		do
 		{
@@ -874,7 +864,7 @@ void road_tiles_change_update(void)
 		current_object->road_tiles_change.pages_left = pages_left - 1u;
 		if (pages_left != 1u)
 			return;
-		table_source = rom_pointer(data + 0x20u + screen->index * 5u * 2u);
+		table_source = data + 32 + screen->index * 5u * 2u;
 		table_place = pointer_to(current_object->road_tiles_change.road + 0x18u + current_object->road_tiles_change.table_half);
 		row_count = 3u;
 		do
@@ -891,7 +881,7 @@ void road_tiles_change_update(void)
 			row_count--;
 		} while (row_count != 0u);
 		source_slot = &current_object->road_tiles_change.source_pages[0];
-		page_numbers = rom_pointer(data + current_object->road_tiles_change.page_set * 4u);
+		page_numbers = data + current_object->road_tiles_change.page_set * 4u;
 		page_count = 4u;
 		do
 		{
@@ -922,7 +912,7 @@ void road_tiles_change_update(void)
 		current_object->road_tiles_change.step = step_2 - 1u;
 		if (step_2 != 1u)
 			return;
-		table_source = rom_pointer(data + 0x34u);
+		table_source = data + 52;
 		table_place = pointer_to(current_object->road_tiles_change.road + 0x18u + current_object->road_tiles_change.table_half);
 		byte_count = 0x1Eu;
 		do
@@ -940,8 +930,8 @@ void road_tiles_change_update(void)
 		target_slot = &current_object->road_tiles_change.target_pages[0];
 		page_set = OBJECT(current_object->road_tiles_change.road)->road_surface.page_set;
 		current_object->road_tiles_change.page_set = page_set;
-		r12 = data + page_set * 4u;
-		target_page_numbers = rom_pointer(data + 0x18u + screen->index * 4u);
+		r12 = address_of(data) + page_set * 4u;
+		target_page_numbers = data + 24 + screen->index * 4u;
 		page_count = 4u;
 		do
 		{
@@ -965,7 +955,7 @@ void road_tiles_change_update(void)
 		current_object->road_tiles_change.pages_left = pages_left_2 - 1u;
 		if (pages_left_2 != 1u)
 			return;
-		table_source = rom_pointer(data + 0x20u + screen->index * 5u * 2u);
+		table_source = data + 32 + screen->index * 5u * 2u;
 		table_place = pointer_to(current_object->road_tiles_change.road + 0x18u + current_object->road_tiles_change.table_half);
 		row_count = 3u;
 		do
@@ -982,7 +972,7 @@ void road_tiles_change_update(void)
 			row_count--;
 		} while (row_count != 0u);
 		source_slot = &current_object->road_tiles_change.source_pages[0];
-		page_numbers = rom_pointer(data - 0xCu + current_object->road_tiles_change.page_set * 4u);
+		page_numbers = data - 12 + current_object->road_tiles_change.page_set * 4u;
 		page_count = 4u;
 		do
 		{
@@ -1013,7 +1003,7 @@ void road_tiles_change_update(void)
 		current_object->road_tiles_change.step = step_3 - 1u;
 		if (step_3 != 1u)
 			return;
-		table_source = rom_pointer(data + 0x52u);
+		table_source = data + 82;
 		table_place = pointer_to(current_object->road_tiles_change.road + 0x18u + current_object->road_tiles_change.table_half);
 		byte_count = 0x1Eu;
 		do

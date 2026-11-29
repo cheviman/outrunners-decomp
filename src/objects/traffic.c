@@ -3,7 +3,7 @@
  *    Description: the traffic: its cars, convoys, people and their hits
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -40,7 +40,7 @@ void traffic_spawner_update(void)
 		current_object->traffic_spawner.stage_start = 0;
 		built_stage = screen->built_stage;
 		current_object->traffic_spawner.stage = built_stage;
-		current_object->traffic_spawner.list = stage_road_object_lists[built_stage];
+		host_of(current_object)->traffic_spawner.list = rom_pointer(stage_road_object_lists[built_stage]);
 		current_object->traffic_spawner.traffic_level = (uint8_t)(8u - RACE(screen->host_record)->racer_count + game->eeprom.settings.game_difficulty);
 		screen->traffic_draw_distance = screen->draw_distance >> 7;
 		screen->traffic_racer_list = screen->host_record + 0x1Fu;
@@ -48,14 +48,14 @@ void traffic_spawner_update(void)
 		current_object->state++;
 		return;
 	case 1:
-		entry = rom_pointer(current_object->traffic_spawner.list);
+		entry = host_of(current_object)->traffic_spawner.list;
 		if ((screen->demo_flags & 0x100u) == 0u && current_object->traffic_spawner.stage != screen->progress.leader_stage)
 		{
 			current_object->traffic_spawner.stage_start = screen->progress.leader_window_segment;
 			leader_stage = screen->progress.leader_stage;
 			current_object->traffic_spawner.stage = leader_stage;
 			entry = rom_pointer(stage_road_object_lists[leader_stage]);
-			current_object->traffic_spawner.list = address_of(entry);
+			host_of(current_object)->traffic_spawner.list = entry;
 		}
 		for (;;)
 		{
@@ -74,7 +74,7 @@ void traffic_spawner_update(void)
 			if (current_object->traffic_spawner.traffic_level < level || screen->traffic_count >= 0x20u)
 			{
 				entry++;
-				current_object->traffic_spawner.list = address_of(entry);
+				host_of(current_object)->traffic_spawner.list = entry;
 				continue;
 			}
 			traffic_object = start_object();
@@ -83,7 +83,7 @@ void traffic_spawner_update(void)
 			traffic_object->traffic.stop_distance = entry->stop_distance;
 			traffic_object->traffic.record = entry->record;
 			entry++;
-			current_object->traffic_spawner.list = address_of(entry);
+			host_of(current_object)->traffic_spawner.list = entry;
 			screen->traffic_count++;
 		}
 		racer_list = pointer_to(screen->traffic_racer_list);
@@ -215,7 +215,7 @@ void traffic_car_start(void)
 	current_object->traffic.hit_sound = hit_sound;
 	weight = traffic_sprite_record->weight;
 	current_object->traffic.weight = weight;
-	current_object->traffic.hit_box = address_of(&traffic_sprite_record->hit_box[0]);
+	host_of(current_object)->traffic.hit_box = &traffic_sprite_record->hit_box;
 	current_object->side = (uint8_t)record->side;
 	x_offset_long = record->x_offset;
 	current_object->x_offset = (uint16_t)x_offset_long;
@@ -498,7 +498,7 @@ void traffic_figure_update(void)
 			current_object->traffic.passing_sound = traffic_sprite_record->passing_sound;
 			current_object->traffic.hit_sound = traffic_sprite_record->hit_sound;
 			current_object->traffic.weight = traffic_sprite_record->weight;
-			current_object->traffic.hit_box = address_of(&traffic_sprite_record->hit_box[0]);
+			host_of(current_object)->traffic.hit_box = &traffic_sprite_record->hit_box;
 			current_object->side = (uint8_t)record->side;
 			x_offset_long = record->x_offset;
 			current_object->x_offset = (uint16_t)x_offset_long;
@@ -514,7 +514,7 @@ void traffic_figure_update(void)
 		current_object->traffic.passing_sound = traffic_sprite_record->passing_sound;
 		current_object->traffic.hit_sound = traffic_sprite_record->hit_sound;
 		current_object->traffic.weight = traffic_sprite_record->weight;
-		current_object->traffic.hit_box = address_of(&traffic_sprite_record->hit_box[0]);
+		host_of(current_object)->traffic.hit_box = &traffic_sprite_record->hit_box;
 		current_object->side = (uint8_t)record->side;
 		x_offset_long_2 = record->x_offset;
 		current_object->x_offset = (uint16_t)x_offset_long_2;
@@ -570,7 +570,7 @@ void traffic_figure_update(void)
 		seen_from = (uint16_t)(position - screen->traffic_draw_distance);
 		if ((int16_t)position < (int16_t)race->state.window_segment || (int16_t)race->state.window_segment <= (int16_t)seen_from)
 			return;
-		if ((ITEM_HIT_BOX(current_object->traffic.hit_box)->along_start | ITEM_HIT_BOX(current_object->traffic.hit_box)->along_end) != 0u)
+		if ((host_of(current_object)->traffic.hit_box->along_start | host_of(current_object)->traffic.hit_box->along_end) != 0u)
 		{
 			negative = traffic_hit_check();
 			if (negative)

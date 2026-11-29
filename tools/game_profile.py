@@ -145,6 +145,15 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
                                "object.sounding_scenery.record", "object.start_balloon.record",
                                "object.start_flagman.record", "object.start_gate.record", "object.sunset_fade.data",
                                "object.swooping_helicopter.record",
+                               # (the hit boxes the handlers keep, item_hit_box records inside their records, and
+                               # the lists and scripts they walk)
+                               "object.flashing_scenery.hit_box", "object.road_row.hit_box",
+                               "object.start_gate.hit_box", "object.traffic.hit_box",
+                               "object.sounding_scenery.sound_entry",
+                               "object.goal_actor.script", "object.goal_actor.step",
+                               "object.palette_cycle.palette_list", "object.palette_fade.from",
+                               "object.palette_fade.to", "object.road_tiles_change.data",
+                               "object.traffic_spawner.list", "object.turntable_scenery.item_list",
                                "object.race_car.driver_places", "object.race_car.passenger_places",
                                "object.race_car.spray_1_animations", "object.race_car.spray_1_places",
                                "object.race_car.spray_2_animations", "object.race_car.spray_2_places",

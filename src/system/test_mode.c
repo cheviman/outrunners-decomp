@@ -1192,26 +1192,29 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 {
 	uint16_t character = (uint16_t)*p_character;
 	uint16_t range_character = 0;
-	uint32_t analog_input = 0, bar_cells = 0, calibration = 0, cell = 0, controls_left = 0, position_step = 0, range_length = 0, range_start = 0, text = 0;
+	uint32_t cell = 0, controls_left = 0, position_step = 0, range_length = 0, range_start = 0, text = 0;
+	uint8_t *calibration = NULL;
+	uint8_t *analog_input = NULL;
+	const uint16_t *bar_cells = NULL;
 	uint16_t range_cell_a = 0, range_cell_b = 0, position_cell = 0;
 
 	text = volume_adjustment_bars_text_ADDRESS;
 	test_mode_draw_texts(character, text);
 	cell = TEXT_CELL(0, 0);
-	bar_cells = volume_adjustment_bar_cells_ADDRESS;
-	calibration = address_of(&game->eeprom.settings.volume_ranges);
+	bar_cells = rom_pointer(volume_adjustment_bar_cells_ADDRESS);
+	calibration = &game->eeprom.settings.volume_ranges;
 	controls_left = 3u;
 	do
 	{
-		range_start = ANALOG_CALIBRATION_BYTES(calibration)[0];
+		range_start = calibration[0];
 		range_start = range_start >> 3;
 		calibration++;
-		range_length = ANALOG_CALIBRATION_BYTES(calibration)[0];
+		range_length = calibration[0];
 		range_length = range_length >> 3;
 		range_length = (uint8_t)(range_length - range_start);
 		range_length = (uint8_t)(range_length + 1u);
-		range_cell_a = TEST_MODE_CELLS(bar_cells)[0];
-		bar_cells += 2u;
+		range_cell_a = bar_cells[0];
+		bar_cells++;
 		cell = LINKED(cell, range_cell_a);
 		cell += range_start * 2u;
 		range_character = 0x6403u;
@@ -1227,15 +1230,15 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 	controls_left = 3u;
 	do
 	{
-		range_start = ANALOG_CALIBRATION_BYTES(calibration)[0];
+		range_start = calibration[0];
 		range_start = range_start >> 3;
 		calibration++;
-		range_length = ANALOG_CALIBRATION_BYTES(calibration)[0];
+		range_length = calibration[0];
 		range_length = range_length >> 3;
 		range_length = (uint8_t)(range_length - range_start);
 		range_length = (uint8_t)(range_length + 1u);
-		range_cell_b = TEST_MODE_CELLS(bar_cells)[0];
-		bar_cells += 2u;
+		range_cell_b = bar_cells[0];
+		bar_cells++;
 		cell = LINKED(cell, range_cell_b);
 		cell += range_start * 2u;
 		range_character = 0x6403u;
@@ -1248,21 +1251,21 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 		} while (range_length != 0u);
 		controls_left--;
 	} while (controls_left != 0u);
-	bar_cells = volume_adjustment_bar_cells_ADDRESS;
-	analog_input = test_mode_analog_inputs_ADDRESS;
+	bar_cells = rom_pointer(volume_adjustment_bar_cells_ADDRESS);
+	analog_input = &game->test_mode_analog_inputs;
 	controls_left = 6u;
 	do
 	{
-		position_step = ANALOG_POSITIONS(analog_input)[0] >> 3;
-		position_cell = TEST_MODE_CELLS(bar_cells)[0];
-		bar_cells += 2u;
+		position_step = analog_input[0] >> 3;
+		position_cell = bar_cells[0];
+		bar_cells++;
 		cell = LINKED(cell, position_cell);
 		TEXT_LAYER_CELLS(cell)[(int32_t)position_step] = 0x6203u;
 		controls_left--;
 		analog_input++;
 	} while (controls_left != 0u);
 	*p_character = position_step;
-	*p_last_analog_input = analog_input;
+	*p_last_analog_input = address_of(analog_input);
 }
 
 /* Starts the INPUT TEST: clears the text layer, draws the inputs' names and the blinking PUSH TEST
@@ -1322,26 +1325,29 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 	uint32_t carry = 0;
 	uint8_t colour = 0, test_switches_b = 0;
 	uint16_t range_high = 0, range_low = 0, test_switches = 0;
-	uint32_t analog_input = 0, bar_cells = 0, bit = 0, cell = 0, controls_left = 0, digit_count = 0, item = 0, port_a = 0, port_b = 0, position = 0, range = 0, text = 0;
+	uint32_t bit = 0, cell = 0, controls_left = 0, digit_count = 0, port_a = 0, port_b = 0, position = 0, text = 0;
+	uint8_t *analog_input = NULL;
+	const uint8_t *item = NULL;
+	const uint16_t *bar_cells = NULL;
+	struct volume_range *range = NULL;
 	uint32_t text_layer_cells_long = 0, text_layer_cells_long_2 = 0, text_layer_cells_long_3 = 0, text_layer_cells_long_4 = 0, text_layer_cells_long_5 = 0;
 
 	text = input_test_bars_text_ADDRESS;
 	test_mode_draw_texts(character, text);
 	cell = TEXT_CELL(0, 0);
-	item = input_test_items_ADDRESS;
-	analog_input = test_mode_analog_inputs_ADDRESS;
-	range = address_of(&game->eeprom.settings.volume_ranges);
-	bar_cells = input_test_bar_cells_ADDRESS;
+	item = rom_pointer(input_test_items_ADDRESS);
+	analog_input = &game->test_mode_analog_inputs;
+	range = pointer_to(address_of(&game->eeprom.settings.volume_ranges));
+	bar_cells = rom_pointer(input_test_bar_cells_ADDRESS);
 	controls_left = 6u;
 	do
 	{
-		position = ANALOG_POSITIONS(analog_input)[0];
-		range_low = VOLUME_RANGE(range)->low;
+		position = analog_input[0];
+		range_low = range->low;
 		analog_input++;
-		range++;
 		if (position < range_low)
 			position = range_low;
-		range_high = VOLUME_RANGE(range - 0x1u)->high;
+		range_high = range->high;
 		range++;
 		if (range_high < position)
 			position = range_high;
@@ -1351,13 +1357,13 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 		position = (uint16_t)(position << 8);
 		position = (uint16_t)(position - range_low);
 		position = divide_u16(position, range_high);
-		cell = LINKED(cell, TEST_MODE_CELLS(bar_cells)[0]);
+		cell = LINKED(cell, bar_cells[0]);
 		TEXT_LAYER_CELLS(cell)[(uint8_t)position >> 4] = 0x6403u;
 		colour = 0x64u;
 		digit_count = 2u;
-		cell = LINKED(cell, (INPUT_TEST_BYTES(item)[0] | ((uint32_t)INPUT_TEST_BYTES(item)[1] << 8u)));
-		bar_cells += 2u;
-		item += 2u;
+		cell = LINKED(cell, (item[0] | ((uint32_t)item[1] << 8u)));
+		bar_cells++;
+		item += 2;
 		cell = test_mode_draw_hex_number(position, colour, digit_count, cell);
 		controls_left--;
 	} while (controls_left != 0u);
@@ -1365,24 +1371,24 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 	port_b = 0xC80000u;
 	do
 	{
-		port_a = IN_PAGE(port_a, INPUT_TEST_BYTES(item)[0]);
+		port_a = IN_PAGE(port_a, item[0]);
 		item++;
-		bit = INPUT_TEST_BYTES(item)[0];
+		bit = item[0];
 		carry = (io_read32(port_a) & shl32(1u, (int)(bit))) != 0u;
 		item++;
-		cell = LINKED(cell, (INPUT_TEST_BYTES(item)[0] | ((uint32_t)INPUT_TEST_BYTES(item)[1] << 8u)));
+		cell = LINKED(cell, (item[0] | ((uint32_t)item[1] << 8u)));
 		text_layer_cells_long = input_test_on_off_cells[carry];
 		TEXT_LAYER_CELLS(cell)[0] = (uint16_t)text_layer_cells_long;
 		TEXT_LAYER_CELLS(cell)[1] = (uint16_t)(text_layer_cells_long >> 16u);
 		port_b = IN_PAGE(port_b, (uint8_t)port_a);
 		carry = (io_read32(port_b) & shl32(1u, (int)(bit))) != 0u;
-		item += 2u;
-		cell = LINKED(cell, (INPUT_TEST_BYTES(item)[0] | ((uint32_t)INPUT_TEST_BYTES(item)[1] << 8u)));
+		item += 2;
+		cell = LINKED(cell, (item[0] | ((uint32_t)item[1] << 8u)));
 		text_layer_cells_long_2 = input_test_on_off_cells[carry];
 		TEXT_LAYER_CELLS(cell)[0] = (uint16_t)text_layer_cells_long_2;
 		TEXT_LAYER_CELLS(cell)[1] = (uint16_t)(text_layer_cells_long_2 >> 16u);
-		item += 2u;
-	} while ((int16_t)(INPUT_TEST_BYTES(item)[0] | ((uint32_t)INPUT_TEST_BYTES(item)[1] << 8u)) >= 0);
+		item += 2;
+	} while ((int16_t)(item[0] | ((uint32_t)item[1] << 8u)) >= 0);
 	port_a = IN_PAGE(port_a, 8u);
 	port_b = IN_PAGE(port_b, (uint8_t)port_a);
 	test_switches = io_read8(port_a);
@@ -1390,25 +1396,25 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 	test_switches = test_switches & (io_read8(port_a) >> 4);
 	test_switches_b = io_read8(port_b) & (io_read8(IN_PAGE(port_b, (uint8_t)port_a)) >> 4);
 	carry = (test_switches & 1u) != 0u;
-	item += 2u;
-	cell = LINKED(cell, (INPUT_TEST_BYTES(item)[0] | ((uint32_t)INPUT_TEST_BYTES(item)[1] << 8u)));
+	item += 2;
+	cell = LINKED(cell, (item[0] | ((uint32_t)item[1] << 8u)));
 	text_layer_cells_long_3 = input_test_on_off_cells[carry];
 	TEXT_LAYER_CELLS(cell)[0] = (uint16_t)text_layer_cells_long_3;
 	TEXT_LAYER_CELLS(cell)[1] = (uint16_t)(text_layer_cells_long_3 >> 16u);
 	carry = (test_switches_b & 1u) != 0u;
-	item += 2u;
-	cell = LINKED(cell, (INPUT_TEST_BYTES(item)[0] | ((uint32_t)INPUT_TEST_BYTES(item)[1] << 8u)));
+	item += 2;
+	cell = LINKED(cell, (item[0] | ((uint32_t)item[1] << 8u)));
 	text_layer_cells_long_4 = input_test_on_off_cells[carry];
 	TEXT_LAYER_CELLS(cell)[0] = (uint16_t)text_layer_cells_long_4;
 	TEXT_LAYER_CELLS(cell)[1] = (uint16_t)(text_layer_cells_long_4 >> 16u);
 	test_switches = test_switches & test_switches_b;
 	carry = (test_switches & 2u) != 0u;
 	text_layer_cells_long_5 = input_test_on_off_cells[carry];
-	TEXT_LAYER_CELLS(LINKED(cell, (INPUT_TEST_BYTES(item)[2] | ((uint32_t)INPUT_TEST_BYTES(item)[3] << 8u))))[0] = (uint16_t)text_layer_cells_long_5;
-	TEXT_LAYER_CELLS(LINKED(cell, (INPUT_TEST_BYTES(item)[2] | ((uint32_t)INPUT_TEST_BYTES(item)[3] << 8u))))[1] = (uint16_t)(text_layer_cells_long_5 >> 16u);
+	TEXT_LAYER_CELLS(LINKED(cell, (item[2] | ((uint32_t)item[3] << 8u))))[0] = (uint16_t)text_layer_cells_long_5;
+	TEXT_LAYER_CELLS(LINKED(cell, (item[2] | ((uint32_t)item[3] << 8u))))[1] = (uint16_t)(text_layer_cells_long_5 >> 16u);
 	*p_character = test_switches;
 	*p_last_port = port_a;
-	*p_last_bar_cells = bar_cells;
+	*p_last_bar_cells = address_of(bar_cells);
 }
 
 /* Starts the OUTPUT TEST: the ten outputs of the two monitors (cabinets) with their state
@@ -2286,7 +2292,9 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours,
 {
 	uint32_t zero = 0;
 	uint16_t blank_cell = 0;
-	uint32_t cell = 0, colours = 0, credits = 0, description = 0, description_byte = 0, digit_count = 0, line_cell = 0, line_text = 0, lines_left = 0, number = 0, plural_offset = 0;
+	uint32_t cell = 0, colours = 0, credits = 0, description_byte = 0, digit_count = 0, line_cell = 0, lines_left = 0, number = 0, plural_offset = 0;
+	const uint8_t *description = NULL;
+	const uint8_t *line_text = NULL;
 
 	current_object = pointer_to(address_of(&game->eeprom));
 	cell = TEXT_CELL(32, 9);
@@ -2294,24 +2302,24 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours,
 	digit_count = 2u;
 	number = game->eeprom.settings.coin_setting + 1u;
 	test_mode_draw_number(digit_count, &number, &colours, &cell);
-	description = coin_setting_descriptions[game->eeprom.settings.coin_setting];
+	description = rom_pointer(coin_setting_descriptions[game->eeprom.settings.coin_setting]);
 	blank_cell = 0u;
 	line_cell = TEXT_CELL(17, 10);
 	lines_left = 5u;
 	for (;;)
 	{
-		description_byte = COIN_SETTING_DESCRIPTION(description)[0];
+		description_byte = description[0];
 		zero = description_byte == 0u;
 		description++;
 		if ((int8_t)description_byte <= 0)
 			break;
 		colours = (colours & ~0xFFFFu) | 0x6400u;
 		cell = line_cell;
-		line_text = coin_assignments_line_text_ADDRESS;
+		line_text = rom_pointer(coin_assignments_line_text_ADDRESS);
 		do
 		{
 			TEXT_LAYER_CELLS(cell)[0] = colours;
-			colours = (colours & ~0xFFu) | TEST_MODE_CHARACTERS(line_text)[0];
+			colours = (colours & ~0xFFu) | line_text[0];
 			cell += 2u;
 			line_text++;
 		} while ((uint8_t)colours != 0u);
@@ -2321,7 +2329,7 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours,
 		plural_offset = 6u;
 		test_mode_draw_count(description_byte, digit_count, plural_offset, &colours, &cell);
 		cell = line_cell + 0x10u;
-		credits = COIN_SETTING_DESCRIPTION(description)[0];
+		credits = description[0];
 		colours = (colours & ~0xFFFFu) | 0x6464u;
 		digit_count = 1u;
 		plural_offset = 8u;
@@ -2344,7 +2352,7 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours,
 			description_byte = 0x6200u;
 			for (;;)
 			{
-				description_byte = (description_byte & ~0xFFu) | COIN_SETTING_DESCRIPTION(description)[0];
+				description_byte = (description_byte & ~0xFFu) | description[0];
 				description++;
 				if ((uint8_t)description_byte == 0u)
 					break;
@@ -3023,7 +3031,9 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 {
 	uint32_t carry = 0;
 	uint16_t character = 0, stage_games = 0, zero_character = 0;
-	uint32_t bar_blocks = 0, bar_cell = 0, bar_scale = 0, car_then_time = 0, cell = 0, colour = 0, colour_name = 0, digit_count = 0, digit_step = 0, divisor = 0, drawn_counts = 0, games = 0, largest_count = 0, number_cell = 0, record = 0, records_left = 0, rest_time = 0, row_cell = 0, stage_counts = 0, stages_left = 0;
+	uint32_t bar_blocks = 0, bar_cell = 0, bar_scale = 0, car_then_time = 0, cell = 0, colour = 0, digit_count = 0, divisor = 0, drawn_counts = 0, games = 0, largest_count = 0, number_cell = 0, record = 0, records_left = 0, rest_time = 0, row_cell = 0, stage_counts = 0, stages_left = 0;
+	const uint8_t *colour_name = NULL;
+	const struct time_digit_step *digit_step = NULL;
 	uint32_t rounded_blocks = 0;
 
 	current_object = pointer_to(BOOKKEEPING_CHECKSUM_ADDRESS);
@@ -3082,26 +3092,26 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 		else
 		{
 			cell = row_cell;
-			colour_name = car_colour_names_ADDRESS + car_then_time * 3u * 2u;
-			character = (uint16_t)(0x6400u | TEST_MODE_CHARACTERS(colour_name)[0]);
+			colour_name = rom_pointer(car_colour_names_ADDRESS + car_then_time * 3u * 2u);
+			character = (uint16_t)(0x6400u | colour_name[0]);
 			TEXT_LAYER_CELLS(cell)[0] = character;
 			colour_name++;
-			character = (uint16_t)((character & ~0xFFu) | TEST_MODE_CHARACTERS(colour_name)[0]);
+			character = (uint16_t)((character & ~0xFFu) | colour_name[0]);
 			cell += 2u;
 			TEXT_LAYER_CELLS(cell)[0] = character;
 			colour_name++;
-			character = (uint16_t)((character & ~0xFFu) | TEST_MODE_CHARACTERS(colour_name)[0]);
+			character = (uint16_t)((character & ~0xFFu) | colour_name[0]);
 			cell += 2u;
 			TEXT_LAYER_CELLS(cell)[0] = character;
 			colour_name++;
-			character = (uint16_t)((character & ~0xFFu) | TEST_MODE_CHARACTERS(colour_name)[0]);
+			character = (uint16_t)((character & ~0xFFu) | colour_name[0]);
 			cell += 2u;
 			TEXT_LAYER_CELLS(cell)[0] = character;
 			colour_name++;
-			character = (uint16_t)((character & ~0xFFu) | TEST_MODE_CHARACTERS(colour_name)[0]);
+			character = (uint16_t)((character & ~0xFFu) | colour_name[0]);
 			cell += 2u;
 			TEXT_LAYER_CELLS(cell)[0] = character;
-			character = (uint16_t)((character & ~0xFFu) | TEST_MODE_CHARACTERS(colour_name)[1]);
+			character = (uint16_t)((character & ~0xFFu) | colour_name[1]);
 			cell += 2u;
 			TEXT_LAYER_CELLS(cell)[0] = character;
 			character = (uint16_t)((character & ~0xFFu) | (uint8_t)(BACKUP_COURSE_RECORD(record - 0x1u)->model_and_initial >> 8u));
@@ -3118,20 +3128,19 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 			record++;
 			car_then_time = BACKUP_COURSE_RECORD(record - 0x4u)->time;
 			zero_character = 0x6430u;
-			digit_step = time_digit_steps_ADDRESS;
+			digit_step = rom_pointer(time_digit_steps_ADDRESS);
 			record += 2u;
 			cell += 4u;
 			do
 			{
 				rest_time = 0u;
-				divisor = TIME_DIGIT_STEP(digit_step)->divisor;
-				digit_step += 4u;
+				divisor = digit_step->divisor;
 				divux_pair(divisor, &car_then_time, &rest_time);
 				TEXT_LAYER_CELLS(cell)[0] = car_then_time + zero_character;
-				cell += TIME_DIGIT_STEP(digit_step - 0x4u)->cell_step;
+				cell += digit_step->cell_step;
 				car_then_time = rest_time;
-				digit_step += 4u;
-			} while ((int32_t)TIME_DIGIT_STEP(digit_step)->divisor >= 0);
+				digit_step++;
+			} while ((int32_t)digit_step->divisor >= 0);
 		}
 		records_left--;
 		row_cell += 0x80u;

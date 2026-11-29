@@ -3,7 +3,7 @@
  *    Description: the palettes: the boot's, the stages', the upload queue, the screen fades and the palette fades
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -439,8 +439,8 @@ struct object *start_palette_fade(uint8_t blocks, uint8_t period, uint32_t from,
 	screen->palette_fades_started++;
 	object->palette_fade.delay = phase + 1u;
 	object->palette_fade.period = period;
-	object->palette_fade.from = from;
-	object->palette_fade.to = to;
+	host_of(object)->palette_fade.from = rom_pointer(from);
+	host_of(object)->palette_fade.to = rom_pointer(to);
 	object->palette_fade.colour_place = address_of(object) + 0x34u;
 	object->palette_fade.difference_place = address_of(object) + 0x54u;
 	object->palette_fade.colours_left = 0x10u;
@@ -457,8 +457,8 @@ void palette_fade_prepare(void)
 	int8_t *difference_place = NULL;
 	uint8_t colours_left = 0;
 
-	from = rom_pointer(current_object->palette_fade.from);
-	to = rom_pointer(current_object->palette_fade.to);
+	from = host_of(current_object)->palette_fade.from;
+	to = host_of(current_object)->palette_fade.to;
 	r12 = current_object->palette_fade.colour_place;
 	difference_place = pointer_to(current_object->palette_fade.difference_place);
 	from_colour = from[0];
@@ -483,8 +483,8 @@ void palette_fade_prepare(void)
 		palette_fade_step();
 		return;
 	}
-	current_object->palette_fade.from = address_of(from);
-	current_object->palette_fade.to = address_of(to);
+	host_of(current_object)->palette_fade.from = from;
+	host_of(current_object)->palette_fade.to = to;
 	current_object->palette_fade.colour_place = r12;
 	current_object->palette_fade.difference_place = address_of(difference_place);
 }
@@ -498,7 +498,8 @@ void palette_fade_step(void)
 {
 	uint8_t fade_kind = 0;
 	uint16_t colour_step = 0;
-	uint32_t colour_place = 0, colours_left = 0, difference_place = 0, upload = 0;
+	uint32_t colours_left = 0, difference_place = 0, upload = 0;
+	uint16_t *colour_place = NULL;
 	uint8_t delay = 0;
 
 	if ((screen->flags & 1u) != 0u)
@@ -516,7 +517,7 @@ void palette_fade_step(void)
 		return;
 	current_object->palette_fade.delay = current_object->palette_fade.period;
 	difference_place = address_of(current_object) + 0x54u;
-	colour_place = address_of(current_object) + 0x34u;
+	colour_place = &current_object->width_scale;
 	colour_step = 0u;
 	colours_left = 0x10u;
 	for (;;)
@@ -580,7 +581,7 @@ void palette_fade_step(void)
 						if (PALETTE_FADE_DIFFERENCES(difference_place)[0] <= 0)
 						{
 							difference_place++;
-							colour_place += 2u;
+							colour_place++;
 							colours_left--;
 							if (colours_left != 0u)
 								continue;
@@ -621,9 +622,9 @@ void palette_fade_step(void)
 	}
 	for (;;)
 	{
-		PALETTE_FADE_COLOURS(colour_place)[0] += colour_step;
+		colour_place[0] += colour_step;
 		colours_left--;
-		colour_place += 2u;
+		colour_place++;
 		if (colours_left == 0u)
 			break;
 		colour_step = 0u;
