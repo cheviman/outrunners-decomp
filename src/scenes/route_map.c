@@ -48,7 +48,7 @@ void route_map_update(void)
 	uint8_t timer = 0, timer_2 = 0, start_leg_frames = 0, turn_leg_frames = 0, approach_leg_frames = 0, branch_leg_frames = 0, stage_leg_frames = 0, timer_3 = 0, timer_4 = 0, timer_5 = 0;
 	uint32_t zoom_x_address = 0, zoom_y_address = 0, page_select_long = 0, scroll_x_address = 0, scroll_x_address_2 = 0, scroll_x_address_3 = 0, scroll_x_address_4 = 0, scroll_y_address = 0, scroll_x_address_5 = 0, scroll_y_address_2 = 0, scroll_x_address_6 = 0, scroll_x_address_7 = 0, scroll_x_address_8 = 0, page_select_long_2 = 0, scroll_x_address_9 = 0, scroll_x_address_10 = 0, scroll_y_address_3 = 0, scroll_x_address_11 = 0, scroll_y_address_4 = 0, scroll_x_address_12 = 0, scroll_y_address_5 = 0, zoom_x_address_2 = 0, zoom_y_address_2 = 0, scroll_x_address_13 = 0, scroll_y_address_6 = 0, page_select_long_3 = 0, second_scroll_x_address = 0, second_scroll_y_address = 0;
 
-	if (screen->lcd_scroll == 0u && host_of(screen)->lcd_scroll_request == NULL)
+	if (host_of(screen)->lcd_scroll == NULL && screen->lcd_scroll_spaces == 0u && host_of(screen)->lcd_scroll_request == NULL)
 		host_of(screen)->lcd_scroll_request = thank_you_lcd_text;
 	for (;;)
 	{

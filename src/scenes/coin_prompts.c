@@ -45,7 +45,7 @@ void coin_prompt_update(void)
 		current_object->coin_prompt.round_frames = round_frames - 1u;
 		if (round_frames != 1u)
 		{
-			if (screen->game_mode != 6u && screen->game_mode != 7u && screen->lcd_scroll == 0u)
+			if (screen->game_mode != 6u && screen->game_mode != 7u && host_of(screen)->lcd_scroll == NULL && screen->lcd_scroll_spaces == 0u)
 				host_of(screen)->lcd_scroll_request = rom_pointer(coin_prompt_lcd_texts[current_object->coin_prompt.message]);
 			return;
 		}
@@ -87,7 +87,7 @@ void coin_prompt_update(void)
 			object = coin_prompt_start_key_prompt(piece_count, first_piece);
 			current_object->coin_prompt.message = message;
 			object->car_colour = current_object->coin_prompt.car;
-			if (screen->game_mode != 6u && screen->game_mode != 7u && screen->lcd_scroll == 0u)
+			if (screen->game_mode != 6u && screen->game_mode != 7u && host_of(screen)->lcd_scroll == NULL && screen->lcd_scroll_spaces == 0u)
 				host_of(screen)->lcd_scroll_request = rom_pointer(coin_prompt_lcd_texts[current_object->coin_prompt.message]);
 			return;
 		}
@@ -102,7 +102,7 @@ void coin_prompt_update(void)
 	}
 	current_object->coin_prompt.message = message;
 	object->car_colour = current_object->coin_prompt.car;
-	if (screen->game_mode != 6u && screen->game_mode != 7u && screen->lcd_scroll == 0u)
+	if (screen->game_mode != 6u && screen->game_mode != 7u && host_of(screen)->lcd_scroll == NULL && screen->lcd_scroll_spaces == 0u)
 		host_of(screen)->lcd_scroll_request = rom_pointer(coin_prompt_lcd_texts[current_object->coin_prompt.message]);
 }
 

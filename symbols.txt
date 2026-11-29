@@ -7786,8 +7786,8 @@ local test_mode_set_up_colours 01F006,01F020 R10 tile_place tile_pixel_words
 local test_mode_set_up_colours 01F01D,01F023 R8 rows_left
 local test_mode_set_up_colours 01EFC1,01F002 R9 levels_left
 local test_mode_set_up_colours 01F017,01F027 R9 tiles_left
-01F2BC  data  exit_prompt_text              # PUSH TEST BUTTON TO EXIT (test_mode_show_exit_prompt 01F034 "movea.b 1F2BC[PC], 708[R24]": test_mode_blink_address): 8E FC 99 " PUSH " 9D "TEST " 99 "BUTTON TO EXIT" 00 00
-01F2DE  data  continue_prompt_text          # PUSH TEST BUTTON TO CONTINUE (test_mode_show_continue_prompt 01F043 "movea.b 1F2DE[PC], 708[R24]"): 8C FC 99 "PUSH " 9D "TEST " 99 "BUTTON TO CONTINUE" 00 00
+01F2BC  table  exit_prompt_text  test_mode_text_bytes   # PUSH TEST BUTTON TO EXIT (test_mode_show_exit_prompt 01F034 "movea.b 1F2BC[PC], 708[R24]": test_mode_blink_address): 8E FC 99 " PUSH " 9D "TEST " 99 "BUTTON TO EXIT" 00 00
+01F2DE  table  continue_prompt_text  test_mode_text_bytes   # PUSH TEST BUTTON TO CONTINUE (test_mode_show_continue_prompt 01F043 "movea.b 1F2DE[PC], 708[R24]"): 8C FC 99 "PUSH " 9D "TEST " 99 "BUTTON TO CONTINUE" 00 00
 # The interrupts
 local int_vector_40 03F576,03F57C,03F582,03F588,03F5C5,entry R0 tile_bank_bits   # chip 0's port H: 2 bits for each of tile_banks-tile_banks[3]; check_test_button takes it on (what queue_seat_inputs or the interrupted code left in R0 when not written)
 local int_vector_40 03F610 R0 screen_vblank_counter vblank_count

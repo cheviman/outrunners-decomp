@@ -1003,6 +1003,8 @@ const void *privilege_mode_settings_data;
 const void *backup_data_clear_cursor_cells_data;
 const void *backup_data_clear_no_cell_data;
 const void *test_mode_instructions_text_data;
+const void *exit_prompt_text_data;
+const void *continue_prompt_text_data;
 const void *test_mode_palettes_1_bytes_data;
 const void *test_mode_palettes_2_bytes_data;
 const void *road_object_streams_data;
@@ -1579,6 +1581,8 @@ const game_table game_tables[] =
 	{ "backup_data_clear_cursor_cells", 0x01EEAEu, &backup_data_clear_cursor_cells_data },
 	{ "backup_data_clear_no_cell", 0x01EEB0u, &backup_data_clear_no_cell_data },
 	{ "test_mode_instructions_text", 0x01F282u, &test_mode_instructions_text_data },
+	{ "exit_prompt_text", 0x01F2BCu, &exit_prompt_text_data },
+	{ "continue_prompt_text", 0x01F2DEu, &continue_prompt_text_data },
 	{ "test_mode_palettes_1_bytes", 0x01F302u, &test_mode_palettes_1_bytes_data },
 	{ "test_mode_palettes_2_bytes", 0x01F504u, &test_mode_palettes_2_bytes_data },
 	{ "road_object_streams", 0x020800u, &road_object_streams_data },
@@ -1638,7 +1642,7 @@ const game_table game_tables[] =
 	{ "kanji_font", 0x1CF000u, &kanji_font_data },
 };
 
-const size_t game_table_count = 572;
+const size_t game_table_count = 574;
 
 /* the code at the reset vector */
 void game_entry(void)

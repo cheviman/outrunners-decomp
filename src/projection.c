@@ -920,6 +920,8 @@ static void screen_project(struct screen *record, const struct screen_host *host
 {
 	record->dj_mouth_shapes = rom_link_address(host->dj_mouth_shapes, record->dj_mouth_shapes, 0u);
 	record->lcd_scroll_request = rom_link_address(host->lcd_scroll_request, record->lcd_scroll_request, 0u);
+	if (host->lcd_scroll != NULL)
+		record->lcd_scroll = rom_address(host->lcd_scroll, 0u);
 }
 
 /* and back: the pointers from its bytes */
@@ -927,6 +929,7 @@ static void screen_unproject(const struct screen *record, struct screen_host *ho
 {
 	host->dj_mouth_shapes = rom_link(record->dj_mouth_shapes, 0u);
 	host->lcd_scroll_request = rom_link(record->lcd_scroll_request, 0u);
+	host->lcd_scroll = rom_link(record->lcd_scroll, 0u);
 }
 
 /* the host part of a struct screen of the state's (host_of): its struct screen_host in struct world, by its place */
@@ -1066,6 +1069,8 @@ void world_project(void)
 	car_project(&game->screen_2.car, &world->screen_2_car);
 	screen_project(&game->screen_1, &world->screen_1);
 	screen_project(&game->screen_2, &world->screen_2);
+	if (world->test_mode_prompt_text != NULL)
+		game->test_mode_prompt_text = rom_address(world->test_mode_prompt_text, 0u);
 	game->object_area_1.spare_object.handler = function_address(game->object_area_1.spare_object.handler);
 	for (size_t index = 0; index < 0x7C; index++)
 		game->object_area_1.objects[index].handler = function_address(game->object_area_1.objects[index].handler);
@@ -1093,6 +1098,7 @@ void world_unproject(void)
 	car_unproject(&game->screen_2.car, &world->screen_2_car);
 	screen_unproject(&game->screen_1, &world->screen_1);
 	screen_unproject(&game->screen_2, &world->screen_2);
+	world->test_mode_prompt_text = rom_link(game->test_mode_prompt_text, 0u);
 	world->waiting_task_stack = game->waiting_task_stack;
 	world->vblanks_since_start = game->vblanks_since_start;
 	world->debug_timer_rounds = game->debug_timer_rounds;

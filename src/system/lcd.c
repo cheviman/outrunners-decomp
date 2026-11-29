@@ -484,20 +484,20 @@ void lcd_update(void)
 	lcd_scroll_request = host_of(screen)->lcd_scroll_request;
 	if (lcd_scroll_request != NULL)
 	{
-		screen->lcd_scroll = address_of(lcd_scroll_request);
+		host_of(screen)->lcd_scroll = lcd_scroll_request;
 		host_of(screen)->lcd_scroll_request = NULL;
 		screen->lcd_scroll_step = 0u;
 		space_character = 0x20u;
 		set_bytes(text_place, scroll_width + 1u, space_character);
 	}
-	lcd_scroll = rom_pointer(screen->lcd_scroll);
-	if (lcd_scroll == NULL)
+	lcd_scroll = host_of(screen)->lcd_scroll;
+	if (lcd_scroll == NULL && screen->lcd_scroll_spaces == 0u)
 		return;
 	switch (screen->lcd_scroll_step)
 	{
 	case 0:
 		character = lcd_scroll[0];
-		screen->lcd_scroll = address_of(lcd_scroll + 1);
+		host_of(screen)->lcd_scroll = lcd_scroll + 1;
 		if (character == 0x60u)
 			character = 7u;
 		move_string(text_place + 1u, scroll_width, text_place, scroll_width, 1u, 0u, 0u, 0u, &text_end, &ignored);
@@ -508,12 +508,13 @@ void lcd_update(void)
 		screen->lcd_scroll_frames = lcd_scroll_frames - 1u;
 		if (lcd_scroll_frames != 1u)
 			return;
-		if (TEXT_CHARACTERS(screen->lcd_scroll)[0] != 0u)
+		if (host_of(screen)->lcd_scroll[0] != 0u)
 		{
 			screen->lcd_scroll_step--;
 			return;
 		}
-		screen->lcd_scroll = scroll_width + 1u;
+		host_of(screen)->lcd_scroll = NULL;
+		screen->lcd_scroll_spaces = scroll_width + 1u;
 		screen->lcd_scroll_step++;
 		move_string(text_place + 1u, scroll_width, text_place, scroll_width, 1u, 0u, 0u, 0u, &text_end, &ignored);
 		LCD_CHARACTERS(text_end)[0] = 0x20u;
@@ -525,12 +526,13 @@ void lcd_update(void)
 		screen->lcd_scroll_frames = lcd_scroll_frames - 1u;
 		if (lcd_scroll_frames != 1u)
 			return;
-		if (TEXT_CHARACTERS(screen->lcd_scroll)[0] != 0u)
+		if (host_of(screen)->lcd_scroll[0] != 0u)
 		{
 			screen->lcd_scroll_step--;
 			return;
 		}
-		screen->lcd_scroll = scroll_width + 1u;
+		host_of(screen)->lcd_scroll = NULL;
+		screen->lcd_scroll_spaces = scroll_width + 1u;
 		screen->lcd_scroll_step++;
 		move_string(text_place + 1u, scroll_width, text_place, scroll_width, 1u, 0u, 0u, 0u, &text_end, &ignored);
 		LCD_CHARACTERS(text_end)[0] = 0x20u;
@@ -546,7 +548,8 @@ void lcd_update(void)
 		screen->lcd_scroll_frames = lcd_scroll_frames_2 - 1u;
 		if (lcd_scroll_frames_2 == 1u)
 		{
-			screen->lcd_scroll--;
+			host_of(screen)->lcd_scroll = NULL;
+			screen->lcd_scroll_spaces--;
 			screen->lcd_scroll_step--;
 		}
 		return;
@@ -557,7 +560,8 @@ void lcd_update(void)
 	screen->lcd_scroll_frames = lcd_scroll_frames_2 - 1u;
 	if (lcd_scroll_frames_2 != 1u)
 		return;
-	screen->lcd_scroll--;
+	host_of(screen)->lcd_scroll = NULL;
+	screen->lcd_scroll_spaces--;
 	screen->lcd_scroll_step--;
 }
 
@@ -588,7 +592,8 @@ void clear_lcd(void)
 	screen->dj_mouth_frames = 3u;
 	screen->dj_face = 0u;
 	host_of(screen)->lcd_scroll_request = NULL;
-	screen->lcd_scroll = 0u;
+	host_of(screen)->lcd_scroll = NULL;
+	screen->lcd_scroll_spaces = 0u;
 }
 
 /* Starts the race information on the cabinet LCD: clears it (clear_lcd), shows the DJ's face in its
@@ -629,7 +634,7 @@ void lcd_race_info_update(void)
 		lcd_race_info_average_page();
 		return;
 	}
-	if (screen->lcd_scroll != 0u)
+	if (host_of(screen)->lcd_scroll != NULL || screen->lcd_scroll_spaces != 0u)
 	{
 		current_object->state = 1u;
 		current_object->handler = FUNCTION_lcd_race_info_paused;
@@ -887,15 +892,15 @@ void lcd_race_info_finish(void)
 	case 0:
 		move_halfwords(address_of(screen) + 0xF12u, lcd_finish_label_ADDRESS, 7u);
 		current_object->state++;
-		if (screen->lcd_scroll == 0u)
+		if (host_of(screen)->lcd_scroll == NULL && screen->lcd_scroll_spaces == 0u)
 			return;
 		current_object->state++;
 		break;
 	case 1:
-		if (screen->lcd_scroll == 0u)
+		if (host_of(screen)->lcd_scroll == NULL && screen->lcd_scroll_spaces == 0u)
 			return;
 		current_object->state++;
-		if (screen->lcd_scroll != 0u)
+		if (host_of(screen)->lcd_scroll != NULL || screen->lcd_scroll_spaces != 0u)
 			return;
 		lcd_race_info_average_page();
 		current_object->lcd_race_info.frames = 0x96u;
@@ -918,7 +923,7 @@ void lcd_race_info_finish(void)
 		lcd_race_info_time_page();
 		return;
 	}
-	if (screen->lcd_scroll != 0u)
+	if (host_of(screen)->lcd_scroll != NULL || screen->lcd_scroll_spaces != 0u)
 		return;
 	lcd_race_info_average_page();
 	current_object->lcd_race_info.frames = 0x96u;
@@ -935,7 +940,7 @@ void lcd_race_info_finish(void)
    writes the page's label again. */
 void lcd_race_info_paused(void)
 {
-	if (screen->lcd_scroll == 0u)
+	if (host_of(screen)->lcd_scroll == NULL && screen->lcd_scroll_spaces == 0u)
 	{
 		current_object->handler = FUNCTION_lcd_race_info_update;
 		lcd_race_info_update();

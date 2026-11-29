@@ -3,7 +3,7 @@
  *    Description: the test mode: its menu and pages (memory, volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -3441,7 +3441,7 @@ void test_mode_draw_instructions(uint32_t character)
    blinks (test_mode_blink_address), from the next frame. */
 void test_mode_show_exit_prompt(void)
 {
-	game->test_mode_blink_address = exit_prompt_text_ADDRESS;
+	world->test_mode_prompt_text = exit_prompt_text;
 	world->test_mode_blink_timer = 0;
 }
 
@@ -3449,7 +3449,7 @@ void test_mode_show_exit_prompt(void)
    blinks, from the next frame. */
 void test_mode_show_continue_prompt(void)
 {
-	game->test_mode_blink_address = continue_prompt_text_ADDRESS;
+	world->test_mode_prompt_text = continue_prompt_text;
 	world->test_mode_blink_timer = 0;
 }
 
@@ -3465,7 +3465,7 @@ void test_mode_blink_prompt(uint16_t character)
 	world->test_mode_blink_timer = blink_timer;
 	if ((int8_t)blink_timer >= 0)
 		return;
-	text = rom_pointer(game->test_mode_prompt_text);
+	text = world->test_mode_prompt_text;
 	cell = 0x310000u | (text[0] | ((uint32_t)text[1] << 8u));
 	if (TEXT_LAYER_CELLS(cell)[0] == 0u)
 	{
@@ -3488,6 +3488,7 @@ uint16_t test_mode_set_cursor(uint32_t character, uint32_t cell)
 {
 	uint32_t colour = 0;
 
+	world->test_mode_prompt_text = NULL;
 	game->test_mode_blink_address = cell;
 	world->test_mode_blink_timer = 0;
 	cell += 4u;

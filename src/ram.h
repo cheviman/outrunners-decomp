@@ -1242,8 +1242,6 @@ extern const void *kanji_font_data;
 #define backup_data_clear_page_text_ADDRESS 0x01EE79u
 #define backup_data_clear_completed_text_ADDRESS 0x01EEB2u
 #define eeprom_caution_text_ADDRESS 0x01EF12u
-#define exit_prompt_text_ADDRESS 0x01F2BCu
-#define continue_prompt_text_ADDRESS 0x01F2DEu
 #define test_mode_palettes_1_ADDRESS 0x01F304u
 #define test_mode_palettes_2_ADDRESS 0x01F506u
 #define boot_palette_9e00_ADDRESS 0x03153Cu
@@ -3452,7 +3450,11 @@ struct screen
 	uint8_t dj_face;
 	uint8_t pad_F36[0xA];
 	uint32_t lcd_scroll_request;
-	uint32_t lcd_scroll;
+	union
+	{
+		uint32_t lcd_scroll;
+		uint32_t lcd_scroll_spaces;
+	};
 	uint8_t lcd_scroll_step;
 	uint8_t lcd_scroll_frames;
 	uint8_t pad_F4A[0x6];
@@ -5225,6 +5227,10 @@ extern const void *coin_setting_records_data;
 #define coin_setting_records ((const struct coin_setting_record *)(coin_setting_records_data))
 extern const void *privilege_mode_settings_data;
 #define privilege_mode_settings ((const struct privilege_mode_setting *)(privilege_mode_settings_data))
+extern const void *exit_prompt_text_data;
+#define exit_prompt_text ((const uint8_t *)(exit_prompt_text_data))
+extern const void *continue_prompt_text_data;
+#define continue_prompt_text ((const uint8_t *)(continue_prompt_text_data))
 extern const void *sprite_palettes_data;
 #define sprite_palettes ((const uint32_t *)(sprite_palettes_data))
 extern const void *sprite_animations_data;
@@ -5695,6 +5701,7 @@ struct screen_host
 {
 	const uint8_t *dj_mouth_shapes;
 	const uint8_t *lcd_scroll_request;
+	const uint8_t *lcd_scroll;
 };
 
 /* the game's variables the code reaches only by name, in the host's memory (their places in the work
@@ -5772,6 +5779,7 @@ struct world
 	struct car_host screen_2_car;
 	struct screen_host screen_1;
 	struct screen_host screen_2;
+	const uint8_t *test_mode_prompt_text;
 };
 extern struct world *world;
 void world_project(void);

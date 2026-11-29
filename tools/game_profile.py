@@ -155,7 +155,14 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
                                "car.crash_table", "car.gear_ratios", "car.handling", "car.surface_entry_1",
                                "car.surface_entry_2", "car.torque_curves",
                                # (the screens' links: host_of(screen)->member)
-                               "screen.dj_mouth_shapes", "screen.lcd_scroll_request"))
+                               "screen.dj_mouth_shapes", "screen.lcd_scroll_request", "screen.lcd_scroll",
+                               # (the state's variables: world->name)
+                               "global.test_mode_prompt_text"))
+# the ROM fields that hold a number at other times, and the number's name: lcd_scroll is the text lcd_update scrolls
+# in (lcd_scroll_step 0-1), then the count of spaces still to shift in after it (2-3); test_mode_blink_address is
+# the prompt's text record on the prompt pages (test_mode_prompt_text), the cursor's cell of the text layer on the
+# pages with a cursor
+memory.ROM_MIXED = {"screen.lcd_scroll": "lcd_scroll_spaces", "global.test_mode_prompt_text": "test_mode_blink_address"}
 memory.ROM_FIELD_SYNCS = frozenset((("reserve_object_slot", "move_halfwords"), ("start_object", "slot"),
                                     ("clear_race_state", "move_halfwords")))
 # the race car's rider and spray records, which race_car_draw and race_car_draw_spray point into the car with: the
