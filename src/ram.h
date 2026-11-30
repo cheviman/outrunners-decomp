@@ -1167,8 +1167,6 @@ extern const void *kanji_font_data;
 #define meaning_of_the_light_title_ADDRESS 0x003504u
 #define entry_lcd_text_ADDRESS 0x006EB0u
 #define mega_driver_title_ADDRESS 0x006EB6u
-#define rival_warning_text_ADDRESS 0x007CDBu
-#define total_time_text_ADDRESS 0x00D08Eu
 #define dream_flying_song_title_ADDRESS 0x00D0AEu
 #define network_check_text_ADDRESS 0x00DF84u
 #define communication_success_text_ADDRESS 0x00DF98u
@@ -1186,9 +1184,6 @@ extern const void *kanji_font_data;
 #define check_network_status_text_ADDRESS 0x00E1B6u
 #define check_trans_end_text_ADDRESS 0x00E1D6u
 #define network_error_text_ADDRESS 0x00E40Eu
-#define connection_error_texts_ADDRESS 0x00E422u
-#define communication_board_error_texts_ADDRESS 0x00E464u
-#define communication_time_out_texts_ADDRESS 0x00E484u
 #define mixer_register_defaults_ADDRESS 0x010AB6u
 #define video_register_defaults_ADDRESS 0x010B12u
 #define sprite_ram_start_entries_ADDRESS 0x010BF4u
@@ -1198,9 +1193,6 @@ extern const void *kanji_font_data;
 #define seat1_second_chute_entry_ADDRESS 0x011504u
 #define seat2_first_chute_entry_ADDRESS 0x011534u
 #define seat2_second_chute_entry_ADDRESS 0x011564u
-#define credit_free_play_text_ADDRESS 0x01AB62u
-#define credit_singular_text_ADDRESS 0x01AB72u
-#define credit_plural_text_ADDRESS 0x01AB80u
 #define timeline_1AFC0_ADDRESS 0x01AFC0u
 #define time_digit_steps_ADDRESS 0x01E970u
 #define car_colour_names_ADDRESS 0x01ED94u
@@ -5104,6 +5096,8 @@ extern const void *transmission_panel_palette_steps_data;
 #define transmission_panel_palette_steps ((const int16_t *)(transmission_panel_palette_steps_data))
 extern const void *driver_couple_looks_data;
 #define driver_couple_looks ((const struct animation_palette *)(driver_couple_looks_data))
+extern const void *rival_warning_text_data;
+#define rival_warning_text ((const struct sprite_text_record *)(rival_warning_text_data))
 extern const void *stage_roadside_surface_lists_data;
 #define stage_roadside_surface_lists ((const struct stage_roadside_surfaces *)(stage_roadside_surface_lists_data))
 extern const void *check_point_lcd_text_branch_0_data;
@@ -5116,8 +5110,17 @@ extern const void *checkpoint_board_number_places_data;
 #define checkpoint_board_number_places ((const struct checkpoint_board_place *)(checkpoint_board_number_places_data))
 extern const void *checkpoint_board_behind_places_data;
 #define checkpoint_board_behind_places ((const struct checkpoint_board_place *)(checkpoint_board_behind_places_data))
+#define total_time_text_ADDRESS 0x00D08Eu
+extern const void *total_time_text_data;
+#define total_time_text ((const struct sprite_text_record *)(total_time_text_data))
 extern const void *branch_arrow_palette_steps_data;
 #define branch_arrow_palette_steps ((const int16_t *)(branch_arrow_palette_steps_data))
+extern const void *connection_error_texts_data;
+#define connection_error_texts ((const struct text_layer_record *)(connection_error_texts_data))
+extern const void *communication_board_error_texts_data;
+#define communication_board_error_texts ((const struct text_layer_record *)(communication_board_error_texts_data))
+extern const void *communication_time_out_texts_data;
+#define communication_time_out_texts ((const struct text_layer_record *)(communication_time_out_texts_data))
 extern const void *sprite_list_switches_data;
 #define sprite_list_switches ((const uint32_t *)(sprite_list_switches_data))
 extern const void *sprite_list_switch_records_data;
@@ -5165,6 +5168,12 @@ extern const void *radio_station_title_data;
 #define radio_station_title ((const struct song_title_record *)(radio_station_title_data))
 extern const void *ignition_key_prompt_pieces_data;
 #define ignition_key_prompt_pieces ((const struct picture_record *)(ignition_key_prompt_pieces_data))
+extern const void *credit_free_play_text_data;
+#define credit_free_play_text ((const struct sprite_text_record *)(credit_free_play_text_data))
+extern const void *credit_singular_text_data;
+#define credit_singular_text ((const struct sprite_text_record *)(credit_singular_text_data))
+extern const void *credit_plural_text_data;
+#define credit_plural_text ((const struct sprite_text_record *)(credit_plural_text_data))
 extern const void *title_car_records_data;
 #define title_car_records ((const struct title_car_record *)(title_car_records_data))
 extern const void *title_logo_flash_palettes_data;

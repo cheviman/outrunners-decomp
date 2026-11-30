@@ -662,6 +662,7 @@ const void *player_car_goal_step_jumps_data;
 const void *player_car_rival_step_jumps_data;
 const void *rival_warning_state_jumps_data;
 const void *rival_alarm_state_jumps_data;
+const void *rival_warning_text_data;
 const void *player_car_hit_kind_jumps_data;
 const void *crash_place_offsets_data;
 const void *car_weights_data;
@@ -736,12 +737,16 @@ const void *checkpoint_board_number_animations_data;
 const void *checkpoint_board_time_places_data;
 const void *gear_indicator_animations_data;
 const void *stage_level_texts_data;
+const void *total_time_text_data;
 const void *branch_arrow_palette_steps_data;
 const void *lap_timer_checkpoint_states_data;
 const void *entry_invitation_step_jumps_data;
 const void *race_copy_offsets_data;
 const void *race_copy_player_offsets_data;
 const void *check_dualport_ram_characters_data;
+const void *connection_error_texts_data;
+const void *communication_board_error_texts_data;
+const void *communication_time_out_texts_data;
 const void *link_board_ic_texts_data;
 const void *stage_start_times_data;
 const void *fork_next_stages_data;
@@ -936,6 +941,9 @@ const void *coin_prompt_message_palettes_data;
 const void *coin_prompt_lcd_texts_data;
 const void *credit_display_state_jumps_data;
 const void *credit_display_screen_jumps_data;
+const void *credit_free_play_text_data;
+const void *credit_singular_text_data;
+const void *credit_plural_text_data;
 const void *credit_digit_characters_data;
 const void *credit_display_animations_data;
 const void *credit_display_palettes_data;
@@ -1269,6 +1277,7 @@ const game_table game_tables[] =
 	{ "player_car_rival_step_jumps", 0x007917u, &player_car_rival_step_jumps_data },
 	{ "rival_warning_state_jumps", 0x007C44u, &rival_warning_state_jumps_data },
 	{ "rival_alarm_state_jumps", 0x007CACu, &rival_alarm_state_jumps_data },
+	{ "rival_warning_text", 0x007CDBu, &rival_warning_text_data },
 	{ "player_car_hit_kind_jumps", 0x007D28u, &player_car_hit_kind_jumps_data },
 	{ "crash_place_offsets", 0x008026u, &crash_place_offsets_data },
 	{ "car_weights", 0x008038u, &car_weights_data },
@@ -1343,12 +1352,16 @@ const game_table game_tables[] =
 	{ "checkpoint_board_time_places", 0x00CFF8u, &checkpoint_board_time_places_data },
 	{ "gear_indicator_animations", 0x00D018u, &gear_indicator_animations_data },
 	{ "stage_level_texts", 0x00D034u, &stage_level_texts_data },
+	{ "total_time_text", 0x00D08Eu, &total_time_text_data },
 	{ "branch_arrow_palette_steps", 0x00D0A0u, &branch_arrow_palette_steps_data },
 	{ "lap_timer_checkpoint_states", 0x00D0C0u, &lap_timer_checkpoint_states_data },
 	{ "entry_invitation_step_jumps", 0x00DDB4u, &entry_invitation_step_jumps_data },
 	{ "race_copy_offsets", 0x00E0A0u, &race_copy_offsets_data },
 	{ "race_copy_player_offsets", 0x00E0C4u, &race_copy_player_offsets_data },
 	{ "check_dualport_ram_characters", 0x00E17Au, &check_dualport_ram_characters_data },
+	{ "connection_error_texts", 0x00E422u, &connection_error_texts_data },
+	{ "communication_board_error_texts", 0x00E464u, &communication_board_error_texts_data },
+	{ "communication_time_out_texts", 0x00E484u, &communication_time_out_texts_data },
 	{ "link_board_ic_texts", 0x00E4D0u, &link_board_ic_texts_data },
 	{ "stage_start_times", 0x00E5B3u, &stage_start_times_data },
 	{ "fork_next_stages", 0x00E5D3u, &fork_next_stages_data },
@@ -1543,6 +1556,9 @@ const game_table game_tables[] =
 	{ "coin_prompt_lcd_texts", 0x01A9BCu, &coin_prompt_lcd_texts_data },
 	{ "credit_display_state_jumps", 0x01AA0Cu, &credit_display_state_jumps_data },
 	{ "credit_display_screen_jumps", 0x01AA4Cu, &credit_display_screen_jumps_data },
+	{ "credit_free_play_text", 0x01AB62u, &credit_free_play_text_data },
+	{ "credit_singular_text", 0x01AB72u, &credit_singular_text_data },
+	{ "credit_plural_text", 0x01AB80u, &credit_plural_text_data },
 	{ "credit_digit_characters", 0x01AB8Eu, &credit_digit_characters_data },
 	{ "credit_display_animations", 0x01AB98u, &credit_display_animations_data },
 	{ "credit_display_palettes", 0x01AB9Eu, &credit_display_palettes_data },
@@ -1700,7 +1716,7 @@ const game_table game_tables[] =
 	{ "kanji_font", 0x1CF000u, &kanji_font_data },
 };
 
-const size_t game_table_count = 603;
+const size_t game_table_count = 611;
 
 /* the code at the reset vector */
 void game_entry(void)

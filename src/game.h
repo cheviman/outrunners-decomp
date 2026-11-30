@@ -542,7 +542,7 @@ void network_check_show_ics(uint32_t ic_count, uint8_t self_test);
 void network_check_blink_text(void);
 void network_check_clear_status_line(void);
 void network_check_toggle_memory_text(void);
-uint32_t network_check_error(uint32_t error_texts);
+uint32_t network_check_error(const struct text_layer_record *error_texts);
 uint32_t network_check_halt(void);
 void link_take_master_settings(void);
 uint32_t race_entries_update(uint32_t entry_place);

@@ -557,7 +557,8 @@ void network_check_result(uint32_t machine)
 uint32_t network_check_board_memory(uint32_t left_caller)
 {
 	uint8_t outcome = 0;
-	uint32_t board_memory = 0, count_then_faults = 0, error_texts = 0;
+	uint32_t board_memory = 0, count_then_faults = 0;
+	const struct text_layer_record *error_texts = NULL;
 
 	board_memory = 0x800000u;
 	count_then_faults = 0x7FFu;
@@ -569,7 +570,7 @@ uint32_t network_check_board_memory(uint32_t left_caller)
 	{
 		io_write8(IO_1_CNT, 4u);
 		io_write8(IO_2_CNT, 0x80u);
-		error_texts = connection_error_texts_ADDRESS;
+		error_texts = connection_error_texts;
 		return network_check_error(error_texts);
 	}
 	return left_caller;
@@ -682,7 +683,8 @@ uint8_t network_check_memory_test(uint32_t count, uint32_t memory)
    button gives the check up (link_failed FF); the status line cleared after. */
 uint32_t network_check_wait_board(uint32_t left_caller)
 {
-	uint32_t error_texts = 0, left_caller_2 = 0;
+	uint32_t left_caller_2 = 0;
+	const struct text_layer_record *error_texts = NULL;
 	uint16_t frames_left = 0;
 	uint32_t board_flags = 0;
 
@@ -704,7 +706,7 @@ uint32_t network_check_wait_board(uint32_t left_caller)
 		{
 			io_write8(IO_1_CNT, 4u);
 			io_write8(IO_2_CNT, 0x80u);
-			error_texts = communication_time_out_texts_ADDRESS;
+			error_texts = communication_time_out_texts;
 			return network_check_error(error_texts);
 		}
 		board_flags = io_read32(LINK_BOARD_FLAGS);
@@ -771,7 +773,8 @@ void network_check_delay(void)
    at 800010); otherwise the screens off, CONNECTION ERROR and network_check_error. */
 uint32_t network_check_greeting(uint32_t left_caller)
 {
-	uint32_t answer_letters = 0, board_answer = 0, error_texts = 0;
+	uint32_t answer_letters = 0, board_answer = 0;
+	const struct text_layer_record *error_texts = NULL;
 
 	board_answer = 0x10u + r12;
 	answer_letters = ((((uint32_t)(uint8_t)io_read16(board_answer) << 8) | (uint8_t)io_read16(board_answer + 2u)) << 8) | (uint8_t)io_read16(board_answer + 4u);
@@ -779,7 +782,7 @@ uint32_t network_check_greeting(uint32_t left_caller)
 	{
 		io_write8(IO_1_CNT, 4u);
 		io_write8(IO_2_CNT, 0x80u);
-		error_texts = connection_error_texts_ADDRESS;
+		error_texts = connection_error_texts;
 		return network_check_error(error_texts);
 	}
 	return left_caller;
@@ -792,7 +795,8 @@ uint32_t network_check_greeting(uint32_t left_caller)
 uint32_t network_check_five_ics(uint32_t left_caller)
 {
 	uint8_t self_test = 0;
-	uint32_t error_texts = 0, ic_count = 0, left_caller_2 = 0;
+	uint32_t ic_count = 0, left_caller_2 = 0;
+	const struct text_layer_record *error_texts = NULL;
 
 	self_test = io_read8(r12 + 0xCu);
 	if (self_test == 0u)
@@ -804,8 +808,8 @@ uint32_t network_check_five_ics(uint32_t left_caller)
 	io_write8(IO_1_CNT, 4u);
 	io_write8(IO_2_CNT, 0x80u);
 	clear_text_layer();
-	error_texts = communication_board_error_texts_ADDRESS;
-	print_text_layer_list(rom_pointer(error_texts));
+	error_texts = communication_board_error_texts;
+	print_text_layer_list(error_texts);
 	left_caller_2 = 0u;
 	left_caller_2 = network_check_four_ics(left_caller_2);
 	if (left_caller_2 != 0u)
@@ -824,7 +828,8 @@ uint32_t network_check_five_ics(uint32_t left_caller)
 uint32_t network_check_four_ics(uint32_t left_caller)
 {
 	uint8_t self_test = 0;
-	uint32_t error_texts = 0, ic_count = 0;
+	uint32_t ic_count = 0;
+	const struct text_layer_record *error_texts = NULL;
 
 	self_test = io_read8(r12 + 0xCu);
 	if (self_test == 0u)
@@ -836,8 +841,8 @@ uint32_t network_check_four_ics(uint32_t left_caller)
 	io_write8(IO_1_CNT, 4u);
 	io_write8(IO_2_CNT, 0x80u);
 	clear_text_layer();
-	error_texts = communication_board_error_texts_ADDRESS;
-	print_text_layer_list(rom_pointer(error_texts));
+	error_texts = communication_board_error_texts;
+	print_text_layer_list(error_texts);
 	self_test = io_read8(r12 + 0xCu);
 	ic_count = 4u;
 	network_check_show_ics(ic_count, self_test);
@@ -929,12 +934,12 @@ void network_check_toggle_memory_text(void)
 
 /* Shows the error R19 (a text list: CONNECTION ERROR, COMMUNICATION TIME OUT...) on a cleared text layer
    with the screens on, then halts like network_check_halt. */
-uint32_t network_check_error(uint32_t error_texts)
+uint32_t network_check_error(const struct text_layer_record *error_texts)
 {
 	uint32_t left_caller = 0;
 
 	clear_text_layer();
-	print_text_layer_list(rom_pointer(error_texts));
+	print_text_layer_list(error_texts);
 	io_write8(IO_1_CNT, 6u);
 	io_write8(IO_2_CNT, 0x86u);
 	for (;;)

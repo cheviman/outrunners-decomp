@@ -1283,8 +1283,8 @@ void player_car_check_rivals(void)
    the rival_alarm, then it ends. */
 void rival_warning_update(void)
 {
-	uint32_t text = 0;
 	struct object *object = NULL;
+	const struct sprite_text_record *text = NULL;
 	uint8_t off_frames = 0, on_frames = 0, blinks = 0;
 
 	switch (current_object->state)
@@ -1312,8 +1312,8 @@ void rival_warning_update(void)
 	current_object->rival_warning.frames = on_frames - 1u;
 	if (on_frames != 1u)
 	{
-		text = rival_warning_text_ADDRESS;
-		draw_text(rom_pointer(text));
+		text = rival_warning_text;
+		draw_text(text);
 		return;
 	}
 	blinks = current_object->rival_warning.blinks;

@@ -1638,7 +1638,7 @@ local race_car_put_flat_sprite 009D71 r14 size_step sprite_size_step
 elements car_gear_ratios u8                       # a car's gear ratios, first gear first (car gear_ratios: player_car_load_gears 00A032-00A037 points it past the record's top gear; gear_indicator_update 00C19D "movz.bw [54[R23]](R1), R2", 00C1C7 -> car gear_ratio): 1 for the automatics (F8, F0, E6...), 2-6 for the manuals (6A 92 BA DD FD FF)
 local gear_indicator_update 00C19D R2 old_ratio                 # the ratio of the gear shifted down from
 00D018  table  gear_indicator_animations  u16     # gear_indicator_update (00C12B "movz.hw D018[PC](R0), R9") by car top_gear: 7 (AUTO) for 0, 8 9 A B C for 1-5
-00D034  table  stage_level_texts  u32             # stage_indicator_draw (00C58A "mov.w D034[PC](R0), R19", draw_text) by screen route_stage_level: text records D04C PRE-STAGE, D05C 1, D064 2, D06C 3, D074 4, D07C FINAL STAGE
+00D034  table  stage_level_texts  u32 sprite_text_record             # stage_indicator_draw (00C58A "mov.w D034[PC](R0), R19", draw_text) by screen route_stage_level: text records D04C PRE-STAGE, D05C 1, D064 2, D06C 3, D074 4, D07C FINAL STAGE
 00D04C  data  stage_level_text_records   # the draw_text records stage_level_texts points at: PRE-STAGE, 1, 2, 3, 4, FINAL STAGE
 00D0C0  table  lap_timer_checkpoint_states  u8    # lap_timer_update (00C4EC "mov.b D0C0[PC](R1), C[R20]") by the checkpoint passed less 1: its next state, 2 (the split shown) for 0-4, 3 (the last lap's time kept) for 5
 # Where checkpoint_board_draw_row puts a row's pieces, by row ("movea.w TABLE[PC](R0), R10" with row = object 12, then [R10+] twice)
@@ -4170,9 +4170,9 @@ local test_mode_bookkeeping_draw_histogram 01E94A,01E956 r13 digit_step
 01F714  data  unused_fill_01F714             # unused: FF up to road_object_streams (020800)
 # The texts the pages draw: test_mode_draw_texts' records (a cell, then colour codes and characters closed
 # by 0, again until a cell of 0), and draw_text's for the credits line (x, y, a third word, then the text)
-01AB62  data  credit_free_play_text            # FREE PLAY (credit_display_update)
-01AB72  data  credit_singular_text             # Credit
-01AB80  data  credit_plural_text               # Credits
+01AB62  table  credit_free_play_text  sprite_text_record            # FREE PLAY (credit_display_update)
+01AB72  table  credit_singular_text  sprite_text_record             # Credit
+01AB80  table  credit_plural_text  sprite_text_record               # Credits
 01C490  table  test_mode_menu_text  test_mode_text_bytes              # TEST MODE and the twelve items (test_mode_menu)
 01CC9C  table  memory_test_page_text  test_mode_text_bytes            # MEMORY TEST, the chips' names, NOW TESTING (test_mode_memory_test_draw)
 01CF71  table  volume_adjustment_page_text  test_mode_text_bytes      # VOLUME ADJUSTMENT, ADJUST, CANCEL (test_mode_volume_adjustment)
@@ -5170,7 +5170,7 @@ constant boot 16000 BOARD_OFF_LOOPS                    # the busy wait after the
 # ======== locals (batch L2) ========
 # the player's car's physics and course, the race's display, the race's logic and the link between cabinets:
 # their parameters, locals and values worked out once by name, and the ROM addresses they use as numbers
-007CDB  data  rival_warning_text            # RIVAL SEKKIN !! (rival_warning_update 007C71 "movea.b 7CDB, R19", draw_text)
+007CDB  table  rival_warning_text  sprite_text_record            # RIVAL SEKKIN !! (rival_warning_update 007C71 "movea.b 7CDB, R19", draw_text)
 122B74  data  sprite_size_steps             # the sprites' size steps (struct sprite_size_step, 12 bytes): a piece's first at 122B74 + 4 * its sprite (race_car_put_sprite 009CC4, race_car_put_flat_sprite 009D71 "movea.w 122B74(R14), R14"; put_object_sprites, draw_object_one_piece, draw_object_smoothed, fork_branch_sprite, road_row_draw, road_row_pair_draw)
 local player_car_steer_to_stop 0073A3,0073CA R0 speed
 local player_car_steer_to_stop 0073AC R1 speed_gap
@@ -5489,7 +5489,7 @@ local player_car_drive 00A41F,00A423,00A434,00A43B,00A47B,00A4C5,00A4C9,00A4DA,0
 009F4C  table  race_car_spray_1_animations[16]  u16   # race_cars_start "spray_1_animations = 9F4C": the first spray's animation by its kind (3F 3F 3F 41 40 ...)
 00CB98  table  check_point_lcd_text_branch_0  text_characters   # ~~~ CHECK POINT ~~~ (7E: the LCD's arrow character), branch_arrow_update 00CAF4 into screen lcd_scroll_request for car branch 0
 00CBAC  table  check_point_lcd_text_branch_1  text_characters   # the same with character 7F, for car branch 1 (branch_arrow_update 00CB04)
-00D08E  data  total_time_text                 # TOTAL TIME (x 58, y 30, attribute B0; goal_update, draw_text)
+00D08E  table  total_time_text  sprite_text_record                 # TOTAL TIME (x 58, y 30, attribute B0; goal_update, draw_text)
 00D0A0  table  branch_arrow_palette_steps  object_palette_steps  # 5D 5D 5E 5E 5F 5F, then FFF2 back to the start: the arrow's colour cycle (branch_arrow_update into palette_list)
 00D0AE  data  dream_flying_song_title         # Dream Flying (goal_update 00C987 "movea.b D0AE, R10", start_song_title)
 00DF74  data  entry_invitation_objects        # the count (3) of the handler list at 00DF78 (entry_countdown_start, credit_display_update, coin_prompt_update), which start_object_list takes from here (entry_invitation_step 00DE57)
@@ -5511,9 +5511,9 @@ local player_car_drive 00A41F,00A423,00A434,00A43B,00A47B,00A4C5,00A4C9,00A4DA,0
 00E1B6  data  check_network_status_text       # CHECK NETWORK STATUS, blinking (network_check through current_object)
 00E1D6  data  check_trans_end_text            # CHECK TRANS END (network_check)
 00E40E  data  network_error_text              # NETWORK ERROR, blinking (network_check_error, network_check_halt through current_object)
-00E422  data  connection_error_texts          # CONNECTION ERROR (a list: print_text_layer_list; network_check_board_memory, network_check_greeting)
-00E464  data  communication_board_error_texts # COMMUNICATION BOARD ERROR (network_check_four_ics, network_check_five_ics)
-00E484  data  communication_time_out_texts    # COMMUNICATION TIME OUT (network_check_wait_board)
+00E422  table  connection_error_texts  text_layer_record          # CONNECTION ERROR (a list: print_text_layer_list; network_check_board_memory, network_check_greeting)
+00E464  table  communication_board_error_texts  text_layer_record # COMMUNICATION BOARD ERROR (network_check_four_ics, network_check_five_ics)
+00E484  table  communication_time_out_texts  text_layer_record    # COMMUNICATION TIME OUT (network_check_wait_board)
 constant network_check_again 16000 BOARD_OFF_LOOPS   # the busy wait with the link board off (00D0DD "mov.w #16000, R1", dbr)
 constant network_check_isdn 16000 BOARD_OFF_LOOPS    # the same (00D2C6)
 local rev_meter_update 00BFC5,00C011 R0 state_code

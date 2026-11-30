@@ -291,7 +291,7 @@ void ignition_key_prompt_update(void)
 void credit_display_update(void)
 {
 	uint8_t coin_units = 0, coin_units_shown = 0, credits = 0, units = 0;
-	uint32_t text = 0;
+	const struct sprite_text_record *text = NULL;
 	uint32_t credits_kept = 0, coin_units_kept = 0;
 
 	switch (current_object->state)
@@ -305,15 +305,15 @@ void credit_display_update(void)
 		if (game->eeprom.settings.free_play != 0u)
 		{
 			current_object->state++;
-			text = credit_free_play_text_ADDRESS;
-			draw_text(rom_pointer(text));
+			text = credit_free_play_text;
+			draw_text(text);
 			return;
 		}
 		current_object->state += 2u;
 		break;
 	case 1:
-		text = credit_free_play_text_ADDRESS;
-		draw_text(rom_pointer(text));
+		text = credit_free_play_text;
+		draw_text(text);
 		return;
 	case 2:
 		break;
@@ -330,12 +330,12 @@ void credit_display_update(void)
 		break;
 	}
 	if (credits < 2u)
-		text = credit_singular_text_ADDRESS;
+		text = credit_singular_text;
 	else
-		text = credit_plural_text_ADDRESS;
+		text = credit_plural_text;
 	credits_kept = credits;
 	coin_units_kept = coin_units;
-	draw_text(rom_pointer(text));
+	draw_text(text);
 	coin_units_shown = (uint8_t)coin_units_kept;
 	units = (uint8_t)credits_kept;
 	r12 &= ~0xFFu;

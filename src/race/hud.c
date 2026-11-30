@@ -498,10 +498,10 @@ void stage_indicator_start(void)
    route_stage_level: PRE-STAGE, 1 to 4, FINAL STAGE) and the label itself. */
 void stage_indicator_draw(void)
 {
-	uint32_t text = 0;
+	const struct sprite_text_record *text = NULL;
 
-	text = stage_level_texts[screen->route_stage_level];
-	draw_text(rom_pointer(text));
+	text = rom_pointer(stage_level_texts[screen->route_stage_level]);
+	draw_text(text);
 	draw_object(0u);
 }
 

@@ -3,7 +3,7 @@
  *    Description: the attract mode's scenes: the bar picture, the cabinet lamps, the car presentation and its car name, the staff credits code, the demo race's captions
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    26-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -277,8 +277,7 @@ void staff_credits_code_watch(void)
    staff_credits_code_done. */
 void staff_credits_code_show(void)
 {
-	uint32_t text_record = 0;
-	const struct sprite_text_record *next_text = NULL;
+	const struct sprite_text_record *next_text = NULL, *text_record = NULL;
 	uint16_t frames_left = 0;
 
 	frames_left = current_object->staff_credits_code.frames_left;
@@ -292,8 +291,8 @@ void staff_credits_code_show(void)
 	next_text = staff_credits_texts;
 	while ((int16_t)next_text->x >= 0)
 	{
-		text_record = address_of(next_text);
-		next_text = rom_pointer(draw_text(rom_pointer(text_record)));
+		text_record = next_text;
+		next_text = rom_pointer(draw_text(text_record));
 	}
 	staff_credits_code_done();
 }
