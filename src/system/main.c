@@ -222,8 +222,9 @@ uint16_t signature_checksum(void)
    game mode 1 with a fade in (fade 1), network_check_again, and the boot task's part again. */
 void second_task(uint32_t entry_point)
 {
-	uint32_t attract_car_list = 0, block_count = 0, fill = 0, fill_high = 0, input_changes = 0, mode = 0;
+	uint32_t block_count = 0, fill = 0, fill_high = 0, input_changes = 0, mode = 0;
 	uint32_t *clear_address = NULL;
+	const uint8_t *attract_car_list = NULL;
 
 	switch (entry_point)
 	{
@@ -297,8 +298,8 @@ void second_task(uint32_t entry_point)
 		world->task_swapping = 0xFFu;
 		attract_car_list = first_attract_car_lists[game->machine_count];
 		input_changes = game->screen_2.car_number;
-		game->screen_1.next_attract_car = FIRST_ATTRACT_CARS(attract_car_list)[game->screen_1.car_number];
-		game->screen_2.next_attract_car = FIRST_ATTRACT_CARS(attract_car_list)[(int32_t)input_changes];
+		game->screen_1.next_attract_car = attract_car_list[game->screen_1.car_number];
+		game->screen_2.next_attract_car = attract_car_list[(int32_t)input_changes];
 		io_write8(IO_1_CNT, 6u);
 		io_write8(IO_2_CNT, 0x86u);
 		second_task_frames();
@@ -364,8 +365,8 @@ void second_task(uint32_t entry_point)
 		world->task_swapping = 0xFFu;
 		attract_car_list = first_attract_car_lists[game->machine_count];
 		input_changes = game->screen_2.car_number;
-		game->screen_1.next_attract_car = FIRST_ATTRACT_CARS(attract_car_list)[game->screen_1.car_number];
-		game->screen_2.next_attract_car = FIRST_ATTRACT_CARS(attract_car_list)[(int32_t)input_changes];
+		game->screen_1.next_attract_car = attract_car_list[game->screen_1.car_number];
+		game->screen_2.next_attract_car = attract_car_list[(int32_t)input_changes];
 		io_write8(IO_1_CNT, 6u);
 		io_write8(IO_2_CNT, 0x86u);
 		second_task_frames();

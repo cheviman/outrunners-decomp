@@ -183,6 +183,23 @@ memory.ROM_VIEWS = {"race_car_rider": {"driver": "object.race_car.driver_places"
                                        "passenger": "object.race_car.passenger_places"},
                     "race_car_spray": {"spray_2": "object.race_car.spray_2_animations",
                                        "spray_1": "object.race_car.spray_1_animations"}}
+# the tables of links the C reads as arrays of pointers, which the loader makes (runtime/src/assets.c):
+# handling = car_handlings[model]; sprite_animations[animation]->frame_time
+memory.ROM_LINK_TABLES = frozenset(("advertise_sound_texts", "attract_car_names", "background_leaving_fades",
+                                    "background_register_lists", "background_road_palettes",
+                                    "background_tile_page_lists", "car_crash_physics", "car_gear_lists",
+                                    "car_handlings", "car_torque_curves", "coin_prompt_lcd_texts",
+                                    "coin_setting_descriptions", "communication_texts",
+                                    "first_attract_car_lists", "fork_branch_piece_animation", "goal_stops",
+                                    "grid_road_place_lists", "grid_segment_lists", "privilege_mode_texts",
+                                    "race_car_rider_places", "road_row_size_shift_lists",
+                                    "road_row_size_step_lists", "screen_hardware_records", "sprite_animations",
+                                    "sprite_list_switches", "sprite_palettes", "stage_level_texts",
+                                    "stage_road_object_lists", "steering_wheel_reaction_texts",
+                                    "test_mode_menu_headings"))
+# (what race_car_put_frame hands back in the palette number's register, for race_car_put_sprite: the palette's
+# words)
+memory.ROM_LINK_NUMBERS = frozenset((("race_car_put_frame", "sprite_palettes"),))
 memory.CODE_TABLES = True
 memory.CODE_LIST_ELEMENTS = "object_handlers"
 pointers.RECORD_POINTERS = True

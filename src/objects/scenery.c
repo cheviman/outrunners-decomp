@@ -2027,7 +2027,7 @@ void fork_branch_sprite(uint32_t *p_size_and_attributes, uint32_t *p_height_word
 	const struct sprite_frame *frames = NULL;
 	const struct sprite_size_step *size_step = NULL;
 
-	frames = rom_pointer(SPRITE_ANIMATION(fork_branch_piece_animation[0])->frames[0]);
+	frames = rom_pointer(fork_branch_piece_animation[0]->frames[0]);
 	piece_attributes = frames->piece_words[0];
 	size_step = record_at(sprite_size_steps, frames->piece_words[1] * 4u);
 	*p_size_and_attributes = ((uint32_t)size_step->source_size << 16) | piece_attributes;
@@ -2035,7 +2035,7 @@ void fork_branch_sprite(uint32_t *p_size_and_attributes, uint32_t *p_height_word
 	height_word = 1u | size_step->height_bits;
 	width_bits = size_step->width_bits;
 	width_bits = width_bits | screen->sprite_screen_bit;
-	*p_offset_palette = ((uint32_t)SPRITE_PALETTE_WORDS(sprite_palettes[fork_branch_stage_palettes[screen->built_stage]])[0] << 16) | rom_offset;
+	*p_offset_palette = ((uint32_t)sprite_palettes[fork_branch_stage_palettes[screen->built_stage]][0] << 16) | rom_offset;
 	*p_height_word = (*p_height_word & 0xFFFF0000u) | height_word;
 	*p_width_bits = width_bits;
 }

@@ -234,7 +234,7 @@ void rider_gesture_place(uint16_t scale, struct object *car)
 	model = current_object->rider_gesture.model;
 	view = car->race_car.view;
 	rider = (uint8_t)(rider - model);
-	seat_place = rom_pointer(race_car_rider_places[model] + (uint16_t)(view << 4) + (rider >> 1));
+	seat_place = record_at(race_car_rider_places[model], (uint16_t)(view << 4) + (rider >> 1));
 	y = (uint16_t)(car->y + screen->sprite_origin_y + ((int16_t)((uint32_t)(y_offset + seat_place->y) * scale) >> 8));
 	current_object->x = car->x + screen->sprite_origin_x + ((int16_t)((uint32_t)(x_offset + seat_place->x) * scale) >> 8);
 	current_object->y = y;
@@ -569,7 +569,7 @@ void goal_actor_rider_place(struct object *scene)
 	current_object->palette = RACE_CAR_RIDER(r12)->palette;
 	current_object->depth_layer = scene->depth_layer;
 	race = pointer_to(screen->race_copy);
-	piece = rom_pointer(SPRITE_ANIMATION(sprite_animations[race->state.animation])->frames[race->state.frame] + 2u);
+	piece = rom_pointer(sprite_animations[race->state.animation]->frames[race->state.frame] + 2u);
 	view = piece->attributes;
 	view = view & 0x40u;
 	view = view >> 6;
@@ -737,7 +737,7 @@ void goal_actor_run(void)
 		{
 			animation = script_word[0];
 			current_object->animation = animation;
-			frame_time = SPRITE_ANIMATION(sprite_animations[animation])->frame_time;
+			frame_time = sprite_animations[animation]->frame_time;
 			current_object->frame_time = frame_time;
 			current_object->frame_countdown = frame_time;
 			current_object->frame = 0u;

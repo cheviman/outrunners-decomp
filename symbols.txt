@@ -418,6 +418,7 @@ comment start_object Takes the first free object slot of the screen (FF into its
 014A60  data  unfinished_ending_actor_count  record=8 count=prefix32 code=0 data=4    # the same, taken whole at 0146DB
 0181B8  data  stage_background_object_lists  pointers=62 record=8 count=bytes32 code=0 data=4  # 017BD2-017BF6: the records' length in bytes (the count is >> 3), then (handler, data) pairs
 02E1F0  data  stage_road_object_lists  pointers=32 record=16 end=FFFF8000 code=4 data=12  # 0137F1, 013809-013821: (position, type, handler -> field 4, field 84, field 18) records, closed by 8000 FFFF
+02E1F0  table  stage_road_object_lists  u32 traffic_spawn_entry   # traffic_spawner_update (0137CC, 0137F1): each stage's list, by stage (the C's array of pointers: memory.ROM_LINK_TABLES)
 00DF78  data  entry_invitation_object_handlers  record=4 count=3 code=0    # the count at 00DF74; list taken at 00DE57
 000F74  data  isdn_connection_object_handlers  record=4 count=1 code=0     # the count at 000F70: game mode 8's (the ISDN connection)
 
@@ -4109,7 +4110,7 @@ local test_mode_network_assignments_exit 01E5FC r10 setting_places
 01E200  table  coin_assignments_cursor_cells  u16   # by test_mode_page_cursor (01DD48, 01DD86): COIN/CREDIT SETTING F48C, MANUAL SETTING F78C, EXIT F88C
 01E206  table  coin_manual_cursor_cells  u16        # by test_mode_page_cursor (01DEEC, 01DF2B): COIN TO CREDIT F402, BONUS ADDER F502, MULTIPLIER F602, EXIT F902
 01E20C  table  coin_manual_exit_cell  u16           # coin_manual_cursor_cells[3], where test_mode_coin_assignments_manual_start starts the cursor
-01E220  table  coin_setting_descriptions  u32   # by coin_setting ("mov.w 1E220[PC](R0), R11", 01DDCC): pairs of coins and credits ("movz.bw [R11+], R0", up to five), closed by 0 or by a negative byte and a text (FREE PLAY, MANUAL SETTING) closed by 0
+01E220  table  coin_setting_descriptions  u32 coin_setting_description   # by coin_setting ("mov.w 1E220[PC](R0), R11", 01DDCC): pairs of coins and credits ("movz.bw [R11+], R0", up to five), closed by 0 or by a negative byte and a text (FREE PLAY, MANUAL SETTING) closed by 0
 01E28C  data  coin_setting_description_records   # the descriptions coin_setting_descriptions points at: (coins, credits) pairs, closed by 0, or by FF and a text closed by 0
 # A coin/credit setting (01E3E8, by coin_setting * 4: test_mode_coin_assignments_next_setting 01DE69
 # "movea.w 1E3E8[PC](R0), R10", then "mov.b [R10+], ..." to 10, 13, 11 and 12[R20]): coins_per_credit,
@@ -6977,7 +6978,8 @@ local race_background_update 0176EE,0176F9 R1 branch
 local race_background_update 01759C,0176A8 R10 tile_page_list  # the list for unpack_tile_pages and queue_tile_pages, in the object (+2C)
 local race_background_update 0175A0,0175B4,0175D1,0176AC,0176D1 R11 tile_pages tile_page_entries   # the background's tile pages (background_tile_page_lists)
 local race_background_update 01761D,01763E,01775D R19 palettes
-local race_background_update 01762C,017788,01779A,0177A7,0177DF R19 fades
+local race_background_update 01762C,017788,0177DF R19 fades
+local race_background_update 01779A,0177A7 R19 road_palettes   # background_road_palettes' record: the road's fades, then the list to start
 local race_background_update 0175CB,0175D9,0176CB,0176D9 R9 page_count
 local race_background_update 0177B6 s4 view_turn_kept
 local race_background_update 017598 t2 first_background

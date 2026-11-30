@@ -3,7 +3,7 @@
  *    Description: unpacking the tile pages and the lists of packed blocks, a step each frame
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -120,7 +120,8 @@ void unpack_queued_step(void)
 {
 	uint32_t carry = 0;
 	uint8_t copy_count = 0, flags = 0, length_byte = 0;
-	uint32_t copy_source = 0, destination = 0, flags_left = 0, source = 0, unpack_copy_source = 0, unpack_destination = 0, unpack_read_place = 0;
+	uint32_t copy_source = 0, destination = 0, flags_left = 0, unpack_copy_source = 0, unpack_destination = 0, unpack_read_place = 0;
+	const uint8_t *source = NULL;
 	struct unpack_request *request = NULL;
 	uint8_t unpack_copy_count = 0;
 	uint32_t length_bits = 0;
@@ -151,9 +152,9 @@ void unpack_queued_step(void)
 		}
 		request = pointer_to(address_of(screen) + 0xC00u + unpack_read_place * 2u * 4u);
 		screen->unpack_read_place = (unpack_read_place + 1u) & 0x3Fu;
-		source = request->source;
+		source = rom_pointer(request->source);
 		destination = request->destination;
-		flags = PACKED_BYTES(source)[0];
+		flags = source[0];
 		flags_left = 9u;
 		screen->unpack_state = (screen->unpack_state & 0xFFu) | 0x100u;
 		source++;
@@ -162,7 +163,7 @@ void unpack_queued_step(void)
 	{
 		flags = screen->unpack_flags;
 		flags_left = screen->unpack_flags_left;
-		source = screen->unpack_source;
+		source = rom_pointer(screen->unpack_source);
 		destination = screen->unpack_destination;
 	}
 	for (;;)
@@ -170,7 +171,7 @@ void unpack_queued_step(void)
 		flags_left--;
 		if (flags_left == 0u)
 		{
-			flags = PACKED_BYTES(source)[0];
+			flags = source[0];
 			flags_left = 8u;
 			source++;
 		}
@@ -178,17 +179,17 @@ void unpack_queued_step(void)
 		flags = (uint8_t)(flags * 2u);
 		if (carry)
 		{
-			UNPACKED_BYTES(destination)[0] = PACKED_BYTES(source)[0];
+			UNPACKED_BYTES(destination)[0] = source[0];
 			screen->unpack_flags = flags;
 			screen->unpack_flags_left = flags_left;
-			screen->unpack_source = source + 1u;
+			screen->unpack_source = address_of(source + 1);
 			screen->unpack_destination = destination + 1u;
 			return;
 		}
 		flags_left--;
 		if (flags_left == 0u)
 		{
-			flags = PACKED_BYTES(source)[0];
+			flags = source[0];
 			flags_left = 8u;
 			source++;
 		}
@@ -196,12 +197,12 @@ void unpack_queued_step(void)
 		flags = (uint8_t)(flags * 2u);
 		if (carry == 0u)
 			break;
-		copy_source = 0xFFFF0000u | (PACKED_BYTES(source)[0] | ((uint32_t)PACKED_BYTES(source)[1] << 8u));
+		copy_source = 0xFFFF0000u | (source[0] | ((uint32_t)source[1] << 8u));
 		length_byte = (uint8_t)copy_source;
 		copy_source = (int32_t)copy_source >> 3;
 		length_bits = length_byte & 7u;
 		copy_count = (uint8_t)length_bits;
-		source += 2u;
+		source += 2;
 		if (length_bits != 0u)
 		{
 			copy_count++;
@@ -211,12 +212,12 @@ void unpack_queued_step(void)
 			screen->unpack_flags_left = flags_left;
 			screen->unpack_copy_source = copy_source + 1u;
 			screen->unpack_copy_count = copy_count;
-			screen->unpack_source = source;
+			screen->unpack_source = address_of(source);
 			screen->unpack_destination = destination + 1u;
 			screen->unpack_state = (screen->unpack_state & 0xFFu) | 0xFF00u;
 			return;
 		}
-		copy_count = PACKED_BYTES(source)[0];
+		copy_count = source[0];
 		source++;
 		if (copy_count != 0u)
 		{
@@ -226,7 +227,7 @@ void unpack_queued_step(void)
 			screen->unpack_flags_left = flags_left;
 			screen->unpack_copy_source = copy_source + 1u;
 			screen->unpack_copy_count = copy_count;
-			screen->unpack_source = source;
+			screen->unpack_source = address_of(source);
 			screen->unpack_destination = destination + 1u;
 			screen->unpack_state = (screen->unpack_state & 0xFFu) | 0xFF00u;
 			return;
@@ -239,9 +240,9 @@ void unpack_queued_step(void)
 		}
 		request = pointer_to(address_of(screen) + 0xC00u + unpack_read_place * 2u * 4u);
 		screen->unpack_read_place = (unpack_read_place + 1u) & 0x3Fu;
-		source = request->source;
+		source = rom_pointer(request->source);
 		destination = request->destination;
-		flags = PACKED_BYTES(source)[0];
+		flags = source[0];
 		flags_left = 9u;
 		screen->unpack_state = (screen->unpack_state & 0xFFu) | 0x100u;
 		source++;
@@ -250,7 +251,7 @@ void unpack_queued_step(void)
 	flags_left--;
 	if (flags_left == 0u)
 	{
-		flags = PACKED_BYTES(source)[0];
+		flags = source[0];
 		flags_left = 8u;
 		source++;
 	}
@@ -260,14 +261,14 @@ void unpack_queued_step(void)
 	flags_left--;
 	if (flags_left == 0u)
 	{
-		flags = PACKED_BYTES(source)[0];
+		flags = source[0];
 		flags_left = 8u;
 		source++;
 	}
 	carry = (uint8_t)(flags * 2u) < flags;
 	flags = (uint8_t)(flags * 2u);
 	copy_count = (uint8_t)(copy_count * 2u + carry);
-	copy_source = 0xFFFFFF00u | PACKED_BYTES(source)[0];
+	copy_source = 0xFFFFFF00u | source[0];
 	source++;
 	copy_count++;
 	copy_source += destination;
@@ -276,7 +277,7 @@ void unpack_queued_step(void)
 	screen->unpack_flags_left = flags_left;
 	screen->unpack_copy_source = copy_source + 1u;
 	screen->unpack_copy_count = copy_count;
-	screen->unpack_source = source;
+	screen->unpack_source = address_of(source);
 	screen->unpack_destination = destination + 1u;
 	screen->unpack_state = (screen->unpack_state & 0xFFu) | 0xFF00u;
 }

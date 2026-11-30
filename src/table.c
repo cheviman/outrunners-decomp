@@ -1718,6 +1718,44 @@ const game_table game_tables[] =
 
 const size_t game_table_count = 611;
 
+/* those of them that hold links into the program's data, which the loader makes arrays of
+   pointers of (memory.ROM_LINK_TABLES) */
+const void **const game_link_tables[] =
+{
+	&first_attract_car_lists_data,
+	&attract_car_names_data,
+	&car_crash_physics_data,
+	&grid_road_place_lists_data,
+	&grid_segment_lists_data,
+	&goal_stops_data,
+	&car_handlings_data,
+	&car_gear_lists_data,
+	&car_torque_curves_data,
+	&stage_level_texts_data,
+	&sprite_list_switches_data,
+	&screen_hardware_records_data,
+	&background_register_lists_data,
+	&coin_prompt_lcd_texts_data,
+	&test_mode_menu_headings_data,
+	&steering_wheel_reaction_texts_data,
+	&advertise_sound_texts_data,
+	&coin_setting_descriptions_data,
+	&communication_texts_data,
+	&privilege_mode_texts_data,
+	&stage_road_object_lists_data,
+	&background_leaving_fades_data,
+	&background_road_palettes_data,
+	&sprite_palettes_data,
+	&sprite_animations_data,
+	&fork_branch_piece_animation_data,
+	&background_tile_page_lists_data,
+	&road_row_size_step_lists_data,
+	&road_row_size_shift_lists_data,
+	&race_car_rider_places_data,
+};
+
+const size_t game_link_table_count = 30;
+
 /* the code at the reset vector */
 void game_entry(void)
 {

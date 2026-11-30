@@ -21,10 +21,10 @@ void player_car_load_gears(void)
 	const struct gear_list *gear_list = NULL;
 
 	model = player_car->model;
-	handling = rom_pointer(car_handlings[model]);
+	handling = car_handlings[model];
 	model_transmission = player_car->transmission + model * 2u;
-	host_of(player_car)->torque_curves = rom_pointer(car_torque_curves[model_transmission]);
-	gear_list = rom_pointer(car_gear_lists[model_transmission]);
+	host_of(player_car)->torque_curves = car_torque_curves[model_transmission];
+	gear_list = car_gear_lists[model_transmission];
 	player_car->top_gear = gear_list->top_gear;
 	host_of(player_car)->gear_ratios = &gear_list->first_ratio;
 	player_car->gear_ratio = gear_list->first_ratio;

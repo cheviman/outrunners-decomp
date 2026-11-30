@@ -500,7 +500,7 @@ void stage_indicator_draw(void)
 {
 	const struct sprite_text_record *text = NULL;
 
-	text = rom_pointer(stage_level_texts[screen->route_stage_level]);
+	text = stage_level_texts[screen->route_stage_level];
 	draw_text(text);
 	draw_object(0u);
 }

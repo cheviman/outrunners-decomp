@@ -166,7 +166,7 @@ void test_mode_menu(void)
 	test_mode_draw_texts(cell_value, text);
 	carry = (world->test_mode_flags & 1u) != 0u;
 	heading = carry;
-	text = rom_pointer(test_mode_menu_headings[heading]);
+	text = test_mode_menu_headings[heading];
 	heading = test_mode_draw_texts((uint16_t)heading, text);
 	test_mode_draw_instructions(heading);
 	cursor_cell = 0x310000u | test_mode_menu_cursor_cells[world->test_mode_cursor];
@@ -253,7 +253,7 @@ void test_mode_menu_toggle_continue(void)
 	world->test_mode_page_cursor = (uint8_t)(test_mode_flags_long >> 16u);
 	world->test_mode_routine = (world->test_mode_routine & 0xFFFFFF00u) | ((test_mode_flags_long >> 24u) & 0xFFu);
 	heading = 0u - (0xFFFFFFFFu + carry);
-	text = rom_pointer(test_mode_menu_headings[heading]);
+	text = test_mode_menu_headings[heading];
 	test_mode_draw_texts((uint16_t)heading, text);
 	world->test_mode_routine = FUNCTION_test_mode_menu;
 }
@@ -2123,11 +2123,11 @@ void test_mode_game_assignments_draw(uint32_t *p_character, uint32_t *p_difficul
 	} while (stages_left != 0u);
 	steering_on = game->eeprom.settings.steering_wheel_reaction;
 	steering_on = steering_on & 1u;
-	text = rom_pointer(steering_wheel_reaction_texts[steering_on]);
+	text = steering_wheel_reaction_texts[steering_on];
 	test_mode_draw_texts((uint16_t)steering_on, text);
 	advertise_on = game->eeprom.settings.advertise_sound;
 	advertise_on = advertise_on & 1u;
-	text = rom_pointer(advertise_sound_texts[advertise_on]);
+	text = advertise_sound_texts[advertise_on];
 	advertise_on = test_mode_draw_texts((uint16_t)advertise_on, text);
 	*p_character = advertise_on;
 	*p_difficulty_seconds = difficulty_seconds;
@@ -2315,7 +2315,7 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours,
 	digit_count = 2u;
 	number = game->eeprom.settings.coin_setting + 1u;
 	test_mode_draw_number(digit_count, &number, &colours, &cell);
-	description = rom_pointer(coin_setting_descriptions[game->eeprom.settings.coin_setting]);
+	description = coin_setting_descriptions[game->eeprom.settings.coin_setting];
 	blank_cell = 0u;
 	line_cell = TEXT_CELL(17, 10);
 	lines_left = 5u;
@@ -2800,10 +2800,10 @@ uint16_t test_mode_network_assignments_draw(void)
 	current_object = pointer_to(address_of(&game->eeprom));
 	stand_alone_bit = game->eeprom.settings.stand_alone;
 	stand_alone_bit = stand_alone_bit & 1u;
-	text = rom_pointer(communication_texts[stand_alone_bit]);
+	text = communication_texts[stand_alone_bit];
 	test_mode_draw_texts((uint16_t)stand_alone_bit, text);
 	privilege = world->test_mode_privilege_mode;
-	text = rom_pointer(privilege_mode_texts[privilege]);
+	text = privilege_mode_texts[privilege];
 	test_mode_draw_texts((uint16_t)privilege, text);
 	cell = TEXT_CELL(33, 14);
 	colour = 0x64u;

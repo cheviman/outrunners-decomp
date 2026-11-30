@@ -498,8 +498,9 @@ void palette_fade_step(void)
 {
 	uint8_t fade_kind = 0;
 	uint16_t colour_step = 0;
-	uint32_t colours_left = 0, difference_place = 0, upload = 0;
+	uint32_t colours_left = 0, upload = 0;
 	uint16_t *colour_place = NULL;
+	int8_t *difference_place = NULL;
 	uint8_t delay = 0;
 
 	if ((screen->flags & 1u) != 0u)
@@ -516,46 +517,46 @@ void palette_fade_step(void)
 	if (delay != 1u)
 		return;
 	current_object->palette_fade.delay = current_object->palette_fade.period;
-	difference_place = address_of(current_object) + 0x54u;
+	difference_place = pointer_to(address_of(current_object) + 0x54u);
 	colour_place = &current_object->width_scale;
 	colour_step = 0u;
 	colours_left = 0x10u;
 	for (;;)
 	{
-		if (PALETTE_FADE_DIFFERENCES(difference_place)[0] < 0)
+		if (difference_place[0] < 0)
 		{
-			PALETTE_FADE_DIFFERENCES(difference_place)[0]++;
+			difference_place[0]++;
 			colour_step++;
 			difference_place++;
-			if (PALETTE_FADE_DIFFERENCES(difference_place)[0] < 0)
+			if (difference_place[0] < 0)
 			{
-				PALETTE_FADE_DIFFERENCES(difference_place)[0]++;
+				difference_place[0]++;
 				colour_step += 0x20u;
 				difference_place++;
 			}
-			else if (PALETTE_FADE_DIFFERENCES(difference_place)[0] > 0)
+			else if (difference_place[0] > 0)
 			{
-				PALETTE_FADE_DIFFERENCES(difference_place)[0]--;
+				difference_place[0]--;
 				colour_step -= 0x20u;
 				difference_place++;
 			}
 			else
 				difference_place++;
 		}
-		else if (PALETTE_FADE_DIFFERENCES(difference_place)[0] > 0)
+		else if (difference_place[0] > 0)
 		{
-			PALETTE_FADE_DIFFERENCES(difference_place)[0]--;
+			difference_place[0]--;
 			colour_step--;
 			difference_place++;
-			if (PALETTE_FADE_DIFFERENCES(difference_place)[0] < 0)
+			if (difference_place[0] < 0)
 			{
-				PALETTE_FADE_DIFFERENCES(difference_place)[0]++;
+				difference_place[0]++;
 				colour_step += 0x20u;
 				difference_place++;
 			}
-			else if (PALETTE_FADE_DIFFERENCES(difference_place)[0] > 0)
+			else if (difference_place[0] > 0)
 			{
-				PALETTE_FADE_DIFFERENCES(difference_place)[0]--;
+				difference_place[0]--;
 				colour_step -= 0x20u;
 				difference_place++;
 			}
@@ -565,20 +566,20 @@ void palette_fade_step(void)
 		else
 		{
 			difference_place++;
-			if (PALETTE_FADE_DIFFERENCES(difference_place)[0] < 0)
+			if (difference_place[0] < 0)
 			{
-				PALETTE_FADE_DIFFERENCES(difference_place)[0]++;
+				difference_place[0]++;
 				colour_step += 0x20u;
 				difference_place++;
 			}
 			else
 			{
-				if (PALETTE_FADE_DIFFERENCES(difference_place)[0] <= 0)
+				if (difference_place[0] <= 0)
 				{
 					difference_place++;
-					if (PALETTE_FADE_DIFFERENCES(difference_place)[0] >= 0)
+					if (difference_place[0] >= 0)
 					{
-						if (PALETTE_FADE_DIFFERENCES(difference_place)[0] <= 0)
+						if (difference_place[0] <= 0)
 						{
 							difference_place++;
 							colour_place++;
@@ -588,31 +589,31 @@ void palette_fade_step(void)
 							current_object->flags = 0u;
 							return;
 						}
-						PALETTE_FADE_DIFFERENCES(difference_place)[0]--;
+						difference_place[0]--;
 						colour_step -= 0x400u;
 						difference_place++;
 						break;
 					}
-					PALETTE_FADE_DIFFERENCES(difference_place)[0]++;
+					difference_place[0]++;
 					colour_step += 0x400u;
 					difference_place++;
 					break;
 				}
-				PALETTE_FADE_DIFFERENCES(difference_place)[0]--;
+				difference_place[0]--;
 				colour_step -= 0x20u;
 				difference_place++;
 			}
 		}
-		if (PALETTE_FADE_DIFFERENCES(difference_place)[0] < 0)
+		if (difference_place[0] < 0)
 		{
-			PALETTE_FADE_DIFFERENCES(difference_place)[0]++;
+			difference_place[0]++;
 			colour_step += 0x400u;
 			difference_place++;
 			break;
 		}
-		if (PALETTE_FADE_DIFFERENCES(difference_place)[0] > 0)
+		if (difference_place[0] > 0)
 		{
-			PALETTE_FADE_DIFFERENCES(difference_place)[0]--;
+			difference_place[0]--;
 			colour_step -= 0x400u;
 			difference_place++;
 			break;
@@ -628,44 +629,44 @@ void palette_fade_step(void)
 		if (colours_left == 0u)
 			break;
 		colour_step = 0u;
-		if (PALETTE_FADE_DIFFERENCES(difference_place)[0] < 0)
+		if (difference_place[0] < 0)
 		{
-			PALETTE_FADE_DIFFERENCES(difference_place)[0]++;
+			difference_place[0]++;
 			colour_step++;
 			difference_place++;
 		}
-		else if (PALETTE_FADE_DIFFERENCES(difference_place)[0] > 0)
+		else if (difference_place[0] > 0)
 		{
-			PALETTE_FADE_DIFFERENCES(difference_place)[0]--;
+			difference_place[0]--;
 			colour_step--;
 			difference_place++;
 		}
 		else
 			difference_place++;
-		if (PALETTE_FADE_DIFFERENCES(difference_place)[0] < 0)
+		if (difference_place[0] < 0)
 		{
-			PALETTE_FADE_DIFFERENCES(difference_place)[0]++;
+			difference_place[0]++;
 			colour_step += 0x20u;
 			difference_place++;
 		}
-		else if (PALETTE_FADE_DIFFERENCES(difference_place)[0] > 0)
+		else if (difference_place[0] > 0)
 		{
-			PALETTE_FADE_DIFFERENCES(difference_place)[0]--;
+			difference_place[0]--;
 			colour_step -= 0x20u;
 			difference_place++;
 		}
 		else
 			difference_place++;
-		if (PALETTE_FADE_DIFFERENCES(difference_place)[0] < 0)
+		if (difference_place[0] < 0)
 		{
-			PALETTE_FADE_DIFFERENCES(difference_place)[0]++;
+			difference_place[0]++;
 			colour_step += 0x400u;
 			difference_place++;
 			continue;
 		}
-		if (PALETTE_FADE_DIFFERENCES(difference_place)[0] > 0)
+		if (difference_place[0] > 0)
 		{
-			PALETTE_FADE_DIFFERENCES(difference_place)[0]--;
+			difference_place[0]--;
 			colour_step -= 0x400u;
 			difference_place++;
 			continue;

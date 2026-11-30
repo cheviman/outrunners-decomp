@@ -38,8 +38,9 @@ void race_background_update(void)
 	uint32_t animation = 0, background = 0, background_inverted = 0, first_stage = 0, index = 0, mixer_bits = 0, new_background = 0, page_count = 0, page_half = 0, page_number = 0, page_word_set = 0, palettes = 0, route_stage = 0, tile_page_list = 0;
 	const uint32_t *next_page_words = NULL;
 	uint16_t *mixer_address = NULL;
+	const struct palette_fade_list *fades = NULL;
 	const struct race_background_layer_setup *race_background_layer_setup = NULL;
-	const struct road_palette_record *fades = NULL;
+	const struct road_palette_record *road_palettes = NULL;
 	const uint32_t *tile_pages = NULL;
 	struct tilemap_pages *page_word_address = NULL;
 	uint32_t view_turn_kept = 0;
@@ -76,7 +77,7 @@ void race_background_update(void)
 		tile_page_list = address_of(current_object) + 0x2Cu;
 		tile_pages = &no_background_tile_pages;
 		if ((int8_t)first_background >= 0)
-			tile_pages = rom_pointer(background_tile_page_lists[(uint8_t)~background_inverted] + 0x10u);
+			tile_pages = background_tile_page_lists[(uint8_t)~background_inverted] + 4;
 		r12 = tile_page_list;
 		page_number = current_object->race_background.page_half * 5u * 2u + 1u;
 		page_count = 4u;
@@ -141,7 +142,7 @@ void race_background_update(void)
 			new_background = (uint8_t)(new_background + 0x2Au);
 		current_object->race_background.background = new_background;
 		tile_page_list = address_of(current_object) + 0x2Cu;
-		tile_pages = rom_pointer(background_tile_page_lists[new_background]);
+		tile_pages = background_tile_page_lists[new_background];
 		r12 = tile_page_list;
 		page_half = current_object->race_background.page_half;
 		page_half = page_half ^ 2u;
@@ -203,10 +204,10 @@ void race_background_update(void)
 			if ((int16_t)view_turn < 0x2A0)
 				break;
 			screen->backdrops_leaving = 0xFFu;
-			fades = rom_pointer(background_leaving_fades[current_object->race_background.background]);
+			fades = background_leaving_fades[current_object->race_background.background];
 			start_palette_fades(address_of(fades));
-			fades = rom_pointer(background_road_palettes[current_object->race_background.background]);
-			if (fades == NULL)
+			road_palettes = background_road_palettes[current_object->race_background.background];
+			if (road_palettes == NULL)
 			{
 				next_page_words = host_of(current_object)->race_background.next_page_words;
 				upper_pages_long_3 = next_page_words[0];
@@ -216,9 +217,9 @@ void race_background_update(void)
 				current_object->race_background.change_step++;
 				break;
 			}
-			screen->road_palette_fades = fades->road_fades;
-			fades = fades + 1;
-			start_palette_fades(address_of(fades));
+			screen->road_palette_fades = road_palettes->road_fades;
+			road_palettes = road_palettes + 1;
+			start_palette_fades(address_of(road_palettes));
 			next_page_words = host_of(current_object)->race_background.next_page_words;
 			upper_pages_long_4 = next_page_words[0];
 			TILEMAP_PAGES(current_object->race_background.page_word_address)->upper_pages = (uint16_t)upper_pages_long_4;
@@ -430,7 +431,7 @@ void set_up_background(const struct background_setup *background_setup)
 	uint8_t tile_bank = 0, second_tile_bank = 0;
 	uint32_t pages = 0, second_pages = 0, mixer_address_0_long = 0, mixer_address_0_long_2 = 0;
 
-	background_registers = rom_pointer(background_register_lists[screen->index]);
+	background_registers = background_register_lists[screen->index];
 	pages_address = pointer_to(background_registers->pages_address);
 	pages = background_setup->pages;
 	pages_address->upper_pages = (uint16_t)pages;

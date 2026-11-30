@@ -55,7 +55,7 @@ extern const void *analog_calibration_addresses_data;
 extern const void *analog_input_counts_data;
 #define analog_input_counts ((const uint8_t *)analog_input_counts_data)
 extern const void *first_attract_car_lists_data;
-#define first_attract_car_lists ((const uint32_t *)first_attract_car_lists_data)
+#define first_attract_car_lists ((const uint8_t *const *)first_attract_car_lists_data)
 extern const void *isdn_connection_step_jumps_data;
 #define isdn_connection_step_jumps ((const uint32_t *)isdn_connection_step_jumps_data)
 extern const void *isdn_status_state_jumps_data;
@@ -101,7 +101,7 @@ extern const void *attract_car_scene_palettes_data;
 extern const void *car_presentation_palette_cycle_data;
 #define car_presentation_palette_cycle ((const uint32_t *)car_presentation_palette_cycle_data)
 extern const void *attract_car_names_data;
-#define attract_car_names ((const uint32_t *)attract_car_names_data)
+#define attract_car_names ((const uint8_t *const *)attract_car_names_data)
 extern const void *ranking_step_jumps_data;
 #define ranking_step_jumps ((const uint32_t *)ranking_step_jumps_data)
 extern const void *name_entry_state_jumps_data;
@@ -335,11 +335,11 @@ extern const void *crash_place_offsets_data;
 extern const void *car_weights_data;
 #define car_weights ((const uint16_t *)car_weights_data)
 extern const void *car_crash_physics_data;
-#define car_crash_physics ((const uint32_t *)car_crash_physics_data)
+#define car_crash_physics ((const struct crash_physics *const *)car_crash_physics_data)
 extern const void *grid_road_place_lists_data;
-#define grid_road_place_lists ((const uint32_t *)grid_road_place_lists_data)
+#define grid_road_place_lists ((const uint32_t *const *)grid_road_place_lists_data)
 extern const void *grid_segment_lists_data;
-#define grid_segment_lists ((const uint32_t *)grid_segment_lists_data)
+#define grid_segment_lists ((const uint16_t *const *)grid_segment_lists_data)
 extern const void *player_car_steer_animations_data;
 #define player_car_steer_animations ((const uint16_t *)player_car_steer_animations_data)
 extern const void *steer_frames_by_steering_data;
@@ -357,7 +357,7 @@ extern const void *player_car_arrival_animations_data;
 extern const void *player_car_time_up_brakes_data;
 #define player_car_time_up_brakes ((const uint8_t *)player_car_time_up_brakes_data)
 extern const void *goal_stops_data;
-#define goal_stops ((const uint32_t *)goal_stops_data)
+#define goal_stops ((const struct goal_stop *const *)goal_stops_data)
 extern const void *race_car_first_body_pieces_data;
 #define race_car_first_body_pieces ((const uint16_t *)race_car_first_body_pieces_data)
 extern const void *race_car_first_body_animations_data;
@@ -411,11 +411,11 @@ extern const void *gas_pedal_curve_data;
 extern const void *brake_pedal_curve_data;
 #define brake_pedal_curve ((const uint8_t *)brake_pedal_curve_data)
 extern const void *car_handlings_data;
-#define car_handlings ((const uint32_t *)car_handlings_data)
+#define car_handlings ((const struct car_handling *const *)car_handlings_data)
 extern const void *car_gear_lists_data;
-#define car_gear_lists ((const uint32_t *)car_gear_lists_data)
+#define car_gear_lists ((const struct gear_list *const *)car_gear_lists_data)
 extern const void *car_torque_curves_data;
-#define car_torque_curves ((const uint32_t *)car_torque_curves_data)
+#define car_torque_curves ((const struct torque_point *const *)car_torque_curves_data)
 extern const void *car_model_off_road_noises_data;
 #define car_model_off_road_noises ((const uint8_t *)car_model_off_road_noises_data)
 extern const void *car_model_off_road_shakes_data;
@@ -463,7 +463,7 @@ extern const void *checkpoint_board_time_places_data;
 extern const void *gear_indicator_animations_data;
 #define gear_indicator_animations ((const uint16_t *)gear_indicator_animations_data)
 extern const void *stage_level_texts_data;
-#define stage_level_texts ((const uint32_t *)stage_level_texts_data)
+#define stage_level_texts ((const struct sprite_text_record *const *)stage_level_texts_data)
 extern const void *lap_timer_checkpoint_states_data;
 #define lap_timer_checkpoint_states ((const uint8_t *)lap_timer_checkpoint_states_data)
 extern const void *entry_invitation_step_jumps_data;
@@ -671,7 +671,7 @@ extern const void *background_upper_animation_tile_pages_data;
 extern const void *background_upper_animation_page_pairs_data;
 #define background_upper_animation_page_pairs ((const uint16_t *)background_upper_animation_page_pairs_data)
 extern const void *background_register_lists_data;
-#define background_register_lists ((const uint32_t *)background_register_lists_data)
+#define background_register_lists ((const struct background_registers *const *)background_register_lists_data)
 extern const void *stage_backgrounds_data;
 #define stage_backgrounds ((const uint8_t *)stage_backgrounds_data)
 extern const void *background_tile_banks_data;
@@ -819,7 +819,7 @@ extern const void *coin_prompt_message_animations_data;
 extern const void *coin_prompt_message_palettes_data;
 #define coin_prompt_message_palettes ((const uint16_t *)coin_prompt_message_palettes_data)
 extern const void *coin_prompt_lcd_texts_data;
-#define coin_prompt_lcd_texts ((const uint32_t *)coin_prompt_lcd_texts_data)
+#define coin_prompt_lcd_texts ((const uint8_t *const *)coin_prompt_lcd_texts_data)
 extern const void *credit_display_state_jumps_data;
 #define credit_display_state_jumps ((const uint32_t *)credit_display_state_jumps_data)
 extern const void *credit_display_screen_jumps_data;
@@ -855,7 +855,7 @@ extern const void *test_mode_lcd_text_8_to_11_data;
 extern const void *test_mode_lcd_text_12_to_15_data;
 #define test_mode_lcd_text_12_to_15 (*(const uint32_t *)test_mode_lcd_text_12_to_15_data)
 extern const void *test_mode_menu_headings_data;
-#define test_mode_menu_headings ((const uint32_t *)test_mode_menu_headings_data)
+#define test_mode_menu_headings ((const uint8_t *const *)test_mode_menu_headings_data)
 extern const void *test_mode_menu_cursor_cells_data;
 #define test_mode_menu_cursor_cells ((const uint16_t *)test_mode_menu_cursor_cells_data)
 extern const void *memory_test_now_testing_text_data;
@@ -891,9 +891,9 @@ extern const void *game_assignments_cursor_cells_data;
 extern const void *game_assignments_exit_cell_data;
 #define game_assignments_exit_cell (*(const uint16_t *)game_assignments_exit_cell_data)
 extern const void *steering_wheel_reaction_texts_data;
-#define steering_wheel_reaction_texts ((const uint32_t *)steering_wheel_reaction_texts_data)
+#define steering_wheel_reaction_texts ((const uint8_t *const *)steering_wheel_reaction_texts_data)
 extern const void *advertise_sound_texts_data;
-#define advertise_sound_texts ((const uint32_t *)advertise_sound_texts_data)
+#define advertise_sound_texts ((const uint8_t *const *)advertise_sound_texts_data)
 extern const void *game_assignments_setting_places_data;
 #define game_assignments_setting_places ((const uint8_t *)game_assignments_setting_places_data)
 extern const void *test_mode_coin_assignments_item_jumps_data;
@@ -907,7 +907,7 @@ extern const void *coin_manual_cursor_cells_data;
 extern const void *coin_manual_exit_cell_data;
 #define coin_manual_exit_cell (*(const uint16_t *)coin_manual_exit_cell_data)
 extern const void *coin_setting_descriptions_data;
-#define coin_setting_descriptions ((const uint32_t *)coin_setting_descriptions_data)
+#define coin_setting_descriptions ((const uint8_t *const *)coin_setting_descriptions_data)
 extern const void *coin_assignments_setting_places_data;
 #define coin_assignments_setting_places ((const uint8_t *)coin_assignments_setting_places_data)
 extern const void *test_mode_network_assignments_item_jumps_data;
@@ -917,9 +917,9 @@ extern const void *network_assignments_cursor_cells_data;
 extern const void *network_assignments_exit_cell_data;
 #define network_assignments_exit_cell (*(const uint16_t *)network_assignments_exit_cell_data)
 extern const void *communication_texts_data;
-#define communication_texts ((const uint32_t *)communication_texts_data)
+#define communication_texts ((const uint8_t *const *)communication_texts_data)
 extern const void *privilege_mode_texts_data;
-#define privilege_mode_texts ((const uint32_t *)privilege_mode_texts_data)
+#define privilege_mode_texts ((const uint8_t *const *)privilege_mode_texts_data)
 extern const void *network_assignments_setting_places_data;
 #define network_assignments_setting_places ((const uint8_t *)network_assignments_setting_places_data)
 extern const void *backup_data_clear_cursor_cells_data;
@@ -933,17 +933,17 @@ extern const void *test_mode_palettes_2_bytes_data;
 extern const void *road_object_streams_data;
 #define road_object_streams ((const uint32_t *)road_object_streams_data)
 extern const void *stage_road_object_lists_data;
-#define stage_road_object_lists ((const uint32_t *)stage_road_object_lists_data)
+#define stage_road_object_lists ((const struct traffic_spawn_entry *const *)stage_road_object_lists_data)
 extern const void *background_palettes_data;
 #define background_palettes ((const uint32_t *)background_palettes_data)
 extern const void *background_leaving_fades_data;
-#define background_leaving_fades ((const uint32_t *)background_leaving_fades_data)
+#define background_leaving_fades ((const struct palette_fade_list *const *)background_leaving_fades_data)
 extern const void *background_palette_fades_data;
 #define background_palette_fades ((const uint32_t *)background_palette_fades_data)
 extern const void *stage_road_palettes_data;
 #define stage_road_palettes ((const uint32_t *)stage_road_palettes_data)
 extern const void *background_road_palettes_data;
-#define background_road_palettes ((const uint32_t *)background_road_palettes_data)
+#define background_road_palettes ((const struct road_palette_record *const *)background_road_palettes_data)
 extern const void *scene_palettes_data;
 #define scene_palettes ((const uint32_t *)scene_palettes_data)
 extern const void *car_select_palette_data;
@@ -998,7 +998,7 @@ extern const void *boot_tile_pages_29_to_4e_data;
 extern const void *no_background_tile_pages_data;
 #define no_background_tile_pages (*(const uint32_t *)no_background_tile_pages_data)
 extern const void *background_tile_page_lists_data;
-#define background_tile_page_lists ((const uint32_t *)background_tile_page_lists_data)
+#define background_tile_page_lists ((const uint32_t *const *)background_tile_page_lists_data)
 extern const void *background_packed_tile_pages_data;
 #define background_packed_tile_pages (*(const uint8_t *)background_packed_tile_pages_data)
 extern const void *text_sprite_words_0_1_data;
@@ -1010,7 +1010,7 @@ extern const void *text_sprite_font_data;
 extern const void *text_sprite_palette_data;
 #define text_sprite_palette (*(const uint16_t *)text_sprite_palette_data)
 extern const void *race_car_rider_places_data;
-#define race_car_rider_places ((const uint32_t *)race_car_rider_places_data)
+#define race_car_rider_places ((const struct car_part_place *const *)race_car_rider_places_data)
 extern const void *perspective_scales_data;
 #define perspective_scales ((const uint16_t *)perspective_scales_data)
 extern const void *depth_layers_by_depth_data;
@@ -5122,13 +5122,13 @@ extern const void *communication_board_error_texts_data;
 extern const void *communication_time_out_texts_data;
 #define communication_time_out_texts ((const struct text_layer_record *)(communication_time_out_texts_data))
 extern const void *sprite_list_switches_data;
-#define sprite_list_switches ((const uint32_t *)(sprite_list_switches_data))
+#define sprite_list_switches ((const struct sprite_list_switch *const *)sprite_list_switches_data)
 extern const void *sprite_list_switch_records_data;
 #define sprite_list_switch_records ((const struct sprite_list_switch *)(sprite_list_switch_records_data))
 extern const void *hidden_layer_pairs_data;
 #define hidden_layer_pairs ((const struct hidden_layer_pair *)(hidden_layer_pairs_data))
 extern const void *screen_hardware_records_data;
-#define screen_hardware_records ((const uint32_t *)(screen_hardware_records_data))
+#define screen_hardware_records ((const struct screen_hardware *const *)screen_hardware_records_data)
 extern const void *screen_view_defaults_data;
 #define screen_view_defaults ((const struct screen_view_default *)(screen_view_defaults_data))
 extern const void *screen_fade_starts_data;
@@ -5270,11 +5270,11 @@ extern const void *exit_prompt_text_data;
 extern const void *continue_prompt_text_data;
 #define continue_prompt_text ((const uint8_t *)(continue_prompt_text_data))
 extern const void *sprite_palettes_data;
-#define sprite_palettes ((const uint32_t *)(sprite_palettes_data))
+#define sprite_palettes ((const uint16_t *const *)sprite_palettes_data)
 extern const void *sprite_animations_data;
-#define sprite_animations ((const uint32_t *)(sprite_animations_data))
+#define sprite_animations ((const struct sprite_animation *const *)sprite_animations_data)
 extern const void *fork_branch_piece_animation_data;
-#define fork_branch_piece_animation ((const uint32_t *)(fork_branch_piece_animation_data))
+#define fork_branch_piece_animation ((const struct sprite_animation *const *)fork_branch_piece_animation_data)
 extern const void *stage_courses_data;
 #define stage_courses ((const uint32_t *)(stage_courses_data))
 #define sprite_size_steps_ADDRESS 0x122B74u
@@ -5296,9 +5296,9 @@ extern const void *automatic_picked_palettes_data;
 extern const void *no_background_palettes_data;
 #define no_background_palettes ((const struct palette_block_list *)(no_background_palettes_data))
 extern const void *road_row_size_step_lists_data;
-#define road_row_size_step_lists ((const uint32_t *)(road_row_size_step_lists_data))
+#define road_row_size_step_lists ((const uint8_t *const *)road_row_size_step_lists_data)
 extern const void *road_row_size_shift_lists_data;
-#define road_row_size_shift_lists ((const uint32_t *)(road_row_size_shift_lists_data))
+#define road_row_size_shift_lists ((const int8_t *const *)road_row_size_shift_lists_data)
 
 /* The game's state: the work RAM (128 KB at 200000 on the board), laid out as the original had it,
    so that each frame's state compares byte for byte with the original's. The code reaches it

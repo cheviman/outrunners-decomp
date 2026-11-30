@@ -4,7 +4,7 @@
  *                 reaches (game/assets.h)
  *    Version:     0.1.0
  *    Created:     27-10-2026
- *    Modified:    11-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -1094,6 +1094,49 @@ const uint8_t *assets_sound_byte(uint32_t offset)
 	return chip_byte(&sound, find(&sound, offset));
 }
 
+/* What a link leads to: none where it is no address of some data (0, or with a byte on top) */
+static const void *link_target(uint32_t address)
+{
+	return address != 0 && address <= 0xffffff ? data_if_any(address) : NULL;
+}
+
+/* Makes the array of pointers of a table of links ('table' points at its first one): as many as the 32-bit
+   values that follow each other there in its piece (its units: where they end, the records after the
+   table start) */
+static int read_links(const void **table)
+{
+	uint32_t address, place, count = 0;
+	const piece *holder;
+	const void **links;
+
+	if (!program_data_address(*table, &address) || !find(&program, address))
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
+		return 0;
+	}
+	holder = &program.pieces[program.last];
+	place = address - holder->address;
+	while (holder->units && place + count * 4 + 4 <= holder->size && holder->units[place + count * 4] == UNIT(4, 0))
+		count++;
+	if (count == 0)
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets have no links in the table at %06X", (unsigned)address);
+		return 0;
+	}
+	if (!(links = malloc(count * sizeof(*links))))
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
+		return 0;
+	}
+	for (uint32_t index = 0; index < count; index++)
+	{
+		memcpy(&address, holder->data + place + index * 4, sizeof(address));
+		links[index] = link_target(address);
+	}
+	*table = links;
+	return 1;
+}
+
 const char *assets_load(const char *folder)
 {
 	assets_problem[0] = 0;
@@ -1122,6 +1165,9 @@ const char *assets_load(const char *folder)
 		}
 		*game_tables[index].data = found;
 	}
+	for (size_t index = 0; index < game_link_table_count; index++)
+		if (!read_links(game_link_tables[index]))
+			return assets_problem;
 	return NULL;
 }
 

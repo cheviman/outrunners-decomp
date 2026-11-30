@@ -372,7 +372,7 @@ void car_name_start(void)
 	const uint8_t *letter_place = NULL;
 	struct object *object = NULL;
 
-	letter_place = rom_pointer(attract_car_names[screen->attract_car]);
+	letter_place = attract_car_names[screen->attract_car];
 	letter_x = 0x168u;
 	letter_delay = 0xFu;
 	while (letter_place[0] != 0u)

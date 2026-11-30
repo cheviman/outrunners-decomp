@@ -45,7 +45,7 @@ void race_cars_start(void)
 		object->race_car.passenger_palette = race_car_passenger_palettes[model];
 		object->race_car.passenger_frames = race_car_passenger_frame_counts[model];
 		object->race_car.passenger_gesture_mask = race_car_passenger_gesture_masks[model];
-		rider_places = rom_pointer(race_car_rider_places[model]);
+		rider_places = race_car_rider_places[model];
 		host_of(object)->race_car.driver_places = rider_places;
 		host_of(object)->race_car.passenger_places = rider_places + 1;
 		host_of(object)->race_car.spray_2_animations = race_car_spray_2_animations;
@@ -240,7 +240,7 @@ void race_car_draw(void)
 			}
 			first_rider->frame = r14;
 			second_rider->frame = second_rider_frame;
-			piece = rom_pointer(SPRITE_ANIMATION(sprite_animations[animation])->frames[race->state.frame] + 2u);
+			piece = rom_pointer(sprite_animations[animation]->frames[race->state.frame] + 2u);
 			view = piece->attributes;
 			view = view & 0x40u;
 			view = view >> 6;
@@ -339,7 +339,7 @@ void race_car_draw(void)
 			race_car_draw_link(depth_layer, sprite_entry);
 			return;
 		}
-		element = SPRITE_PALETTE_WORDS(sprite_palettes[current_object->race_car.tag_palette])[0];
+		element = sprite_palettes[current_object->race_car.tag_palette][0];
 		r12 = 0x1Bu;
 		sprite_x = (uint16_t)(screen_x - 3u);
 		sprite_y = (uint16_t)((uint16_t)screen_y - ((0x30u * scale) >> 8));
@@ -392,7 +392,7 @@ void race_car_draw(void)
 		race_car_draw_link(depth_layer, sprite_entry);
 		return;
 	}
-	element = SPRITE_PALETTE_WORDS(sprite_palettes[current_object->race_car.tag_palette])[0];
+	element = sprite_palettes[current_object->race_car.tag_palette][0];
 	r12 = 0x1Bu;
 	sprite_x = (uint16_t)(screen_x - 3u);
 	sprite_y = (uint16_t)((uint16_t)screen_y - ((0x30u * scale) >> 8));
@@ -534,8 +534,8 @@ void race_car_put_frame(uint32_t scale, uint16_t sprite_x, uint16_t sprite_y, ui
 {
 	uint32_t piece_attributes = 0;
 
-	*p_last_piece = SPRITE_ANIMATION(sprite_animations[(int32_t)*p_last_piece])->frames[(int32_t)*p_last_size_step] + 2u;
-	*p_palette = sprite_palettes[*p_palette];
+	*p_last_piece = sprite_animations[(int32_t)*p_last_piece]->frames[(int32_t)*p_last_size_step] + 2u;
+	*p_palette = address_of(sprite_palettes[*p_palette]);
 	race_car_put_sprite(scale, sprite_x, sprite_y, &piece_attributes, p_sprite_entry, p_last_piece, p_palette, p_last_size_step);
 	*p_attributes = (*p_attributes & 0xFFFF0000u) | (piece_attributes & 0xFFFFu);
 }
@@ -614,7 +614,7 @@ void race_car_put_flat_sprite(uint16_t palette_word, uint16_t sprite_x, uint16_t
 	const struct sprite_size_step *size_step = NULL;
 	uint16_t source_size = 0, rom_offset = 0, height = 0, height_bits = 0, width = 0, width_bits = 0;
 
-	piece = rom_pointer(SPRITE_ANIMATION(sprite_animations[(int32_t)last_piece])->frames[0] + 2u);
+	piece = rom_pointer(sprite_animations[(int32_t)last_piece]->frames[0] + 2u);
 	attributes = piece->attributes;
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = attributes;
 	SPRITE_WORDS(sprite_entry)[0] = attributes;

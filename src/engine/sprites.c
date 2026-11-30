@@ -3,7 +3,7 @@
  *    Description: drawing an object: its draw modes, its sprites from its animation's frame, the rows of sprites along the road
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -436,8 +436,8 @@ void put_object_sprites(uint16_t y, uint32_t height_scale, uint32_t width_scale,
 	frame_y = (uint16_t)y;
 	frame_height_scale = height_scale;
 	frame_width_scale = width_scale;
-	frame = SPRITE_ANIMATION(sprite_animations[current_object->animation])->frames[current_object->frame];
-	palette_words = rom_pointer(sprite_palettes[current_object->palette]);
+	frame = sprite_animations[current_object->animation]->frames[current_object->frame];
+	palette_words = sprite_palettes[current_object->palette];
 	flip_bits = (current_object->flags | ((uint32_t)current_object->flags_high << 8u)) & 0xC0u;
 	flip_index = flip_bits;
 	flip_index = flip_index >> 5;
@@ -511,13 +511,13 @@ void draw_object_one_piece(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint3
 	const struct sprite_piece *piece = NULL;
 	const struct sprite_size_step *size_step = NULL;
 
-	piece = rom_pointer(SPRITE_ANIMATION(sprite_animations[current_object->animation])->frames[current_object->frame] + 2u);
+	piece = rom_pointer(sprite_animations[current_object->animation]->frames[current_object->frame] + 2u);
 	attributes = piece->attributes;
 	size_step_offset = current_object->size_step * 3u;
 	size_step = record_at(sprite_size_steps, (uint16_t)(size_step_offset + piece->sprite) * 4u);
 	source_size = size_step->source_size;
 	rom_offset = size_step->rom_offset;
-	palette_word = SPRITE_PALETTE_WORDS(sprite_palettes[current_object->palette])[0];
+	palette_word = sprite_palettes[current_object->palette][0];
 	sprite_height = size_step->height;
 	sprite_height |= size_step->height_bits;
 	sprite_width = size_step->width;
@@ -633,8 +633,8 @@ void draw_object_smoothed(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint32
 	sprite_place->x = x;
 	sprite_place++;
 	screen->next_sprite_place = LINKED(address_of(sprite_place), address_of(sprite_place) & 0xEFFFu);
-	frame = SPRITE_ANIMATION(sprite_animations[current_object->animation])->frames[current_object->frame];
-	palette_words = rom_pointer(sprite_palettes[current_object->palette]);
+	frame = sprite_animations[current_object->animation]->frames[current_object->frame];
+	palette_words = sprite_palettes[current_object->palette];
 	flip_bits = (current_object->flags | ((uint32_t)current_object->flags_high << 8u)) & 0xC0u;
 	flip_index = flip_bits;
 	offset_sign = smoothed_flip_signs[flip_index >> 5];
@@ -732,7 +732,7 @@ uint32_t animation_advance(uint32_t leftover)
 	current_object->frame_countdown = current_object->frame_time;
 	current_object->frame++;
 	frame = current_object->frame;
-	sprite_animation = rom_pointer(sprite_animations[current_object->animation]);
+	sprite_animation = sprite_animations[current_object->animation];
 	if (sprite_animation->frames[(int32_t)frame] > 0)
 		return leftover;
 	order = 0u - sprite_animation->frames[(int32_t)frame];
@@ -762,7 +762,7 @@ void animation_start(uint32_t animation)
 	uint8_t frame_time = 0;
 
 	current_object->animation = animation;
-	frame_time = SPRITE_ANIMATION(sprite_animations[(int32_t)animation])->frame_time;
+	frame_time = sprite_animations[(int32_t)animation]->frame_time;
 	current_object->frame_time = frame_time;
 	current_object->frame_countdown = frame_time;
 	current_object->size_step = 0u;
@@ -792,7 +792,7 @@ void finish_sprite_list(void)
 	switch_index = (uint8_t)(switch_index * 2u);
 	switch_index = switch_index | (uint8_t)world->sprite_list_buffers;
 	switch_index = (uint8_t)(switch_index * 2u);
-	sprite_list_switch = rom_pointer(sprite_list_switches[switch_index | (uint8_t)(world->sprite_list_buffers >> 8u)]);
+	sprite_list_switch = sprite_list_switches[switch_index | (uint8_t)(world->sprite_list_buffers >> 8u)];
 	chain_tail = sprite_list_switch->list;
 	if (screen->sprite_groups != 0u)
 	{
@@ -997,8 +997,8 @@ void road_row_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, uint32
 	projected_step = spacing << 4;
 	ring_step = spacing << 5;
 	items_left = item_count;
-	piece = rom_pointer(SPRITE_ANIMATION(sprite_animations[current_object->animation])->frames[current_object->frame] + 2u);
-	palette_word = (uint32_t)SPRITE_PALETTE_WORDS(sprite_palettes[current_object->palette])[0] << 16;
+	piece = rom_pointer(sprite_animations[current_object->animation]->frames[current_object->frame] + 2u);
+	palette_word = (uint32_t)sprite_palettes[current_object->palette][0] << 16;
 	attributes_and_size = (current_object->flags | ((uint32_t)current_object->flags_high << 8u));
 	attributes_and_size = attributes_and_size & 0xC0u;
 	attributes_and_size = attributes_and_size ^ piece->attributes;
@@ -1038,8 +1038,8 @@ void road_row_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, uint32
 				size_index = 0xFFFu;
 			size_index = size_index >> 5;
 			size_table = current_object->road_row.size_table;
-			size = shift_by(size, (uint8_t)ROAD_ROW_SIZE_SHIFTS(road_row_size_shift_lists[size_table])[(int32_t)size_index], 32);
-			sprite_size_step = ROAD_ROW_SIZE_STEPS(road_row_size_step_lists[size_table])[(int32_t)size_index];
+			size = shift_by(size, (uint8_t)road_row_size_shift_lists[size_table][(int32_t)size_index], 32);
+			sprite_size_step = road_row_size_step_lists[size_table][(int32_t)size_index];
 			if (sprite_size_step != current_object->size_step)
 			{
 				current_object->size_step = sprite_size_step;
@@ -1227,8 +1227,8 @@ void road_row_pair_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, u
 	projected_step = spacing << 4;
 	ring_step = spacing << 5;
 	items_left = item_count;
-	piece = rom_pointer(SPRITE_ANIMATION(sprite_animations[current_object->animation])->frames[current_object->frame] + 2u);
-	palette_word = (uint32_t)SPRITE_PALETTE_WORDS(sprite_palettes[current_object->palette])[0] << 16;
+	piece = rom_pointer(sprite_animations[current_object->animation]->frames[current_object->frame] + 2u);
+	palette_word = (uint32_t)sprite_palettes[current_object->palette][0] << 16;
 	attributes_and_size = (current_object->flags | ((uint32_t)current_object->flags_high << 8u));
 	attributes_and_size = attributes_and_size & 0xC0u;
 	attributes_and_size = attributes_and_size ^ piece->attributes;
@@ -1254,8 +1254,8 @@ void road_row_pair_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, u
 				size_index = 0xFFFu;
 			size_index = size_index >> 5;
 			size_table = current_object->road_row.size_table;
-			size = shift_by(size, (uint8_t)ROAD_ROW_SIZE_SHIFTS(road_row_size_shift_lists[size_table])[(int32_t)size_index], 32);
-			sprite_size_step = ROAD_ROW_SIZE_STEPS(road_row_size_step_lists[size_table])[(int32_t)size_index];
+			size = shift_by(size, (uint8_t)road_row_size_shift_lists[size_table][(int32_t)size_index], 32);
+			sprite_size_step = road_row_size_step_lists[size_table][(int32_t)size_index];
 			if (sprite_size_step != current_object->size_step)
 			{
 				current_object->size_step = sprite_size_step;

@@ -40,7 +40,7 @@ void traffic_spawner_update(void)
 		current_object->traffic_spawner.stage_start = 0;
 		built_stage = screen->built_stage;
 		current_object->traffic_spawner.stage = built_stage;
-		host_of(current_object)->traffic_spawner.list = rom_pointer(stage_road_object_lists[built_stage]);
+		host_of(current_object)->traffic_spawner.list = stage_road_object_lists[built_stage];
 		current_object->traffic_spawner.traffic_level = (uint8_t)(8u - RACE(screen->host_record)->racer_count + game->eeprom.settings.game_difficulty);
 		screen->traffic_draw_distance = screen->draw_distance >> 7;
 		screen->traffic_racer_list = screen->host_record + 0x1Fu;
@@ -54,7 +54,7 @@ void traffic_spawner_update(void)
 			current_object->traffic_spawner.stage_start = screen->progress.leader_window_segment;
 			leader_stage = screen->progress.leader_stage;
 			current_object->traffic_spawner.stage = leader_stage;
-			entry = rom_pointer(stage_road_object_lists[leader_stage]);
+			entry = stage_road_object_lists[leader_stage];
 			host_of(current_object)->traffic_spawner.list = entry;
 		}
 		for (;;)

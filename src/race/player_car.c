@@ -84,12 +84,12 @@ void player_car_update(void)
 				grid_list = RACE(screen->host_record)->racer_count;
 				grid_list = (uint8_t)(grid_list - 1u);
 			}
-			grid_segment += GRID_SEGMENTS(grid_segment_lists[grid_list])[(int32_t)grid_place];
+			grid_segment += grid_segment_lists[grid_list][(int32_t)grid_place];
 			player_car->segment = grid_segment;
 			grid_segment = (uint16_t)(grid_segment * 0x20u);
 			player_car->segment_offset = grid_segment;
 			start_record = pointer_to(LINKED(address_of(start_record), (uint16_t)(address_of(start_record) + grid_segment)));
-			grid_road_place = GRID_ROAD_PLACES(grid_road_place_lists[grid_list])[(int32_t)grid_place];
+			grid_road_place = grid_road_place_lists[grid_list][(int32_t)grid_place];
 			player_car->road_x = (uint16_t)grid_road_place;
 			player_car->segment_remaining = (uint16_t)(grid_road_place >> 16u);
 			current_object->player_car.heading = start_record->heading;
@@ -256,7 +256,7 @@ void player_car_update(void)
 				player_car->race_time = player_time * 0xAu;
 				RACE(screen->race)->state.finished = 0xFFu;
 				current_object->player_car.step++;
-				goal_stop = rom_pointer(goal_stops[screen->places[screen->player]]);
+				goal_stop = goal_stops[screen->places[screen->player]];
 				current_object->player_car.stop_position += goal_stop->position;
 				current_object->player_car.stop_x = goal_stop->x;
 				current_object->player_car.stop_speed = goal_stop->speed;
@@ -407,7 +407,7 @@ void player_car_update(void)
 		view_height_offset = player_car_view_height();
 		crash_animation = (uint16_t)(crash_animation + view_height_offset);
 		current_object->animation = crash_animation;
-		frame_time = SPRITE_ANIMATION(sprite_animations[crash_animation])->frame_time;
+		frame_time = sprite_animations[crash_animation]->frame_time;
 		current_object->frame_time = frame_time;
 		current_object->frame_countdown = frame_time;
 		current_object->frame = 0u;
@@ -468,7 +468,7 @@ void player_car_update(void)
 	view_height_offset = player_car_view_height();
 	crash_animation = (uint16_t)(crash_animation + view_height_offset);
 	current_object->animation = crash_animation;
-	frame_time = SPRITE_ANIMATION(sprite_animations[crash_animation])->frame_time;
+	frame_time = sprite_animations[crash_animation]->frame_time;
 	current_object->frame_time = frame_time;
 	current_object->frame_countdown = frame_time;
 	current_object->frame = 0u;
@@ -870,7 +870,7 @@ void player_car_animate(void)
 		if (current_object->animation != model_then_animation)
 		{
 			current_object->animation = model_then_animation;
-			frame_time = SPRITE_ANIMATION(sprite_animations[model_then_animation])->frame_time;
+			frame_time = sprite_animations[model_then_animation]->frame_time;
 			current_object->frame_time = frame_time;
 			current_object->frame_countdown = frame_time;
 			current_object->frame = 0u;
@@ -889,7 +889,7 @@ void player_car_animate(void)
 	if (current_object->animation != model_then_animation)
 	{
 		current_object->animation = model_then_animation;
-		frame_time = SPRITE_ANIMATION(sprite_animations[model_then_animation])->frame_time;
+		frame_time = sprite_animations[model_then_animation]->frame_time;
 		current_object->frame_time = frame_time;
 		current_object->frame_countdown = frame_time;
 		current_object->frame = 0u;
@@ -1369,7 +1369,7 @@ void player_car_load_crash_physics(void)
 {
 	const struct crash_physics *crash_physics = NULL;
 
-	crash_physics = rom_pointer(car_crash_physics[player_car->model]);
+	crash_physics = car_crash_physics[player_car->model];
 	player_car->bounce_damping = crash_physics->bounce_damping;
 	player_car->speed_change_decay = crash_physics->speed_change_decay;
 	player_car->push_decay = crash_physics->push_decay;

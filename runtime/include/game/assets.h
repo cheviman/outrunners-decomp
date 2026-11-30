@@ -4,13 +4,14 @@
  *                 game holds reaches
  *    Version:     0.1.0
  *    Created:     27-10-2026
- *    Modified:    06-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
  *    The game is the decompiled C and these files (extract_assets.py takes them out of the player's ROM
  *    set once): every piece of the program's data from its text file (assets/data), in a block of memory
- *    of its own. The C reads a table by its name (NAME[i]: the pointer game_tables sets); an address the
+ *    of its own. The C reads a table by its name (NAME[i]: the pointer game_tables sets), a table of links
+ *    as an array of pointers (game_link_tables: the loader makes it); an address the
  *    game keeps in its variables (a pointer into its data) is the identity of a piece, and data_at() finds
  *    the piece it falls in. No image of the ROM is made: the pieces are where the loader put them.
  */
@@ -38,8 +39,14 @@ typedef struct
 extern const game_table game_tables[];
 extern const size_t game_table_count;
 
-/* Loads the assets in 'folder' (the extractor's assets/) and sets every table's pointer: NULL, or what
-   failed, in words for the player */
+/* Those of the tables that hold links (32-bit addresses of the program's data): the pointers game_tables sets,
+   which the loader sets again to an array of pointers, in the host's memory, to what each link leads to. The
+   pieces keep the links as they are */
+extern const void **const game_link_tables[];
+extern const size_t game_link_table_count;
+
+/* Loads the assets in 'folder' (the extractor's assets/), sets every table's pointer and makes the tables of
+   links' arrays: NULL, or what failed, in words for the player */
 const char *assets_load(const char *folder);
 
 /* The data at an address of the program's data the game holds (a pointer it keeps): the piece's bytes

@@ -32,7 +32,7 @@ uint32_t init_screen(void)
 	index = address_of(screen) >> 16;
 	index = index & 1u;
 	screen->index = index;
-	screen_hardware = rom_pointer(screen_hardware_records[index]);
+	screen_hardware = screen_hardware_records[index];
 	screen->sprite_screen_bit = screen_hardware->sprite_screen_bit;
 	screen->palette_ram = screen_hardware->palette_ram;
 	screen->mixer = screen_hardware->mixer;
