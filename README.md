@@ -1002,6 +1002,16 @@ Windows), each frame's picture and sound samples compared with the reference's i
 `big_endian_scenarios.py --state` runs a build with `-DORUNNERS_BYTE_ORDER_CHECK=ON` (`build/bin-ppc-order`)
 and compares each frame's state and sound board RAM too, as the V70 holds them (`runtime/include/s32/byte_order.h`).
 
+`width_census.py check` finds on the PC, in a minute, what otherwise only the big-endian run shows: it runs the
+headless game once, which writes where the loader lays out each value of the program's data wider than a byte
+(`ORUNNERS_DUMP_UNITS`), and compares that with the census of the original's reads (`width_census.py run`, kept
+in `build/access_widths/`; it is the original's, so the C does not change it). A read that cuts across a value
+the loader lays out wider or narrower is one a big-endian processor reads the other way round, and the check
+fails with the tables. It is run after every extraction (30-11-2026: the extractor had laid three of the test
+mode's texts out as halfwords, which the C reads as bytes, since the core's `inner_places` took every table of
+an elements kind that followed another of its kind as its elements; on the PC the 16 scenarios were identical,
+on PowerPC `test_mode` differed from frame 962).
+
 The rest of `tools/` is
 OutRunners' own: the ROM set (`orunners_rom.py`), the scenarios' routes (`make_routes.py`), the assets'
 censuses, cuts and formats (`tilesets.py`, `pcm_samples.py`, `sprite_sheets.py`, `palette_census.py`,
