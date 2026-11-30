@@ -252,18 +252,15 @@ def extract_sprites(asset, sprites, program, path):
 
 
 def rom_tables(start, end):
-    """[(address, name)] of the program's tables the C reads by name (src/ram.h: a pointer the game sets,
-    NAME_data; in an older C, a macro over the ROM, rom(NAME_ADDRESS)) in start..end: places where data
-    pieces start, besides symbols.txt's data and table lines."""
-    header = (ROOT / "src" / "ram.h").read_text(encoding="ascii")
-    addresses = dict(re.findall(r"^#define (\w+)_ADDRESS 0x([0-9A-F]+)u", header, re.M))
-    found = []
-    for name in re.findall(r"^extern const void \*(\w+)_data;", header, re.M) + \
-            re.findall(r"^#define (\w+) \(\(const \w+ \*\)rom\(", header, re.M):
-        address = int(addresses[name], 16)
-        if start <= address < end:
-            found.append((address, name))
-    return found
+    """[(address, name)] of the program's tables the game loads (src/table.c's registry, { "name", 0xADDRESSu,
+    &name_data }) in start..end: places where data pieces start, besides symbols.txt's data and table lines.
+    src/ram.h has no address of theirs the C does not read."""
+    registry = (ROOT / "src" / "table.c").read_text(encoding="ascii")
+    found = [(int(address, 16), name)
+             for name, address in re.findall(r'^\t\{ "(\w+)", 0x([0-9A-F]+)u, &\1_data \},', registry, re.M)]
+    if not found:
+        raise SystemExit("src/table.c: no table in its registry")
+    return [(address, name) for address, name in found if start <= address < end]
 
 
 def subjects_of(places, symbols_path, sources, folder, code_size):
