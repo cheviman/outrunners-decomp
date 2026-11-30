@@ -3,7 +3,7 @@
  *    Description: the road's objects: the streams that start them along the course, the scenery, the signs, the start gate and flagmen, the goal parades, the fork's branch
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -2027,9 +2027,9 @@ void fork_branch_sprite(uint32_t *p_size_and_attributes, uint32_t *p_height_word
 	const struct sprite_frame *frames = NULL;
 	const struct sprite_size_step *size_step = NULL;
 
-	frames = rom_pointer(fork_branch_piece_animation[0]->frames[0]);
-	piece_attributes = frames->piece_words[0];
-	size_step = record_at(sprite_size_steps, frames->piece_words[1] * 4u);
+	frames = fork_branch_piece_animation[0]->frames[0];
+	piece_attributes = frames->pieces[0].attributes;
+	size_step = record_at(sprite_size_steps, frames->pieces[0].sprite * 4u);
 	*p_size_and_attributes = ((uint32_t)size_step->source_size << 16) | piece_attributes;
 	rom_offset = size_step->rom_offset;
 	height_word = 1u | size_step->height_bits;

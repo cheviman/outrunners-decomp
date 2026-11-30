@@ -3,7 +3,7 @@
  *    Description: a viewer of kanji texts nothing starts (unused)
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -25,7 +25,8 @@
 void kanji_text_viewer_update(void)
 {
 	uint16_t text_number = 0;
-	uint32_t cell = 0, cursor_cell = 0, line = 0, line_place = 0, text = 0, text_ended = 0;
+	uint32_t cell = 0, cursor_cell = 0, line = 0, line_place = 0, text_ended = 0;
+	const int16_t *text = NULL;
 	uint32_t video_registers_0_long = 0;
 
 	switch (current_object->state)
@@ -111,7 +112,7 @@ void kanji_text_viewer_update(void)
 		do
 		{
 			line_place = VIDEO_RAM + 0x1040u + line * 0x1000u;
-			kanji_text_viewer_draw_line(line_place, &text_ended, &text);
+			kanji_text_viewer_draw_line(text, line_place, &text_ended, &text);
 			line++;
 		} while (text_ended == 0u);
 		return;
@@ -124,7 +125,7 @@ void kanji_text_viewer_update(void)
 		do
 		{
 			line_place = VIDEO_RAM + 0x1040u + line * 0x1000u;
-			kanji_text_viewer_draw_line(line_place, &text_ended, &text);
+			kanji_text_viewer_draw_line(text, line_place, &text_ended, &text);
 			line++;
 		} while (text_ended == 0u);
 		return;
@@ -136,25 +137,26 @@ void kanji_text_viewer_update(void)
 /* Only unused code reaches it (kanji_text_viewer_update): draws a line of the text at R10 on the bitmap
    layer from R11: each halfword a character (kanji_text_viewer_character_address,
    kanji_text_viewer_draw_character, 16 pixels on); 0 ends the line, a negative one the text (R4 = -1). */
-void kanji_text_viewer_draw_line(uint32_t place, uint32_t *p_text_ended, uint32_t *p_text)
+void kanji_text_viewer_draw_line(const int16_t *text, uint32_t place, uint32_t *p_text_ended, const int16_t **p_text)
 {
 	uint32_t character = 0;
 
 	for (;;)
 	{
-		character = KANJI_TEXT(*p_text)[0];
-		*p_text += 2u;
+		character = text[0];
+		text++;
 		if ((int32_t)character < 0)
-			break;
-		if (character == 0u)
 		{
-			return;
+			*p_text_ended = 0xFFFFFFFFu;
+			break;
 		}
+		if (character == 0u)
+			break;
 		character = kanji_text_viewer_character_address(character);
 		r12 = kanji_text_viewer_draw_character(place, character);
 		place += 8u;
 	}
-	*p_text_ended = 0xFFFFFFFFu;
+	*p_text = text;
 }
 
 /* Only unused code reaches it (kanji_text_viewer_draw_line): draws a 16x16 character on the bitmap layer

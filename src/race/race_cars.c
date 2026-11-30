@@ -3,7 +3,7 @@
  *    Description: the cars of the race drawn as the screen's view sees them: the body, the spray, the pieces
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -113,6 +113,7 @@ void race_car_draw(void)
 	const struct car_part_place *rider_places = NULL;
 	struct race *race = NULL;
 	struct race_car_rider *first_rider = NULL, *second_rider = NULL;
+	const uint16_t *palette_words = NULL;
 	const struct sprite_piece *piece = NULL;
 	uint16_t swapped_rider = 0, swapped_spray = 0;
 
@@ -203,7 +204,7 @@ void race_car_draw(void)
 	current_object->y = screen_y;
 	current_object->width_scale = scale;
 	current_object->depth_layer = depth_layer;
-	race_car_put_frame(scale, sprite_x, sprite_y, &body_attributes, &sprite_entry, &r12, &palette, &r14);
+	race_car_put_frame(scale, palette, sprite_x, sprite_y, &body_attributes, &sprite_entry, &r12, &palette_words, &r14);
 	current_object->race_car.body_attributes = body_attributes;
 	if (current_object->race_car.special_body == 0u)
 	{
@@ -240,7 +241,7 @@ void race_car_draw(void)
 			}
 			first_rider->frame = r14;
 			second_rider->frame = second_rider_frame;
-			piece = rom_pointer(sprite_animations[animation]->frames[race->state.frame] + 2u);
+			piece = sprite_animations[animation]->frames[race->state.frame]->pieces;
 			view = piece->attributes;
 			view = view & 0x40u;
 			view = view >> 6;
@@ -291,8 +292,8 @@ void race_car_draw(void)
 				palette = 0x58u;
 				sprite_x = (uint16_t)screen_x;
 				sprite_y = (uint16_t)screen_y;
-				race_car_put_frame(scale, sprite_x, sprite_y, &ignored, &sprite_entry, &r12, &palette, &r14);
-				race_car_put_sprite(scale, sprite_x, sprite_y, &ignored, &sprite_entry, &r12, &palette, &r14);
+				race_car_put_frame(scale, palette, sprite_x, sprite_y, &ignored, &sprite_entry, &r12, &palette_words, &r14);
+				race_car_put_sprite(scale, palette_words, sprite_x, sprite_y, &ignored, &sprite_entry, &r12, &palette_words, &r14);
 			}
 		}
 		else
@@ -333,7 +334,7 @@ void race_car_draw(void)
 			sprite_x = (uint16_t)screen_x;
 			crash_text_y = (uint16_t)current_object->race_car.crash_text_y;
 			scale = 0x100u;
-			race_car_put_frame(scale, sprite_x, crash_text_y, &ignored, &sprite_entry, &r12, &palette, &r14);
+			race_car_put_frame(scale, palette, sprite_x, crash_text_y, &ignored, &sprite_entry, &r12, &palette_words, &r14);
 			current_object->race_car.crash_text_rise++;
 			current_object->race_car.crash_text_rise &= 7u;
 			race_car_draw_link(depth_layer, sprite_entry);
@@ -380,7 +381,7 @@ void race_car_draw(void)
 		sprite_x = (uint16_t)screen_x;
 		crash_text_y = (uint16_t)current_object->race_car.crash_text_y;
 		scale = 0x100u;
-		race_car_put_frame(scale, sprite_x, crash_text_y, &ignored, &sprite_entry, &r12, &palette, &r14);
+		race_car_put_frame(scale, palette, sprite_x, crash_text_y, &ignored, &sprite_entry, &r12, &palette_words, &r14);
 		current_object->race_car.crash_text_rise++;
 		current_object->race_car.crash_text_rise &= 7u;
 		race_car_draw_link(depth_layer, sprite_entry);
@@ -414,6 +415,7 @@ void race_car_draw_behind(uint32_t sprite_entry, struct race *race, uint32_t *p_
 	uint16_t sprite_x = 0, sprite_y = 0;
 	uint32_t animation = 0, depth_layer = 0, distance_behind = 0, frame = 0, ignored = 0, palette = 0, scale = 0;
 	struct race *own_race = NULL;
+	const uint16_t *palette_words = NULL;
 	uint16_t past_limit = 0;
 
 	current_object->race_car.special_body = 0u;
@@ -441,13 +443,13 @@ void race_car_draw_behind(uint32_t sprite_entry, struct race *race, uint32_t *p_
 	animation = race->state.animation;
 	palette = race->state.palette;
 	frame = race->state.frame;
-	race_car_put_frame(scale, sprite_x, sprite_y, &ignored, &sprite_entry, &animation, &palette, &frame);
+	race_car_put_frame(scale, palette, sprite_x, sprite_y, &ignored, &sprite_entry, &animation, &palette_words, &frame);
 	sprite_y = (uint16_t)((int16_t)(distance_behind * 0xFFECu) >> 8);
 	scale = distance_behind;
 	*p_last_piece = current_object->race_car.tag_animation;
 	palette = current_object->race_car.tag_palette;
 	*p_last_size_step = 0u;
-	race_car_put_frame(scale, sprite_x, sprite_y, &ignored, &sprite_entry, p_last_piece, &palette, p_last_size_step);
+	race_car_put_frame(scale, palette, sprite_x, sprite_y, &ignored, &sprite_entry, p_last_piece, &palette_words, p_last_size_step);
 	race_car_draw_link(depth_layer, sprite_entry);
 }
 
@@ -511,6 +513,7 @@ uint32_t race_car_draw_part(uint32_t view_offset, uint16_t x_offset, uint16_t y_
 	uint32_t carry = 0;
 	uint16_t sprite_x = 0, sprite_y = 0;
 	uint32_t ignored = 0;
+	const uint16_t *palette_words = NULL;
 
 	sprite_x = (uint16_t)x_offset;
 	sprite_y = (uint16_t)y_offset;
@@ -524,38 +527,37 @@ uint32_t race_car_draw_part(uint32_t view_offset, uint16_t x_offset, uint16_t y_
 	carry = (sprite_y >> 7) & 1u;
 	sprite_x += screen_x;
 	sprite_y = (uint16_t)(((int16_t)sprite_y >> 8) + carry + screen_y);
-	race_car_put_frame(scale, sprite_x, sprite_y, &ignored, &sprite_entry, &r12, &palette, &r14);
+	race_car_put_frame(scale, palette, sprite_x, sprite_y, &ignored, &sprite_entry, &r12, &palette_words, &r14);
 	return sprite_entry;
 }
 
 /* Puts the first piece of frame R14 of animation R12 with palette R13 into the sprite list, scaled by R8
    at R17, R18 (race_car_put_sprite). */
-void race_car_put_frame(uint32_t scale, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_attributes, uint32_t *p_sprite_entry, uint32_t *p_last_piece, uint32_t *p_palette, uint32_t *p_last_size_step)
+void race_car_put_frame(uint32_t scale, uint32_t palette, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_attributes, uint32_t *p_sprite_entry, uint32_t *p_last_piece, const uint16_t **p_palette_words, uint32_t *p_last_size_step)
 {
 	uint32_t piece_attributes = 0;
 
-	*p_last_piece = sprite_animations[(int32_t)*p_last_piece]->frames[(int32_t)*p_last_size_step] + 2u;
-	*p_palette = address_of(sprite_palettes[*p_palette]);
-	race_car_put_sprite(scale, sprite_x, sprite_y, &piece_attributes, p_sprite_entry, p_last_piece, p_palette, p_last_size_step);
+	*p_last_piece = address_of(sprite_animations[(int32_t)*p_last_piece]->frames[(int32_t)*p_last_size_step]->pieces);
+	*p_palette_words = sprite_palettes[palette];
+	race_car_put_sprite(scale, *p_palette_words, sprite_x, sprite_y, &piece_attributes, p_sprite_entry, p_last_piece, p_palette_words, p_last_size_step);
 	*p_attributes = (*p_attributes & 0xFFFF0000u) | (piece_attributes & 0xFFFFu);
 }
 
 /* Writes one sprite of a frame's piece into the screen's sprite list (and its copy at + 3000), its size
    and offsets scaled by R8, at R17, R18. */
-void race_car_put_sprite(uint32_t scale, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_attributes, uint32_t *p_sprite_entry, uint32_t *p_last_piece, uint32_t *p_palette, uint32_t *p_last_size_step)
+void race_car_put_sprite(uint32_t scale, const uint16_t *palette_words, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_attributes, uint32_t *p_sprite_entry, uint32_t *p_piece, const uint16_t **p_palette_words, uint32_t *p_last_size_step)
 {
 	uint32_t sprite_entry = *p_sprite_entry;
-	uint32_t last_piece = *p_last_piece;
+	const struct sprite_piece *piece = rom_pointer(*p_piece);
 	uint16_t height_and_bits = 0, palette_word = 0, piece_attributes = 0, piece_x = 0, piece_y = 0, sprite_rom_offset = 0, sprite_source_size = 0, width_and_bits = 0;
 	const struct sprite_size_step *size_step = NULL;
 	uint16_t source_size = 0, rom_offset = 0, height = 0, height_bits = 0, width = 0, width_bits = 0, element = 0;
 
-	piece_attributes = SPRITE_PIECE(last_piece)->attributes;
+	piece_attributes = piece->attributes;
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = piece_attributes;
 	SPRITE_WORDS(sprite_entry)[0] = piece_attributes;
 	sprite_entry += 2u;
-	last_piece += 2u;
-	size_step = record_at(sprite_size_steps, SPRITE_PIECE(last_piece - 0x2u)->sprite * 4u);
+	size_step = record_at(sprite_size_steps, piece->sprite * 4u);
 	source_size = size_step->source_size;
 	sprite_source_size = source_size;
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = sprite_source_size;
@@ -576,30 +578,29 @@ void race_car_put_sprite(uint32_t scale, uint16_t sprite_x, uint16_t sprite_y, u
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = width_and_bits;
 	SPRITE_WORDS(sprite_entry)[0] = width_and_bits;
 	sprite_entry += 2u;
-	last_piece += 2u;
-	piece_y = (uint16_t)(((int32_t)(SPRITE_PIECE(last_piece - 0x4u)->y_offset * scale) >> 8) + sprite_y);
+	piece_y = (uint16_t)(((int32_t)(piece->y_offset * scale) >> 8) + sprite_y);
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = piece_y;
 	SPRITE_WORDS(sprite_entry)[0] = piece_y;
 	sprite_entry += 2u;
-	last_piece += 2u;
-	piece_x = (uint16_t)(((int32_t)(SPRITE_PIECE(last_piece - 0x6u)->x_offset * scale) >> 8) + sprite_x);
+	piece_x = (uint16_t)(((int32_t)(piece->x_offset * scale) >> 8) + sprite_x);
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = piece_x;
 	SPRITE_WORDS(sprite_entry)[0] = piece_x;
 	sprite_entry += 2u;
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = sprite_rom_offset;
 	SPRITE_WORDS(sprite_entry)[0] = sprite_rom_offset;
 	sprite_entry += 2u;
-	element = SPRITE_PALETTE_WORDS(*p_palette)[0];
-	*p_palette += 2u;
+	element = palette_words[0];
+	palette_words++;
 	palette_word = element;
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = palette_word;
 	SPRITE_WORDS(sprite_entry)[0] = palette_word;
 	sprite_entry += 2u;
 	screen->sprite_groups++;
-	last_piece += 2u;
+	piece++;
 	*p_attributes = (*p_attributes & 0xFFFF0000u) | piece_attributes;
 	*p_sprite_entry = sprite_entry;
-	*p_last_piece = last_piece;
+	*p_piece = address_of(piece);
+	*p_palette_words = palette_words;
 	*p_last_size_step = address_of(size_step);
 }
 
@@ -614,7 +615,7 @@ void race_car_put_flat_sprite(uint16_t palette_word, uint16_t sprite_x, uint16_t
 	const struct sprite_size_step *size_step = NULL;
 	uint16_t source_size = 0, rom_offset = 0, height = 0, height_bits = 0, width = 0, width_bits = 0;
 
-	piece = rom_pointer(sprite_animations[(int32_t)last_piece]->frames[0] + 2u);
+	piece = sprite_animations[(int32_t)last_piece]->frames[0]->pieces;
 	attributes = piece->attributes;
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = attributes;
 	SPRITE_WORDS(sprite_entry)[0] = attributes;

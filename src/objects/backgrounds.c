@@ -3,7 +3,7 @@
  *    Description: the backgrounds: their layers and animations, the palette cycles, the sunset, the backdrops
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -522,7 +522,7 @@ void palette_cycle_update(void)
 		palette_cycle_record = host_of(current_object)->palette_cycle.data;
 		current_object->palette_cycle.delay = palette_cycle_record->delay;
 		current_object->palette_cycle.frames_left = palette_cycle_record->frames_left;
-		host_of(current_object)->palette_cycle.palette_list = rom_pointer(palette_cycle_record->palette_list);
+		host_of(current_object)->palette_cycle.palette_list = palette_cycle_record->palette_list;
 		step_frames = (uint16_t)palette_cycle_record->step_frames;
 		current_object->palette_cycle.step_frames = step_frames;
 		current_object->palette_cycle.step_countdown = step_frames;

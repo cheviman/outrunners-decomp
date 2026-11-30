@@ -3,7 +3,7 @@
  *    Description: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -37,7 +37,7 @@ uint32_t init_screen(void)
 	screen->palette_ram = screen_hardware->palette_ram;
 	screen->mixer = screen_hardware->mixer;
 	screen->io_chip = screen_hardware->io_chip;
-	screen->draw_distance = DRAW_DISTANCE_LIST(screen_view_defaults[0].draw_distances)[1];
+	screen->draw_distance = screen_view_defaults[0].draw_distances[1];
 	screen->eye_distance = screen_view_defaults[0].eye_distance;
 	screen->sprite_origin_x = screen_view_defaults[0].sprite_origin_x;
 	screen->sprite_origin_y = screen_view_defaults[0].sprite_origin_y;

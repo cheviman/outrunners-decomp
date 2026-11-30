@@ -3,7 +3,7 @@
  *    Description: prototypes of the game's functions and the addresses of the code it keeps in memory slots
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -614,8 +614,8 @@ void race_car_draw_behind(uint32_t sprite_entry, struct race *race, uint32_t *p_
 void race_car_draw_link(uint32_t depth_layer, uint32_t sprite_entry);
 uint32_t race_car_draw_spray(uint32_t view_offset, uint16_t x_offset, uint16_t y_offset, uint8_t wheel_effect_sides, uint32_t scale, uint32_t sprite_entry, uint16_t screen_x, uint16_t screen_y, struct race_car_spray *spray);
 uint32_t race_car_draw_part(uint32_t view_offset, uint16_t x_offset, uint16_t y_offset, uint32_t scale, uint32_t sprite_entry, const struct car_part_place *places, uint32_t palette, uint16_t screen_x, uint16_t screen_y);
-void race_car_put_frame(uint32_t scale, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_attributes, uint32_t *p_sprite_entry, uint32_t *p_last_piece, uint32_t *p_palette, uint32_t *p_last_size_step);
-void race_car_put_sprite(uint32_t scale, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_attributes, uint32_t *p_sprite_entry, uint32_t *p_last_piece, uint32_t *p_palette, uint32_t *p_last_size_step);
+void race_car_put_frame(uint32_t scale, uint32_t palette, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_attributes, uint32_t *p_sprite_entry, uint32_t *p_last_piece, const uint16_t **p_palette_words, uint32_t *p_last_size_step);
+void race_car_put_sprite(uint32_t scale, const uint16_t *palette_words, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_attributes, uint32_t *p_sprite_entry, uint32_t *p_piece, const uint16_t **p_palette_words, uint32_t *p_last_size_step);
 void race_car_put_flat_sprite(uint16_t palette_word, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_sprite_entry, uint32_t *p_last_piece, uint32_t *p_last_size_step);
 
 /* scenes/attract.c: the attract mode's scenes: the bar picture, the cabinet lamps, the car presentation and its car name, the staff credits code, the demo race's captions */
@@ -713,7 +713,7 @@ void clear_race_state(void);
 
 /* scenes/kanji_text_viewer.c: a viewer of kanji texts nothing starts (unused) */
 void kanji_text_viewer_update(void);
-void kanji_text_viewer_draw_line(uint32_t place, uint32_t *p_text_ended, uint32_t *p_text);
+void kanji_text_viewer_draw_line(const int16_t *text, uint32_t place, uint32_t *p_text_ended, const int16_t **p_text);
 uint32_t kanji_text_viewer_draw_character(uint32_t place, uint32_t rows);
 void kanji_text_viewer_draw_quarter(uint32_t *p_bitmap_place, uint32_t *p_rows);
 uint32_t kanji_text_viewer_character_address(uint32_t character);

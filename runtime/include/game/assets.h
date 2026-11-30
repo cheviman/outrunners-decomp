@@ -4,16 +4,17 @@
  *                 game holds reaches
  *    Version:     0.1.0
  *    Created:     27-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
  *    The game is the decompiled C and these files (extract_assets.py takes them out of the player's ROM
  *    set once): every piece of the program's data from its text file (assets/data), in a block of memory
  *    of its own. The C reads a table by its name (NAME[i]: the pointer game_tables sets), a table of links
- *    as an array of pointers (game_link_tables: the loader makes it); an address the
- *    game keeps in its variables (a pointer into its data) is the identity of a piece, and data_at() finds
- *    the piece it falls in. No image of the ROM is made: the pieces are where the loader put them.
+ *    as an array of pointers (game_link_tables: the loader makes it), a record with links as a native struct
+ *    (game_record_kinds: the loader fills it, rom_view); an address the game keeps in its variables (a pointer
+ *    into its data) is the identity of a piece or of a native record, and data_at() finds the piece it falls
+ *    in. No image of the ROM is made: the pieces are where the loader put them.
  */
 #ifndef GAME_ASSETS_H
 #define GAME_ASSETS_H
@@ -45,8 +46,69 @@ extern const size_t game_table_count;
 extern const void **const game_link_tables[];
 extern const size_t game_link_table_count;
 
-/* Loads the assets in 'folder' (the extractor's assets/), sets every table's pointer and makes the tables of
-   links' arrays: NULL, or what failed, in words for the player */
+/* The record kinds of the program's data the loader makes native records of (the decompiler's registry, table.c:
+   memory.ROM_LINK_RECORDS): a record of such a kind is a struct of the host's, its links the pointers the C
+   keeps, its values at their C widths, filled once from the piece that holds the record; the pieces keep the
+   chips' bytes. A descriptor says what each member is: where it lies in the record as the V70 holds it (offset)
+   and in the struct (place), what it is, its width in the record and its count, and, for a link, the kind it
+   leads to (a native record of that kind, or ROM_RECORD_NONE: the piece's bytes, read in place). The links that
+   follow a record (ROM_MEMBER_LINKS_AFTER) become an array of pointers, as far as the piece holds 32-bit values
+   one after another; the same words in place (ROM_MEMBER_WORDS_AFTER) where they hold numbers at other times */
+typedef enum
+{
+	ROM_MEMBER_VALUE,
+	ROM_MEMBER_LINK,
+	ROM_MEMBER_LINKS_AFTER,
+	ROM_MEMBER_WORDS_AFTER
+} rom_member_what;
+
+typedef struct
+{
+	uint32_t offset;
+	size_t place;
+	rom_member_what what;
+	uint32_t width;
+	uint32_t count;
+	unsigned kind;
+} rom_record_member;
+
+typedef struct
+{
+	const char *name;
+	uint32_t size;         /* the record's, as the V70 holds it */
+	size_t host_size;      /* sizeof the struct */
+	const rom_record_member *members;
+	size_t member_count;
+} rom_record_kind;
+
+#define ROM_RECORD_NONE 0xFFFFu
+
+extern const rom_record_kind game_record_kinds[];
+extern const size_t game_record_kind_count;
+
+/* the kind each table of links (game_link_tables, in its order) leads to: a native record's, or ROM_RECORD_NONE */
+extern const unsigned game_link_table_kinds[];
+
+/* The tables of records of those kinds: the pointers game_tables sets, which the loader sets again to the native
+   records made from the table's piece, as many as follow each other there */
+typedef struct
+{
+	const void **data;
+	unsigned kind;
+} game_record_table;
+
+extern const game_record_table game_record_tables[];
+extern const size_t game_record_table_count;
+
+/* The native record of 'kind' (an index of game_record_kinds) at an address of the program's data, made once, with
+   the records next to it that lie as the descriptor says: the same pointer for the same address. NULL where no such
+   record is (0, no data, a member laid out otherwise in the piece). The projection takes the links of the state
+   this way (rom_view_link) */
+const void *rom_view(unsigned kind, uint32_t address);
+
+/* Loads the assets in 'folder' (the extractor's assets/), sets every table's pointer, makes the tables of links'
+   arrays and the native records they and the tables of records lead to: NULL, or what failed, in words for the
+   player */
 const char *assets_load(const char *folder);
 
 /* The data at an address of the program's data the game holds (a pointer it keeps): the piece's bytes

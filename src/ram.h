@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -845,7 +845,7 @@ extern const void *kanji_text_viewer_state_jumps_data;
 extern const void *unused_kanji_text_viewer_words_data;
 #define unused_kanji_text_viewer_words (*(const uint16_t *)unused_kanji_text_viewer_words_data)
 extern const void *kanji_texts_data;
-#define kanji_texts ((const uint32_t *)kanji_texts_data)
+#define kanji_texts ((const int16_t *const *)kanji_texts_data)
 extern const void *test_mode_lcd_text_data;
 #define test_mode_lcd_text (*(const uint32_t *)test_mode_lcd_text_data)
 extern const void *test_mode_lcd_text_4_to_7_data;
@@ -3877,14 +3877,6 @@ struct traffic_path_step
 	uint16_t y;
 };
 
-struct palette_cycle_record
-{
-	uint16_t delay;
-	uint16_t frames_left;
-	uint32_t palette_list;
-	uint32_t step_frames;
-};
-
 struct sunset_fade_record
 {
 	uint32_t delay;
@@ -3932,21 +3924,6 @@ struct crash_physics
 	struct crash_entry crash_entries[];
 };
 
-struct car_handling
-{
-	uint32_t steering;
-	uint8_t pad_04[0x4];
-	uint32_t off_road_drag;
-	int32_t spin_start_force;
-	int32_t spin_end_force;
-	int32_t spin_drive_force;
-	uint8_t pad_18[0x2];
-	uint16_t half_width;
-	int32_t brake_factor;
-	int32_t grip;
-	int32_t slide_factor;
-};
-
 struct gear_list
 {
 	uint8_t top_gear;
@@ -3968,31 +3945,18 @@ struct roadside_surface
 	uint8_t outer_effect;
 };
 
-struct stage_roadside_surfaces
-{
-	uint32_t first;
-	uint32_t second;
-};
-
-struct sprite_animation
-{
-	uint8_t frame_time;
-	uint8_t pad_01[0x3];
-	int32_t frames[];
-};
-
-struct sprite_frame
-{
-	uint16_t piece_count;
-	uint16_t piece_words[];
-};
-
 struct sprite_piece
 {
 	uint16_t attributes;
 	uint16_t sprite;
 	int16_t y_offset;
 	int16_t x_offset;
+};
+
+struct sprite_frame
+{
+	uint16_t piece_count;
+	struct sprite_piece pieces[];
 };
 
 struct sprite_size_step
@@ -4035,15 +3999,6 @@ struct screen_hardware
 	uint32_t mixer;
 	uint32_t io_chip;
 	uint8_t pad_0E[0x2];
-};
-
-struct screen_view_default
-{
-	uint32_t draw_distances;
-	uint16_t eye_distance;
-	uint16_t sprite_origin_x;
-	uint16_t sprite_origin_y;
-	uint16_t view_pitch_bases[0x8];
 };
 
 struct hidden_layer_pair
@@ -4626,6 +4581,65 @@ struct course_record_copy
 
 #pragma pack(pop)
 
+/* the records of the program's data the loader makes as native structs (memory.ROM_LINK_RECORDS):
+   their links the pointers the C keeps, their values at their C widths, laid out as the host does;
+   the chips' bytes stay in the pieces, and table.c's game_record_kinds say where each member comes
+   from */
+struct palette_cycle_record
+{
+	uint16_t delay;
+	uint16_t frames_left;
+	const uint32_t *palette_list;
+	uint32_t step_frames;
+};
+
+struct car_handling
+{
+	const int8_t *steering;
+	uint32_t off_road_drag;
+	int32_t spin_start_force;
+	int32_t spin_end_force;
+	int32_t spin_drive_force;
+	uint16_t half_width;
+	int32_t brake_factor;
+	int32_t grip;
+	int32_t slide_factor;
+};
+
+struct stage_roadside_surfaces
+{
+	const struct roadside_surface *first;
+	const struct roadside_surface *second;
+};
+
+struct sprite_animation
+{
+	uint8_t frame_time;
+	const struct sprite_frame *const *frames;
+	const int32_t *frame_orders;
+};
+
+struct screen_view_default
+{
+	const uint16_t *draw_distances;
+	uint16_t eye_distance;
+	uint16_t sprite_origin_x;
+	uint16_t sprite_origin_y;
+	uint16_t view_pitch_bases[0x8];
+};
+
+/* the kinds, by the number table.c's descriptors (game_record_kinds) and the loader (rom_view) know
+   them by */
+enum rom_record_kind
+{
+	ROM_RECORD_palette_cycle_record,
+	ROM_RECORD_car_handling,
+	ROM_RECORD_stage_roadside_surfaces,
+	ROM_RECORD_sprite_animation,
+	ROM_RECORD_screen_view_default,
+	ROM_RECORD_COUNT
+};
+
 _Static_assert(sizeof(struct object) == 0x100, "struct object has the size of the game's blocks");
 _Static_assert(sizeof(struct car) == 0x200, "struct car has the size of the game's blocks");
 _Static_assert(sizeof(struct screen) == 0x6000, "struct screen has the size of the game's blocks");
@@ -4681,18 +4695,14 @@ _Static_assert(sizeof(struct turntable_scenery_group) == 0x8, "struct turntable_
 _Static_assert(sizeof(struct welcome_letter_place) == 0x4, "struct welcome_letter_place has the size of the program ROM's records");
 _Static_assert(sizeof(struct select_instruction_piece) == 0x8, "struct select_instruction_piece has the size of the program ROM's records");
 _Static_assert(sizeof(struct traffic_path_step) == 0x6, "struct traffic_path_step has the size of the program ROM's records");
-_Static_assert(sizeof(struct palette_cycle_record) == 0xC, "struct palette_cycle_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct sunset_fade_record) == 0x8, "struct sunset_fade_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct palette_fade_list) == 0x4, "struct palette_fade_list has the size of the program ROM's records");
 _Static_assert(sizeof(struct palette_fade_entry) == 0xC, "struct palette_fade_entry has the size of the program ROM's records");
 _Static_assert(sizeof(struct goal_stop) == 0x6, "struct goal_stop has the size of the program ROM's records");
 _Static_assert(sizeof(struct crash_physics) == 0x8, "struct crash_physics has the size of the program ROM's records");
-_Static_assert(sizeof(struct car_handling) == 0x28, "struct car_handling has the size of the program ROM's records");
 _Static_assert(sizeof(struct gear_list) == 0x2, "struct gear_list has the size of the program ROM's records");
 _Static_assert(sizeof(struct torque_point) == 0x4, "struct torque_point has the size of the program ROM's records");
 _Static_assert(sizeof(struct roadside_surface) == 0x8, "struct roadside_surface has the size of the program ROM's records");
-_Static_assert(sizeof(struct stage_roadside_surfaces) == 0x8, "struct stage_roadside_surfaces has the size of the program ROM's records");
-_Static_assert(sizeof(struct sprite_animation) == 0x4, "struct sprite_animation has the size of the program ROM's records");
 _Static_assert(sizeof(struct sprite_frame) == 0x2, "struct sprite_frame has the size of the program ROM's records");
 _Static_assert(sizeof(struct sprite_piece) == 0x8, "struct sprite_piece has the size of the program ROM's records");
 _Static_assert(sizeof(struct sprite_size_step) == 0xC, "struct sprite_size_step has the size of the program ROM's records");
@@ -4701,7 +4711,6 @@ _Static_assert(sizeof(struct sprite_list_switch) == 0x14, "struct sprite_list_sw
 _Static_assert(sizeof(struct item_hit_box) == 0x8, "struct item_hit_box has the size of the program ROM's records");
 _Static_assert(sizeof(struct course_fork) == 0xA, "struct course_fork has the size of the program ROM's records");
 _Static_assert(sizeof(struct screen_hardware) == 0x10, "struct screen_hardware has the size of the program ROM's records");
-_Static_assert(sizeof(struct screen_view_default) == 0x1A, "struct screen_view_default has the size of the program ROM's records");
 _Static_assert(sizeof(struct hidden_layer_pair) == 0x2, "struct hidden_layer_pair has the size of the program ROM's records");
 _Static_assert(sizeof(struct screen_fade_start) == 0x4, "struct screen_fade_start has the size of the program ROM's records");
 _Static_assert(sizeof(struct stored_duration) == 0x5, "struct stored_duration has the size of the game's blocks");
@@ -4820,7 +4829,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define TRAFFIC_PATH_STEP(address) ((const struct traffic_path_step *)data_at(address))
 #define LCD_TEXT_CHARACTERS(address) ((const uint8_t *)data_at(address))
 #define GOAL_ACTOR_SCRIPT_WORDS(address) ((const uint16_t *)data_at(address))
-#define PALETTE_CYCLE_RECORD(address) ((const struct palette_cycle_record *)data_at(address))
 #define PALETTE_CYCLE_STEPS(address) ((const uint32_t *)data_at(address))
 #define SUNSET_FADE_RECORD(address) ((const struct sunset_fade_record *)data_at(address))
 #define PALETTE_FADE_LIST(address) ((const struct palette_fade_list *)data_at(address))
@@ -4830,13 +4838,10 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define GOAL_STOP(address) ((const struct goal_stop *)data_at(address))
 #define CRASH_PHYSICS(address) ((const struct crash_physics *)data_at(address))
 #define WHEEL_STEERING(address) ((const int8_t *)data_at(address))
-#define CAR_HANDLING(address) ((const struct car_handling *)data_at(address))
 #define GEAR_LIST(address) ((const struct gear_list *)data_at(address))
 #define TORQUE_POINT(address) ((const struct torque_point *)data_at(address))
 #define ROADSIDE_SURFACE(address) ((const struct roadside_surface *)data_at(address))
-#define STAGE_ROADSIDE_SURFACES(address) ((const struct stage_roadside_surfaces *)data_at(address))
 #define OBJECT_PALETTE_STEPS(address) ((const int16_t *)data_at(address))
-#define SPRITE_ANIMATION(address) ((const struct sprite_animation *)data_at(address))
 #define SPRITE_ANIMATION_POINTER(address) ((const uint32_t *)data_at(address))
 #define SPRITE_FRAME(address) ((const struct sprite_frame *)data_at(address))
 #define SPRITE_PIECE(address) ((const struct sprite_piece *)data_at(address))
@@ -4858,7 +4863,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define SCREEN_HARDWARE(address) ((const struct screen_hardware *)data_at(address))
 #define SCREEN_HARDWARE_POINTER(address) ((const uint32_t *)data_at(address))
 #define DRAW_DISTANCE_LIST(address) ((const uint16_t *)data_at(address))
-#define SCREEN_VIEW_DEFAULT(address) ((const struct screen_view_default *)data_at(address))
 #define SPRITE_CONTROL_VALUES(address) ((const uint8_t *)data_at(address))
 #define HIDDEN_LAYER_PAIR(address) ((const struct hidden_layer_pair *)data_at(address))
 #define SCREEN_FADE_START(address) ((const struct screen_fade_start *)data_at(address))

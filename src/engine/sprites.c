@@ -3,7 +3,7 @@
  *    Description: drawing an object: its draw modes, its sprites from its animation's frame, the rows of sprites along the road
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -427,8 +427,10 @@ void put_object_sprites(uint16_t y, uint32_t height_scale, uint32_t width_scale,
 	uint16_t x = (uint16_t)*p_x;
 	uint32_t sprite_entry = *p_sprite_entry;
 	uint16_t attributes = 0, flip_bits = 0, frame_x = 0, frame_y = 0, sprite_height = 0, sprite_palette_word = 0, sprite_rom_offset = 0, sprite_source_size = 0, sprite_width = 0, sprite_x = 0, sprite_y = 0;
-	uint32_t flip_index = 0, frame = 0, frame_height_scale = 0, frame_width_scale = 0, piece_count = 0, signed_height_scale = 0, signed_width_scale = 0, size_step_offset = 0;
+	uint32_t flip_index = 0, frame_height_scale = 0, frame_width_scale = 0, piece_count = 0, signed_height_scale = 0, signed_width_scale = 0, size_step_offset = 0;
+	const struct sprite_frame *frame = NULL;
 	const uint16_t *palette_words = NULL;
+	const struct sprite_piece *piece = NULL;
 	const struct sprite_size_step *size_step = NULL;
 	uint16_t source_size = 0, rom_offset = 0, palette_word = 0, height = 0, height_bits = 0, width = 0;
 
@@ -443,14 +445,13 @@ void put_object_sprites(uint16_t y, uint32_t height_scale, uint32_t width_scale,
 	flip_index = flip_index >> 5;
 	signed_width_scale = frame_width_scale * sprite_flip_x_signs[flip_index];
 	signed_height_scale = frame_height_scale * sprite_flip_y_signs[flip_index];
-	piece_count = SPRITE_FRAME(frame)->piece_count;
-	frame += 2u;
+	piece_count = frame->piece_count;
+	piece = frame->pieces;
 	do
 	{
-		attributes = SPRITE_PIECE(frame)->attributes ^ flip_bits;
+		attributes = piece->attributes ^ flip_bits;
 		size_step_offset = current_object->size_step * 3u;
-		frame += 2u;
-		size_step = record_at(sprite_size_steps, (uint16_t)(size_step_offset + SPRITE_PIECE(frame - 0x2u)->sprite) * 4u);
+		size_step = record_at(sprite_size_steps, (uint16_t)(size_step_offset + piece->sprite) * 4u);
 		source_size = size_step->source_size;
 		sprite_source_size = source_size;
 		rom_offset = size_step->rom_offset;
@@ -463,10 +464,8 @@ void put_object_sprites(uint16_t y, uint32_t height_scale, uint32_t width_scale,
 		sprite_height = (((height * frame_height_scale) >> 8) & 0x3FFu) | height_bits;
 		width = size_step->width;
 		sprite_width = (((width * frame_width_scale) >> 8) & 0x3FFu) | size_step->width_bits | screen->sprite_screen_bit;
-		frame += 2u;
-		sprite_y = (uint16_t)(((int32_t)(SPRITE_PIECE(frame - 0x4u)->y_offset * signed_height_scale) >> 8) + frame_y);
-		frame += 2u;
-		sprite_x = (uint16_t)(((int32_t)(SPRITE_PIECE(frame - 0x6u)->x_offset * signed_width_scale) >> 8) + frame_x);
+		sprite_y = (uint16_t)(((int32_t)(piece->y_offset * signed_height_scale) >> 8) + frame_y);
+		sprite_x = (uint16_t)(((int32_t)(piece->x_offset * signed_width_scale) >> 8) + frame_x);
 		SPRITE_WORDS(sprite_entry + 0x3000u)[0] = attributes;
 		SPRITE_WORDS(sprite_entry)[0] = attributes;
 		sprite_entry += 2u;
@@ -492,11 +491,11 @@ void put_object_sprites(uint16_t y, uint32_t height_scale, uint32_t width_scale,
 		SPRITE_WORDS(sprite_entry)[0] = sprite_palette_word;
 		sprite_entry += 2u;
 		piece_count--;
-		frame += 2u;
+		piece++;
 	} while (piece_count != 0u);
 	*p_x = (*p_x & 0xFFFF0000u) | attributes;
 	*p_sprite_entry = sprite_entry;
-	*p_last_frame = frame;
+	*p_last_frame = address_of(piece);
 	*p_last_size_step = address_of(&size_step->width);
 }
 
@@ -511,7 +510,7 @@ void draw_object_one_piece(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint3
 	const struct sprite_piece *piece = NULL;
 	const struct sprite_size_step *size_step = NULL;
 
-	piece = rom_pointer(sprite_animations[current_object->animation]->frames[current_object->frame] + 2u);
+	piece = sprite_animations[current_object->animation]->frames[current_object->frame]->pieces;
 	attributes = piece->attributes;
 	size_step_offset = current_object->size_step * 3u;
 	size_step = record_at(sprite_size_steps, (uint16_t)(size_step_offset + piece->sprite) * 4u);
@@ -590,8 +589,10 @@ void draw_object_smoothed(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint32
 {
 	uint32_t sprite_entry = *p_sprite_entry;
 	uint16_t entry_word = 0, flip_bits = 0, halfway_width = 0, halfway_x = 0, halfway_y = 0, piece_height_bits = 0, piece_width_bits = 0, sprite_rom_offset = 0, sprite_screen_bit = 0, sprite_source_size = 0;
-	uint32_t copy_entry = 0, flip_index = 0, frame = 0, halfway_height_scale = 0, halfway_width_scale = 0, height_scale = 0, offset_sign = 0, offset_x = 0, offset_y = 0, piece_height = 0, piece_width = 0, previous_place = 0, size_step_offset = 0, width_scale = 0, x = 0, y = 0;
+	uint32_t copy_entry = 0, flip_index = 0, halfway_height_scale = 0, halfway_width_scale = 0, height_scale = 0, offset_sign = 0, offset_x = 0, offset_y = 0, piece_height = 0, piece_width = 0, previous_place = 0, size_step_offset = 0, width_scale = 0, x = 0, y = 0;
+	const struct sprite_frame *frame = NULL;
 	const uint16_t *palette_words = NULL;
+	const struct sprite_piece *piece = NULL;
 	struct sprite_place *sprite_place = NULL;
 	const struct sprite_size_step *size_step = NULL;
 	uint16_t source_size = 0, rom_offset = 0, height = 0, height_bits = 0, width = 0, width_bits = 0, palette_word = 0;
@@ -638,19 +639,18 @@ void draw_object_smoothed(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint32
 	flip_bits = (current_object->flags | ((uint32_t)current_object->flags_high << 8u)) & 0xC0u;
 	flip_index = flip_bits;
 	offset_sign = smoothed_flip_signs[flip_index >> 5];
-	previous_place = SPRITE_FRAME(frame)->piece_count;
+	previous_place = frame->piece_count;
 	copy_entry = sprite_entry + 0x3000u;
-	frame += 2u;
+	piece = frame->pieces;
 	do
 	{
-		entry_word = SPRITE_PIECE(frame)->attributes ^ flip_bits;
+		entry_word = piece->attributes ^ flip_bits;
 		SPRITE_WORDS(sprite_entry)[0] = entry_word;
 		sprite_entry += 2u;
 		SPRITE_WORDS(copy_entry)[0] = entry_word;
 		copy_entry += 2u;
 		size_step_offset = current_object->size_step * 3u;
-		frame += 2u;
-		size_step = record_at(sprite_size_steps, (uint16_t)(size_step_offset + SPRITE_PIECE(frame - 0x2u)->sprite) * 4u);
+		size_step = record_at(sprite_size_steps, (uint16_t)(size_step_offset + piece->sprite) * 4u);
 		source_size = size_step->source_size;
 		sprite_source_size = source_size;
 		SPRITE_WORDS(sprite_entry)[0] = sprite_source_size;
@@ -680,14 +680,12 @@ void draw_object_smoothed(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint32
 		sprite_entry += 2u;
 		SPRITE_WORDS(copy_entry)[0] = halfway_width | sprite_screen_bit;
 		copy_entry += 2u;
-		frame += 2u;
-		offset_y = SPRITE_PIECE(frame - 0x4u)->y_offset * offset_sign;
+		offset_y = piece->y_offset * offset_sign;
 		SPRITE_WORDS(sprite_entry)[0] = ((int32_t)(offset_y * height_scale) >> 8) + y;
 		sprite_entry += 2u;
 		SPRITE_WORDS(copy_entry)[0] = (uint32_t)((int32_t)(offset_y * halfway_height_scale) >> 8) + halfway_y;
 		copy_entry += 2u;
-		frame += 2u;
-		offset_x = SPRITE_PIECE(frame - 0x6u)->x_offset * offset_sign;
+		offset_x = piece->x_offset * offset_sign;
 		SPRITE_WORDS(sprite_entry)[0] = ((int32_t)(offset_x * width_scale) >> 8) + x;
 		sprite_entry += 2u;
 		SPRITE_WORDS(copy_entry)[0] = (uint32_t)((int32_t)(offset_x * halfway_width_scale) >> 8) + halfway_x;
@@ -704,11 +702,11 @@ void draw_object_smoothed(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint32
 		SPRITE_WORDS(copy_entry)[0] = entry_word;
 		copy_entry += 2u;
 		previous_place--;
-		frame += 2u;
+		piece++;
 	} while (previous_place != 0u);
 	*p_leftover = x;
 	*p_sprite_entry = sprite_entry;
-	*p_last_frame = frame;
+	*p_last_frame = address_of(piece);
 	*p_last_size_step = address_of(size_step);
 }
 
@@ -733,9 +731,9 @@ uint32_t animation_advance(uint32_t leftover)
 	current_object->frame++;
 	frame = current_object->frame;
 	sprite_animation = sprite_animations[current_object->animation];
-	if (sprite_animation->frames[(int32_t)frame] > 0)
+	if (sprite_animation->frames[(int32_t)frame] != NULL)
 		return leftover;
-	order = 0u - sprite_animation->frames[(int32_t)frame];
+	order = 0u - sprite_animation->frame_orders[(int32_t)frame];
 	order_routine = animation_order_jumps[order];
 	switch (order)
 	{
@@ -744,7 +742,7 @@ uint32_t animation_advance(uint32_t leftover)
 		current_object->frame--;
 		return order_routine;
 	case 2:
-		next_animation = sprite_animation->frames[(int32_t)(frame + 1u)];
+		next_animation = sprite_animation->frame_orders[(int32_t)(frame + 1u)];
 		animation_start(next_animation);
 		return order_routine;
 	case 1:
@@ -997,7 +995,7 @@ void road_row_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, uint32
 	projected_step = spacing << 4;
 	ring_step = spacing << 5;
 	items_left = item_count;
-	piece = rom_pointer(sprite_animations[current_object->animation]->frames[current_object->frame] + 2u);
+	piece = sprite_animations[current_object->animation]->frames[current_object->frame]->pieces;
 	palette_word = (uint32_t)sprite_palettes[current_object->palette][0] << 16;
 	attributes_and_size = (current_object->flags | ((uint32_t)current_object->flags_high << 8u));
 	attributes_and_size = attributes_and_size & 0xC0u;
@@ -1227,7 +1225,7 @@ void road_row_pair_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, u
 	projected_step = spacing << 4;
 	ring_step = spacing << 5;
 	items_left = item_count;
-	piece = rom_pointer(sprite_animations[current_object->animation]->frames[current_object->frame] + 2u);
+	piece = sprite_animations[current_object->animation]->frames[current_object->frame]->pieces;
 	palette_word = (uint32_t)sprite_palettes[current_object->palette][0] << 16;
 	attributes_and_size = (current_object->flags | ((uint32_t)current_object->flags_high << 8u));
 	attributes_and_size = attributes_and_size & 0xC0u;

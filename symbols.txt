@@ -5352,7 +5352,7 @@ local player_car_engine_revs 00AA8C R0 revs_change
 local player_car_engine_revs 00AA88,00AAA6,00AAB2 R1 revs
 local player_car_engine_revs 00AA8C t2 wanted_revs   # target_revs, kept while the subtraction takes its register
 local angles_to_offset 00AAC4 R6 pitch_cosine
-local player_car_next_surfaces 00B4F8 R7 stage_then_surfaces
+local player_car_next_surfaces 00B4F8 R7 stage   # screen built_stage, the stage's number: its surfaces' record is stage_then_surfaces (00B51A)
 local player_car_next_surfaces 00B508 R5 stage_length
 param player_car_road_drag R0 drag
 param player_car_road_drag R1 road_x
@@ -5382,8 +5382,8 @@ local race_car_draw 009750,0098BD,0099B4,0099D4,0099F0,0099F6,009A29,009A2C,009A
 local race_car_draw_behind 009BBA,009BD9 R10 sprite_entry sprite_words
 local race_car_draw 0099A9,0099C9 R11 rider_places
 local race_car_draw 0097B8 R13 relative_y
-local race_car_draw 00987D,009882,009897,00989B,0098BD,0099AD,0099CD,009A1E,009A29,009A2C,009B06,009B21 R13 palette
-local race_car_draw_behind 009BB2,009BBA,009BD1,009BD9 R13 palette
+local race_car_draw 00987D,009882,009897,00989B,0099AD,0099CD,009A1E,009B06 R13 palette   # the number; what race_car_put_frame hands back in R13 (0098BD, 009A29, 009A2C, 009B21) is the palette's words, palette_words
+local race_car_draw_behind 009BB2,009BD1 R13 palette   # the same: 009BBA and 009BD9 hand back the words
 local race_car_draw 0097DE,009847,009B41 R15 screen_x
 local race_car_draw 0097FC,00984F,009B44 R16 screen_y
 local race_car_draw 00981A R17 depth
@@ -5446,12 +5446,24 @@ param race_car_put_frame R13 palette
 param race_car_put_frame R17 sprite_x
 param race_car_put_frame R18 sprite_y
 local race_car_put_frame 009CAE R0 piece_attributes
+local race_car_put_frame 009CAE R13 palette_words sprite_palette_words   # sprite_palettes[palette], then what race_car_put_sprite leaves: the next word
+# R13 comes in as the palette's number and goes out as the palette's words, what race_car_put_sprite leaves in it
+# (handback: the number by value, the words a result of its own). R12 and R14 come in as the animation and the frame
+# and go out as the first piece's address and the size step's, numbers through their pointers as the next handler may
+# read them in the registers (scratch context registers), so they keep the one in/out parameter each
 param race_car_put_frame R12 last_piece
 param race_car_put_frame R14 last_size_step
+handback race_car_put_frame R13 palette_words sprite_palette_words
 param race_car_put_sprite R0 attributes
 param race_car_put_sprite R8 scale
 param race_car_put_sprite R10 sprite_entry sprite_words
-param race_car_put_sprite R13 palette
+# R12 comes in as the piece to put and goes out as the next piece's address, one variable walked (a handback named as
+# its param: the pointer inside the function, the number through its pointer outside, as R12 is a scratch context
+# register the callers hold as a number); R13 comes in as the palette's words and goes out moved on by one (typed)
+param race_car_put_sprite R12 piece sprite_piece
+param race_car_put_sprite R13 palette_words sprite_palette_words
+handback race_car_put_sprite R12 piece sprite_piece
+handback race_car_put_sprite R13 palette_words sprite_palette_words
 param race_car_put_sprite R17 sprite_x
 param race_car_put_sprite R18 sprite_y
 local race_car_put_sprite 009CB6 R0 piece_attributes
@@ -5462,7 +5474,6 @@ local race_car_put_sprite 009D06 R2 width_and_bits
 local race_car_put_sprite 009D1C R2 piece_y
 local race_car_put_sprite 009D31 R2 piece_x
 local race_car_put_sprite 009D44 R2 palette_word
-param race_car_put_sprite R12 last_piece
 param race_car_put_sprite R14 last_size_step
 param race_car_put_flat_sprite R10 sprite_entry sprite_words
 param race_car_put_flat_sprite R13 palette_word
@@ -5472,7 +5483,7 @@ local race_car_put_flat_sprite 009D79 R1 sprite_source_size
 local race_car_put_flat_sprite 009D84 R1 sprite_rom_offset
 local race_car_put_flat_sprite 009D8A R2 height_and_bits
 local race_car_put_flat_sprite 009D9B R2 width_and_bits
-param race_car_put_flat_sprite R12 last_piece
+param race_car_put_flat_sprite R12 last_piece   # the animation in, the address of the piece's y_offset out (a scratch context register: a number in and out)
 param race_car_put_flat_sprite R14 last_size_step
 local player_car_load_gears 00A01C R1 model_transmission
 local player_car_load_gears 00A010 R12 handling                  # car_handlings[model], into the car's handling
@@ -7238,7 +7249,8 @@ local kanji_text_viewer_update 01B18B,01B1A7 R10 text
 local kanji_text_viewer_update 01B1A4 R11 line_place   # the line's place on the bitmap layer, 16 rows a line
 param kanji_text_viewer_draw_line R11 place
 param kanji_text_viewer_draw_line R4 text_ended
-param kanji_text_viewer_draw_line R10 text
+param kanji_text_viewer_draw_line R10 text kanji_text   # the text's characters, walked a halfword at a time
+handback kanji_text_viewer_draw_line R10 text kanji_text   # where the line ended: the next line's first character
 local kanji_text_viewer_draw_line 01B1B1,01B1BA R13 character
 param kanji_text_viewer_draw_character R11 place
 param kanji_text_viewer_draw_character R13 rows
@@ -8440,7 +8452,7 @@ elements sprite_place_words u16 ram
 # A frame of an animation (sprite_animation frames): its piece count, then its pieces (sprite_piece, 8 bytes each),
 # a halfword at a time: fork_branch_sprite reads its first piece's attributes and sprite straight from the frame
 # (014072 "mov.h 2[R26], R27", 014076 "movz.hw 4[R26], R26")
-field sprite_frame 02 piece_words u16[]
+field sprite_frame 02 pieces sprite_piece[]   # the frame's pieces, piece_count of them (put_object_sprites walks them from frames[frame] + 2)
 local fork_branch_sprite 01406E R26 frames sprite_frame   # "mov.w 4[R26], R26": the first frame of animation 74
 param fork_branch_sprite R12 size_and_attributes
 param fork_branch_sprite R14 width_bits

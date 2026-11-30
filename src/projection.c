@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -433,6 +433,13 @@ static const void *rom_place(uint32_t address, uint32_t bias)
 	return address == 0u ? NULL : rom_pointer(address - bias);
 }
 
+/* a link to a record of a kind the loader makes native records of (memory.ROM_LINK_RECORDS, rom_view):
+   the record at the address, 'bias' bytes before it; none for 0 or where no such record is */
+static const void *rom_view_link(unsigned kind, uint32_t address, uint32_t bias)
+{
+	return address == 0u ? NULL : rom_view(kind, address - bias);
+}
+
 /* the stop for a place no host part is for: the board's, for an address outside its memories */
 static GAME_NORETURN void host_outside(const void *place)
 {
@@ -635,7 +642,7 @@ static void object_unproject(const struct object *object, union object_host *hos
 		break;
 	case OBJECT_FAMILY_palette_cycle:
 		host->palette_cycle.palette_list = rom_place(object->palette_cycle.palette_list, 0u);
-		host->palette_cycle.data = rom_place(object->palette_cycle.data, 0u);
+		host->palette_cycle.data = rom_view_link(ROM_RECORD_palette_cycle_record, object->palette_cycle.data, 0u);
 		break;
 	case OBJECT_FAMILY_palette_fade:
 		host->palette_fade.from = rom_place(object->palette_fade.from, 0u);
@@ -818,7 +825,7 @@ void object_sync_field(const struct object *object, const void *place)
 		if (slot == offsetof(struct object, palette_cycle.palette_list) / 4u)
 			host->palette_cycle.palette_list = rom_place(object->palette_cycle.palette_list, 0u);
 		if (slot == offsetof(struct object, palette_cycle.data) / 4u)
-			host->palette_cycle.data = rom_place(object->palette_cycle.data, 0u);
+			host->palette_cycle.data = rom_view_link(ROM_RECORD_palette_cycle_record, object->palette_cycle.data, 0u);
 		break;
 	case OBJECT_FAMILY_palette_fade:
 		if (slot == offsetof(struct object, palette_fade.from) / 4u)
@@ -1012,7 +1019,7 @@ static void car_unproject(const struct car *record, struct car_host *host)
 {
 	host->torque_curves = rom_link(record->torque_curves, 0u);
 	host->gear_ratios = rom_link(record->gear_ratios, 0u);
-	host->handling = rom_link(record->handling, 0u);
+	host->handling = rom_view_link(ROM_RECORD_car_handling, record->handling, 0u);
 	host->crash_table = rom_link(record->crash_table, 0u);
 	host->surface_entry_1 = rom_link(record->surface_entry_1, 0u);
 	host->surface_entry_2 = rom_link(record->surface_entry_2, 0u);

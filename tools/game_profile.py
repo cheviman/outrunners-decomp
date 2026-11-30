@@ -174,7 +174,10 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
 memory.ROM_MIXED = {"screen.lcd_scroll": "lcd_scroll_spaces", "global.test_mode_prompt_text": "test_mode_blink_address"}
 # the kinds of the program's data whose links the C passes through parameters as typed pointers (the test
 # mode's text records: test_mode_draw_texts(character, test_mode_menu_text))
-memory.ROM_PARAM_KINDS = frozenset(("test_mode_text_bytes", "sprite_text_record", "text_layer_record"))
+memory.ROM_PARAM_KINDS = frozenset(("test_mode_text_bytes", "sprite_text_record", "text_layer_record",
+                                    # (race_car_put_sprite's palette words and kanji_text_viewer_draw_line's text,
+                                    # taken by value and handed back moved)
+                                    "sprite_palette_words", "kanji_text"))
 memory.ROM_FIELD_SYNCS = frozenset((("reserve_object_slot", "move_halfwords"), ("start_object", "slot"),
                                     ("clear_race_state", "move_halfwords")))
 # the race car's rider and spray records, which race_car_draw and race_car_draw_spray point into the car with: the
@@ -191,15 +194,22 @@ memory.ROM_LINK_TABLES = frozenset(("advertise_sound_texts", "attract_car_names"
                                     "car_handlings", "car_torque_curves", "coin_prompt_lcd_texts",
                                     "coin_setting_descriptions", "communication_texts",
                                     "first_attract_car_lists", "fork_branch_piece_animation", "goal_stops",
-                                    "grid_road_place_lists", "grid_segment_lists", "privilege_mode_texts",
+                                    "grid_road_place_lists", "grid_segment_lists", "kanji_texts", "privilege_mode_texts",
                                     "race_car_rider_places", "road_row_size_shift_lists",
                                     "road_row_size_step_lists", "screen_hardware_records", "sprite_animations",
                                     "sprite_list_switches", "sprite_palettes", "stage_level_texts",
                                     "stage_road_object_lists", "steering_wheel_reaction_texts",
                                     "test_mode_menu_headings"))
-# (what race_car_put_frame hands back in the palette number's register, for race_car_put_sprite: the palette's
-# words)
-memory.ROM_LINK_NUMBERS = frozenset((("race_car_put_frame", "sprite_palettes"),))
+# (no read of a table of links as the number the original holds is left: race_car_put_frame's palette words go out
+# through a typed hand-back, symbols.txt's handback lines)
+memory.ROM_LINK_NUMBERS = frozenset()
+# the record kinds whose records the loader makes as native structs (table.c's game_record_kinds, runtime/src/assets.c
+# rom_view), their links the pointers the C keeps: car_handling->steering[wheel], screen_view_defaults[0].draw_distances[1]
+memory.ROM_LINK_RECORDS = frozenset(("car_handling", "palette_cycle_record", "screen_view_default",
+                                     "sprite_animation", "stage_roadside_surfaces"))
+# (an animation's entries after its record: a frame's link when positive, else an order, 0, -1 or -2 and the next
+# animation's number: frames[i] the pointer, frame_orders[i] the number)
+memory.ROM_LINK_MIXED = {"sprite_animation.frames": "frame_orders"}
 memory.CODE_TABLES = True
 memory.CODE_LIST_ELEMENTS = "object_handlers"
 pointers.RECORD_POINTERS = True

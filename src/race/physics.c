@@ -3,7 +3,7 @@
  *    Description: the car's physics: the gears and torque curves, the controls, driving along the road, the engine, the road's drag and its edges, the wheels' effects
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -239,7 +239,7 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 	new_speed = player_car->speed;
 	current_object->player_car.speed = new_speed;
 	wheel = current_object->player_car.wheel;
-	steering = (int32_t)(WHEEL_STEERING(car_handling->steering)[wheel >> 3] * 0x14u) / 0x10;
+	steering = (int32_t)(car_handling->steering[wheel >> 3] * 0x14u) / 0x10;
 	if (new_speed <= 0xA000u)
 	{
 		if (new_speed > 0x2000u)
@@ -870,16 +870,17 @@ void distance_offset_at_angle(void)
 void player_car_next_surfaces(void)
 {
 	uint16_t stage_length = 0;
+	uint32_t stage = 0;
 	const struct stage_roadside_surfaces *stage_then_surfaces = NULL;
 
-	stage_then_surfaces = rom_pointer(screen->built_stage);
-	player_car->surface_stage = address_of(stage_then_surfaces);
-	stage_length = (uint16_t)(screen->stage_lengths[(int32_t)address_of(stage_then_surfaces)] + screen->branch_road_length);
+	stage = screen->built_stage;
+	player_car->surface_stage = stage;
+	stage_length = (uint16_t)(screen->stage_lengths[(int32_t)stage] + screen->branch_road_length);
 	player_car->surface_start = player_car->surface_next_start;
 	player_car->surface_next_start += stage_length;
-	stage_then_surfaces = &stage_roadside_surface_lists[address_of(stage_then_surfaces) & 0x7Fu];
-	host_of(player_car)->surface_entry_1 = rom_pointer(stage_then_surfaces->first);
-	host_of(player_car)->surface_entry_2 = rom_pointer(stage_then_surfaces->second);
+	stage_then_surfaces = &stage_roadside_surface_lists[stage & 0x7Fu];
+	host_of(player_car)->surface_entry_1 = stage_then_surfaces->first;
+	host_of(player_car)->surface_entry_2 = stage_then_surfaces->second;
 }
 
 /* The drag on the car: speed squared, times the model's off-road factor while slowed (car slowed_frames)

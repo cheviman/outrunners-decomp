@@ -3,7 +3,7 @@
  *    Description: the registers the whole program shares, the code calls through memory slots reach (by address), and the reset entry
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1736,6 +1736,7 @@ const void **const game_link_tables[] =
 	&screen_hardware_records_data,
 	&background_register_lists_data,
 	&coin_prompt_lcd_texts_data,
+	&kanji_texts_data,
 	&test_mode_menu_headings_data,
 	&steering_wheel_reaction_texts_data,
 	&advertise_sound_texts_data,
@@ -1754,7 +1755,111 @@ const void **const game_link_tables[] =
 	&race_car_rider_places_data,
 };
 
-const size_t game_link_table_count = 30;
+const size_t game_link_table_count = 31;
+
+/* the kinds those tables lead to: the loader makes pointers to native records (game_record_kinds)
+   where the kind is one, to the pieces' bytes elsewhere (ROM_RECORD_NONE) */
+const unsigned game_link_table_kinds[] =
+{
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_car_handling,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_sprite_animation,
+	ROM_RECORD_sprite_animation,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+};
+
+/* the record kinds the loader makes native records of (memory.ROM_LINK_RECORDS): each member's place
+   in the record as the V70 holds it and in the struct, what it is (a value, a link, the links after
+   the record, the words after it in place), its width and count, and the kind its link leads to */
+static const rom_record_member car_handling_members[] =
+{
+	{ 0x00u, offsetof(struct car_handling, steering), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x08u, offsetof(struct car_handling, off_road_drag), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x0Cu, offsetof(struct car_handling, spin_start_force), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x10u, offsetof(struct car_handling, spin_end_force), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x14u, offsetof(struct car_handling, spin_drive_force), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x1Au, offsetof(struct car_handling, half_width), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
+	{ 0x1Cu, offsetof(struct car_handling, brake_factor), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x20u, offsetof(struct car_handling, grip), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x24u, offsetof(struct car_handling, slide_factor), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+};
+
+static const rom_record_member palette_cycle_record_members[] =
+{
+	{ 0x00u, offsetof(struct palette_cycle_record, delay), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
+	{ 0x02u, offsetof(struct palette_cycle_record, frames_left), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct palette_cycle_record, palette_list), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x08u, offsetof(struct palette_cycle_record, step_frames), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+};
+
+static const rom_record_member screen_view_default_members[] =
+{
+	{ 0x00u, offsetof(struct screen_view_default, draw_distances), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct screen_view_default, eye_distance), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
+	{ 0x06u, offsetof(struct screen_view_default, sprite_origin_x), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
+	{ 0x08u, offsetof(struct screen_view_default, sprite_origin_y), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
+	{ 0x0Au, offsetof(struct screen_view_default, view_pitch_bases), ROM_MEMBER_VALUE, 2u, 8u, ROM_RECORD_NONE },
+};
+
+static const rom_record_member sprite_animation_members[] =
+{
+	{ 0x00u, offsetof(struct sprite_animation, frame_time), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct sprite_animation, frames), ROM_MEMBER_LINKS_AFTER, 4u, 0u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct sprite_animation, frame_orders), ROM_MEMBER_WORDS_AFTER, 4u, 0u, ROM_RECORD_NONE },
+};
+
+static const rom_record_member stage_roadside_surfaces_members[] =
+{
+	{ 0x00u, offsetof(struct stage_roadside_surfaces, first), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct stage_roadside_surfaces, second), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
+};
+
+const rom_record_kind game_record_kinds[ROM_RECORD_COUNT] =
+{
+	[ROM_RECORD_car_handling] = { "car_handling", 0x28u, sizeof(struct car_handling), car_handling_members, 9u },
+	[ROM_RECORD_palette_cycle_record] = { "palette_cycle_record", 0xCu, sizeof(struct palette_cycle_record), palette_cycle_record_members, 4u },
+	[ROM_RECORD_screen_view_default] = { "screen_view_default", 0x1Au, sizeof(struct screen_view_default), screen_view_default_members, 5u },
+	[ROM_RECORD_sprite_animation] = { "sprite_animation", 0x4u, sizeof(struct sprite_animation), sprite_animation_members, 3u },
+	[ROM_RECORD_stage_roadside_surfaces] = { "stage_roadside_surfaces", 0x8u, sizeof(struct stage_roadside_surfaces), stage_roadside_surfaces_members, 2u },
+};
+
+const size_t game_record_kind_count = ROM_RECORD_COUNT;
+
+/* the tables of records of those kinds (table NAME KIND): the loader sets their pointers to the
+   native records */
+const game_record_table game_record_tables[] =
+{
+	{ &stage_roadside_surface_lists_data, ROM_RECORD_stage_roadside_surfaces },
+	{ &screen_view_defaults_data, ROM_RECORD_screen_view_default },
+};
+
+const size_t game_record_table_count = 2;
 
 /* the code at the reset vector */
 void game_entry(void)

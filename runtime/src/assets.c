@@ -4,7 +4,7 @@
  *                 reaches (game/assets.h)
  *    Version:     0.1.0
  *    Created:     27-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -13,7 +13,9 @@
  *    every name a piece may give for an address. The formats are the extractor's (tools/core/data_formats.py
  *    and tools/core/formats/typed.py): 'words' (16-bit hex), 'bytes' (hex), 'fill' ('bytes' and 'fill XX N'
  *    lines) and 'typed TYPE' (a layout line, then values or records in columns; an address may be a name,
- *    or name+0xNN). The code ('kept' pieces) is no asset: the C replaces it.
+ *    or name+0xNN). The code ('kept' pieces) is no asset: the C replaces it. The tables of links and the
+ *    records with links the C reads as pointers (game_link_tables, game_record_kinds) are made once from the
+ *    pieces, in the host's memory (read_links, rom_view); the pieces keep the chips' bytes.
  */
 #include "game/assets.h"
 
@@ -1044,6 +1046,8 @@ static int compare_places(const void *a, const void *b)
 	return left < right ? -1 : left > right;
 }
 
+static int view_address(const void *pointer, uint32_t *address);
+
 int program_data_address(const void *pointer, uint32_t *address)
 {
 	size_t low = 0, high = program.count;
@@ -1070,7 +1074,7 @@ int program_data_address(const void *pointer, uint32_t *address)
 			high = middle;
 	}
 	if (low == 0 || (uintptr_t)pointer - (uintptr_t)by_place[low - 1]->data > by_place[low - 1]->size)
-		return 0;    /* (just past a piece's end is its: each piece has a byte more than its data, no other's) */
+		return view_address(pointer, address);    /* (just past a piece's end is its: each piece has a byte more than its data, no other's) */
 	*address = by_place[low - 1]->address + (uint32_t)((uintptr_t)pointer - (uintptr_t)by_place[low - 1]->data);
 	return 1;
 }
@@ -1094,16 +1098,181 @@ const uint8_t *assets_sound_byte(uint32_t offset)
 	return chip_byte(&sound, find(&sound, offset));
 }
 
-/* What a link leads to: none where it is no address of some data (0, or with a byte on top) */
-static const void *link_target(uint32_t address)
+/* A run of native records of one kind (game_record_kinds, rom_view): the records of the kind laid one after another
+   in a piece from the address 'first' on, as many as lie there as the descriptor says, each filled once from the
+   piece. A link into any record of the run gets that record, so one address is one record. The runs are made as the
+   links and the tables ask for them */
+typedef struct
 {
-	return address != 0 && address <= 0xffffff ? data_if_any(address) : NULL;
+	unsigned kind;
+	const piece *holder;
+	uint32_t first;
+	uint32_t count;
+	uint8_t *records;    /* count records of the kind's host_size */
+} view_run;
+
+static view_run *runs;
+static size_t run_count, run_room;
+static int views_failed;    /* no memory for a run (rom_view gives NULL; assets_load reports it) */
+
+/* Whether the piece holds a record of the kind at 'place' (bytes from its start) laid out as the descriptor says:
+   each member's values at their widths in the piece's units (a byte where the piece is bytes only), and a 32-bit
+   value right after the record where links or words follow it */
+static int record_lies_at(const rom_record_kind *kind, const piece *holder, uint32_t place)
+{
+	if (place + kind->size > holder->size)
+		return 0;
+	for (size_t index = 0; index < kind->member_count; index++)
+	{
+		const rom_record_member *member = &kind->members[index];
+		uint32_t at = place + member->offset;
+
+		if (member->what == ROM_MEMBER_LINKS_AFTER || member->what == ROM_MEMBER_WORDS_AFTER)
+		{
+			if (at + 4 > holder->size || !holder->units || holder->units[at] != UNIT(4, 0))
+				return 0;
+			continue;
+		}
+		for (uint32_t element = 0; element < member->count; element++, at += member->width)
+		{
+			if (at + member->width > holder->size)
+				return 0;
+			if (member->width == 1 ? holder->units && holder->units[at] != 0
+			                       : !holder->units || holder->units[at] != UNIT(member->width, 0))
+				return 0;
+		}
+	}
+	return 1;
+}
+
+/* The 32-bit value of the piece at 'at' (in the host's order already) */
+static uint32_t word_at(const piece *holder, uint32_t at)
+{
+	uint32_t value;
+
+	memcpy(&value, holder->data + at, sizeof(value));
+	return value;
+}
+
+/* What a link leads to: the native record of 'kind' there, or the piece's bytes for ROM_RECORD_NONE; none where it
+   is no address of such a record or of some data (0, or with a byte on top) */
+static const void *link_target(uint32_t address, unsigned kind)
+{
+	if (address == 0 || address > 0xffffff)
+		return NULL;
+	return kind == ROM_RECORD_NONE ? data_if_any(address) : rom_view(kind, address);
+}
+
+/* Fills the native record 'record' of the kind from the piece at 'place' */
+static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_t place, uint8_t *record)
+{
+	for (size_t index = 0; index < kind->member_count; index++)
+	{
+		const rom_record_member *member = &kind->members[index];
+		uint32_t at = place + member->offset, count = 0;
+		uint8_t *into = record + member->place;
+		const void *pointer;
+		const void **links;
+
+		switch (member->what)
+		{
+		case ROM_MEMBER_VALUE:
+			memcpy(into, holder->data + at, (size_t)member->width * member->count);
+			break;
+		case ROM_MEMBER_LINK:
+			for (uint32_t element = 0; element < member->count; element++, at += 4, into += sizeof(pointer))
+			{
+				pointer = link_target(word_at(holder, at), member->kind);
+				memcpy(into, &pointer, sizeof(pointer));
+			}
+			break;
+		case ROM_MEMBER_LINKS_AFTER:
+			/* (the links that follow the record: as many as the 32-bit values that follow each other there) */
+			while (at + count * 4 + 4 <= holder->size && holder->units[at + count * 4] == UNIT(4, 0))
+				count++;
+			if (!(links = malloc(count * sizeof(*links))))
+				return 0;
+			for (uint32_t element = 0; element < count; element++)
+				links[element] = link_target(word_at(holder, at + element * 4), member->kind);
+			memcpy(into, &links, sizeof(links));
+			break;
+		case ROM_MEMBER_WORDS_AFTER:
+			pointer = holder->data + at;
+			memcpy(into, &pointer, sizeof(pointer));
+			break;
+		}
+	}
+	return 1;
+}
+
+const void *rom_view(unsigned kind, uint32_t address)
+{
+	const rom_record_kind *descriptor;
+	const piece *holder;
+	uint32_t place, start, end, count;
+	size_t made;
+	uint8_t *records;
+
+	if (kind >= game_record_kind_count || address == 0 || address > 0xffffff)
+		return NULL;    /* (no address of the program's data: 0, or a value with a byte on top) */
+	address = folded(address);
+	descriptor = &game_record_kinds[kind];
+	for (size_t index = 0; index < run_count; index++)
+	{
+		const view_run *run = &runs[index];
+
+		if (run->kind == kind && address >= run->first && address < run->first + run->count * descriptor->size
+		    && (address - run->first) % descriptor->size == 0)
+			return run->records + (address - run->first) / descriptor->size * descriptor->host_size;
+	}
+	if (!find(&program, address))
+		return NULL;
+	holder = &program.pieces[program.last];
+	place = address - holder->address;
+	if (!record_lies_at(descriptor, holder, place))
+		return NULL;
+	start = place;
+	end = place + descriptor->size;
+	while (start >= descriptor->size && record_lies_at(descriptor, holder, start - descriptor->size))
+		start -= descriptor->size;
+	while (record_lies_at(descriptor, holder, end))
+		end += descriptor->size;
+	count = (end - start) / descriptor->size;
+	if (run_count == run_room)
+	{
+		view_run *grown = realloc(runs, (run_room ? run_room * 2 : 16) * sizeof(*runs));
+
+		if (!grown)
+		{
+			views_failed = 1;
+			return NULL;
+		}
+		runs = grown;
+		run_room = run_room ? run_room * 2 : 16;
+	}
+	if (!(records = calloc(count, descriptor->host_size)))
+	{
+		views_failed = 1;
+		return NULL;
+	}
+	made = run_count++;
+	runs[made].kind = kind;
+	runs[made].holder = holder;
+	runs[made].first = holder->address + start;
+	runs[made].count = count;
+	runs[made].records = records;
+	/* (the run is listed before its records are filled: a record whose link leads back into the run finds it) */
+	for (uint32_t index = 0; index < count; index++)
+		if (!fill_record(descriptor, holder, start + index * descriptor->size, records + index * descriptor->host_size))
+			views_failed = 1;
+	return records + (place - start) / descriptor->size * descriptor->host_size;
 }
 
 /* Makes the array of pointers of a table of links ('table' points at its first one): as many as the 32-bit
    values that follow each other there in its piece (its units: where they end, the records after the
-   table start) */
-static int read_links(const void **table)
+   table start), each to the native record of 'kind' (game_record_kinds) or to the piece's bytes
+   (ROM_RECORD_NONE) */
+static int read_links(const void **table, unsigned kind)
 {
 	uint32_t address, place, count = 0;
 	const piece *holder;
@@ -1129,12 +1298,48 @@ static int read_links(const void **table)
 		return 0;
 	}
 	for (uint32_t index = 0; index < count; index++)
-	{
-		memcpy(&address, holder->data + place + index * 4, sizeof(address));
-		links[index] = link_target(address);
-	}
+		links[index] = link_target(word_at(holder, place + index * 4), kind);
 	*table = links;
 	return 1;
+}
+
+/* The address of the program's data a pointer into a native record (rom_view) stands for (1): the record's, or a
+   member's where it points at one (address_of(&setup->video_register_bits)); 0 where it points into no record */
+static int view_address(const void *pointer, uint32_t *address)
+{
+	for (size_t index = 0; index < run_count; index++)
+	{
+		const view_run *run = &runs[index];
+		const rom_record_kind *kind = &game_record_kinds[run->kind];
+		const uintptr_t offset = (uintptr_t)pointer - (uintptr_t)run->records;
+		uint32_t record, within;
+
+		if (offset >= (uintptr_t)run->count * kind->host_size)
+			continue;
+		record = (uint32_t)(offset / kind->host_size);
+		within = (uint32_t)(offset % kind->host_size);
+		*address = run->first + record * kind->size;
+		if (within == 0)
+			return 1;
+		for (size_t member = 0; member < kind->member_count; member++)
+		{
+			const rom_record_member *found = &kind->members[member];
+
+			if (found->what == ROM_MEMBER_VALUE && within >= found->place
+			    && within < found->place + (size_t)found->width * found->count)
+			{
+				*address += found->offset + (within - (uint32_t)found->place);
+				return 1;
+			}
+			if (within == found->place)
+			{
+				*address += found->offset;
+				return 1;
+			}
+		}
+		return 0;
+	}
+	return 0;
 }
 
 const char *assets_load(const char *folder)
@@ -1166,8 +1371,29 @@ const char *assets_load(const char *folder)
 		*game_tables[index].data = found;
 	}
 	for (size_t index = 0; index < game_link_table_count; index++)
-		if (!read_links(game_link_tables[index]))
+		if (!read_links(game_link_tables[index], game_link_table_kinds[index]))
 			return assets_problem;
+	for (size_t index = 0; index < game_record_table_count; index++)
+	{
+		/* (a table of records of a kind the loader makes native: its pointer goes to the records made from its
+		   piece, the table's first and the ones that follow it) */
+		const game_record_table *table = &game_record_tables[index];
+		uint32_t address = 0;
+		const void *view;
+
+		if (!program_data_address(*table->data, &address) || !(view = rom_view(table->kind, address)))
+		{
+			snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets have no record of %s at %06X",
+				table->kind < game_record_kind_count ? game_record_kinds[table->kind].name : "?", (unsigned)address);
+			return assets_problem;
+		}
+		*table->data = view;
+	}
+	if (views_failed)
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
+		return assets_problem;
+	}
 	return NULL;
 }
 

@@ -3,7 +3,7 @@
  *    Description: the screen's car each frame: its place, the view, the rivals' warning, the crash physics
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -59,7 +59,7 @@ void player_car_update(void)
 		{
 		case 0:
 			screen->current_stage = screen->built_stage;
-			draw_distances = rom_pointer(screen_view_defaults[0].draw_distances);
+			draw_distances = screen_view_defaults[0].draw_distances;
 			distance_index = RACE(screen->host_record)->racer_count;
 			screen_view_default = screen_view_defaults;
 			if (game->eeprom.settings.isdn_mode != 0u)
