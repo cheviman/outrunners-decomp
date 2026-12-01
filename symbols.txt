@@ -334,7 +334,7 @@ member traffic_sprite_record 08 hit_box item_hit_box # its address -> object 60 
 struct traffic_spawn_entry 10 rom
 field traffic_spawn_entry 00 position s16          # 013821 "mov.h [R10+], R0", + stage_start (add.h; blt: signed) -> object 1C
 field traffic_spawn_entry 02 level u16             # 013839 "cmp.h [R10+], 2C[R20]" (bl: unsigned): 0-E, against traffic_level
-field traffic_spawn_entry 04 handler u32           # 013809 "mov.w [R10+], 4[R21]": the new object's handler
+field traffic_spawn_entry 04 handler u32 code      # 013809 "mov.w [R10+], 4[R21]": the new object's handler (the loader's function number)
 field traffic_spawn_entry 08 stop_distance u32     # 01380E "movt.wh [R10+], 84[R21]": its low half -> object 84
 field traffic_spawn_entry 0C record u32            # 013814 "mov.w [R10+], 18[R21]": its traffic_record (traffic_line_record for a leader)
 # The record a traffic leader starts with (traffic_car_start_convoy 01389E-0138D9, traffic_figure_start_team
@@ -415,8 +415,10 @@ comment start_object Takes the first free object slot of the screen (FF into its
 
 # Tables of lists taken by an index: "mov.w table[PC](R0), R10", then the records with [R10+]
 014A20  data  ending_actor_lists  pointers=16 record=8 count=prefix32 code=0 data=4   # 0146E9-014709: a 32-bit count, then (handler -> field 4, data -> field 80) pairs
+014A20  table ending_actor_lists  u32 object_start_list   # the same, as the table of the 16 lists race_car_start_ending picks from (the C's array of pointers: memory.ROM_LINK_TABLES)
 014A60  data  unfinished_ending_actor_count  record=8 count=prefix32 code=0 data=4    # the same, taken whole at 0146DB
 0181B8  data  stage_background_object_lists  pointers=62 record=8 count=bytes32 code=0 data=4  # 017BD2-017BF6: the records' length in bytes (the count is >> 3), then (handler, data) pairs
+0181B8  table stage_background_object_lists  u32 object_start_list   # the same, as the table of the 62 lists race_background_start_objects picks from (the C's array of pointers: memory.ROM_LINK_TABLES)
 02E1F0  data  stage_road_object_lists  pointers=32 record=16 end=FFFF8000 code=4 data=12  # 0137F1, 013809-013821: (position, type, handler -> field 4, field 84, field 18) records, closed by 8000 FFFF
 02E1F0  table  stage_road_object_lists  u32 traffic_spawn_entry   # traffic_spawner_update (0137CC, 0137F1): each stage's list, by stage (the C's array of pointers: memory.ROM_LINK_TABLES)
 00DF78  data  entry_invitation_object_handlers  record=4 count=3 code=0    # the count at 00DF74; list taken at 00DE57
@@ -433,6 +435,7 @@ comment start_object Takes the first free object slot of the screen (FF into its
 # A timeline: (frame, routine) pairs that 01AE0D-01AE2C calls when the object's counter, 10[R20], reaches the
 # frame, from the address 01ADFC puts in 80[R20]; closed by frame 0000FFFF
 01AFC0  data  timeline_1AFC0  record=8 end=0000FFFF code=4
+01AFC0  table timeline_1AFC0  demo_caption_cue   # the same, as the table of cues demo_captions_run walks (demo_captions timeline)
 01AE24  code  timeline_call  calls=timeline_1AFC0    # "jsr [R1]": the routine of the record the counter reached
 
 # The radio DJ's voice lines: (sound << 24 | address) records; the address is a string of mouth shapes
@@ -444,6 +447,7 @@ comment start_object Takes the first free object slot of the screen (FF into its
 # 019266-019294: lists of routines an object runs one after another, a step each time; 019280 picks the list
 # by a number below 14 and keeps its place at 38[R20]
 01966C  data  dj_remark_lists  pointers=14 record=4 end=00000000 code=0
+01966C  table dj_remark_lists  u32 remark_routines   # the same, as the table of the 14 lists car_radio_update picks from (the C's array of pointers: memory.ROM_LINK_TABLES)
 0196F8  data  dj_mouth_shapes      # the DJ's mouth shapes, a string a message (dj_messages' low 24 bits point at them): shapes 0-2 (dj_face_characters), lcd_update one every third frame (0189F3), closed by a negative byte
 019294  code  routine_list_jump  calls=dj_remark_lists   # "jmp [R0]": the list's next routine
 
@@ -970,7 +974,7 @@ scoped object car_radio 0B queued_message u8
 scoped object car_radio 0D talk_step u8
 scoped object car_radio 10 timer u8
 scoped object car_radio 2C buttons u16
-scoped object car_radio 38 remark_list u32 rom
+scoped object car_radio 38 remark_list u32 remark_routines   # the list of routines it runs one at a time (dj_remark_lists), at the next
 scoped object car_radio 80 car_models u8[8]   # each car's model by its car number (car_radio_start: the race copies' 49 by player)
 scoped object car_radio 88 cars_to_introduce u8
 scoped object car_radio 89 next_car_number u8
@@ -1113,8 +1117,9 @@ field palette_fade_entry 04 to u32 palette_colours
 field palette_fade_entry 08 palette_offset u16 # R12
 field palette_fade_entry 0A blocks u8          # R0
 field palette_fade_entry 0B period u8          # R1
-local sunset_fade_start 017CEF R19 fade palette_fade_entry
-local sunset_fade_start 017CEB,017CFF,017D02,017D05,017D08 R19 fade
+local sunset_fade_start 017CEB R19 fade_list palette_fade_list   # the object's fade list (sunset_fade fade_list)
+local sunset_fade_start 017CEF R19 fade palette_fade_entry   # its entries, walked (fade_list->fades): typed where it starts, the steps after it are its own
+local sunset_fade_start 017CFF,017D02,017D05,017D08 R19 fade
 017D1F  func  sunset_fade_wait
 017E1B  func  backdrop_near_start
 017E98  table backdrop_near_state_jumps  u32   # backdrop_near_update (017E95 "jmp [R0]") jumps through it by state: 017EA0 017EA8
@@ -3993,7 +3998,7 @@ elements title_logo_palettes u16
 # of 0000FFFF closes it
 struct demo_caption_cue 8 rom
 field demo_caption_cue 00 frame u32
-field demo_caption_cue 04 routine u32
+field demo_caption_cue 04 routine u32 code   # the routine to run at that frame (the loader's function number)
 local demo_captions_run 01AE14,01AE19 r10 cue
 # The kanji text viewer (unused)
 01B254  table  kanji_texts  u32  kanji_text     # by number ("mov.w 1B254[PC](R0), R10", 01B18B): 1000 texts (001AF594, 001A6740, ...)
@@ -4299,7 +4304,7 @@ field screen 204 stage_background_branch u8
 field screen 205 backdrops_leaving u8
 field screen 206 background_fading u8
 field screen 207 background_at_start u8
-field screen 208 road_palette_fades u32 rom
+field screen 208 road_palette_fades u32 palette_fade_list   # the road's fade list (stage_road_palettes', background_road_palettes' road_fades): road_surface_update starts it, and fades back along it
 field screen 20C background_scroll_y u16
 field screen 41 link_event_data_1 u8
 field screen 42 link_event_data_2 u8
@@ -6825,7 +6830,7 @@ local fork_branch_draw 013F7D,013FDC R7 rows_done
 local fork_branch_draw 013F6C,013FDE R8 rows_left
 local fork_branch_draw 013F80,013FC2 R0 row_y
 # ======== locals (batch L5) ========
-014A64  table  unfinished_ending_actors  u32   # race_car_start_ending 0146DB-0146E2 "movea.w 14A60[PC], R10; mov.w [R10+], R0": past unfinished_ending_actor_count's count, its (handler, script) pairs, read with [R10+] at 0146FA, 0146FF
+014A64  table  unfinished_ending_actors  object_list_pair   # race_car_start_ending 0146DB-0146E2 "movea.w 14A60[PC], R10; mov.w [R10+], R0": past unfinished_ending_actor_count's count, its (handler, script) pairs, read with [R10+] at 0146FA, 0146FF
 014A7C  table  ending_actors  u32   # the 16 lists ending_actor_lists points at, one after another: a 32-bit count, then its (handler, script) pairs (race_car_start_ending 0146E9-0146FF); 014A7C-01500B
 01500C  table  goal_actor_scripts  u16   # the actors' scripts, which the lists' pairs point at (goal_actor script): goal_actor_run reads them a halfword at a time (goal_actor_script_words; "movz.hw [R10+], R5", 01484B); 156 scripts, 01500C-016AFF
 param fork_branch_sprite R13 height_word      # sprite word 2 of fork_branch_draw's pieces: a height of 1 or-ed with the size step's height_bits (014092-014095)
@@ -6852,8 +6857,8 @@ local fork_camera_update 01460A,014619,014645 R0 next_pitch_lift   # the view's 
 local fork_camera_update 0145BC R0 model   # the race copy's car model (car_choice_and_model, the high half)
 local race_car_start_ending 0146B3,0146B7,0146E7 R0 ending      # model * 2, + 1 when the car is not first: the list of ending_actor_lists
 local race_car_start_ending 0146E2,0146F1,014709 R0 actor_count
-local race_car_start_ending 0146E2,0146F1 R10 actor_list object_list_pair   # past the list's count (0146E2, 0146F1 "mov.w [R10+], R0"): its first (handler, script) pair
-local race_car_start_ending 0146E9,0146FA,0146FF R10 actor_list   # the list's next (handler, script) pair
+local race_car_start_ending 0146E2,0146F1 R10 pair object_list_pair   # past the list's count (0146E2, 0146F1 "mov.w [R10+], R0"): its first (handler, script) pair; unfinished_ending_actors' first
+local race_car_start_ending 0146FA,0146FF R10 pair   # the list's next (handler, script) pair
 local race_car_start_ending 014711 R0 sound
 local goal_actor_rider_place 0147B0 R11 piece sprite_piece     # the first piece of the car's frame (after its count): attributes, sprite, y_offset, x_offset
 local goal_actor_rider_place 0147B3,0147B6 R11 piece
@@ -6880,7 +6885,8 @@ local road_surface_update 016C07 t2 first_tiles_flag
 local road_surface_update 016C15 t2 second_tiles_flag
 local road_surface_start 016C35 R0 video_bits                   # video_registers[2] less the layer's bits (video_mask)
 local road_surface_start 016C64,016C67 R0 mixer_bits
-local road_surface_start 016CEC,016CF4 R19 palettes road_palette_lists             # stage_road_palettes by first_stage: the fades' list, then the palette list queued
+local road_surface_start 016CEC R19 palettes stage_road_palette_record   # stage_road_palettes by first_stage: the road's fade list, then the palette list queued
+local road_surface_start 016CF4 R19 palette_list palette_block_list     # the palette list after the record (palettes->palettes), queued
 param road_surface_lines R4 previous_line     # the line of the last point it filled to (a point: its line, x and depth)
 param road_surface_lines R5 previous_x
 param road_surface_lines R6 previous_depth
@@ -6990,7 +6996,8 @@ local race_background_update 01759C,0176A8 R10 tile_page_list  # the list for un
 local race_background_update 0175A0,0175B4,0175D1,0176AC,0176D1 R11 tile_pages tile_page_entries   # the background's tile pages (background_tile_page_lists)
 local race_background_update 01761D,01763E,01775D R19 palettes
 local race_background_update 01762C,017788,0177DF R19 fades
-local race_background_update 01779A,0177A7 R19 road_palettes   # background_road_palettes' record: the road's fades, then the list to start
+local race_background_update 01779A R19 road_palettes   # background_road_palettes' record: the road's fades, then the list to start
+local race_background_update 0177A7 R19 road_fades   # the list to start, after the record (road_palettes->fades)
 local race_background_update 0175CB,0175D9,0176CB,0176D9 R9 page_count
 local race_background_update 0177B6 s4 view_turn_kept
 local race_background_update 017598 t2 first_background
@@ -7011,8 +7018,9 @@ local set_up_background 017A1A,017A1D,017A28,017A2B R0 mixer_bits
 local set_up_background 017A17,017A25 R11 mixer_address
 param race_background_start_objects R0 stage   # the stage whose background objects start (first_stage, route_stage); + 1F during a change within the stage
 local race_background_start_objects 017BDB,017BF6 R0 objects_left
-local race_background_start_objects 017BD8 R10 object_list object_list_pair   # past the count (017BD8 "mov.w [R10+], R0"): the first (handler, data) pair
-local race_background_start_objects 017BD2,017BE7,017BEC R10 object_list   # stage_background_object_lists's list: a count (bytes), then (handler, data) pairs
+local race_background_start_objects 017BD8 R10 pair object_list_pair   # past the count (017BD8 "mov.w [R10+], R0"): the first (handler, data) pair
+local race_background_start_objects 017BE7,017BEC R10 pair   # the list's next (handler, data) pair
+local race_background_start_objects 017BD2 R10 object_list   # stage_background_object_lists's list: a count (bytes), then (handler, data) pairs
 local race_background_start_objects 017BDB t4 entry_count
 local palette_cycle_update 017C8A,017C8E,017C95,017C98 R10 palette_list palette_cycle_steps
 local palette_cycle_update 017C8E,017C98 R19 palettes
@@ -7076,8 +7084,8 @@ local race_background_fade_watch_update 01854D,018556 R10 fade_slot background_f
 local race_background_fade_watch_update 018552,01856D R9 fades_left
 param start_palette_fade R0 blocks
 param start_palette_fade R1 period
-param start_palette_fade R10 from
-param start_palette_fade R11 to
+param start_palette_fade R10 from palette_colours   # the colours faded from and to (a palette_fade_entry's), into the fade's from and to
+param start_palette_fade R11 to palette_colours
 local start_palette_fade 0185A6 R0 phase   # palette_fades_started modulo period: when in its period the fade first steps
 param start_palette_fade R12 palette_offset
 local palette_fade_prepare 0185E9,018604,01861C,018622,018628 R0 from_colour   # the from colour, its components shifted down in turn; at the end the last difference
@@ -8127,9 +8135,9 @@ field palette_block_entry 04 place u16
 field palette_block_entry 06 blocks u16
 local upload_palette_list 011652 R19 colour_list palette_block_entry
 # The palette fade lists' entries: after the list's length (palette_fade_list), "mov.w [R19+], R18; divu.w #C, R18"
-local start_palette_fades 0184D0 R19 fade_list palette_fade_entry
-local road_surface_fade_back 0184EC R19 fade_list palette_fade_entry
-local race_background_fade_palettes 01850B R19 fade_list palette_fade_entry
+local start_palette_fades 0184D0 R19 fade palette_fade_entry   # the list's entries, walked (fade_list->fades)
+local road_surface_fade_back 0184EC R19 fade palette_fade_entry
+local race_background_fade_palettes 01850B R19 fade palette_fade_entry
 # int_vector_40 puts R25 back from the stack ("pop R25" 03F53C) after the two screens' mixers: the screen
 # block it interrupted, whose skip_scroll_update and index it reads next
 local int_vector_40 03F53C R25 screen screen
@@ -8160,12 +8168,12 @@ field depth_list 00 head u16             # a jump to the layer's newest group (8
 field depth_list 02 tail u16             # the low half of the address of the oldest group's last entry, where finish_sprite_list writes the jump on to the next layer (draw_object 00EB11 "mov.h R10, 2[R11]" into an empty layer; finish_sprite_list 00F3E4 "mov.h 2[R11], R10")
 # A list of the DJ's remarks (dj_remark_lists): the routines car_radio_update runs one at a time through
 # routine_list_jump (019286 "mov.w [R10+], R0"), closed by 0 (019289 "test.w [R10]")
-elements remark_routines u32
+elements remark_routines u32 code   # the routines' numbers, as the loader makes them from the addresses (memory.ROM_LINK_RECORDS)
 # A list of objects to start (stage_background_object_lists for race_background_start_objects, ending_actor_lists and unfinished_ending_actor_count
 # for race_car_start_ending): a 32-bit count, then these pairs, read with [R10+] (017BE7, 017BEC; 0146FA, 0146FF)
 struct object_list_pair 8 rom
-field object_list_pair 00 handler u32           # -> the new object's handler (4)
-field object_list_pair 04 data u32              # -> its list_data (80; goal_actor script)
+field object_list_pair 00 handler u32 code      # -> the new object's handler (4): the loader's function number
+field object_list_pair 04 data u32 rom          # -> its list_data (80; goal_actor script): a link of the kind the handler's family wants
 # A list of handlers to start objects with (start_object_list: the object_handlers_* tables, after their 32-bit count),
 # read with "mov.w [R10+], 4[R21]" (011E35)
 elements object_handlers u32
@@ -8465,6 +8473,7 @@ elements object_links u16 ram
 # the pairs' length in bytes)
 struct object_start_list 4 rom
 field object_start_list 00 count u32
+field object_start_list 04 pairs object_list_pair[]   # the pairs after the count (race_background_start_objects, race_car_start_ending)
 local race_car_start_ending 0146E9 R10 actor_list object_start_list   # "mov.w 14A20[PC](R0), R10": ending_actor_lists's list
 local race_background_start_objects 017BD2 R10 object_list object_start_list   # "mov.w 181B8[PC](R0), R10": stage_background_object_lists's list
 # A screen's two tilemaps' page selects in the copy of the video registers (video_registers, 20E240 on, sent to
@@ -8574,7 +8583,6 @@ elements page_select u16 ram             # a tilemap's page word in video_regist
 elements video_register_words u16 ram         # the copy of a tilemap's scroll register in the game's variables (scroll_targets: 20E2A2, 20E2A6 for screen 1's road), which the VBLANK sends (road_surface_start "mov.h #160, [R0]" 016C40, "mov.h #0, [R0]" 016C49)
 elements tile_bank_values u8 ram              # a tilemap's tile bank in tile_banks (20E2B2, 20E2B3: road_surface_start "mov.b #0, [R11]" 016C55)
 elements mixer_register_copies u16 ram        # a screen's mixer register copies (screen mixer_values: 186 for screen 1's road, 188 screen 2's), two of them read and written as one word (road_surface_start 016C64-016C6E: the road's priority 8 into the low four bits)
-elements road_palette_lists u32               # a stage's road palettes (stage_road_palettes): the address of its fade list ("mov.w [R19+], 208[R25]" 016CF4: screen road_palette_fades), then its palette list (queue_palette_list)
 # The race cars' riders and sprays (race_car_draw, race_car_draw_spray): 16 bytes each in the race car, from 90
 struct race_car_rider 10      # a rider of the car, 16 bytes in the race car: the driver at 90, the passenger at A0 (race_cars_start 0095C8-009643, race_car_draw first_rider and second_rider)
 field race_car_rider 00 seat_places u32 car_part_place   # its places by the car's view (race_car_rider_places by model; race_car_draw "mov.w [R27], R11" -> race_car_draw_part)

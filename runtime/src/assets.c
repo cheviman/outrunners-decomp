@@ -1108,6 +1108,7 @@ typedef struct
 	const piece *holder;
 	uint32_t first;
 	uint32_t count;
+	size_t tail;         /* the members the last record has (the kind's member_count, or fewer: a partial record) */
 	uint8_t *records;    /* count records of the kind's host_size */
 } view_run;
 
@@ -1115,34 +1116,40 @@ static view_run *runs;
 static size_t run_count, run_room;
 static int views_failed;    /* no memory for a run (rom_view gives NULL; assets_load reports it) */
 
-/* Whether the piece holds a record of the kind at 'place' (bytes from its start) laid out as the descriptor says:
-   each member's values at their widths in the piece's units (a byte where the piece is bytes only), and a 32-bit
-   value right after the record where links or words follow it */
-static int record_lies_at(const rom_record_kind *kind, const piece *holder, uint32_t place)
+/* How many of the kind's members, from the first, the piece holds at 'place' (bytes from its start) laid out as the
+   descriptor says: each member's values at their widths in the piece's units (a byte where the piece is bytes only),
+   a 32-bit value right after the record where links or words follow it, and the records that follow it anywhere
+   up to the piece's end. The kind's member_count for a whole record, 0 for none; between the two, a partial record
+   (a list's closing marker shorter than a record), which only closes a run */
+static size_t record_members_at(const rom_record_kind *kind, const piece *holder, uint32_t place)
 {
-	if (place + kind->size > holder->size)
-		return 0;
 	for (size_t index = 0; index < kind->member_count; index++)
 	{
 		const rom_record_member *member = &kind->members[index];
 		uint32_t at = place + member->offset;
 
+		if (member->what == ROM_MEMBER_RECORDS_AFTER)
+		{
+			if (at > holder->size)
+				return index;
+			continue;
+		}
 		if (member->what == ROM_MEMBER_LINKS_AFTER || member->what == ROM_MEMBER_WORDS_AFTER)
 		{
 			if (at + 4 > holder->size || !holder->units || holder->units[at] != UNIT(4, 0))
-				return 0;
+				return index;
 			continue;
 		}
 		for (uint32_t element = 0; element < member->count; element++, at += member->width)
 		{
 			if (at + member->width > holder->size)
-				return 0;
+				return index;
 			if (member->width == 1 ? holder->units && holder->units[at] != 0
 			                       : !holder->units || holder->units[at] != UNIT(member->width, 0))
-				return 0;
+				return index;
 		}
 	}
-	return 1;
+	return kind->member_count;
 }
 
 /* The 32-bit value of the piece at 'at' (in the host's order already) */
@@ -1163,13 +1170,14 @@ static const void *link_target(uint32_t address, unsigned kind)
 	return kind == ROM_RECORD_NONE ? data_if_any(address) : rom_view(kind, address);
 }
 
-/* Fills the native record 'record' of the kind from the piece at 'place' */
-static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_t place, uint8_t *record)
+/* Fills the first 'members' members of the native record 'record' of the kind from the piece at 'place' (all of
+   them for a whole record; the rest stay 0, NULL, NO_FUNCTION: a partial record's) */
+static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_t place, uint8_t *record, size_t members)
 {
-	for (size_t index = 0; index < kind->member_count; index++)
+	for (size_t index = 0; index < members; index++)
 	{
 		const rom_record_member *member = &kind->members[index];
-		uint32_t at = place + member->offset, count = 0;
+		uint32_t at = place + member->offset, count = 0, number;
 		uint8_t *into = record + member->place;
 		const void *pointer;
 		const void **links;
@@ -1178,6 +1186,23 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 		{
 		case ROM_MEMBER_VALUE:
 			memcpy(into, holder->data + at, (size_t)member->width * member->count);
+			break;
+		case ROM_MEMBER_FUNCTION:
+			/* (the address of code: the function's number, which call_function and the C's switches go by) */
+			number = function_number(word_at(holder, at));
+			memcpy(into, &number, sizeof(number));
+			break;
+		case ROM_MEMBER_RECORDS_AFTER:
+			/* (the records that follow this one: the view of the first, or the piece's bytes for a kind read in place;
+			   none at the piece's end. The run is listed before its records are filled, so a kind followed by its own
+			   records finds them in it) */
+			if (at >= holder->size)
+				pointer = NULL;
+			else if (member->kind == ROM_RECORD_NONE)
+				pointer = holder->data + at;
+			else
+				pointer = rom_view(member->kind, holder->address + at);
+			memcpy(into, &pointer, sizeof(pointer));
 			break;
 		case ROM_MEMBER_LINK:
 			for (uint32_t element = 0; element < member->count; element++, at += 4, into += sizeof(pointer))
@@ -1210,7 +1235,7 @@ const void *rom_view(unsigned kind, uint32_t address)
 	const rom_record_kind *descriptor;
 	const piece *holder;
 	uint32_t place, start, end, count;
-	size_t made;
+	size_t made, members, tail;
 	uint8_t *records;
 
 	if (kind >= game_record_kind_count || address == 0 || address > 0xffffff)
@@ -1229,14 +1254,26 @@ const void *rom_view(unsigned kind, uint32_t address)
 		return NULL;
 	holder = &program.pieces[program.last];
 	place = address - holder->address;
-	if (!record_lies_at(descriptor, holder, place))
+	members = record_members_at(descriptor, holder, place);
+	if (members == 0)
 		return NULL;
+	/* (the run: the whole records laid one after another before and after the one asked for, as far as they go,
+	   and the first record after them that is not whole where its first member is: a partial record closes the run;
+	   the record asked for may be that one, a list's closing marker) */
 	start = place;
 	end = place + descriptor->size;
-	while (start >= descriptor->size && record_lies_at(descriptor, holder, start - descriptor->size))
+	while (start >= descriptor->size && record_members_at(descriptor, holder, start - descriptor->size) == descriptor->member_count)
 		start -= descriptor->size;
-	while (record_lies_at(descriptor, holder, end))
-		end += descriptor->size;
+	tail = members;
+	if (members == descriptor->member_count)
+	{
+		while ((tail = record_members_at(descriptor, holder, end)) == descriptor->member_count)
+			end += descriptor->size;
+		if (tail)
+			end += descriptor->size;
+		else
+			tail = descriptor->member_count;
+	}
 	count = (end - start) / descriptor->size;
 	if (run_count == run_room)
 	{
@@ -1260,10 +1297,12 @@ const void *rom_view(unsigned kind, uint32_t address)
 	runs[made].holder = holder;
 	runs[made].first = holder->address + start;
 	runs[made].count = count;
+	runs[made].tail = tail;
 	runs[made].records = records;
 	/* (the run is listed before its records are filled: a record whose link leads back into the run finds it) */
 	for (uint32_t index = 0; index < count; index++)
-		if (!fill_record(descriptor, holder, start + index * descriptor->size, records + index * descriptor->host_size))
+		if (!fill_record(descriptor, holder, start + index * descriptor->size, records + index * descriptor->host_size,
+		                 index + 1 == count ? tail : descriptor->member_count))
 			views_failed = 1;
 	return records + (place - start) / descriptor->size * descriptor->host_size;
 }
@@ -1325,7 +1364,7 @@ static int view_address(const void *pointer, uint32_t *address)
 		{
 			const rom_record_member *found = &kind->members[member];
 
-			if (found->what == ROM_MEMBER_VALUE && within >= found->place
+			if ((found->what == ROM_MEMBER_VALUE || found->what == ROM_MEMBER_FUNCTION) && within >= found->place
 			    && within < found->place + (size_t)found->width * found->count)
 			{
 				*address += found->offset + (within - (uint32_t)found->place);

@@ -28,42 +28,42 @@ uint16_t draw_object(uint32_t routine_then_layer)
 	if (screen->sprite_list_limit <= sprite_entry)
 		return routine_then_layer;
 	left_caller = 0u;
-	switch (routine_then_layer)
+	switch (current_object->draw_mode)
 	{
-	case 0x00EF32u:
+	case 0:
 		draw_object_on_screen(&routine_then_layer, &sprite_entry);
 		break;
-	case 0x00F104u:
+	case 1:
 		sprite_entry = draw_object_entry(sprite_entry);
 		break;
-	case 0x00EB74u:
+	case 2:
 		draw_object_between_segments(&routine_then_layer, &sprite_entry, &left_caller);
 		break;
-	case 0x00EEBFu:
+	case 3:
 		draw_object_at_car_window_segment_on_road(&routine_then_layer, &sprite_entry, &left_caller);
 		break;
-	case 0x00EE37u:
+	case 4:
 		draw_object_at_car_window_segment(&routine_then_layer, &sprite_entry, &left_caller);
 		break;
-	case 0x00EC1Bu:
+	case 5:
 		draw_object_from_road_edge(&routine_then_layer, &sprite_entry, &left_caller);
 		break;
-	case 0x00F126u:
+	case 6:
 		sprite_entry = draw_object_command(sprite_entry);
 		break;
-	case 0x00ECCDu:
+	case 7:
 		draw_object_from_road_edge_unshifted(&routine_then_layer, &sprite_entry, &left_caller);
 		break;
-	case 0x00F04Eu:
+	case 8:
 		draw_object_one_piece(&routine_then_layer, &sprite_entry, &r12, &r14);
 		break;
-	case 0x00EE75u:
+	case 9:
 		draw_object_at_segment(&routine_then_layer, &sprite_entry, &left_caller);
 		break;
-	case 0x00F15Cu:
+	case 10:
 		draw_object_smoothed(&routine_then_layer, &sprite_entry, &r12, &r14);
 		break;
-	case 0x00ED82u:
+	case 11:
 		draw_object_from_road_edge_doubled(&routine_then_layer, &sprite_entry, &left_caller);
 		break;
 	}

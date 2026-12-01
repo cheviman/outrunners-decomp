@@ -25,8 +25,9 @@
    race_to_goal.txt, frames 7659-8325). */
 void road_surface_update(void)
 {
-	uint32_t event = 0, fraction_shift = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, ignored_7 = 0, max_depth = 0, near_scroll = 0, previous_depth = 0, previous_line = 0, previous_x = 0, road_palette_fades = 0, rounding = 0, stripe_count = 0;
+	uint32_t event = 0, fraction_shift = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, ignored_7 = 0, max_depth = 0, near_scroll = 0, previous_depth = 0, previous_line = 0, previous_x = 0, rounding = 0, stripe_count = 0;
 	struct object *object = NULL;
+	const struct palette_fade_list *road_palette_fades = NULL;
 	uint8_t first_flag = 0, first_tiles_flag = 0, second_tiles_flag = 0;
 	uint32_t page_select_long = 0;
 
@@ -43,7 +44,7 @@ void road_surface_update(void)
 		current_object->state++;
 		if (current_object->road_surface.segment_page_set == 0u)
 		{
-			road_palette_fades = screen->road_palette_fades;
+			road_palette_fades = host_of(screen)->road_palette_fades;
 			start_palette_fades(road_palette_fades);
 			current_object->state++;
 		}
@@ -53,7 +54,7 @@ void road_surface_update(void)
 		road_surface_halfway_lines(previous_line, previous_x, previous_depth, stripe_count, (uint8_t)fraction_shift, rounding, (uint16_t)max_depth, &r12, &r14);
 		if (current_object->road_surface.segment_page_set == 0u)
 		{
-			road_palette_fades = screen->road_palette_fades;
+			road_palette_fades = host_of(screen)->road_palette_fades;
 			start_palette_fades(road_palette_fades);
 			current_object->state++;
 		}
@@ -64,7 +65,7 @@ void road_surface_update(void)
 		if (current_object->road_surface.segment_page_set != 0u)
 		{
 			current_object->road_surface.page_set = current_object->road_surface.segment_page_set;
-			road_palette_fades = screen->road_palette_fades;
+			road_palette_fades = host_of(screen)->road_palette_fades;
 			road_surface_fade_back(road_palette_fades);
 			current_object->state--;
 		}
@@ -149,8 +150,9 @@ void road_surface_start(void)
 	uint16_t video_bits = 0;
 	uint32_t line_select_table = 0, mixer_bits = 0;
 	uint16_t *mixer_address = NULL;
-	const uint32_t *palettes = NULL;
+	const struct palette_block_list *palette_list = NULL;
 	const struct road_surface_layer_setup *road_surface_layer_setup = NULL;
+	const struct stage_road_palette_record *palettes = NULL;
 	uint32_t mixer_address_0_long = 0;
 
 	road_surface_layer_setup = &road_surface_layer_setups[screen->index];
@@ -182,10 +184,10 @@ void road_surface_start(void)
 	current_object->road_surface.first_tiles_flag = 0u;
 	current_object->road_surface.second_tiles_flag = 0u;
 	move_halfwords(address_of(current_object) + 0x18u, road_surface_page_words_ADDRESS, 0x1Eu);
-	palettes = rom_pointer(stage_road_palettes[screen->first_stage]);
-	screen->road_palette_fades = palettes[0];
-	palettes++;
-	queue_palette_list(address_of(palettes));
+	palettes = stage_road_palettes[screen->first_stage];
+	host_of(screen)->road_palette_fades = palettes->road_fades;
+	palette_list = palettes->palettes;
+	queue_palette_list(address_of(palette_list));
 }
 
 /* Works out this frame's road: from the segments in view (screen + 3000, 16 bytes each, the first at the

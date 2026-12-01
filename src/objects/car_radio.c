@@ -371,47 +371,47 @@ void car_radio_talk(void)
 		queued_message = current_object->car_radio.queued_message;
 		if (queued_message != 0u)
 		{
-			current_object->car_radio.remark_list = 0u;
+			host_of(current_object)->car_radio.remark_list = NULL;
 			start_dj_message(queued_message);
 			return;
 		}
 		if (current_object->state != 3u)
 			return;
-		remark_list = rom_pointer(current_object->car_radio.remark_list);
+		remark_list = host_of(current_object)->car_radio.remark_list;
 		if (remark_list == NULL)
 		{
 			remark_choice = random_number();
 			remark_choice &= 0x3FFu;
 			if ((int32_t)remark_choice >= 0xE)
 				return;
-			remark_list = rom_pointer(dj_remark_lists[remark_choice]);
+			remark_list = dj_remark_lists[remark_choice];
 		}
 		remark_routine = remark_list[0];
 		remark_list++;
 		if (remark_list[0] == 0u)
-			remark_list = rom_pointer(0u);
-		current_object->car_radio.remark_list = address_of(remark_list);
+			remark_list = NULL;
+		host_of(current_object)->car_radio.remark_list = remark_list;
 		switch (remark_routine)
 		{
-		case 0x01929Eu:
+		case FUNCTION_car_radio_dj_leader:
 			car_radio_dj_leader();
 			return;
-		case 0x0192B1u:
+		case FUNCTION_car_radio_dj_own_car:
 			car_radio_dj_own_car();
 			return;
-		case 0x0192BCu:
+		case FUNCTION_car_radio_dj_remark_2a:
 			car_radio_dj_remark_2a();
 			return;
-		case 0x0192C3u:
+		case FUNCTION_car_radio_dj_remark_2b:
 			car_radio_dj_remark_2b();
 			return;
-		case 0x0192CAu:
+		case FUNCTION_car_radio_dj_remark_2d:
 			car_radio_dj_remark_2d();
 			return;
-		case 0x0192D1u:
+		case FUNCTION_car_radio_dj_remark_2f:
 			car_radio_dj_remark_2f();
 			return;
-		case 0x0192D8u:
+		case FUNCTION_car_radio_dj_remark_2c:
 			car_radio_dj_remark_2c();
 			return;
 		}

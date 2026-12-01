@@ -3,7 +3,7 @@
  *    Description: the backgrounds: their layers and animations, the palette cycles, the sunset, the backdrops
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    30-11-2026
+ *    Modified:    01-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -38,7 +38,7 @@ void race_background_update(void)
 	uint32_t animation = 0, background = 0, background_inverted = 0, first_stage = 0, index = 0, mixer_bits = 0, new_background = 0, page_count = 0, page_half = 0, page_number = 0, page_word_set = 0, palettes = 0, route_stage = 0, tile_page_list = 0;
 	const uint32_t *next_page_words = NULL;
 	uint16_t *mixer_address = NULL;
-	const struct palette_fade_list *fades = NULL;
+	const struct palette_fade_list *fades = NULL, *road_fades = NULL;
 	const struct race_background_layer_setup *race_background_layer_setup = NULL;
 	const struct road_palette_record *road_palettes = NULL;
 	const uint32_t *tile_pages = NULL;
@@ -103,8 +103,8 @@ void race_background_update(void)
 		background = current_object->race_background.background;
 		if ((int8_t)background >= 0)
 		{
-			fades = rom_pointer(background_palette_fades[background]);
-			race_background_fade_palettes(address_of(fades));
+			fades = background_palette_fades[background];
+			race_background_fade_palettes(fades);
 			palettes = background_palettes[current_object->race_background.background];
 		}
 		queue_palette_list(palettes);
@@ -205,7 +205,7 @@ void race_background_update(void)
 				break;
 			screen->backdrops_leaving = 0xFFu;
 			fades = background_leaving_fades[current_object->race_background.background];
-			start_palette_fades(address_of(fades));
+			start_palette_fades(fades);
 			road_palettes = background_road_palettes[current_object->race_background.background];
 			if (road_palettes == NULL)
 			{
@@ -217,9 +217,9 @@ void race_background_update(void)
 				current_object->race_background.change_step++;
 				break;
 			}
-			screen->road_palette_fades = road_palettes->road_fades;
-			road_palettes = road_palettes + 1;
-			start_palette_fades(address_of(road_palettes));
+			host_of(screen)->road_palette_fades = road_palettes->road_fades;
+			road_fades = road_palettes->fades;
+			start_palette_fades(road_fades);
 			next_page_words = host_of(current_object)->race_background.next_page_words;
 			upper_pages_long_4 = next_page_words[0];
 			TILEMAP_PAGES(current_object->race_background.page_word_address)->upper_pages = (uint16_t)upper_pages_long_4;
@@ -238,8 +238,8 @@ void race_background_update(void)
 		case 3:
 			if ((int16_t)view_turn > 0x160)
 				break;
-			fades = rom_pointer(background_palette_fades[current_object->race_background.background]);
-			race_background_fade_palettes(address_of(fades));
+			fades = background_palette_fades[current_object->race_background.background];
+			race_background_fade_palettes(fades);
 			next_page_words = host_of(current_object)->race_background.next_page_words;
 			upper_pages_long_5 = next_page_words[0];
 			TILEMAP_PAGES(current_object->race_background.page_word_address)->upper_pages = (uint16_t)upper_pages_long_5;
@@ -477,28 +477,28 @@ void set_up_background(const struct background_setup *background_setup)
    within the stage, screen stage_background_change), each with its data (field 80) and this object (14). */
 void race_background_start_objects(uint32_t stage)
 {
-	uint32_t object_list = 0, objects_left = 0;
+	uint32_t objects_left = 0;
 	struct object *object = NULL;
+	const struct object_list_pair *pair = NULL;
+	const struct object_start_list *object_list = NULL;
 	uint32_t entry_count = 0;
 
 	if (screen->stage_background_change != 0u)
 		stage = (uint8_t)(stage + 0x1Fu);
 	object_list = stage_background_object_lists[stage];
-	entry_count = OBJECT_START_LIST(object_list)->count >> 3;
+	entry_count = object_list->count >> 3;
 	objects_left = entry_count;
-	object_list += 4u;
+	pair = object_list->pairs;
 	if (entry_count != 0u)
 	{
 		do
 		{
 			object = start_object();
-			object->handler = function_number(OBJECT_LIST_PAIR(object_list)->handler);
-			object_list += 4u;
-			object->list_data = OBJECT_LIST_PAIR(object_list - 0x4u)->data;
-			object_sync_field(object, &object->list_data);
+			object->handler = pair->handler;
+			host_set_list_data(object, pair->data);
 			object->parent = address_of(current_object);
 			objects_left--;
-			object_list += 4u;
+			pair++;
 		} while (objects_left != 0u);
 	}
 }
@@ -621,8 +621,11 @@ void palette_cycle_update(void)
 void sunset_fade_start(void)
 {
 	uint8_t blocks = 0, period = 0;
-	uint32_t fade = 0, fade_object = 0, fades_left = 0, from = 0, to = 0;
+	uint32_t fade_object = 0, fades_left = 0;
 	uint32_t *fade_slot = NULL;
+	const uint16_t *from = NULL, *to = NULL;
+	const struct palette_fade_entry *fade = NULL;
+	const struct palette_fade_list *fade_list = NULL;
 	const struct sunset_fade_record *sunset_fade_record = NULL;
 	uint32_t count = 0, fade_count = 0;
 
@@ -631,7 +634,7 @@ void sunset_fade_start(void)
 	case 0:
 		sunset_fade_record = host_of(current_object)->sunset_fade.data;
 		current_object->sunset_fade.count = sunset_fade_record->delay;
-		current_object->sunset_fade.fade_list = sunset_fade_record->fade_list;
+		host_set_sunset_fade_fade_list(current_object, sunset_fade_record->fade_list);
 		current_object->state++;
 		if ((uint16_t)current_object->sunset_fade.count != 0u)
 		{
@@ -654,10 +657,10 @@ void sunset_fade_start(void)
 	}
 	if (screen->background_fading != 0u)
 		return;
-	fade = current_object->sunset_fade.fade_list;
-	fade_count = PALETTE_FADE_LIST(fade)->length / 0xCu;
+	fade_list = host_of(current_object)->sunset_fade.fade_list;
+	fade_count = fade_list->length / 0xCu;
 	fades_left = fade_count;
-	fade += 4u;
+	fade = fade_list->fades;
 	if (fade_count == 0u)
 	{
 		current_object->flags = 0u;
@@ -667,14 +670,11 @@ void sunset_fade_start(void)
 	fade_slot = &current_object->sunset_fade.fades;
 	do
 	{
-		from = PALETTE_FADE_ENTRY(fade)->from;
-		to = PALETTE_FADE_ENTRY(fade)->to;
-		fade += 8u;
-		r12 = (r12 & ~0xFFFFu) | PALETTE_FADE_ENTRY(fade - 0x8u)->palette_offset;
-		fade += 2u;
-		blocks = PALETTE_FADE_ENTRY(fade - 0xAu)->blocks;
-		fade++;
-		period = PALETTE_FADE_ENTRY(fade - 0xBu)->period;
+		from = fade->from;
+		to = fade->to;
+		r12 = (r12 & ~0xFFFFu) | fade->palette_offset;
+		blocks = fade->blocks;
+		period = fade->period;
 		fade++;
 		fade_object = address_of(start_palette_fade(blocks, period, from, to, (uint16_t)r12));
 		fade_slot[0] = fade_object;

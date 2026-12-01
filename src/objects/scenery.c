@@ -23,7 +23,8 @@
 void road_object_stream_read(void)
 {
 	uint16_t position = 0;
-	uint32_t built_stage = 0, command_routine = 0, entry = 0, left_caller = 0;
+	uint32_t built_stage = 0, entry = 0, left_caller = 0;
+	uint32_t command = 0;
 
 	switch (current_object->state)
 	{
@@ -55,21 +56,21 @@ void road_object_stream_read(void)
 		entry += 2u;
 		if ((int16_t)player_car->stage_segments < (int16_t)position)
 			break;
-		command_routine = road_object_stream_command_jumps[ROAD_OBJECT_STREAM_ENTRY(entry - 0x2u)->command];
+		command = ROAD_OBJECT_STREAM_ENTRY(entry - 0x2u)->command;
 		left_caller = 0u;
 		entry += 2u;
-		switch (command_routine)
+		switch (command)
 		{
-		case 0x012758u:
+		case 0:
 			entry = road_object_stream_start_object(position, entry);
 			break;
-		case 0x012777u:
+		case 1:
 			left_caller = road_object_stream_stage_end();
 			break;
-		case 0x01279Cu:
+		case 2:
 			left_caller = road_object_stream_end();
 			break;
-		case 0x012786u:
+		case 3:
 			left_caller = road_object_stream_fork(entry);
 			break;
 		}

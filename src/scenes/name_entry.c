@@ -54,9 +54,10 @@ void name_entry_update(void)
 {
 	uint8_t letter_index = 0, steps = 0;
 	uint16_t new_angle = 0;
-	uint32_t background_setup = 0, palette_fades = 0, player_time = 0, text_field = 0, text_record = 0;
+	uint32_t background_setup = 0, player_time = 0, text_field = 0, text_record = 0;
 	struct object *object = NULL;
 	const uint32_t *handler_list = NULL;
+	const struct palette_fade_list *palette_fades = NULL;
 	uint8_t letters_left = 0;
 	uint16_t spin_frames = 0;
 
@@ -70,7 +71,7 @@ void name_entry_update(void)
 		object->name_entry_lcd.name_entry = address_of(current_object);
 		background_setup = name_entry_backgrounds_ADDRESS + screen->index * 5u * 4u;
 		set_up_background(rom_pointer(background_setup));
-		palette_fades = name_entry_palette_fades_ADDRESS;
+		palette_fades = name_entry_palette_fades;
 		start_palette_fades(palette_fades);
 		time_digits_start();
 		handler_list = name_entry_objects;

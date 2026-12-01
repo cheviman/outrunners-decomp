@@ -208,6 +208,13 @@ enum game_function
 	FUNCTION_car_radio_wait_start,
 	FUNCTION_car_radio_read_buttons,
 	FUNCTION_car_radio_update,
+	FUNCTION_car_radio_dj_leader,
+	FUNCTION_car_radio_dj_own_car,
+	FUNCTION_car_radio_dj_remark_2a,
+	FUNCTION_car_radio_dj_remark_2b,
+	FUNCTION_car_radio_dj_remark_2d,
+	FUNCTION_car_radio_dj_remark_2f,
+	FUNCTION_car_radio_dj_remark_2c,
 	FUNCTION_song_title_show,
 	FUNCTION_title_screen_update,
 	FUNCTION_title_car_drive,
@@ -227,6 +234,9 @@ enum game_function
 	FUNCTION_ignition_key_prompt_update,
 	FUNCTION_credit_display_update,
 	FUNCTION_demo_captions_run,
+	FUNCTION_demo_captions_head_to_head,
+	FUNCTION_demo_captions_checkpoint,
+	FUNCTION_demo_captions_music_select,
 	FUNCTION_demo_caption_update,
 	FUNCTION_test_mode_menu,
 	FUNCTION_test_mode_menu_run,
@@ -1007,11 +1017,11 @@ void upload_queued_palettes(void);
 void upload_palette(uint32_t colour_block);
 void upload_palette_list(uint32_t colour_list);
 void step_screen_fade(void);
-void start_palette_fades(uint32_t fade_list);
-void road_surface_fade_back(uint32_t fade_list);
-void race_background_fade_palettes(uint32_t fade_list);
+void start_palette_fades(const struct palette_fade_list *fade_list);
+void road_surface_fade_back(const struct palette_fade_list *fade_list);
+void race_background_fade_palettes(const struct palette_fade_list *fade_list);
 void race_background_fade_watch_update(void);
-struct object *start_palette_fade(uint8_t blocks, uint8_t period, uint32_t from, uint32_t to, uint16_t palette_offset);
+struct object *start_palette_fade(uint8_t blocks, uint8_t period, const uint16_t *from, const uint16_t *to, uint16_t palette_offset);
 void palette_fade_prepare(void);
 void palette_fade_step(void);
 

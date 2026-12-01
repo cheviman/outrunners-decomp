@@ -283,29 +283,28 @@ void step_screen_fade(void)
 
 /* Starts a palette_fade for each 12-byte record of list R19 (a 32-bit length in bytes, then records:
    from, to, palette offset, blocks, period). */
-void start_palette_fades(uint32_t fade_list)
+void start_palette_fades(const struct palette_fade_list *fade_list)
 {
 	uint8_t blocks = 0, period = 0;
 	uint16_t palette_offset = 0;
-	uint32_t fades_left = 0, from = 0, to = 0;
+	uint32_t fades_left = 0;
+	const uint16_t *from = NULL, *to = NULL;
+	const struct palette_fade_entry *fade = NULL;
 	uint32_t fade_count = 0;
 
-	fade_count = PALETTE_FADE_LIST(fade_list)->length / 0xCu;
+	fade_count = fade_list->length / 0xCu;
 	fades_left = fade_count;
-	fade_list += 4u;
+	fade = fade_list->fades;
 	if (fade_count != 0u)
 	{
 		do
 		{
-			from = PALETTE_FADE_ENTRY(fade_list)->from;
-			to = PALETTE_FADE_ENTRY(fade_list)->to;
-			fade_list += 8u;
-			palette_offset = PALETTE_FADE_ENTRY(fade_list - 0x8u)->palette_offset;
-			fade_list += 2u;
-			blocks = PALETTE_FADE_ENTRY(fade_list - 0xAu)->blocks;
-			fade_list++;
-			period = PALETTE_FADE_ENTRY(fade_list - 0xBu)->period;
-			fade_list++;
+			from = fade->from;
+			to = fade->to;
+			palette_offset = fade->palette_offset;
+			blocks = fade->blocks;
+			period = fade->period;
+			fade++;
 			start_palette_fade(blocks, period, from, to, palette_offset);
 			fades_left--;
 		} while (fades_left != 0u);
@@ -314,30 +313,28 @@ void start_palette_fades(uint32_t fade_list)
 
 /* Starts the palette fades of list R19 backwards (start_palette_fade from each record's second palette
    to its first): the road's colours back after a change of page set. */
-void road_surface_fade_back(uint32_t fade_list)
+void road_surface_fade_back(const struct palette_fade_list *fade_list)
 {
 	uint8_t blocks = 0, period = 0;
 	uint16_t palette_offset = 0;
-	uint32_t fades_left = 0, from = 0, to = 0;
+	uint32_t fades_left = 0;
+	const uint16_t *from = NULL, *to = NULL;
+	const struct palette_fade_entry *fade = NULL;
 	uint32_t fade_count = 0;
 
-	fade_count = PALETTE_FADE_LIST(fade_list)->length / 0xCu;
+	fade_count = fade_list->length / 0xCu;
 	fades_left = fade_count;
-	fade_list += 4u;
+	fade = fade_list->fades;
 	if (fade_count != 0u)
 	{
 		do
 		{
-			to = PALETTE_FADE_ENTRY(fade_list)->from;
-			fade_list += 4u;
-			from = PALETTE_FADE_ENTRY(fade_list - 0x4u)->to;
-			fade_list += 4u;
-			palette_offset = PALETTE_FADE_ENTRY(fade_list - 0x8u)->palette_offset;
-			fade_list += 2u;
-			blocks = PALETTE_FADE_ENTRY(fade_list - 0xAu)->blocks;
-			fade_list++;
-			period = PALETTE_FADE_ENTRY(fade_list - 0xBu)->period;
-			fade_list++;
+			to = fade->from;
+			from = fade->to;
+			palette_offset = fade->palette_offset;
+			blocks = fade->blocks;
+			period = fade->period;
+			fade++;
 			start_palette_fade(blocks, period, from, to, palette_offset);
 			fades_left--;
 		} while (fades_left != 0u);
@@ -347,18 +344,20 @@ void road_surface_fade_back(uint32_t fade_list)
 /* Starts the palette fades of list R19 (start_palette_fade for each record) and a
    race_background_fade_watch that keeps them; with an empty list clears screen background_fading (the
    background's palettes are changing) at once. */
-void race_background_fade_palettes(uint32_t fade_list)
+void race_background_fade_palettes(const struct palette_fade_list *fade_list)
 {
 	uint8_t blocks = 0, period = 0;
 	uint16_t palette_offset = 0;
-	uint32_t fade_object = 0, fades_left = 0, from = 0, to = 0;
+	uint32_t fade_object = 0, fades_left = 0;
 	uint32_t *fade_slot = NULL;
 	struct object *object = NULL;
+	const uint16_t *from = NULL, *to = NULL;
+	const struct palette_fade_entry *fade = NULL;
 	uint32_t fade_count = 0;
 
-	fade_count = PALETTE_FADE_LIST(fade_list)->length / 0xCu;
+	fade_count = fade_list->length / 0xCu;
 	fades_left = fade_count;
-	fade_list += 4u;
+	fade = fade_list->fades;
 	if (fade_count == 0u)
 	{
 		screen->background_fading = 0u;
@@ -371,15 +370,12 @@ void race_background_fade_palettes(uint32_t fade_list)
 	fade_slot = &object->race_background_fade_watch.fades;
 	do
 	{
-		from = PALETTE_FADE_ENTRY(fade_list)->from;
-		to = PALETTE_FADE_ENTRY(fade_list)->to;
-		fade_list += 8u;
-		palette_offset = PALETTE_FADE_ENTRY(fade_list - 0x8u)->palette_offset;
-		fade_list += 2u;
-		blocks = PALETTE_FADE_ENTRY(fade_list - 0xAu)->blocks;
-		fade_list++;
-		period = PALETTE_FADE_ENTRY(fade_list - 0xBu)->period;
-		fade_list++;
+		from = fade->from;
+		to = fade->to;
+		palette_offset = fade->palette_offset;
+		blocks = fade->blocks;
+		period = fade->period;
+		fade++;
 		fade_object = address_of(start_palette_fade(blocks, period, from, to, palette_offset));
 		fade_slot[0] = fade_object;
 		fades_left--;
@@ -424,7 +420,7 @@ void race_background_fade_watch_update(void)
    (R0 blocks of 16 in its upload record), a step every R1 frames, the first after (screen
    palette_fades_started mod R1) + 1 (palette_fades_started counts the fades started); returns the
    object. */
-struct object *start_palette_fade(uint8_t blocks, uint8_t period, uint32_t from, uint32_t to, uint16_t palette_offset)
+struct object *start_palette_fade(uint8_t blocks, uint8_t period, const uint16_t *from, const uint16_t *to, uint16_t palette_offset)
 {
 	uint8_t phase = 0;
 	struct object *object = NULL;
@@ -439,8 +435,8 @@ struct object *start_palette_fade(uint8_t blocks, uint8_t period, uint32_t from,
 	screen->palette_fades_started++;
 	object->palette_fade.delay = phase + 1u;
 	object->palette_fade.period = period;
-	host_of(object)->palette_fade.from = rom_pointer(from);
-	host_of(object)->palette_fade.to = rom_pointer(to);
+	host_of(object)->palette_fade.from = from;
+	host_of(object)->palette_fade.to = to;
 	object->palette_fade.colour_place = address_of(object) + 0x34u;
 	object->palette_fade.difference_place = address_of(object) + 0x54u;
 	object->palette_fade.colours_left = 0x10u;

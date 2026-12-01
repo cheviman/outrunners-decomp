@@ -456,8 +456,10 @@ void fork_camera_update(void)
 void race_car_start_ending(void)
 {
 	uint8_t sound = 0;
-	uint32_t actor_count = 0, actor_list = 0, ending = 0, player = 0;
+	uint32_t actor_count = 0, ending = 0, player = 0;
 	struct object *actor = NULL;
+	const struct object_list_pair *pair = NULL;
+	const struct object_start_list *actor_list = NULL;
 
 	switch (current_object->state)
 	{
@@ -471,24 +473,23 @@ void race_car_start_ending(void)
 		if (RACE(screen->race_copy)->state.finished == 0u)
 		{
 			actor_count = unfinished_ending_actor_count;
-			actor_list = unfinished_ending_actors_ADDRESS;
+			pair = unfinished_ending_actors;
 		}
 		else
 		{
 			if (screen->places[(int32_t)player] != 0u)
 				ending = (uint8_t)(ending + 1u);
 			actor_list = ending_actor_lists[ending];
-			actor_count = OBJECT_START_LIST(actor_list)->count;
-			actor_list += 4u;
+			actor_count = actor_list->count;
+			pair = actor_list->pairs;
 		}
 		do
 		{
 			actor = start_object();
-			actor->handler = function_number(OBJECT_LIST_PAIR(actor_list)->handler);
-			actor_list += 4u;
-			host_of(actor)->goal_actor.script = rom_pointer(OBJECT_LIST_PAIR(actor_list - 0x4u)->data);
+			actor->handler = pair->handler;
+			host_of(actor)->goal_actor.script = pair->data;
 			actor->goal_actor.scene = address_of(current_object);
-			actor_list += 4u;
+			pair++;
 			actor_count--;
 		} while (actor_count != 0u);
 		break;

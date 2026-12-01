@@ -53,13 +53,23 @@ extern const size_t game_link_table_count;
    and in the struct (place), what it is, its width in the record and its count, and, for a link, the kind it
    leads to (a native record of that kind, or ROM_RECORD_NONE: the piece's bytes, read in place). The links that
    follow a record (ROM_MEMBER_LINKS_AFTER) become an array of pointers, as far as the piece holds 32-bit values
-   one after another; the same words in place (ROM_MEMBER_WORDS_AFTER) where they hold numbers at other times */
+   one after another; the same words in place (ROM_MEMBER_WORDS_AFTER) where they hold numbers at other times. A
+   member that holds the address of code (ROM_MEMBER_FUNCTION) becomes the function's number (enum game_function,
+   function_number(): NO_FUNCTION where no function starts there). The records that follow a record
+   (ROM_MEMBER_RECORDS_AFTER: a list's length, then its entries) become a pointer to the first of them, a native
+   record of the member's kind, or the piece's bytes for ROM_RECORD_NONE.
+   A run of records of one kind ends at the first record that does not lie as the descriptor says; that record
+   joins the run as a partial one when its first member lies as said (a list's closing marker shorter than a
+   record: the traffic lists' 8000 FFFF, the demo captions' 0000FFFF), its members from the first that does not
+   none (0, NULL, NO_FUNCTION) */
 typedef enum
 {
 	ROM_MEMBER_VALUE,
 	ROM_MEMBER_LINK,
 	ROM_MEMBER_LINKS_AFTER,
-	ROM_MEMBER_WORDS_AFTER
+	ROM_MEMBER_WORDS_AFTER,
+	ROM_MEMBER_FUNCTION,
+	ROM_MEMBER_RECORDS_AFTER
 } rom_member_what;
 
 typedef struct
@@ -85,6 +95,10 @@ typedef struct
 
 extern const rom_record_kind game_record_kinds[];
 extern const size_t game_record_kind_count;
+
+/* the game's (src/projection.c): the number of the function at an address of its code (enum game_function), 0
+   (NO_FUNCTION) where none starts there; what a ROM_MEMBER_FUNCTION member gets */
+uint32_t function_number(uint32_t address);
 
 /* the kind each table of links (game_link_tables, in its order) leads to: a native record's, or ROM_RECORD_NONE */
 extern const unsigned game_link_table_kinds[];

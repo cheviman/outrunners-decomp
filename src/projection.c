@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    30-11-2026
+ *    Modified:    01-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -198,6 +198,13 @@ const game_code_entry game_code[] =
 	{ 0x018FD3u, car_radio_wait_start },
 	{ 0x018FE0u, car_radio_read_buttons },
 	{ 0x01900Au, car_radio_update },
+	{ 0x01929Eu, car_radio_dj_leader },
+	{ 0x0192B1u, car_radio_dj_own_car },
+	{ 0x0192BCu, car_radio_dj_remark_2a },
+	{ 0x0192C3u, car_radio_dj_remark_2b },
+	{ 0x0192CAu, car_radio_dj_remark_2d },
+	{ 0x0192D1u, car_radio_dj_remark_2f },
+	{ 0x0192D8u, car_radio_dj_remark_2c },
 	{ 0x019322u, song_title_show },
 	{ 0x019CACu, title_screen_update },
 	{ 0x019E6Bu, title_car_drive },
@@ -217,6 +224,9 @@ const game_code_entry game_code[] =
 	{ 0x01A8E2u, ignition_key_prompt_update },
 	{ 0x01AA01u, credit_display_update },
 	{ 0x01ADE8u, demo_captions_run },
+	{ 0x01AE2Du, demo_captions_head_to_head },
+	{ 0x01AE61u, demo_captions_checkpoint },
+	{ 0x01AE6Bu, demo_captions_music_select },
 	{ 0x01AE8Du, demo_caption_update },
 	{ 0x01C392u, test_mode_menu },
 	{ 0x01C3E6u, test_mode_menu_run },
@@ -261,7 +271,7 @@ const game_code_entry game_code[] =
 	{ 0x03F830u, int_vector_44 },
 };
 
-const size_t game_code_count = 244;
+const size_t game_code_count = 254;
 
 /* the number of the function at a V70 address (its row of game_code, which is in address order, + 1):
    what the C keeps for an address read out of the program ROM's tables; NO_FUNCTION for an address
@@ -316,6 +326,8 @@ enum object_family
 	OBJECT_FAMILY_backdrop_translucent,
 	OBJECT_FAMILY_branch_arrow,
 	OBJECT_FAMILY_car_name_letter,
+	OBJECT_FAMILY_car_radio,
+	OBJECT_FAMILY_demo_captions,
 	OBJECT_FAMILY_flagman,
 	OBJECT_FAMILY_flashing_scenery,
 	OBJECT_FAMILY_goal_actor,
@@ -415,9 +427,24 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_backdrop_translucent_update] = OBJECT_FAMILY_backdrop_translucent,
 	[FUNCTION_palette_fade_prepare] = OBJECT_FAMILY_palette_fade,
 	[FUNCTION_palette_fade_step] = OBJECT_FAMILY_palette_fade,
+	[FUNCTION_car_radio_start] = OBJECT_FAMILY_car_radio,
+	[FUNCTION_car_radio_wait_start] = OBJECT_FAMILY_car_radio,
+	[FUNCTION_car_radio_read_buttons] = OBJECT_FAMILY_car_radio,
+	[FUNCTION_car_radio_update] = OBJECT_FAMILY_car_radio,
+	[FUNCTION_car_radio_dj_leader] = OBJECT_FAMILY_car_radio,
+	[FUNCTION_car_radio_dj_own_car] = OBJECT_FAMILY_car_radio,
+	[FUNCTION_car_radio_dj_remark_2a] = OBJECT_FAMILY_car_radio,
+	[FUNCTION_car_radio_dj_remark_2b] = OBJECT_FAMILY_car_radio,
+	[FUNCTION_car_radio_dj_remark_2d] = OBJECT_FAMILY_car_radio,
+	[FUNCTION_car_radio_dj_remark_2f] = OBJECT_FAMILY_car_radio,
+	[FUNCTION_car_radio_dj_remark_2c] = OBJECT_FAMILY_car_radio,
 	[FUNCTION_title_screen_update] = OBJECT_FAMILY_title_screen,
 	[FUNCTION_title_logo_update] = OBJECT_FAMILY_title_logo,
 	[FUNCTION_title_logo_copy_update] = OBJECT_FAMILY_title_logo_copy,
+	[FUNCTION_demo_captions_run] = OBJECT_FAMILY_demo_captions,
+	[FUNCTION_demo_captions_head_to_head] = OBJECT_FAMILY_demo_captions,
+	[FUNCTION_demo_captions_checkpoint] = OBJECT_FAMILY_demo_captions,
+	[FUNCTION_demo_captions_music_select] = OBJECT_FAMILY_demo_captions,
 };
 
 /* the address the original holds for a pointer into the program's data, 'bias' bytes into the record it
@@ -477,6 +504,12 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_car_name_letter:
 		object->car_name_letter.palette_list = rom_address(host->car_name_letter.palette_list, 0u);
+		break;
+	case OBJECT_FAMILY_car_radio:
+		object->car_radio.remark_list = rom_address(host->car_radio.remark_list, 0u);
+		break;
+	case OBJECT_FAMILY_demo_captions:
+		object->demo_captions.timeline = rom_address(host->demo_captions.timeline, 0u);
 		break;
 	case OBJECT_FAMILY_flagman:
 		object->flagman.record = rom_address(host->flagman.record, 0u);
@@ -618,6 +651,12 @@ static void object_unproject(const struct object *object, union object_host *hos
 	case OBJECT_FAMILY_car_name_letter:
 		host->car_name_letter.palette_list = rom_place(object->car_name_letter.palette_list, 0u);
 		break;
+	case OBJECT_FAMILY_car_radio:
+		host->car_radio.remark_list = rom_view_link(ROM_RECORD_remark_routines, object->car_radio.remark_list, 0u);
+		break;
+	case OBJECT_FAMILY_demo_captions:
+		host->demo_captions.timeline = rom_view_link(ROM_RECORD_demo_caption_cue, object->demo_captions.timeline, 0u);
+		break;
 	case OBJECT_FAMILY_flagman:
 		host->flagman.record = rom_place(object->flagman.record, 0u);
 		break;
@@ -699,7 +738,8 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->step_palette.palette_list = rom_place(object->step_palette.palette_list, 0u);
 		break;
 	case OBJECT_FAMILY_sunset_fade:
-		host->sunset_fade.data = rom_place(object->sunset_fade.data, 0u);
+		host->sunset_fade.fade_list = rom_view_link(ROM_RECORD_palette_fade_list, object->sunset_fade.fade_list, 0u);
+		host->sunset_fade.data = rom_view_link(ROM_RECORD_sunset_fade_record, object->sunset_fade.data, 0u);
 		break;
 	case OBJECT_FAMILY_swooping_helicopter:
 		host->swooping_helicopter.record = rom_place(object->swooping_helicopter.record, 0u);
@@ -717,7 +757,7 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->traffic.hit_box = rom_place(object->traffic.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_traffic_spawner:
-		host->traffic_spawner.list = rom_place(object->traffic_spawner.list, 0u);
+		host->traffic_spawner.list = rom_view_link(ROM_RECORD_traffic_spawn_entry, object->traffic_spawner.list, 0u);
 		break;
 	case OBJECT_FAMILY_turntable_scenery:
 		host->turntable_scenery.item_list = rom_place(object->turntable_scenery.item_list, 0u);
@@ -790,6 +830,14 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_car_name_letter:
 		if (slot == offsetof(struct object, car_name_letter.palette_list) / 4u)
 			host->car_name_letter.palette_list = rom_place(object->car_name_letter.palette_list, 0u);
+		break;
+	case OBJECT_FAMILY_car_radio:
+		if (slot == offsetof(struct object, car_radio.remark_list) / 4u)
+			host->car_radio.remark_list = rom_view_link(ROM_RECORD_remark_routines, object->car_radio.remark_list, 0u);
+		break;
+	case OBJECT_FAMILY_demo_captions:
+		if (slot == offsetof(struct object, demo_captions.timeline) / 4u)
+			host->demo_captions.timeline = rom_view_link(ROM_RECORD_demo_caption_cue, object->demo_captions.timeline, 0u);
 		break;
 	case OBJECT_FAMILY_flagman:
 		if (slot == offsetof(struct object, flagman.record) / 4u)
@@ -906,8 +954,10 @@ void object_sync_field(const struct object *object, const void *place)
 			host->step_palette.palette_list = rom_place(object->step_palette.palette_list, 0u);
 		break;
 	case OBJECT_FAMILY_sunset_fade:
+		if (slot == offsetof(struct object, sunset_fade.fade_list) / 4u)
+			host->sunset_fade.fade_list = rom_view_link(ROM_RECORD_palette_fade_list, object->sunset_fade.fade_list, 0u);
 		if (slot == offsetof(struct object, sunset_fade.data) / 4u)
-			host->sunset_fade.data = rom_place(object->sunset_fade.data, 0u);
+			host->sunset_fade.data = rom_view_link(ROM_RECORD_sunset_fade_record, object->sunset_fade.data, 0u);
 		break;
 	case OBJECT_FAMILY_swooping_helicopter:
 		if (slot == offsetof(struct object, swooping_helicopter.record) / 4u)
@@ -931,7 +981,7 @@ void object_sync_field(const struct object *object, const void *place)
 		break;
 	case OBJECT_FAMILY_traffic_spawner:
 		if (slot == offsetof(struct object, traffic_spawner.list) / 4u)
-			host->traffic_spawner.list = rom_place(object->traffic_spawner.list, 0u);
+			host->traffic_spawner.list = rom_view_link(ROM_RECORD_traffic_spawn_entry, object->traffic_spawner.list, 0u);
 		break;
 	case OBJECT_FAMILY_turntable_scenery:
 		if (slot == offsetof(struct object, turntable_scenery.item_list) / 4u)
@@ -944,6 +994,23 @@ void object_sync_field(const struct object *object, const void *place)
 	default:
 		break;
 	}
+}
+
+/* a link a record of the program's data holds (the pointer the C keeps) into an object's list_data: the
+   address the original holds into the bytes, and the slot of the object's live family from them
+   (object_sync_field) */
+void host_set_list_data(struct object *object, const void *list_data)
+{
+	object->list_data = rom_address(list_data, 0u);
+	object_sync_field(object, &object->list_data);
+}
+
+/* a link into sunset_fade.fade_list, whose place the code writes over later (memory.ROM_OVERWRITTEN):
+   the pointer the C keeps, and its address into the object's bytes now, as the projection leaves them */
+void host_set_sunset_fade_fade_list(struct object *object, const struct palette_fade_list *fade_list)
+{
+	object->sunset_fade.fade_list = rom_address(fade_list, 0u);
+	object_host(object)->sunset_fade.fade_list = fade_list;
 }
 
 /* the object of the state's whose bytes hold 'place' (a view's: memory.ROM_VIEWS) */
@@ -1044,6 +1111,7 @@ void car_sync(const struct car *car)
 /* a struct screen's ROM fields into its bytes: the addresses the original holds there */
 static void screen_project(struct screen *record, const struct screen_host *host)
 {
+	record->road_palette_fades = rom_link_address(host->road_palette_fades, record->road_palette_fades, 0u);
 	record->dj_mouth_shapes = rom_link_address(host->dj_mouth_shapes, record->dj_mouth_shapes, 0u);
 	record->lcd_scroll_request = rom_link_address(host->lcd_scroll_request, record->lcd_scroll_request, 0u);
 	if (host->lcd_scroll != NULL)
@@ -1053,6 +1121,7 @@ static void screen_project(struct screen *record, const struct screen_host *host
 /* and back: the pointers from its bytes */
 static void screen_unproject(const struct screen *record, struct screen_host *host)
 {
+	host->road_palette_fades = rom_view_link(ROM_RECORD_palette_fade_list, record->road_palette_fades, 0u);
 	host->dj_mouth_shapes = rom_link(record->dj_mouth_shapes, 0u);
 	host->lcd_scroll_request = rom_link(record->lcd_scroll_request, 0u);
 	host->lcd_scroll = rom_link(record->lcd_scroll, 0u);

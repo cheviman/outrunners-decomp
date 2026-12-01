@@ -2101,12 +2101,13 @@ uint32_t car_select_wait_confirm(void)
 void entry_countdown_start(void)
 {
 	uint8_t dj_message = 0, sound_code = 0;
-	uint32_t animation = 0, background_setup = 0, palette_fades = 0;
+	uint32_t animation = 0, background_setup = 0;
 	struct object *object = NULL;
+	const struct palette_fade_list *palette_fades = NULL;
 
 	background_setup = entry_countdown_backgrounds_ADDRESS + screen->index * 5u * 4u;
 	set_up_background(rom_pointer(background_setup));
-	palette_fades = entry_countdown_palette_fades_ADDRESS;
+	palette_fades = entry_countdown_palette_fades;
 	start_palette_fades(palette_fades);
 	clear_lcd();
 	screen->dj_face = 0xFFu;

@@ -494,7 +494,7 @@ void demo_captions_run(void)
 	switch (current_object->state)
 	{
 	case 0:
-		current_object->demo_captions.timeline = timeline_1AFC0_ADDRESS;
+		host_of(current_object)->demo_captions.timeline = timeline_1AFC0;
 		current_object->demo_captions.frames &= 0xFFFF0000u;
 		current_object->state++;
 		return;
@@ -502,7 +502,7 @@ void demo_captions_run(void)
 		break;
 	}
 	current_object->demo_captions.frames = (current_object->demo_captions.frames & 0xFFFF0000u) | ((uint16_t)current_object->demo_captions.frames + 1u & 0xFFFFu);
-	cue = rom_pointer(current_object->demo_captions.timeline);
+	cue = host_of(current_object)->demo_captions.timeline;
 	frames_to_cue = cue->frame - (uint16_t)current_object->demo_captions.frames;
 	zero = frames_to_cue == 0u;
 	if ((int32_t)frames_to_cue < 0)
@@ -515,17 +515,17 @@ void demo_captions_run(void)
 		jump_target = cue->routine;
 		switch (jump_target)
 		{
-		case 0x01AE2Du:
+		case FUNCTION_demo_captions_head_to_head:
 			demo_captions_head_to_head();
 			break;
-		case 0x01AE61u:
+		case FUNCTION_demo_captions_checkpoint:
 			demo_captions_checkpoint();
 			break;
-		case 0x01AE6Bu:
+		case FUNCTION_demo_captions_music_select:
 			demo_captions_music_select();
 			break;
 		}
-		current_object->demo_captions.timeline += 8u;
+		host_of(current_object)->demo_captions.timeline++;
 	}
 }
 

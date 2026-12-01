@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    30-11-2026
+ *    Modified:    01-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -639,12 +639,9 @@ extern const void *goal_actor_command_jumps_data;
 extern const void *goal_actor_place_waits_data;
 #define goal_actor_place_waits ((const uint8_t *)goal_actor_place_waits_data)
 extern const void *ending_actor_lists_data;
-#define ending_actor_lists ((const uint32_t *)ending_actor_lists_data)
+#define ending_actor_lists ((const struct object_start_list *const *)ending_actor_lists_data)
 extern const void *unfinished_ending_actor_count_data;
 #define unfinished_ending_actor_count (*(const uint32_t *)unfinished_ending_actor_count_data)
-#define unfinished_ending_actors_ADDRESS 0x014A64u
-extern const void *unfinished_ending_actors_data;
-#define unfinished_ending_actors (*(const uint32_t *)unfinished_ending_actors_data)
 extern const void *ending_actors_data;
 #define ending_actors (*(const uint32_t *)ending_actors_data)
 extern const void *goal_actor_scripts_data;
@@ -695,7 +692,7 @@ extern const void *backdrop_flashing_state_jumps_data;
 extern const void *backdrop_translucent_state_jumps_data;
 #define backdrop_translucent_state_jumps ((const uint32_t *)backdrop_translucent_state_jumps_data)
 extern const void *stage_background_object_lists_data;
-#define stage_background_object_lists ((const uint32_t *)stage_background_object_lists_data)
+#define stage_background_object_lists ((const struct object_start_list *const *)stage_background_object_lists_data)
 extern const void *lcd_scroll_step_jumps_data;
 #define lcd_scroll_step_jumps ((const uint32_t *)lcd_scroll_step_jumps_data)
 extern const void *dj_face_characters_data;
@@ -757,7 +754,7 @@ extern const void *stage_level_radio_messages_data;
 extern const void *dj_messages_data;
 #define dj_messages ((const uint32_t *)dj_messages_data)
 extern const void *dj_remark_lists_data;
-#define dj_remark_lists ((const uint32_t *)dj_remark_lists_data)
+#define dj_remark_lists ((const uint32_t *const *)dj_remark_lists_data)
 extern const void *title_screen_state_jumps_data;
 #define title_screen_state_jumps ((const uint32_t *)title_screen_state_jumps_data)
 extern const void *title_car_state_jumps_data;
@@ -939,9 +936,9 @@ extern const void *background_palettes_data;
 extern const void *background_leaving_fades_data;
 #define background_leaving_fades ((const struct palette_fade_list *const *)background_leaving_fades_data)
 extern const void *background_palette_fades_data;
-#define background_palette_fades ((const uint32_t *)background_palette_fades_data)
+#define background_palette_fades ((const struct palette_fade_list *const *)background_palette_fades_data)
 extern const void *stage_road_palettes_data;
-#define stage_road_palettes ((const uint32_t *)stage_road_palettes_data)
+#define stage_road_palettes ((const struct stage_road_palette_record *const *)stage_road_palettes_data)
 extern const void *background_road_palettes_data;
 #define background_road_palettes ((const struct road_palette_record *const *)background_road_palettes_data)
 extern const void *scene_palettes_data;
@@ -1193,7 +1190,6 @@ extern const void *kanji_font_data;
 #define seat1_second_chute_entry_ADDRESS 0x011504u
 #define seat2_first_chute_entry_ADDRESS 0x011534u
 #define seat2_second_chute_entry_ADDRESS 0x011564u
-#define timeline_1AFC0_ADDRESS 0x01AFC0u
 #define time_digit_steps_ADDRESS 0x01E970u
 #define car_colour_names_ADDRESS 0x01ED94u
 #define test_mode_palettes_1_ADDRESS 0x01F304u
@@ -3804,15 +3800,6 @@ struct traffic_sprite_record
 	struct item_hit_box hit_box;
 };
 
-struct traffic_spawn_entry
-{
-	int16_t position;
-	uint16_t level;
-	uint32_t handler;
-	uint32_t stop_distance;
-	uint32_t record;
-};
-
 struct traffic_line_record
 {
 	uint32_t spacing;
@@ -3875,26 +3862,6 @@ struct traffic_path_step
 	uint16_t size;
 	uint16_t x;
 	uint16_t y;
-};
-
-struct sunset_fade_record
-{
-	uint32_t delay;
-	uint32_t fade_list;
-};
-
-struct palette_fade_list
-{
-	uint32_t length;
-};
-
-struct palette_fade_entry
-{
-	uint32_t from;
-	uint32_t to;
-	uint16_t palette_offset;
-	uint8_t blocks;
-	uint8_t period;
 };
 
 struct goal_stop
@@ -4227,12 +4194,6 @@ struct picture_record
 	uint16_t frames_left;
 };
 
-struct demo_caption_cue
-{
-	uint32_t frame;
-	uint32_t routine;
-};
-
 struct memory_test_result_text
 {
 	uint8_t colour;
@@ -4375,12 +4336,6 @@ struct palette_block_entry
 	uint16_t blocks;
 };
 
-struct object_list_pair
-{
-	uint32_t handler;
-	uint32_t data;
-};
-
 struct volume_range
 {
 	uint8_t low;
@@ -4442,11 +4397,6 @@ struct sprite_place
 	uint8_t pad_0C[0x4];
 };
 
-struct object_start_list
-{
-	uint32_t count;
-};
-
 struct tilemap_pages
 {
 	uint16_t upper_pages;
@@ -4461,16 +4411,6 @@ struct tilemap_banks
 	uint8_t tile_bank;
 	uint8_t pad_01[0x1];
 	uint8_t second_tile_bank;
-};
-
-struct road_palette_record
-{
-	uint32_t road_fades;
-};
-
-struct stage_road_palette_record
-{
-	uint32_t road_fades;
 };
 
 struct backup_course_record
@@ -4585,12 +4525,42 @@ struct course_record_copy
    their links the pointers the C keeps, their values at their C widths, laid out as the host does;
    the chips' bytes stay in the pieces, and table.c's game_record_kinds say where each member comes
    from */
+struct traffic_spawn_entry
+{
+	int16_t position;
+	uint16_t level;
+	uint32_t handler;
+	uint32_t stop_distance;
+	uint32_t record;
+};
+
 struct palette_cycle_record
 {
 	uint16_t delay;
 	uint16_t frames_left;
 	const uint32_t *palette_list;
 	uint32_t step_frames;
+};
+
+struct sunset_fade_record
+{
+	uint32_t delay;
+	const struct palette_fade_list *fade_list;
+};
+
+struct palette_fade_entry
+{
+	const uint16_t *from;
+	const uint16_t *to;
+	uint16_t palette_offset;
+	uint8_t blocks;
+	uint8_t period;
+};
+
+struct palette_fade_list
+{
+	uint32_t length;
+	const struct palette_fade_entry *fades;
 };
 
 struct car_handling
@@ -4628,15 +4598,55 @@ struct screen_view_default
 	uint16_t view_pitch_bases[0x8];
 };
 
+struct demo_caption_cue
+{
+	uint32_t frame;
+	uint32_t routine;
+};
+
+struct object_list_pair
+{
+	uint32_t handler;
+	const void *data;
+};
+
+struct object_start_list
+{
+	uint32_t count;
+	const struct object_list_pair *pairs;
+};
+
+struct road_palette_record
+{
+	const struct palette_fade_list *road_fades;
+	const struct palette_fade_list *fades;
+};
+
+struct stage_road_palette_record
+{
+	const struct palette_fade_list *road_fades;
+	const struct palette_block_list *palettes;
+};
+
 /* the kinds, by the number table.c's descriptors (game_record_kinds) and the loader (rom_view) know
    them by */
 enum rom_record_kind
 {
+	ROM_RECORD_traffic_spawn_entry,
 	ROM_RECORD_palette_cycle_record,
+	ROM_RECORD_sunset_fade_record,
+	ROM_RECORD_palette_fade_entry,
+	ROM_RECORD_palette_fade_list,
 	ROM_RECORD_car_handling,
 	ROM_RECORD_stage_roadside_surfaces,
 	ROM_RECORD_sprite_animation,
 	ROM_RECORD_screen_view_default,
+	ROM_RECORD_demo_caption_cue,
+	ROM_RECORD_remark_routines,
+	ROM_RECORD_object_list_pair,
+	ROM_RECORD_object_start_list,
+	ROM_RECORD_road_palette_record,
+	ROM_RECORD_stage_road_palette_record,
 	ROM_RECORD_COUNT
 };
 
@@ -4686,7 +4696,6 @@ _Static_assert(sizeof(struct sounding_scenery_record) == 0x12, "struct sounding_
 _Static_assert(sizeof(struct traffic_record) == 0xA, "struct traffic_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct traffic_sprite_record) == 0x10, "struct traffic_sprite_record has the size of the program ROM's records");
 _Static_assert(offsetof(struct traffic_sprite_record, hit_box) == 0x8, "hit_box at its place in struct traffic_sprite_record");
-_Static_assert(sizeof(struct traffic_spawn_entry) == 0x10, "struct traffic_spawn_entry has the size of the program ROM's records");
 _Static_assert(sizeof(struct traffic_line_record) == 0x4, "struct traffic_line_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct backdrop_record) == 0x10, "struct backdrop_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct car_select_tilemap_setup) == 0x20, "struct car_select_tilemap_setup has the size of the program ROM's records");
@@ -4695,9 +4704,6 @@ _Static_assert(sizeof(struct turntable_scenery_group) == 0x8, "struct turntable_
 _Static_assert(sizeof(struct welcome_letter_place) == 0x4, "struct welcome_letter_place has the size of the program ROM's records");
 _Static_assert(sizeof(struct select_instruction_piece) == 0x8, "struct select_instruction_piece has the size of the program ROM's records");
 _Static_assert(sizeof(struct traffic_path_step) == 0x6, "struct traffic_path_step has the size of the program ROM's records");
-_Static_assert(sizeof(struct sunset_fade_record) == 0x8, "struct sunset_fade_record has the size of the program ROM's records");
-_Static_assert(sizeof(struct palette_fade_list) == 0x4, "struct palette_fade_list has the size of the program ROM's records");
-_Static_assert(sizeof(struct palette_fade_entry) == 0xC, "struct palette_fade_entry has the size of the program ROM's records");
 _Static_assert(sizeof(struct goal_stop) == 0x6, "struct goal_stop has the size of the program ROM's records");
 _Static_assert(sizeof(struct crash_physics) == 0x8, "struct crash_physics has the size of the program ROM's records");
 _Static_assert(sizeof(struct gear_list) == 0x2, "struct gear_list has the size of the program ROM's records");
@@ -4736,7 +4742,6 @@ _Static_assert(sizeof(struct lcd_text_line) == 0x10, "struct lcd_text_line has t
 _Static_assert(sizeof(struct mixer_register_set) == 0x50, "struct mixer_register_set has the size of the game's blocks");
 _Static_assert(sizeof(struct title_place) == 0x4, "struct title_place has the size of the program ROM's records");
 _Static_assert(sizeof(struct picture_record) == 0x10, "struct picture_record has the size of the program ROM's records");
-_Static_assert(sizeof(struct demo_caption_cue) == 0x8, "struct demo_caption_cue has the size of the program ROM's records");
 _Static_assert(sizeof(struct memory_test_result_text) == 0x6, "struct memory_test_result_text has the size of the program ROM's records");
 _Static_assert(sizeof(struct output_test_output) == 0x4, "struct output_test_output has the size of the program ROM's records");
 _Static_assert(sizeof(struct coin_setting_record) == 0x4, "struct coin_setting_record has the size of the program ROM's records");
@@ -4759,7 +4764,6 @@ _Static_assert(sizeof(struct palette_block) == 0x4, "struct palette_block has th
 _Static_assert(sizeof(struct palette_block_list) == 0x4, "struct palette_block_list has the size of the program ROM's records");
 _Static_assert(sizeof(struct palette_block_entry) == 0x8, "struct palette_block_entry has the size of the program ROM's records");
 _Static_assert(sizeof(struct depth_list) == 0x4, "struct depth_list has the size of the game's blocks");
-_Static_assert(sizeof(struct object_list_pair) == 0x8, "struct object_list_pair has the size of the program ROM's records");
 _Static_assert(sizeof(struct volume_range) == 0x2, "struct volume_range has the size of the game's blocks");
 _Static_assert(sizeof(struct turntable_scenery_item) == 0x6, "struct turntable_scenery_item has the size of the program ROM's records");
 _Static_assert(sizeof(struct screen_lamps) == 0xCC, "struct screen_lamps has the size of the game's blocks");
@@ -4769,11 +4773,8 @@ _Static_assert(sizeof(struct course_start) == 0xA, "struct course_start has the 
 _Static_assert(sizeof(struct car_part_place) == 0x4, "struct car_part_place has the size of the program ROM's records");
 _Static_assert(sizeof(struct checkpoint_pass) == 0x1, "struct checkpoint_pass has the size of the game's blocks");
 _Static_assert(sizeof(struct sprite_place) == 0x10, "struct sprite_place has the size of the game's blocks");
-_Static_assert(sizeof(struct object_start_list) == 0x4, "struct object_start_list has the size of the program ROM's records");
 _Static_assert(sizeof(struct tilemap_pages) == 0xC, "struct tilemap_pages has the size of the game's blocks");
 _Static_assert(sizeof(struct tilemap_banks) == 0x3, "struct tilemap_banks has the size of the game's blocks");
-_Static_assert(sizeof(struct road_palette_record) == 0x4, "struct road_palette_record has the size of the program ROM's records");
-_Static_assert(sizeof(struct stage_road_palette_record) == 0x4, "struct stage_road_palette_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct backup_course_record) == 0x6, "struct backup_course_record has the size of the board's memory");
 _Static_assert(sizeof(struct race_car_rider) == 0x10, "struct race_car_rider has the size of the game's blocks");
 _Static_assert(sizeof(struct race_car_spray) == 0x10, "struct race_car_spray has the size of the game's blocks");
@@ -4817,7 +4818,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define SOUNDING_SCENERY_RECORD(address) ((const struct sounding_scenery_record *)data_at(address))
 #define TRAFFIC_RECORD(address) ((const struct traffic_record *)data_at(address))
 #define TRAFFIC_SPRITE_RECORD(address) ((const struct traffic_sprite_record *)data_at(address))
-#define TRAFFIC_SPAWN_ENTRY(address) ((const struct traffic_spawn_entry *)data_at(address))
 #define TRAFFIC_LINE_RECORD(address) ((const struct traffic_line_record *)data_at(address))
 #define TRAFFIC_LINE_FOLLOWERS(address) ((const uint32_t *)data_at(address))
 #define BACKDROP_RECORD(address) ((const struct backdrop_record *)data_at(address))
@@ -4830,9 +4830,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define LCD_TEXT_CHARACTERS(address) ((const uint8_t *)data_at(address))
 #define GOAL_ACTOR_SCRIPT_WORDS(address) ((const uint16_t *)data_at(address))
 #define PALETTE_CYCLE_STEPS(address) ((const uint32_t *)data_at(address))
-#define SUNSET_FADE_RECORD(address) ((const struct sunset_fade_record *)data_at(address))
-#define PALETTE_FADE_LIST(address) ((const struct palette_fade_list *)data_at(address))
-#define PALETTE_FADE_ENTRY(address) ((const struct palette_fade_entry *)data_at(address))
 #define GRID_SEGMENTS(address) ((const uint16_t *)data_at(address))
 #define GRID_ROAD_PLACES(address) ((const uint32_t *)data_at(address))
 #define GOAL_STOP(address) ((const struct goal_stop *)data_at(address))
@@ -4905,7 +4902,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define TITLE_PLACE(address) ((const struct title_place *)data_at(address))
 #define PICTURE_RECORD(address) ((const struct picture_record *)data_at(address))
 #define TITLE_LOGO_PALETTES(address) ((const uint16_t *)data_at(address))
-#define DEMO_CAPTION_CUE(address) ((const struct demo_caption_cue *)data_at(address))
 #define KANJI_TEXT(address) ((const int16_t *)data_at(address))
 #define KANJI_CHARACTER_ROWS(address) ((const uint8_t *)data_at(address))
 #define TEST_MODE_CELLS(address) ((const uint16_t *)data_at(address))
@@ -4937,8 +4933,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define PALETTE_BLOCK_LIST(address) ((const struct palette_block_list *)data_at(address))
 #define PALETTE_BLOCK_ENTRY(address) ((const struct palette_block_entry *)data_at(address))
 #define DEPTH_LIST(address) ((struct depth_list *)ram(address))
-#define REMARK_ROUTINES(address) ((const uint32_t *)data_at(address))
-#define OBJECT_LIST_PAIR(address) ((const struct object_list_pair *)data_at(address))
 #define OBJECT_HANDLERS(address) ((const uint32_t *)data_at(address))
 #define VOLUME_RANGE(address) ((struct volume_range *)ram(address))
 #define COIN_SETTING_DESCRIPTION(address) ((const uint8_t *)data_at(address))
@@ -4971,11 +4965,8 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define SPRITE_PLACE(address) ((struct sprite_place *)ram(address))
 #define SPRITE_PLACE_WORDS(address) ((uint16_t *)ram(address))
 #define OBJECT_LINKS(address) ((uint16_t *)ram(address))
-#define OBJECT_START_LIST(address) ((const struct object_start_list *)data_at(address))
 #define TILEMAP_PAGES(address) ((struct tilemap_pages *)ram(address))
 #define TILEMAP_BANKS(address) ((struct tilemap_banks *)ram(address))
-#define ROAD_PALETTE_RECORD(address) ((const struct road_palette_record *)data_at(address))
-#define STAGE_ROAD_PALETTE_RECORD(address) ((const struct stage_road_palette_record *)data_at(address))
 #define FADE_OBJECTS(address) ((uint32_t *)ram(address))
 #define STRETCH_ENDS(address) ((uint16_t *)ram(address))
 #define LINE_SELECTS(address) ((uint16_t *)board(address))
@@ -5001,7 +4992,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define VIDEO_REGISTER_WORDS(address) ((uint16_t *)ram(address))
 #define TILE_BANK_VALUES(address) ((uint8_t *)ram(address))
 #define MIXER_REGISTER_COPIES(address) ((uint16_t *)ram(address))
-#define ROAD_PALETTE_LISTS(address) ((const uint32_t *)data_at(address))
 #define RACE_CAR_RIDER(address) ((struct race_car_rider *)ram(address))
 #define RACE_CAR_SPRAY(address) ((struct race_car_spray *)ram(address))
 #define SPRAY_ANIMATION_NUMBERS(address) ((const uint16_t *)data_at(address))
@@ -5153,6 +5143,8 @@ extern const void *race_opening_sound_cues_data;
 #define race_opening_sound_cues ((const struct sound_cue *)(race_opening_sound_cues_data))
 extern const void *stage_end_sound_cues_data;
 #define stage_end_sound_cues ((const struct sound_cue *)(stage_end_sound_cues_data))
+extern const void *unfinished_ending_actors_data;
+#define unfinished_ending_actors ((const struct object_list_pair *)(unfinished_ending_actors_data))
 extern const void *road_surface_layer_setups_data;
 #define road_surface_layer_setups ((const struct road_surface_layer_setup *)(road_surface_layer_setups_data))
 extern const void *road_tiles_change_first_data_data;
@@ -5201,6 +5193,8 @@ extern const void *title_background_setups_data;
 #define title_background_setups ((const struct background_setup *)(title_background_setups_data))
 extern const void *demo_caption_pictures_data;
 #define demo_caption_pictures ((const struct picture_record *)(demo_caption_pictures_data))
+extern const void *timeline_1AFC0_data;
+#define timeline_1AFC0 ((const struct demo_caption_cue *)(timeline_1AFC0_data))
 extern const void *test_mode_menu_text_data;
 #define test_mode_menu_text ((const uint8_t *)(test_mode_menu_text_data))
 extern const void *test_mode_write_count_text_data;
@@ -5284,10 +5278,8 @@ extern const void *stage_courses_data;
 #define sprite_size_steps_ADDRESS 0x122B74u
 extern const void *sprite_size_steps_data;
 #define sprite_size_steps ((const struct sprite_size_step *)(sprite_size_steps_data))
-#define entry_countdown_palette_fades_ADDRESS 0x13F66Cu
 extern const void *entry_countdown_palette_fades_data;
 #define entry_countdown_palette_fades ((const struct palette_fade_list *)(entry_countdown_palette_fades_data))
-#define name_entry_palette_fades_ADDRESS 0x13F6C0u
 extern const void *name_entry_palette_fades_data;
 #define name_entry_palette_fades ((const struct palette_fade_list *)(name_entry_palette_fades_data))
 #define manual_picked_palettes_ADDRESS 0x13F95Cu
@@ -5569,6 +5561,16 @@ union object_host
 	} car_name_letter;
 	struct
 	{
+		const void *unused_0[0xE];
+		const uint32_t *remark_list;
+	} car_radio;
+	struct
+	{
+		const void *unused_0[0x20];
+		const struct demo_caption_cue *timeline;
+	} demo_captions;
+	struct
+	{
 		const void *unused_0[0x6];
 		const struct flagman_record *record;
 	} flagman;
@@ -5724,7 +5726,9 @@ union object_host
 	} step_palette;
 	struct
 	{
-		const void *unused_0[0x20];
+		const void *unused_0[0xE];
+		const struct palette_fade_list *fade_list;
+		const void *unused_F[0x11];
 		const struct sunset_fade_record *data;
 	} sunset_fade;
 	struct
@@ -5785,6 +5789,7 @@ struct car_host
    (memory.ROM_FIELDS): host_of(screen) is the screen's, and the projection puts the addresses into its bytes */
 struct screen_host
 {
+	const struct palette_fade_list *road_palette_fades;
 	const uint8_t *dj_mouth_shapes;
 	const uint8_t *lcd_scroll_request;
 	const uint8_t *lcd_scroll;
@@ -5874,6 +5879,8 @@ void world_clear(void);
 union object_host *object_host(const struct object *object);
 void object_sync(const struct object *object);
 void object_sync_field(const struct object *object, const void *place);
+void host_set_list_data(struct object *object, const void *list_data);
+void host_set_sunset_fade_fade_list(struct object *object, const struct palette_fade_list *fade_list);
 struct race_car_rider_host *race_car_rider_host(const struct race_car_rider *race_car_rider);
 struct race_car_spray_host *race_car_spray_host(const struct race_car_spray *race_car_spray);
 struct car_host *car_host(const struct car *car);

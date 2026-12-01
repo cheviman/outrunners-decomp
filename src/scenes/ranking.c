@@ -731,12 +731,13 @@ void passing_car_update(void)
    bit 2); send_video_registers = FF to send the registers. */
 void ranking_background_load(void)
 {
-	uint32_t background_number = 0, colour_list = 0, index = 0, mixer_priority = 0, page_numbers = 0, pages_to_copy = 0, palette_fades = 0, queued_pages = 0;
+	uint32_t background_number = 0, colour_list = 0, index = 0, mixer_priority = 0, page_numbers = 0, pages_to_copy = 0, queued_pages = 0;
 	uint16_t *mixer_place = NULL;
 	uint32_t *page_place = NULL;
+	const struct palette_fade_list *palette_fades = NULL;
 	const struct ranking_background_registers *ranking_background_registers = NULL;
 	const uint32_t *background_pages = NULL;
-	uint32_t saved_fades = 0;
+	const struct palette_fade_list *saved_fades = NULL;
 	uint32_t page_select_long = 0, mixer_place_0_long = 0, mixer_place_0_long_2 = 0;
 
 	ranking_background_registers = &ranking_background_register_sets[screen->index];

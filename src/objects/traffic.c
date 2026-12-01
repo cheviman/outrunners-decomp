@@ -79,7 +79,7 @@ void traffic_spawner_update(void)
 			}
 			traffic_object = start_object();
 			traffic_object->position = object_position;
-			traffic_object->handler = function_number(entry->handler);
+			traffic_object->handler = entry->handler;
 			traffic_object->traffic.stop_distance = entry->stop_distance;
 			traffic_object->traffic.record = entry->record;
 			entry++;
