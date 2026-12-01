@@ -178,7 +178,10 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
                                "object.car_radio.remark_list",
                                # (the screens' links: host_of(screen)->member)
                                "screen.dj_mouth_shapes", "screen.lcd_scroll_request", "screen.lcd_scroll",
-                               "screen.road_palette_fades",
+                               "screen.road_palette_fades", "screen.unpack_source",
+                               # (the queue of palettes to upload and the ring of tile pages to unpack, each
+                               # record's link: memory.ROM_QUEUES)
+                               "palette_upload.colour_record", "unpack_request.packed_data",
                                # (the state's variables: world->name)
                                "global.test_mode_prompt_text"))
 # the ROM fields that hold a number at other times, and the number's name: lcd_scroll is the text lcd_update scrolls
@@ -200,8 +203,12 @@ memory.ROM_ALIASES = {"object.aurora.record": ("object.aurora.animation_list", "
 # what the road's stream and the traffic's lists give the object they start (at +18, its parameter): the pointer the
 # loader makes of it by the entry's handler. The stream's may be a number (ambient_sound's), which stays beside it
 memory.ROM_OBJECT_LINKS = {"road_object_stream_entry.parameter": "record", "traffic_spawn_entry.record": "record"}
+# (the lists of objects' pairs: the link of each, at +80, its list_data; every handler of theirs keeps one there)
+memory.ROM_OBJECT_LINKS["object_list_pair.data"] = "data"
+memory.ROM_OBJECT_PLACES = True
 # (their negative entries are how many bytes back the list goes on: whole entries in the 8 lists of the ROM)
-memory.ROM_BACK_LISTS = frozenset(("aurora_animations", "flashing_scenery_palettes"))
+memory.ROM_BACK_LISTS = frozenset(("aurora_animations", "flashing_scenery_palettes", "object_palette_steps",
+                                   "palette_cycle_step"))
 # the kinds of the program's data whose links the C passes through parameters as typed pointers (the test
 # mode's text records: test_mode_draw_texts(character, test_mode_menu_text))
 memory.ROM_PARAM_KINDS = frozenset(("test_mode_text_bytes", "sprite_text_record", "text_layer_record",
@@ -212,9 +219,79 @@ memory.ROM_PARAM_KINDS = frozenset(("test_mode_text_bytes", "sprite_text_record"
                                     # palettes start_palette_fade takes from an entry)
                                     "palette_fade_list", "palette_fade_entry", "palette_colours",
                                     # (the song titles' records: start_song_title, car_radio_show_title)
-                                    "song_title_record"))
-memory.ROM_FIELD_SYNCS = frozenset((("reserve_object_slot", "move_halfwords"), ("start_object", "slot"),
-                                    ("clear_race_state", "move_halfwords")))
+                                    "song_title_record",
+                                    # (3c.5: the pictures' setups, the packed data, the lists of tile pages, the
+                                    # palettes and their lists, and the texts' characters)
+                                    "background_setup", "coin_chute", "kanji_character_rows",
+                                    "packed_bytes", "tile_page_entries", "palette_block",
+                                    "palette_block_list", "palette_record", "text_characters"))
+# the arrays of a record's the code walks on to from its start: colours = colour_block->colours, characters =
+# text_record->characters, entry = colour_list->entries
+memory.ROM_FOLLOWING = {"palette_block.colours": "palette_colours",
+                        "palette_block_list.entries": "palette_block_entry",
+                        "sprite_text_record.characters": "text_characters",
+                        "stage_result_place_text.characters": "text_characters",
+                        "stage_result_text.characters": "text_characters",
+                        "text_layer_halfword_record.characters": "text_halfword_characters",
+                        "text_layer_record.characters": "text_characters"}
+# (a list of tile pages or a text may be one an object puts together in itself)
+memory.ROM_KIN = {"text_characters": ("object_text_characters",), "tile_page_entries": ("object_tile_pages",)}
+# (the address after the text they draw: the next record's, in a list of them)
+memory.ROM_NEXT_RECORDS = frozenset(("draw_text", "print_text_layer"))
+memory.ROM_QUEUES = frozenset(("palette_upload", "unpack_request"))
+# (the queue of palettes has 127 records, and its code lets 128 in: the last one over unpack_state and the ring's places)
+memory.ROM_QUEUES_PAST = frozenset(("palette_upload",))
+# (queue_palette_list's bit: the record is a list of palettes, not one)
+memory.ROM_FLAGS = {"palette_upload.colour_record": ("list_flag", 0x80000000)}
+memory.ROM_ANY = {"palette_record": ("palette_block", "palette_block_list")}
+memory.BYTE_PAIRS = frozenset(("test_mode_backup_data_clear_run", "unpack", "unpack_queued_step"))
+# (a register that held a number, then the record it picks)
+memory.ROM_OWN_POINTERS = frozenset((("attract_lamps_update", "attract_lamp_step"),
+                                     ("insert_coin", "coin_chute_variant"),
+                                     ("kanji_text_viewer_character_address", "kanji_character_rows"),
+                                     ("road_row_draw", "sprite_size_step"),
+                                     ("road_row_pair_draw", "sprite_size_step"),
+                                     ("test_mode_bookkeeping_draw_histogram", "test_mode_characters"),
+                                     ("unpack_list", "packed_bytes")))
+# (the exchange of the script's two places)
+memory.ROM_TEMPS = frozenset((("goal_actor_run", "goal_actor_script_words"),
+                              ("unpack_list", "packed_block_entry"),
+                              ("unpack_tile_pages", "tile_page_entries")))
+# (the place of the next entry of their lists, in R12 while they unpack one)
+memory.SCRATCH_KEPT = frozenset((("unpack_list", 12), ("unpack_tile_pages", 12)))
+# (what they go on with after a call)
+memory.ROM_SLOTS = frozenset((("car_select_run", "car_select_tilemap_setup"),
+                              ("turntable_scenery_show", "turntable_scenery_item")))
+# (the pointers moved by bytes that are whole records)
+memory.ROM_BYTE_COUNTS = {("route_map_update", "background_setup"): "proved",
+                          ("stage_result_line_draw", "stage_result_place_text"): "proved",
+                          ("player_car_update", "crash_entry"): "proved",
+                          # (a piece's sprite is three times its first size step's number, and an object's size step
+                          # three times its own: the index is in fours of bytes)
+                          ("draw_object_one_piece", "sprite_size_step"): "data",
+                          ("draw_object_smoothed", "sprite_size_step"): "data",
+                          ("fork_branch_sprite", "sprite_size_step"): "data",
+                          ("put_object_sprites", "sprite_size_step"): "data",
+                          ("race_car_put_flat_sprite", "sprite_size_step"): "data",
+                          ("race_car_put_sprite", "sprite_size_step"): "data",
+                          ("road_row_draw", "sprite_size_step"): "data",
+                          ("road_row_pair_draw", "sprite_size_step"): "data",
+                          # (a view's places are 16 bytes, and the riders' are 8 and 12 into them)
+                          ("race_car_draw_part", "car_part_place"): "data",
+                          ("rider_gesture_place", "car_part_place"): "data",
+                          # (chute_entry_offset is 0, or 14 with the chutes shared)
+                          ("insert_coin", "coin_chute_variant"): "data"}
+# (network_check_blink_text takes its text record in R20, the object's register, where the network check's waits put
+# it just before: R26 is none of theirs)
+memory.CONTEXT_PARAMETERS = {"network_check_blink_text": (20, 26)}
+# (the pages of the road's page set, then the page table's bytes, at the start of the change and at its end)
+memory.SCRATCH_WALKS = {"road_tiles_change_update": (12, 26, ((0x17209, 0x1723C), (0x17288, 0x1729C),
+                                                              (0x17330, 0x17363), (0x173AF, 0x173C3)))}
+memory.ROM_FIELD_SYNCS = frozenset((("reserve_object_slot", "set_halfwords"), ("start_object", "slot"),
+                                    ("clear_race_state", "set_halfwords")))
+# (what start_object hands out, with the bytes earlier starts left, when all the slots are taken: it is on no list, so
+# nothing runs it, and no function reads the pointers of another object's host part)
+memory.ROM_SPARES = frozenset(("object_area.spare_object",))
 # the race car's rider and spray records, which race_car_draw and race_car_draw_spray point into the car with: the
 # place of each in race_car's fields
 memory.ROM_VIEWS = {"race_car_rider": {"driver": "object.race_car.driver_places",
@@ -224,6 +301,13 @@ memory.ROM_VIEWS = {"race_car_rider": {"driver": "object.race_car.driver_places"
 # the tables of links the C reads as arrays of pointers, which the loader makes (runtime/src/assets.c):
 # handling = car_handlings[model]; sprite_animations[animation]->frame_time
 memory.ROM_LINK_TABLES = frozenset(("advertise_sound_texts", "attract_car_names", "background_leaving_fades",
+                                    "automatic_panel_palette_lists", "background_lower_animation_tile_pages",
+                                    "background_palettes", "background_upper_animation_tile_pages",
+                                    "car_presentation_palette_cycle", "car_select_palette", "isdn_connecting_texts",
+                                    "isdn_failed_text", "isdn_other_side_text", "isdn_success_text",
+                                    "isdn_this_side_text", "isdn_total_text", "link_board_ic_texts",
+                                    "manual_panel_palette_lists", "ranking_palette", "route_map_background_palette",
+                                    "route_map_palette", "scene_palettes", "title_palette",
                                     "background_palette_fades", "background_register_lists",
                                     "background_road_palettes", "background_tile_page_lists", "car_crash_physics",
                                     "car_gear_lists", "car_handlings", "car_torque_curves", "coin_prompt_lcd_texts",
@@ -257,10 +341,18 @@ memory.ROM_LINK_RECORDS = frozenset(("car_handling", "palette_cycle_record", "sc
                                      # (3c.4 (d): what the spawned objects take, the lines of traffic, the song titles,
                                      # and the entries with a byte on top of their link: radio_songs[song].sound)
                                      "aurora_record", "flashing_scenery_record", "traffic_record",
-                                     "traffic_line_record", "song_title_record", "radio_song", "dj_message"))
+                                     "traffic_line_record", "song_title_record", "radio_song", "dj_message",
+                                     # (3c.5: a picture's lists of tile pages and of palettes)
+                                     "background_setup", "car_select_tilemap_setup",
+                                     # (a palette cycle's steps, the groups of the car select's turntable, whose
+                                     # lists are so far from them, and the lists of packed blocks, unused)
+                                     "palette_cycle_step", "turntable_scenery_group", "packed_block_entry"))
 # (an animation's entries after its record: a frame's link when positive, else an order, 0, -1 or -2 and the next
 # animation's number: frames[i] the pointer, frame_orders[i] the number)
-memory.ROM_LINK_MIXED = {"sprite_animation.frames": "frame_orders"}
+memory.ROM_LINK_MIXED = {"sprite_animation.frames": "frame_orders",
+                         # (a list of palettes, or how many bytes back its steps go on; a block's packed data, or
+                         # negative at its list's end)
+                         "palette_cycle_step.palettes": "bytes_back", "packed_block_entry.source": "end"}
 # (draw_object's draw mode and the road object stream's command: the switch is on the number that picks the
 # routine, and the C has no code address)
 memory.INDEX_SWITCHES = True
@@ -306,6 +398,13 @@ WIDTH_MEMORIES = ((0x200000, 0x300000, "work RAM", 0x20000), (0x300000, 0x400000
                   (0x400000, 0x500000, "sprite RAM", 0x20000), (0x700000, 0x800000, "sound RAM", 0x2000))
 WIDTH_ROUTINES = ("test_mode_memory_test_words", "test_mode_memory_test_nibbles", "test_mode_memory_test_bytes",
                   "unrolled_copy")
+# the string moves out of the program's data name their table: a fill with the zeros' 0, default_settings over
+# game->eeprom, a table's values (the LCD's bars by the links that lead to them); and the interrupts' handlers are
+# functions' numbers
+memory.ROM_COPIES = True
+memory.ROM_STATE_RECORDS = {"default_settings": "eeprom_contents"}
+memory.INTERRUPT_TABLE = "vector_table"
+memory.ROM_LINK_TABLES |= frozenset(("entry_countdown_lcd_texts", "lcd_countdown_bars"))
 # (R27 and R28 are not: no function reads what another left in them; player_car_project_road could, were
 # its projection pattern to skip every segment, but segment_projection_pattern starts with a 1)
 signatures.CONTEXT = (12, 14, 20, 23, 25, 32)

@@ -451,7 +451,7 @@ void put_object_sprites(uint16_t y, uint32_t height_scale, uint32_t width_scale,
 	{
 		attributes = piece->attributes ^ flip_bits;
 		size_step_offset = current_object->size_step * 3u;
-		size_step = record_at(sprite_size_steps, (uint16_t)(size_step_offset + piece->sprite) * 4u);
+		size_step = &sprite_size_steps[(uint16_t)(size_step_offset + piece->sprite) / 3u];
 		source_size = size_step->source_size;
 		sprite_source_size = source_size;
 		rom_offset = size_step->rom_offset;
@@ -513,7 +513,7 @@ void draw_object_one_piece(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint3
 	piece = sprite_animations[current_object->animation]->frames[current_object->frame]->pieces;
 	attributes = piece->attributes;
 	size_step_offset = current_object->size_step * 3u;
-	size_step = record_at(sprite_size_steps, (uint16_t)(size_step_offset + piece->sprite) * 4u);
+	size_step = &sprite_size_steps[(uint16_t)(size_step_offset + piece->sprite) / 3u];
 	source_size = size_step->source_size;
 	rom_offset = size_step->rom_offset;
 	palette_word = sprite_palettes[current_object->palette][0];
@@ -650,7 +650,7 @@ void draw_object_smoothed(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint32
 		SPRITE_WORDS(copy_entry)[0] = entry_word;
 		copy_entry += 2u;
 		size_step_offset = current_object->size_step * 3u;
-		size_step = record_at(sprite_size_steps, (uint16_t)(size_step_offset + piece->sprite) * 4u);
+		size_step = &sprite_size_steps[(uint16_t)(size_step_offset + piece->sprite) / 3u];
 		source_size = size_step->source_size;
 		sprite_source_size = source_size;
 		SPRITE_WORDS(sprite_entry)[0] = sprite_source_size;
@@ -934,11 +934,12 @@ void finish_sprite_list(void)
 void road_row_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_step_height)
 {
 	uint16_t places_mask = 0, previous_word = 0, sprite_width = 0, view_end = 0, x = 0, y = 0;
-	uint32_t attributes_and_size = 0, blank_place = 0, first_position = 0, item_count = 0, item_position = 0, items_left = 0, layer_head = 0, palette_word = 0, positions_moved = 0, previous_sprites = 0, projected_step = 0, ring_step = 0, size = 0, size_index = 0, size_steps = 0, size_table = 0, spacing = 0, sprite_entry = 0, sprite_place = 0, sprite_size_step = 0, sprite_then_height_bits = 0, window_then_width_bits = 0;
+	uint32_t attributes_and_size = 0, blank_place = 0, first_position = 0, item_count = 0, item_position = 0, items_left = 0, layer_head = 0, palette_word = 0, positions_moved = 0, previous_sprites = 0, projected_step = 0, ring_step = 0, size = 0, size_index = 0, size_step = 0, size_table = 0, spacing = 0, sprite_entry = 0, sprite_place = 0, sprite_then_height_bits = 0, window_then_width_bits = 0;
 	struct depth_list *depth_list = NULL;
 	struct projected_segment *projected_segment = NULL;
 	struct road_segment *ring_segment = NULL;
 	const struct sprite_piece *piece = NULL;
+	const struct sprite_size_step *size_steps = NULL, *sprite_size_step = NULL;
 	uint16_t items_in_view = 0;
 	uint32_t flags = 0, flags_long = 0, previous_first_position = 0;
 
@@ -1001,7 +1002,7 @@ void road_row_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, uint32
 	attributes_and_size = attributes_and_size & 0xC0u;
 	attributes_and_size = attributes_and_size ^ piece->attributes;
 	sprite_then_height_bits = piece->sprite;
-	size_steps = sprite_size_steps_ADDRESS + sprite_then_height_bits * 4u;
+	size_steps = &sprite_size_steps[sprite_then_height_bits / 3u];
 	sprite_entry = screen->sprite_list_last + 0x10u;
 	current_object->size_step = 0xFFu;
 	for (;;)
@@ -1037,21 +1038,17 @@ void road_row_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, uint32
 			size_index = size_index >> 5;
 			size_table = current_object->road_row.size_table;
 			size = shift_by(size, (uint8_t)road_row_size_shift_lists[size_table][(int32_t)size_index], 32);
-			sprite_size_step = road_row_size_step_lists[size_table][(int32_t)size_index];
-			if (sprite_size_step != current_object->size_step)
+			size_step = road_row_size_step_lists[size_table][(int32_t)size_index];
+			if (size_step != current_object->size_step)
 			{
-				current_object->size_step = sprite_size_step;
-				sprite_size_step = size_steps + sprite_size_step * 3u * 4u;
-				attributes_and_size = (attributes_and_size & 0xFFFFu) | ((uint32_t)SPRITE_SIZE_STEP(sprite_size_step)->source_size << 16);
-				sprite_size_step += 2u;
-				rom_offset_and_palette = SPRITE_SIZE_STEP(sprite_size_step - 0x2u)->rom_offset;
-				sprite_size_step += 2u;
-				*p_step_height = SPRITE_SIZE_STEP(sprite_size_step - 0x4u)->height;
-				sprite_size_step += 2u;
-				sprite_then_height_bits = SPRITE_SIZE_STEP(sprite_size_step - 0x6u)->height_bits;
-				sprite_size_step += 2u;
-				piece_width = SPRITE_SIZE_STEP(sprite_size_step - 0x8u)->width;
-				window_then_width_bits = SPRITE_SIZE_STEP(sprite_size_step - 0x8u)->width_bits | screen->sprite_screen_bit;
+				current_object->size_step = size_step;
+				sprite_size_step = size_steps + size_step;
+				attributes_and_size = (attributes_and_size & 0xFFFFu) | ((uint32_t)sprite_size_step->source_size << 16);
+				rom_offset_and_palette = sprite_size_step->rom_offset;
+				*p_step_height = sprite_size_step->height;
+				sprite_then_height_bits = sprite_size_step->height_bits;
+				piece_width = sprite_size_step->width;
+				window_then_width_bits = sprite_size_step->width_bits | screen->sprite_screen_bit;
 				rom_offset_and_palette |= palette_word;
 			}
 			sprite_width = (uint16_t)((size * piece_width) >> 8);
@@ -1163,11 +1160,12 @@ void road_row_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, uint32
 void road_row_pair_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_step_height)
 {
 	uint16_t halfway_word = 0, mirror_bits = 0, offset_x = 0, places_mask = 0, sprite_width = 0, view_end = 0, y = 0;
-	uint32_t attributes_and_size = 0, blank_place = 0, first_position = 0, item_count = 0, item_position = 0, items_left = 0, layer_head = 0, pair_x = 0, palette_word = 0, positions_moved = 0, previous_sprites = 0, projected_step = 0, ring_step = 0, size = 0, size_index = 0, size_steps = 0, size_table = 0, spacing = 0, sprite_entry = 0, sprite_place = 0, sprite_size_step = 0, sprite_then_height_bits = 0, window_then_width_bits = 0;
+	uint32_t attributes_and_size = 0, blank_place = 0, first_position = 0, item_count = 0, item_position = 0, items_left = 0, layer_head = 0, pair_x = 0, palette_word = 0, positions_moved = 0, previous_sprites = 0, projected_step = 0, ring_step = 0, size = 0, size_index = 0, size_step = 0, size_table = 0, spacing = 0, sprite_entry = 0, sprite_place = 0, sprite_then_height_bits = 0, window_then_width_bits = 0;
 	struct depth_list *depth_list = NULL;
 	struct projected_segment *projected_segment = NULL;
 	struct road_segment *ring_segment = NULL;
 	const struct sprite_piece *piece = NULL;
+	const struct sprite_size_step *size_steps = NULL, *sprite_size_step = NULL;
 	uint16_t items_in_view = 0;
 	uint32_t flags = 0, flags_long = 0, previous_first_position = 0;
 
@@ -1231,7 +1229,7 @@ void road_row_pair_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, u
 	attributes_and_size = attributes_and_size & 0xC0u;
 	attributes_and_size = attributes_and_size ^ piece->attributes;
 	sprite_then_height_bits = piece->sprite;
-	size_steps = sprite_size_steps_ADDRESS + sprite_then_height_bits * 4u;
+	size_steps = &sprite_size_steps[sprite_then_height_bits / 3u];
 	sprite_entry = screen->sprite_list_last + 0x10u;
 	current_object->size_step = 0xFFu;
 	for (;;)
@@ -1253,21 +1251,17 @@ void road_row_pair_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, u
 			size_index = size_index >> 5;
 			size_table = current_object->road_row.size_table;
 			size = shift_by(size, (uint8_t)road_row_size_shift_lists[size_table][(int32_t)size_index], 32);
-			sprite_size_step = road_row_size_step_lists[size_table][(int32_t)size_index];
-			if (sprite_size_step != current_object->size_step)
+			size_step = road_row_size_step_lists[size_table][(int32_t)size_index];
+			if (size_step != current_object->size_step)
 			{
-				current_object->size_step = sprite_size_step;
-				sprite_size_step = size_steps + sprite_size_step * 3u * 4u;
-				attributes_and_size = (attributes_and_size & 0xFFFFu) | ((uint32_t)SPRITE_SIZE_STEP(sprite_size_step)->source_size << 16);
-				sprite_size_step += 2u;
-				rom_offset_and_palette = SPRITE_SIZE_STEP(sprite_size_step - 0x2u)->rom_offset;
-				sprite_size_step += 2u;
-				*p_step_height = SPRITE_SIZE_STEP(sprite_size_step - 0x4u)->height;
-				sprite_size_step += 2u;
-				sprite_then_height_bits = SPRITE_SIZE_STEP(sprite_size_step - 0x6u)->height_bits;
-				sprite_size_step += 2u;
-				piece_width = SPRITE_SIZE_STEP(sprite_size_step - 0x8u)->width;
-				window_then_width_bits = SPRITE_SIZE_STEP(sprite_size_step - 0x8u)->width_bits | screen->sprite_screen_bit;
+				current_object->size_step = size_step;
+				sprite_size_step = size_steps + size_step;
+				attributes_and_size = (attributes_and_size & 0xFFFFu) | ((uint32_t)sprite_size_step->source_size << 16);
+				rom_offset_and_palette = sprite_size_step->rom_offset;
+				*p_step_height = sprite_size_step->height;
+				sprite_then_height_bits = sprite_size_step->height_bits;
+				piece_width = sprite_size_step->width;
+				window_then_width_bits = sprite_size_step->width_bits | screen->sprite_screen_bit;
 				rom_offset_and_palette |= palette_word;
 			}
 			sprite_width = (uint16_t)((size * piece_width) >> 8);

@@ -35,9 +35,11 @@ void race_background_update(void)
 	uint32_t zero = 0;
 	uint8_t background_2 = 0, branch = 0, first_stage_2 = 0;
 	uint16_t scroll_x = 0, scroll_y = 0, scroll_y_limit = 0, view_turn = 0;
-	uint32_t animation = 0, background = 0, background_inverted = 0, first_stage = 0, index = 0, mixer_bits = 0, new_background = 0, page_count = 0, page_half = 0, page_number = 0, page_word_set = 0, palettes = 0, route_stage = 0, tile_page_list = 0;
+	uint32_t animation = 0, background = 0, background_inverted = 0, first_stage = 0, index = 0, mixer_bits = 0, new_background = 0, page_count = 0, page_half = 0, page_number = 0, page_word_set = 0, route_stage = 0;
 	const uint32_t *next_page_words = NULL;
 	uint16_t *mixer_address = NULL;
+	uint32_t *tile_page_list = NULL;
+	const struct palette_block_list *palettes = NULL;
 	const struct palette_fade_list *fades = NULL, *road_fades = NULL;
 	const struct race_background_layer_setup *race_background_layer_setup = NULL;
 	const struct road_palette_record *road_palettes = NULL;
@@ -74,11 +76,11 @@ void race_background_update(void)
 			background_inverted = (uint8_t)~stage_backgrounds[background_inverted];
 		first_background = ~background_inverted;
 		current_object->race_background.background = first_background;
-		tile_page_list = address_of(current_object) + 0x2Cu;
+		tile_page_list = &current_object->race_background.page_list[0];
 		tile_pages = &no_background_tile_pages;
 		if ((int8_t)first_background >= 0)
 			tile_pages = background_tile_page_lists[(uint8_t)~background_inverted] + 4;
-		r12 = tile_page_list;
+		r12 = address_of(tile_page_list);
 		page_number = current_object->race_background.page_half * 5u * 2u + 1u;
 		page_count = 4u;
 		do
@@ -99,7 +101,7 @@ void race_background_update(void)
 		screen->background_at_start = 0xFFu;
 		first_stage = screen->first_stage;
 		race_background_start_objects(first_stage);
-		palettes = no_background_palettes_ADDRESS;
+		palettes = no_background_palettes;
 		background = current_object->race_background.background;
 		if ((int8_t)background >= 0)
 		{
@@ -141,9 +143,9 @@ void race_background_update(void)
 		else
 			new_background = (uint8_t)(new_background + 0x2Au);
 		current_object->race_background.background = new_background;
-		tile_page_list = address_of(current_object) + 0x2Cu;
+		tile_page_list = &current_object->race_background.page_list[0];
 		tile_pages = background_tile_page_lists[new_background];
-		r12 = tile_page_list;
+		r12 = address_of(tile_page_list);
 		page_half = current_object->race_background.page_half;
 		page_half = page_half ^ 2u;
 		current_object->race_background.page_half = page_half;
@@ -311,8 +313,8 @@ void race_background_update(void)
    background_lower_animation_tile_pages by screen) and starts it (race_background_lower_animation). */
 void race_background_start_lower_animation(void)
 {
-	uint32_t tile_pages = 0;
 	struct object *object = NULL;
+	const uint32_t *tile_pages = NULL;
 
 	tile_pages = background_lower_animation_tile_pages[screen->index];
 	queue_tile_pages(tile_pages);
@@ -363,8 +365,8 @@ void race_background_lower_animation_cycle(void)
    R0 and screen) and starts it (race_background_upper_animation). */
 void race_background_start_upper_animation(uint32_t animation)
 {
-	uint32_t tile_pages = 0;
 	struct object *object = NULL;
+	const uint32_t *tile_pages = NULL;
 
 	animation = animation * 2u;
 	tile_pages = background_upper_animation_tile_pages[(uint8_t)(animation + screen->index)];
@@ -423,9 +425,11 @@ void race_background_upper_animation_cycle(void)
    title_screen_update. */
 void set_up_background(const struct background_setup *background_setup)
 {
-	uint32_t mixer_bits = 0, palette_list = 0, tile_pages = 0;
+	uint32_t mixer_bits = 0;
 	const struct background_registers *background_registers = NULL;
 	uint16_t *mixer_address = NULL;
+	const struct palette_block_list *palette_list = NULL;
+	const uint32_t *tile_pages = NULL;
 	struct tilemap_banks *tile_banks_address = NULL;
 	struct tilemap_pages *pages_address = NULL;
 	uint8_t tile_bank = 0, second_tile_bank = 0;
@@ -495,7 +499,7 @@ void race_background_start_objects(uint32_t stage)
 		{
 			object = start_object();
 			object->handler = pair->handler;
-			host_set_list_data(object, pair->data);
+			host_of(object)->list_data = pair->data;
 			object->parent = address_of(current_object);
 			objects_left--;
 			pair++;
@@ -511,9 +515,9 @@ void race_background_start_objects(uint32_t stage)
 void palette_cycle_update(void)
 {
 	uint16_t step_frames = 0;
-	uint32_t palettes = 0;
+	const struct palette_block_list *palettes = NULL;
 	const struct palette_cycle_record *palette_cycle_record = NULL;
-	const uint32_t *palette_list = NULL;
+	const struct palette_cycle_step *palette_list = NULL;
 	uint16_t delay = 0, frames_left = 0, step_countdown = 0;
 
 	switch (current_object->state)
@@ -601,12 +605,12 @@ void palette_cycle_update(void)
 		return;
 	current_object->palette_cycle.step_countdown = current_object->palette_cycle.step_frames;
 	palette_list = host_of(current_object)->palette_cycle.palette_list;
-	palettes = palette_list[0];
+	palettes = palette_list->palettes;
 	palette_list++;
-	if ((int32_t)palettes < 0)
+	if (palettes == NULL)
 	{
-		palette_list = rom_pointer(address_of(palette_list) + palettes);
-		palettes = palette_list[0];
+		palette_list -= (0u - palette_list[-1].bytes_back) / 4u;
+		palettes = palette_list->palettes;
 		palette_list++;
 	}
 	host_of(current_object)->palette_cycle.palette_list = palette_list;

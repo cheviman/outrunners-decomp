@@ -890,9 +890,10 @@ void goal_update(void)
 {
 	uint8_t dj_message = 0;
 	uint16_t sound_code = 0;
-	uint32_t animation = 0, finish_time = 0, object = 0, text = 0;
+	uint32_t animation = 0, finish_time = 0, object = 0, time_text = 0;
 	struct object *result_object = NULL;
 	const struct song_title_record *song_title = NULL;
+	const struct sprite_text_record *text = NULL;
 	uint16_t timer = 0, title_timer = 0, result_timer = 0, show_timer = 0;
 
 	switch (current_object->state)
@@ -956,20 +957,20 @@ void goal_update(void)
 			return;
 		}
 		draw_object(sound_code);
-		text = total_time_text_ADDRESS;
-		draw_text(rom_pointer(text));
-		text = address_of(current_object) + 0x80u;
-		draw_text(rom_pointer(text));
+		text = total_time_text;
+		draw_text(text);
+		time_text = address_of(current_object) + 0x80u;
+		draw_text(rom_pointer(time_text));
 		return;
 	case 5:
 		result_timer = current_object->goal.timer;
 		current_object->goal.timer = result_timer - 1u;
 		if (result_timer != 1u)
 		{
-			text = total_time_text_ADDRESS;
-			draw_text(rom_pointer(text));
-			text = address_of(current_object) + 0x80u;
-			draw_text(rom_pointer(text));
+			text = total_time_text;
+			draw_text(text);
+			time_text = address_of(current_object) + 0x80u;
+			draw_text(rom_pointer(time_text));
 			return;
 		}
 		current_object->flags = 0u;
@@ -980,10 +981,10 @@ void goal_update(void)
 	if (show_timer != 1u)
 	{
 		draw_object(sound_code);
-		text = total_time_text_ADDRESS;
-		draw_text(rom_pointer(text));
-		text = address_of(current_object) + 0x80u;
-		draw_text(rom_pointer(text));
+		text = total_time_text;
+		draw_text(text);
+		time_text = address_of(current_object) + 0x80u;
+		draw_text(rom_pointer(time_text));
 		return;
 	}
 	song_title = dream_flying_song_title;
@@ -1006,10 +1007,10 @@ void goal_update(void)
 		return;
 	}
 	draw_object(sound_code);
-	text = total_time_text_ADDRESS;
-	draw_text(rom_pointer(text));
-	text = address_of(current_object) + 0x80u;
-	draw_text(rom_pointer(text));
+	text = total_time_text;
+	draw_text(text);
+	time_text = address_of(current_object) + 0x80u;
+	draw_text(rom_pointer(time_text));
 }
 
 /* With two players, the result at the end of the race: the screen's place in big letters (animation 2F8:
@@ -1153,7 +1154,7 @@ void branch_arrow_update(void)
 			palette_list++;
 			if ((int16_t)palette < 0)
 			{
-				palette_list = rom_pointer(address_of(palette_list) + palette);
+				palette_list -= (0u - palette) / 2u;
 				palette = (uint16_t)palette_list[0];
 				palette_list++;
 			}
@@ -1183,7 +1184,7 @@ void branch_arrow_update(void)
 	palette_list++;
 	if ((int16_t)palette < 0)
 	{
-		palette_list = rom_pointer(address_of(palette_list) + palette);
+		palette_list -= (0u - palette) / 2u;
 		palette = (uint16_t)palette_list[0];
 		palette_list++;
 	}
@@ -1386,9 +1387,10 @@ void checkpoint_board_update(void)
 void checkpoint_board_draw_row(uint32_t player)
 {
 	uint16_t row_x = 0, text_attribute = 0;
-	uint32_t animation = 0, row = 0, row_x_2 = 0, text_x = 0, time_text = 0;
+	uint32_t animation = 0, row = 0, row_x_2 = 0, text_x = 0;
 	uint32_t *car_sprite = NULL;
 	const struct checkpoint_board_place *place = NULL;
+	uint8_t *time_text = NULL;
 
 	place = &checkpoint_board_number_places[current_object->checkpoint_board.row];
 	current_object->x = place->x + current_object->checkpoint_board.row_offsets[(int32_t)player];
@@ -1418,7 +1420,7 @@ void checkpoint_board_draw_row(uint32_t player)
 	text_attribute = 0xC0u;
 	if (row != 0u)
 		text_attribute = 0x90u;
-	time_text = address_of(current_object) + 0xB0u + player * 2u * 4u;
+	time_text = pointer_to(address_of(current_object) + 0xB0u + player * 2u * 4u);
 	draw_text_at(text_x, text_attribute, time_text);
 	row_x_2 = current_object->checkpoint_board.row;
 	if (row_x_2 == 0u)

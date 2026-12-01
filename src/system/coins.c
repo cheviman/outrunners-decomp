@@ -43,7 +43,8 @@ void update_coins(void)
 {
 	uint8_t meter_bit = 0, pressed_switches = 0, released_switches = 0, sound = 0;
 	uint16_t credits_given = 0;
-	uint32_t chute_entry = 0, counter = 0, seat_credits = 0, service_sounds = 0;
+	uint32_t counter = 0, seat_credits = 0, service_sounds = 0;
+	const struct coin_chute *chute_entry = NULL;
 	struct coin_meter *coin_meter = NULL;
 	uint32_t saved_screen = 0;
 	uint8_t released_chutes = 0;
@@ -107,14 +108,14 @@ void update_coins(void)
 	{
 		credits_given = 0u;
 		r12 = SCREEN_1;
-		chute_entry = seat1_first_chute_entry_ADDRESS;
+		chute_entry = seat1_first_chute_entry;
 		credits_given = insert_coin(released_switches, credits_given, chute_entry);
-		chute_entry = seat1_second_chute_entry_ADDRESS;
+		chute_entry = seat1_second_chute_entry;
 		credits_given = insert_coin(released_switches, credits_given, chute_entry);
 		r12 = SCREEN_2;
-		chute_entry = seat2_first_chute_entry_ADDRESS;
+		chute_entry = seat2_first_chute_entry;
 		credits_given = insert_coin(released_switches, credits_given, chute_entry);
-		chute_entry = seat2_second_chute_entry_ADDRESS;
+		chute_entry = seat2_second_chute_entry;
 		credits_given = insert_coin(released_switches, credits_given, chute_entry);
 		counter = SOUND_RAM + 0x1F02u;
 		bookkeeping_add16(counter, credits_given);
@@ -246,30 +247,30 @@ uint16_t add_service_credit(uint16_t credits_given, struct seat_credits *seat_cr
    credit record's third byte; one more unit each bonus_adder, when set) and toward a credit (its second
    byte, seat1_coin_units: a credit each coins_per_credit, up to 9, show_title_on_credit). Returns R9
    plus the credits given. */
-uint16_t insert_coin(uint8_t released_switches, uint16_t credits_given, uint32_t chute_entry)
+uint16_t insert_coin(uint8_t released_switches, uint16_t credits_given, const struct coin_chute *chute_entry)
 {
 	uint8_t bonus_units = 0, chute_units = 0, credit_units = 0, units_per_credit = 0;
 	uint32_t counter = 0, units_per_bonus = 0;
+	const struct coin_chute_variant *variant = NULL;
 	struct seat_credits *seat_credits = NULL;
 	uint8_t *coin_sounds = NULL;
 	uint32_t switch_bit = 0, owed_pulses = 0;
 
-	switch_bit = COIN_CHUTE(chute_entry)->switch_bit;
-	chute_entry += 4u;
+	switch_bit = chute_entry->switch_bit;
 	if ((released_switches & shl32(1u, (int)(switch_bit))) == 0u)
 		return credits_given;
-	coin_sounds = pointer_to(COIN_CHUTE(chute_entry - 0x4u)->coin_sounds);
-	chute_entry = chute_entry + 4u + world->chute_entry_offset;
-	seat_credits = pointer_to(COIN_CHUTE_VARIANT(chute_entry)->credits);
-	io_write8(EVENT_CODE, COIN_CHUTE_VARIANT(chute_entry)->event_code);
-	owed_pulses = COIN_CHUTE_VARIANT(chute_entry)->pulses_owed;
+	coin_sounds = pointer_to(chute_entry->coin_sounds);
+	variant = &chute_entry->variants[world->chute_entry_offset / 0x14u];
+	seat_credits = pointer_to(variant->credits);
+	io_write8(EVENT_CODE, variant->event_code);
+	owed_pulses = variant->pulses_owed;
 	COIN_METER(owed_pulses - 0x2u)->pulses_owed++;
-	counter = COIN_CHUTE_VARIANT(chute_entry)->counter;
+	counter = variant->counter;
 	bookkeeping_increment16(counter);
 	if (seat_credits->credits >= 9u)
 		return credits_given;
 	coin_sounds[0]++;
-	chute_units = CHUTE_UNIT_SETTINGS(COIN_CHUTE_VARIANT(chute_entry)->coin_units)[0];
+	chute_units = CHUTE_UNIT_SETTINGS(variant->coin_units)[0];
 	units_per_bonus = game->eeprom.settings.bonus_adder;
 	if (units_per_bonus != 0u)
 	{

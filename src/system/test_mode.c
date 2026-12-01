@@ -3110,7 +3110,7 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 		else
 		{
 			cell = row_cell;
-			colour_name = rom_pointer(car_colour_names_ADDRESS + car_then_time * 3u * 2u);
+			colour_name = &car_colour_names[car_then_time * 3u * 2u];
 			character = (uint16_t)(0x6400u | colour_name[0]);
 			TEXT_LAYER_CELLS(cell)[0] = character;
 			colour_name++;
@@ -3146,7 +3146,7 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 			record++;
 			car_then_time = BACKUP_COURSE_RECORD(record - 0x4u)->time;
 			zero_character = 0x6430u;
-			digit_step = rom_pointer(time_digit_steps_ADDRESS);
+			digit_step = time_digit_steps;
 			record += 2u;
 			cell += 4u;
 			do
@@ -3306,7 +3306,7 @@ void test_mode_backup_data_clear_run(void)
 		character = bookkeeping_reset(character);
 		text = backup_data_clear_completed_text;
 		test_mode_draw_texts((uint16_t)character, text);
-		instructions_cell = 0x310000u | (test_mode_instructions_text[0] | ((uint32_t)test_mode_instructions_text[1] << 8u));
+		instructions_cell = 0x310000u | (test_mode_instructions_text[0] | (test_mode_instructions_text[1] << 8u));
 		hidden_colour = 0x6Eu;
 		test_mode_colour_line(hidden_colour, instructions_cell);
 		test_mode_show_exit_prompt();
@@ -3397,17 +3397,17 @@ void test_mode_exit_caution_wait(void)
 uint16_t test_mode_set_up_colours(void)
 {
 	uint16_t background_colour = 0, level = 0, level_colour = 0, white = 0;
-	uint32_t halfword_count = 0, ignored = 0, levels_left = 0, palette_place = 0, rows_left = 0, screen_1_colour = 0, screen_2_colour = 0, tile_place = 0, tile_row = 0, tile_step = 0, tiles_left = 0;
+	uint32_t halfword_count = 0, levels_left = 0, palette_place = 0, rows_left = 0, screen_1_colour = 0, screen_2_colour = 0, tile_place = 0, tile_row = 0, tile_step = 0, tiles_left = 0;
 
 	background_colour = 0x733u;
 	set_halfwords(PALETTE_RAM + 0x8000u, 0x4000u, background_colour);
 	set_halfwords(0x688000u, 0x4000u, background_colour);
 	halfword_count = test_mode_palettes_1_bytes;
 	halfword_count = halfword_count >> 1;
-	move_halfwords(PALETTE_RAM + 0x9E00u, test_mode_palettes_1_ADDRESS, halfword_count);
+	copy_table(PALETTE_RAM + 0x9E00u, test_mode_palettes_1, halfword_count);
 	halfword_count = test_mode_palettes_2_bytes;
 	halfword_count = halfword_count >> 1;
-	move_string(test_mode_palettes_2_ADDRESS, halfword_count, 0x689E00u, halfword_count, 2u, 0u, 0u, 0u, &palette_place, &ignored);
+	palette_place = copy_table(0x689E00u, test_mode_palettes_2, halfword_count);
 	level = 0u;
 	levels_left = 0x20u;
 	palette_place = (palette_place & ~0x8000u) + 2u;

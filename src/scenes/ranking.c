@@ -731,9 +731,10 @@ void passing_car_update(void)
    bit 2); send_video_registers = FF to send the registers. */
 void ranking_background_load(void)
 {
-	uint32_t background_number = 0, colour_list = 0, index = 0, mixer_priority = 0, page_numbers = 0, pages_to_copy = 0, queued_pages = 0;
+	uint32_t background_number = 0, index = 0, mixer_priority = 0, page_numbers = 0, pages_to_copy = 0;
 	uint16_t *mixer_place = NULL;
-	uint32_t *page_place = NULL;
+	uint32_t *page_place = NULL, *queued_pages = NULL;
+	const struct palette_block_list *colour_list = NULL;
 	const struct palette_fade_list *palette_fades = NULL;
 	const struct ranking_background_registers *ranking_background_registers = NULL;
 	const uint32_t *background_pages = NULL;
@@ -759,7 +760,7 @@ void ranking_background_load(void)
 	saved_fades = background_palette_fades[background_number];
 	colour_list = background_palettes[background_number];
 	background_pages = background_tile_page_lists[background_number] + 4;
-	page_place = &current_object->ranking_background.page_list;
+	page_place = &current_object->ranking_background.page_list[0];
 	page_numbers = ranking_background_page_numbers[screen->index];
 	pages_to_copy = 4u;
 	do
@@ -771,7 +772,7 @@ void ranking_background_load(void)
 		background_pages++;
 	} while (pages_to_copy != 0u);
 	page_place[0] = 0xFFFFFFFFu;
-	queued_pages = address_of(current_object) + 0xB0u;
+	queued_pages = &current_object->ranking_background.page_list[0];
 	queue_tile_pages(queued_pages);
 	queue_palette_list(colour_list);
 	palette_fades = saved_fades;

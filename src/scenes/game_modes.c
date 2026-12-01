@@ -19,8 +19,8 @@
    first. */
 void game_mode_title(void)
 {
-	uint32_t colour_block = 0;
 	struct object *object = NULL;
+	const struct palette_block *colour_block = NULL;
 	uint16_t mode_timer = 0;
 
 	attract_lamps_update();
@@ -103,8 +103,8 @@ void game_mode_restart(void)
    mode 4 (the demo race). attract_lamps_update every frame first. */
 void game_mode_car_presentation(void)
 {
-	uint32_t colour_block = 0;
 	const uint32_t *handler_list = NULL;
+	const struct palette_block *colour_block = NULL;
 	uint16_t mode_timer = 0;
 
 	attract_lamps_update();
@@ -146,7 +146,7 @@ void game_mode_car_presentation(void)
 	clear_text_layer();
 	colour_block = scene_palettes[attract_car_scene_palettes[screen->attract_car]];
 	queue_palette(colour_block);
-	colour_block = black_background_palette_ADDRESS;
+	colour_block = black_background_palette;
 	queue_palette(colour_block);
 	handler_list = car_presentation_objects;
 	start_object_list(handler_list);
@@ -274,9 +274,9 @@ uint32_t demo_race_end(uint32_t left_caller)
    1 (back to the title). attract_lamps_update every frame first. */
 void game_mode_ranking(void)
 {
-	uint32_t colour_block = 0;
 	struct object *object = NULL;
 	const uint32_t *handler_list = NULL;
+	const struct palette_block *colour_block = NULL;
 	uint16_t mode_timer = 0;
 
 	attract_lamps_update();
@@ -366,10 +366,11 @@ void game_mode_play(void)
 {
 	uint32_t zero = 0;
 	uint8_t model = 0, player = 0, sound_code = 0, stage = 0;
-	uint32_t bookkeeping_entry = 0, colour_block = 0, demo_record = 0, index = 0, race = 0, racers_left = 0, stage_level = 0, time_played = 0;
+	uint32_t bookkeeping_entry = 0, demo_record = 0, index = 0, race = 0, racers_left = 0, stage_level = 0, time_played = 0;
 	const struct demo_race_choice *demo_race_choice = NULL;
 	struct object *car = NULL, *object = NULL;
 	const uint32_t *handler_list = NULL;
+	const struct palette_block *colour_block = NULL;
 	struct screen_lamps *lamp_place = NULL;
 	const struct song_title_record *song_title = NULL;
 	uint8_t racer = 0;
@@ -754,7 +755,7 @@ void clear_screen(void)
 void clear_race_state(void)
 {
 	race_record_clear();
-	move_halfwords(address_of(player_car), zero_block_ADDRESS, 0x180u);
+	set_halfwords(address_of(player_car), 0x180u, 0u);
 	car_sync(player_car);
 	memset(&screen->progress, 0, sizeof screen->progress);
 	memset(screen->views, 0, sizeof screen->views);

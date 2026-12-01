@@ -15,7 +15,7 @@
    RAM at 318000. */
 void load_text_font(void)
 {
-	move_halfwords(VIDEO_RAM + 0x18000u, text_font_ADDRESS, 0x1800u);
+	copy_table(VIDEO_RAM + 0x18000u, text_font, 0x1800u);
 }
 
 /* Unused: builds the text layer's first 128 characters (318000, where load_text_font puts its 384) from
@@ -74,35 +74,35 @@ void print_text_layer_list(const struct text_layer_record *text_record)
 {
 	do
 	{
-		text_record = rom_pointer(print_text_layer(address_of(text_record)));
+		text_record = print_text_layer(text_record);
 	} while (text_record->cell != 0xFFFFu);
 }
 
 /* Writes a string on the text layer: from the record R19, the cell's address (310000 + its first
    halfword), an attribute byte (the cells' high byte: palette) and the characters, closed by 0; returns
    the address after it. */
-uint32_t print_text_layer(uint32_t text_record)
+const void *print_text_layer(const struct text_layer_record *text_record)
 {
 	uint16_t cell = 0;
 	uint32_t cell_place = 0;
+	const uint8_t *characters = NULL;
 
-	cell_place = 0x310000u | TEXT_LAYER_RECORD(text_record)->cell;
-	text_record += 2u;
-	cell = (uint16_t)((uint32_t)TEXT_LAYER_RECORD(text_record - 0x2u)->attribute << 8);
-	text_record++;
-	cell |= TEXT_CHARACTERS(text_record)[0];
-	text_record++;
+	cell_place = 0x310000u | text_record->cell;
+	cell = (uint16_t)((uint32_t)text_record->attribute << 8);
+	characters = text_record->characters;
+	cell |= characters[0];
+	characters++;
 	if ((uint8_t)cell != 0u)
 	{
 		do
 		{
 			TEXT_LAYER_CELLS(cell_place)[0] = cell;
-			cell = (uint16_t)((cell & ~0xFFu) | TEXT_CHARACTERS(text_record)[0]);
+			cell = (uint16_t)((cell & ~0xFFu) | characters[0]);
 			cell_place += 2u;
-			text_record++;
+			characters++;
 		} while ((uint8_t)cell != 0u);
 	}
-	return text_record;
+	return characters;
 }
 
 /* Unused: erases a string from the text layer: from the cell of the print_text_layer record R19, writes
@@ -124,25 +124,25 @@ void erase_text_layer_to_blank_character(const struct text_layer_record *text_re
 /* Unused: print_text_layer with the characters as halfwords: from the record R19, the cell's address
    (310000 + its first halfword), the attribute byte, then the characters, 16 bits each (ORed with the
    attribute << 8, so they can reach past 255: the font has 384), closed by a 0 halfword. */
-void print_text_layer_halfwords(uint32_t text_record)
+void print_text_layer_halfwords(const struct text_layer_halfword_record *text_record)
 {
 	uint16_t attribute = 0, character = 0;
 	uint32_t cell_place = 0;
+	const unaligned_uint16 *characters = NULL;
 
-	cell_place = 0x310000u | TEXT_LAYER_RECORD(text_record)->cell;
-	text_record += 2u;
-	attribute = (uint16_t)((uint32_t)TEXT_LAYER_RECORD(text_record - 0x2u)->attribute << 8);
-	text_record++;
-	character = TEXT_HALFWORD_CHARACTERS(text_record)[0];
-	text_record += 2u;
+	cell_place = 0x310000u | text_record->cell;
+	attribute = (uint16_t)((uint32_t)text_record->attribute << 8);
+	characters = text_record->characters;
+	character = characters[0];
+	characters++;
 	if (character != 0u)
 	{
 		do
 		{
 			TEXT_LAYER_CELLS(cell_place)[0] = character | attribute;
-			character = TEXT_HALFWORD_CHARACTERS(text_record)[0];
+			character = characters[0];
 			cell_place += 2u;
-			text_record += 2u;
+			characters++;
 		} while (character != 0u);
 	}
 }
@@ -288,7 +288,7 @@ uint32_t binary_to_bcd(uint32_t number)
 /* Draws the string at R18 as draw_text does (a sprite per character into the screen's sprite list), at
    the place R3 holds (x in its low half, y in its high half, as a text record's first 32 bits) with the
    attribute R5. Used by stage_result_line, stage_indicator_draw and song_title_show (the song title). */
-void draw_text_at(uint32_t place, uint16_t attribute, uint32_t text)
+void draw_text_at(uint32_t place, uint16_t attribute, const uint8_t *text)
 {
 	uint16_t font = 0;
 	uint32_t sprite = 0, sprite_copy = 0, sprite_size = 0, sprite_words_0 = 0;
@@ -307,12 +307,13 @@ void draw_text_at(uint32_t place, uint16_t attribute, uint32_t text)
 
 /* Draws the text record R19 (x and y, an attribute, a string closed by 0) as one sprite per character
    and returns the address of the record after it. */
-uint32_t draw_text(const struct sprite_text_record *text_record)
+const void *draw_text(const struct sprite_text_record *text_record)
 {
 	uint16_t attribute = 0, font = 0;
-	uint32_t place = 0, sprite = 0, sprite_copy = 0, sprite_size = 0, sprite_words_0 = 0, text = 0;
+	uint32_t place = 0, sprite = 0, sprite_copy = 0, sprite_size = 0, sprite_words_0 = 0;
+	const uint8_t *text = NULL;
 
-	text = address_of(text_record) + 6u;
+	text = text_record->characters;
 	sprite = screen->sprite_list_last + 0x10u;
 	if (screen->sprite_list_limit <= sprite)
 		return text;
@@ -331,14 +332,14 @@ uint32_t draw_text(const struct sprite_text_record *text_record)
    more each character), the graphics R4 + 8 * the character, the attribute R5; then links them into
    depth layer 19E (screen 5678, drawn after nearly all the others) and counts them (sprite_groups).
    Returns the address after the string. The end of draw_text and draw_text_at. */
-uint32_t draw_text_sprites(uint32_t sprite_words_0_1, uint32_t sprite_size, uint32_t place, uint16_t font, uint16_t attribute, uint32_t sprite, uint32_t sprite_copy, uint32_t text)
+const uint8_t *draw_text_sprites(uint32_t sprite_words_0_1, uint32_t sprite_size, uint32_t place, uint16_t font, uint16_t attribute, uint32_t sprite, uint32_t sprite_copy, const uint8_t *text)
 {
 	uint16_t character = 0;
 	uint32_t first_sprite = 0, text_depth_list_head = 0, x_step = 0;
 	struct screen *depth_layer = NULL;
 	uint8_t next_character = 0;
 
-	character = TEXT_CHARACTERS(text)[0];
+	character = text[0];
 	x_step = 0x80000u;
 	text++;
 	do
@@ -370,7 +371,7 @@ uint32_t draw_text_sprites(uint32_t sprite_words_0_1, uint32_t sprite_size, uint
 		SPRITE_WORDS(sprite_copy)[0] = attribute;
 		sprite_copy += 2u;
 		place += x_step;
-		next_character = TEXT_CHARACTERS(text)[0];
+		next_character = text[0];
 		text++;
 		character = next_character;
 		sprite += 2u;

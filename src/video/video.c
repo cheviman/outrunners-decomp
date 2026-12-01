@@ -93,7 +93,7 @@ void clear_screen_ram(void)
 	block_halfwords = 0x200u;
 	do
 	{
-		move_halfwords(block, zero_block_ADDRESS, block_halfwords);
+		set_halfwords(block, block_halfwords, 0u);
 		block += 0x400u;
 		blocks_left--;
 	} while (blocks_left != 0u);
@@ -115,8 +115,8 @@ uint16_t init_video(void)
 		game->video_registers[0] |= 0x200u;
 	}
 	memset(game->scroll_targets, 0, sizeof game->scroll_targets);
-	move_halfwords(VIDEO_RAM + 0x1FF02u, video_register_defaults_ADDRESS, 0x47u);
-	move_halfwords(video_registers_ADDRESS + 0x2u, video_register_defaults_ADDRESS, 0x47u);
+	copy_table(VIDEO_RAM + 0x1FF02u, video_register_defaults, 0x47u);
+	copy_table(video_registers_ADDRESS + 0x2u, video_register_defaults, 0x47u);
 	return reset_tile_layers();
 }
 
@@ -157,7 +157,7 @@ void clear_video_ram(void)
 	block_halfwords = 0x80u;
 	do
 	{
-		move_halfwords(block, zero_block_ADDRESS, block_halfwords);
+		set_halfwords(block, block_halfwords, 0u);
 		block += 0x100u;
 		blocks_left--;
 	} while (blocks_left != 0u);
@@ -173,7 +173,7 @@ void clear_text_layer(void)
 	block_halfwords = 0x80u;
 	do
 	{
-		move_halfwords(block, zero_block_ADDRESS, block_halfwords);
+		set_halfwords(block, block_halfwords, 0u);
 		block += 0x100u;
 		blocks_left--;
 	} while (blocks_left != 0u);
@@ -200,7 +200,7 @@ void clear_tile_pages(uint16_t last_page)
    halfwords copied from the zeros at 100800). */
 void clear_tile_page(uint16_t page)
 {
-	move_halfwords(0x300000u | page, zero_block_ADDRESS, 0x200u);
+	set_halfwords(0x300000u | page, 0x200u, 0u);
 }
 
 /* Sets up the sprite chip at boot: its control registers 500000-50000C from 010B0A-010B0F (rendering
@@ -239,7 +239,7 @@ void init_sprite_chip(void)
    21C000 (next_sprite_place), sprite_groups 0, and sprite_lists_set_up = 1 (nothing reads it). */
 void init_sprite_lists(void)
 {
-	move_halfwords(SPRITE_RAM, sprite_ram_start_entries_ADDRESS, 0x28u);
+	copy_table(SPRITE_RAM, sprite_ram_start_entries, 0x28u);
 	game->screen_1.sprite_list_last = SPRITE_LIST_1_A_ADDRESS;
 	game->screen_2.sprite_list_last = SPRITE_LIST_2_A_ADDRESS;
 	game->screen_1.next_sprite_place = 0x20C000u;
@@ -276,9 +276,9 @@ void init_mixer(void)
 	const struct hidden_layer_pair *hidden_layer_pair = NULL;
 
 	mixer = screen->mixer;
-	move_halfwords_backward(mixer, mixer_register_defaults_ADDRESS, 0x28u);
-	move_halfwords(address_of(screen) + 0x160u, mixer_register_defaults_ADDRESS, 0x28u);
-	move_halfwords(address_of(screen) + 0x1B0u, mixer_register_defaults_ADDRESS, 0x28u);
+	copy_table_backward(mixer, mixer_register_defaults, 0x28u);
+	copy_table(address_of(screen) + 0x160u, mixer_register_defaults, 0x28u);
+	copy_table(address_of(screen) + 0x1B0u, mixer_register_defaults, 0x28u);
 	hidden_layer_pair = &hidden_layer_pairs[screen->index];
 	first_layer = hidden_layer_pair->first_layer;
 	second_layer = hidden_layer_pair->second_layer;
@@ -313,9 +313,9 @@ void init_io_chips(void)
    indirect colour tables sprites can take from sprite RAM). */
 void load_sprite_ram_tables(void)
 {
-	move_halfwords(SPRITE_RAM + 0x10000u, solid_colour_blocks_ADDRESS, 0xF0u);
-	move_halfwords(SPRITE_RAM + 0x1000u, indirect_colour_tables_ADDRESS, 0x1200u);
-	move_halfwords(SPRITE_RAM + 0x3400u, last_colour_tables_ADDRESS, 0xC0u);
+	copy_table(SPRITE_RAM + 0x10000u, solid_colour_blocks, 0x78u);
+	copy_table(SPRITE_RAM + 0x1000u, indirect_colour_tables, 0x1200u);
+	copy_table(SPRITE_RAM + 0x3400u, last_colour_tables, 0xC0u);
 }
 
 /* Unused: meant to copy R0 & 3F8 bytes from R10 to R11 by jumping into a run of 8-byte moves at 0109B4,

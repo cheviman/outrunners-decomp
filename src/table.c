@@ -351,6 +351,8 @@ void (*const game_functions[])(void) =
 	int_vector_42,
 	int_vector_43,
 	int_vector_44,
+	int_default,
+	int_vector_02,
 };
 
 const size_t game_function_count = FUNCTION_COUNT;
@@ -407,6 +409,90 @@ const uint32_t test_mode_page_jumps[13] =
 	FUNCTION_test_mode_bookkeeping_start,
 	FUNCTION_test_mode_backup_data_clear_start,
 	FUNCTION_test_mode_exit,
+};
+
+const uint32_t vector_table[320] =
+{
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_vector_02, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_vector_40, FUNCTION_int_vector_41, FUNCTION_int_vector_42, FUNCTION_int_vector_43,
+	FUNCTION_int_vector_44, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
+	FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default, FUNCTION_int_default,
 };
 
 /* the program's lists of code: a count, then the numbers of the functions (enum game_function) */
@@ -498,12 +584,15 @@ const uint32_t entry_invitation_objects[4] =
 	FUNCTION_coin_prompt_update,
 };
 
+const void *boot_e00000_bytes_data;
 const void *boot_e80000_bytes_data;
 const void *boot_interrupt_control_bytes_data;
+const void *default_settings_data;
 const void *seat_credits_addresses_data;
 const void *game_mode_jumps_data;
 const void *analog_calibration_addresses_data;
 const void *analog_input_counts_data;
+const void *second_task_start_frame_data;
 const void *first_attract_car_lists_data;
 const void *isdn_connection_step_jumps_data;
 const void *isdn_status_state_jumps_data;
@@ -666,6 +755,7 @@ const void *car_gears_caption_frames_data;
 const void *choice_flag_palettes_data;
 const void *choice_flag_number_animations_data;
 const void *car_select_entries_flag_blink_data;
+const void *entry_lcd_text_data;
 const void *mega_driver_title_data;
 const void *unused_numbers_006EC8_data;
 const void *player_car_state_jumps_data;
@@ -754,9 +844,25 @@ const void *branch_arrow_palette_steps_data;
 const void *dream_flying_song_title_data;
 const void *lap_timer_checkpoint_states_data;
 const void *entry_invitation_step_jumps_data;
+const void *network_check_text_data;
+const void *communication_success_text_data;
+const void *machine_id_text_data;
+const void *communication_failed_text_data;
+const void *stand_alone_machine_text_data;
+const void *master_machine_text_data;
+const void *slave_machine_text_data;
+const void *isdn_machine_text_data;
 const void *race_copy_offsets_data;
 const void *race_copy_player_offsets_data;
+const void *network_check_master_text_data;
+const void *network_check_slave_text_data;
+const void *network_check_isdn_text_data;
+const void *board_check_text_data;
+const void *wait_text_data;
 const void *check_dualport_ram_characters_data;
+const void *check_network_status_text_data;
+const void *check_trans_end_text_data;
+const void *network_error_text_data;
 const void *connection_error_texts_data;
 const void *communication_board_error_texts_data;
 const void *communication_time_out_texts_data;
@@ -777,14 +883,22 @@ const void *unused_segment_steps_data;
 const void *unused_segment_shifts_data;
 const void *segment_projection_pattern_data;
 const void *unused_numbers_01060C_data;
+const void *mixer_register_defaults_data;
 const void *hidden_layer_pairs_data;
 const void *sprite_control_mode_data;
 const void *sprite_control_flip_data;
 const void *sprite_control_rest_data;
 const void *video_control_default_data;
+const void *video_register_defaults_data;
 const void *screen_hardware_records_data;
 const void *screen_view_defaults_data;
 const void *model_view_pitch_bases_data;
+const void *sprite_ram_start_entries_data;
+const void *last_colour_tables_data;
+const void *seat1_first_chute_entry_data;
+const void *seat1_second_chute_entry_data;
+const void *seat2_first_chute_entry_data;
+const void *seat2_second_chute_entry_data;
 const void *screen_fade_kind_jumps_data;
 const void *screen_fade_starts_data;
 const void *screen_fade_from_black_data;
@@ -1046,8 +1160,10 @@ const void *communication_texts_data;
 const void *privilege_mode_texts_data;
 const void *network_assignments_setting_places_data;
 const void *privilege_mode_settings_data;
+const void *time_digit_steps_data;
 const void *bookkeeping_first_page_text_data;
 const void *bookkeeping_second_page_text_data;
+const void *car_colour_names_data;
 const void *backup_data_clear_page_text_data;
 const void *backup_data_clear_cursor_cells_data;
 const void *backup_data_clear_no_cell_data;
@@ -1057,9 +1173,13 @@ const void *test_mode_instructions_text_data;
 const void *exit_prompt_text_data;
 const void *continue_prompt_text_data;
 const void *test_mode_palettes_1_bytes_data;
+const void *test_mode_palettes_1_data;
 const void *test_mode_palettes_2_bytes_data;
+const void *test_mode_palettes_2_data;
 const void *road_object_streams_data;
 const void *stage_road_object_lists_data;
+const void *boot_palette_9e00_data;
+const void *black_background_palette_data;
 const void *background_palettes_data;
 const void *background_leaving_fades_data;
 const void *background_palette_fades_data;
@@ -1090,12 +1210,15 @@ const void *sine_table_data;
 const void *cosine_table_data;
 const void *arctangents_data;
 const void *one_bit_font_data;
+const void *text_font_data;
+const void *indirect_colour_tables_data;
 const void *boot_tile_pages_5d_data;
 const void *boot_tile_pages_5e_data;
 const void *boot_tile_pages_29_to_4e_data;
 const void *no_background_tile_pages_data;
 const void *background_tile_page_lists_data;
 const void *background_packed_tile_pages_data;
+const void *solid_colour_blocks_data;
 const void *text_sprite_words_0_1_data;
 const void *text_sprite_size_data;
 const void *text_sprite_font_data;
@@ -1106,6 +1229,7 @@ const void *name_entry_palette_fades_data;
 const void *manual_picked_palettes_data;
 const void *automatic_picked_palettes_data;
 const void *no_background_palettes_data;
+const void *boot_palette_8000_data;
 const void *road_row_size_step_lists_data;
 const void *road_row_size_shift_lists_data;
 const void *race_car_rider_places_data;
@@ -1117,12 +1241,15 @@ const void *kanji_font_data;
 /* the tables the game loads from its assets: their names, addresses and pointers */
 const game_table game_tables[] =
 {
+	{ "boot_e00000_bytes", 0x0000A4u, &boot_e00000_bytes_data },
 	{ "boot_e80000_bytes", 0x0000B4u, &boot_e80000_bytes_data },
 	{ "boot_interrupt_control_bytes", 0x0000B8u, &boot_interrupt_control_bytes_data },
+	{ "default_settings", 0x0004C0u, &default_settings_data },
 	{ "seat_credits_addresses", 0x0008C4u, &seat_credits_addresses_data },
 	{ "game_mode_jumps", 0x0008CCu, &game_mode_jumps_data },
 	{ "analog_calibration_addresses", 0x000B0Cu, &analog_calibration_addresses_data },
 	{ "analog_input_counts", 0x000B14u, &analog_input_counts_data },
+	{ "second_task_start_frame", 0x000C98u, &second_task_start_frame_data },
 	{ "first_attract_car_lists", 0x000D14u, &first_attract_car_lists_data },
 	{ "isdn_connection_step_jumps", 0x000DACu, &isdn_connection_step_jumps_data },
 	{ "isdn_status_state_jumps", 0x000EB0u, &isdn_status_state_jumps_data },
@@ -1285,6 +1412,7 @@ const game_table game_tables[] =
 	{ "choice_flag_palettes", 0x006E80u, &choice_flag_palettes_data },
 	{ "choice_flag_number_animations", 0x006E90u, &choice_flag_number_animations_data },
 	{ "car_select_entries_flag_blink", 0x006EA0u, &car_select_entries_flag_blink_data },
+	{ "entry_lcd_text", 0x006EB0u, &entry_lcd_text_data },
 	{ "mega_driver_title", 0x006EB6u, &mega_driver_title_data },
 	{ "unused_numbers_006EC8", 0x006EC8u, &unused_numbers_006EC8_data },
 	{ "player_car_state_jumps", 0x006F18u, &player_car_state_jumps_data },
@@ -1373,9 +1501,25 @@ const game_table game_tables[] =
 	{ "dream_flying_song_title", 0x00D0AEu, &dream_flying_song_title_data },
 	{ "lap_timer_checkpoint_states", 0x00D0C0u, &lap_timer_checkpoint_states_data },
 	{ "entry_invitation_step_jumps", 0x00DDB4u, &entry_invitation_step_jumps_data },
+	{ "network_check_text", 0x00DF84u, &network_check_text_data },
+	{ "communication_success_text", 0x00DF98u, &communication_success_text_data },
+	{ "machine_id_text", 0x00DFB4u, &machine_id_text_data },
+	{ "communication_failed_text", 0x00DFCEu, &communication_failed_text_data },
+	{ "stand_alone_machine_text", 0x00DFEAu, &stand_alone_machine_text_data },
+	{ "master_machine_text", 0x00E00Cu, &master_machine_text_data },
+	{ "slave_machine_text", 0x00E034u, &slave_machine_text_data },
+	{ "isdn_machine_text", 0x00E055u, &isdn_machine_text_data },
 	{ "race_copy_offsets", 0x00E0A0u, &race_copy_offsets_data },
 	{ "race_copy_player_offsets", 0x00E0C4u, &race_copy_player_offsets_data },
+	{ "network_check_master_text", 0x00E10Cu, &network_check_master_text_data },
+	{ "network_check_slave_text", 0x00E128u, &network_check_slave_text_data },
+	{ "network_check_isdn_text", 0x00E143u, &network_check_isdn_text_data },
+	{ "board_check_text", 0x00E15Eu, &board_check_text_data },
+	{ "wait_text", 0x00E170u, &wait_text_data },
 	{ "check_dualport_ram_characters", 0x00E17Au, &check_dualport_ram_characters_data },
+	{ "check_network_status_text", 0x00E1B6u, &check_network_status_text_data },
+	{ "check_trans_end_text", 0x00E1D6u, &check_trans_end_text_data },
+	{ "network_error_text", 0x00E40Eu, &network_error_text_data },
 	{ "connection_error_texts", 0x00E422u, &connection_error_texts_data },
 	{ "communication_board_error_texts", 0x00E464u, &communication_board_error_texts_data },
 	{ "communication_time_out_texts", 0x00E484u, &communication_time_out_texts_data },
@@ -1396,14 +1540,22 @@ const game_table game_tables[] =
 	{ "unused_segment_shifts", 0x010425u, &unused_segment_shifts_data },
 	{ "segment_projection_pattern", 0x010509u, &segment_projection_pattern_data },
 	{ "unused_numbers_01060C", 0x01060Cu, &unused_numbers_01060C_data },
+	{ "mixer_register_defaults", 0x010AB6u, &mixer_register_defaults_data },
 	{ "hidden_layer_pairs", 0x010B06u, &hidden_layer_pairs_data },
 	{ "sprite_control_mode", 0x010B0Au, &sprite_control_mode_data },
 	{ "sprite_control_flip", 0x010B0Bu, &sprite_control_flip_data },
 	{ "sprite_control_rest", 0x010B0Cu, &sprite_control_rest_data },
 	{ "video_control_default", 0x010B10u, &video_control_default_data },
+	{ "video_register_defaults", 0x010B12u, &video_register_defaults_data },
 	{ "screen_hardware_records", 0x010BA0u, &screen_hardware_records_data },
 	{ "screen_view_defaults", 0x010BC8u, &screen_view_defaults_data },
 	{ "model_view_pitch_bases", 0x010BD2u, &model_view_pitch_bases_data },
+	{ "sprite_ram_start_entries", 0x010BF4u, &sprite_ram_start_entries_data },
+	{ "last_colour_tables", 0x010C44u, &last_colour_tables_data },
+	{ "seat1_first_chute_entry", 0x0114D4u, &seat1_first_chute_entry_data },
+	{ "seat1_second_chute_entry", 0x011504u, &seat1_second_chute_entry_data },
+	{ "seat2_first_chute_entry", 0x011534u, &seat2_first_chute_entry_data },
+	{ "seat2_second_chute_entry", 0x011564u, &seat2_second_chute_entry_data },
 	{ "screen_fade_kind_jumps", 0x01168Cu, &screen_fade_kind_jumps_data },
 	{ "screen_fade_starts", 0x01173Au, &screen_fade_starts_data },
 	{ "screen_fade_from_black", 0x01173Eu, &screen_fade_from_black_data },
@@ -1665,8 +1817,10 @@ const game_table game_tables[] =
 	{ "privilege_mode_texts", 0x01E68Cu, &privilege_mode_texts_data },
 	{ "network_assignments_setting_places", 0x01E6E0u, &network_assignments_setting_places_data },
 	{ "privilege_mode_settings", 0x01E6E5u, &privilege_mode_settings_data },
+	{ "time_digit_steps", 0x01E970u, &time_digit_steps_data },
 	{ "bookkeeping_first_page_text", 0x01EA5Cu, &bookkeeping_first_page_text_data },
 	{ "bookkeeping_second_page_text", 0x01EBB9u, &bookkeeping_second_page_text_data },
+	{ "car_colour_names", 0x01ED94u, &car_colour_names_data },
 	{ "backup_data_clear_page_text", 0x01EE79u, &backup_data_clear_page_text_data },
 	{ "backup_data_clear_cursor_cells", 0x01EEAEu, &backup_data_clear_cursor_cells_data },
 	{ "backup_data_clear_no_cell", 0x01EEB0u, &backup_data_clear_no_cell_data },
@@ -1676,9 +1830,13 @@ const game_table game_tables[] =
 	{ "exit_prompt_text", 0x01F2BCu, &exit_prompt_text_data },
 	{ "continue_prompt_text", 0x01F2DEu, &continue_prompt_text_data },
 	{ "test_mode_palettes_1_bytes", 0x01F302u, &test_mode_palettes_1_bytes_data },
+	{ "test_mode_palettes_1", 0x01F304u, &test_mode_palettes_1_data },
 	{ "test_mode_palettes_2_bytes", 0x01F504u, &test_mode_palettes_2_bytes_data },
+	{ "test_mode_palettes_2", 0x01F506u, &test_mode_palettes_2_data },
 	{ "road_object_streams", 0x020800u, &road_object_streams_data },
 	{ "stage_road_object_lists", 0x02E1F0u, &stage_road_object_lists_data },
+	{ "boot_palette_9e00", 0x03153Cu, &boot_palette_9e00_data },
+	{ "black_background_palette", 0x031740u, &black_background_palette_data },
 	{ "background_palettes", 0x0318CCu, &background_palettes_data },
 	{ "background_leaving_fades", 0x0319F0u, &background_leaving_fades_data },
 	{ "background_palette_fades", 0x031B14u, &background_palette_fades_data },
@@ -1709,12 +1867,15 @@ const game_table game_tables[] =
 	{ "cosine_table", 0x101400u, &cosine_table_data },
 	{ "arctangents", 0x103400u, &arctangents_data },
 	{ "one_bit_font", 0x103C20u, &one_bit_font_data },
+	{ "text_font", 0x104020u, &text_font_data },
+	{ "indirect_colour_tables", 0x107020u, &indirect_colour_tables_data },
 	{ "boot_tile_pages_5d", 0x109420u, &boot_tile_pages_5d_data },
 	{ "boot_tile_pages_5e", 0x109428u, &boot_tile_pages_5e_data },
 	{ "boot_tile_pages_29_to_4e", 0x109578u, &boot_tile_pages_29_to_4e_data },
 	{ "no_background_tile_pages", 0x109684u, &no_background_tile_pages_data },
 	{ "background_tile_page_lists", 0x109694u, &background_tile_page_lists_data },
 	{ "background_packed_tile_pages", 0x109E0Cu, &background_packed_tile_pages_data },
+	{ "solid_colour_blocks", 0x12297Cu, &solid_colour_blocks_data },
 	{ "text_sprite_words_0_1", 0x122B5Cu, &text_sprite_words_0_1_data },
 	{ "text_sprite_size", 0x122B60u, &text_sprite_size_data },
 	{ "text_sprite_font", 0x122B64u, &text_sprite_font_data },
@@ -1725,6 +1886,7 @@ const game_table game_tables[] =
 	{ "manual_picked_palettes", 0x13F95Cu, &manual_picked_palettes_data },
 	{ "automatic_picked_palettes", 0x13F998u, &automatic_picked_palettes_data },
 	{ "no_background_palettes", 0x13F9D4u, &no_background_palettes_data },
+	{ "boot_palette_8000", 0x153904u, &boot_palette_8000_data },
 	{ "road_row_size_step_lists", 0x1598CCu, &road_row_size_step_lists_data },
 	{ "road_row_size_shift_lists", 0x159AFCu, &road_row_size_shift_lists_data },
 	{ "race_car_rider_places", 0x18D25Cu, &race_car_rider_places_data },
@@ -1734,14 +1896,24 @@ const game_table game_tables[] =
 	{ "kanji_font", 0x1CF000u, &kanji_font_data },
 };
 
-const size_t game_table_count = 615;
+const size_t game_table_count = 653;
 
 /* those of them that hold links into the program's data, which the loader makes arrays of
    pointers of (memory.ROM_LINK_TABLES) */
 const void **const game_link_tables[] =
 {
 	&first_attract_car_lists_data,
+	&isdn_connecting_texts_data,
+	&isdn_failed_text_data,
+	&isdn_success_text_data,
+	&isdn_this_side_text_data,
+	&isdn_other_side_text_data,
+	&isdn_total_text_data,
+	&car_presentation_palette_cycle_data,
 	&attract_car_names_data,
+	&entry_countdown_lcd_texts_data,
+	&automatic_panel_palette_lists_data,
+	&manual_panel_palette_lists_data,
 	&car_crash_physics_data,
 	&grid_road_place_lists_data,
 	&grid_segment_lists_data,
@@ -1750,11 +1922,15 @@ const void **const game_link_tables[] =
 	&car_gear_lists_data,
 	&car_torque_curves_data,
 	&stage_level_texts_data,
+	&link_board_ic_texts_data,
 	&sprite_list_switches_data,
 	&screen_hardware_records_data,
 	&ending_actor_lists_data,
+	&background_lower_animation_tile_pages_data,
+	&background_upper_animation_tile_pages_data,
 	&background_register_lists_data,
 	&stage_background_object_lists_data,
+	&lcd_countdown_bars_data,
 	&dj_remark_lists_data,
 	&coin_prompt_lcd_texts_data,
 	&kanji_texts_data,
@@ -1766,10 +1942,17 @@ const void **const game_link_tables[] =
 	&privilege_mode_texts_data,
 	&road_object_streams_data,
 	&stage_road_object_lists_data,
+	&background_palettes_data,
 	&background_leaving_fades_data,
 	&background_palette_fades_data,
 	&stage_road_palettes_data,
 	&background_road_palettes_data,
+	&scene_palettes_data,
+	&car_select_palette_data,
+	&ranking_palette_data,
+	&route_map_palette_data,
+	&title_palette_data,
+	&route_map_background_palette_data,
 	&sprite_palettes_data,
 	&sprite_animations_data,
 	&fork_branch_piece_animation_data,
@@ -1780,12 +1963,22 @@ const void **const game_link_tables[] =
 	&race_car_rider_places_data,
 };
 
-const size_t game_link_table_count = 38;
+const size_t game_link_table_count = 59;
 
 /* the kinds those tables lead to: the loader makes pointers to native records (game_record_kinds)
    where the kind is one, to the pieces' bytes elsewhere (ROM_RECORD_NONE) */
 const unsigned game_link_table_kinds[] =
 {
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
@@ -1798,9 +1991,13 @@ const unsigned game_link_table_kinds[] =
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
-	ROM_RECORD_object_start_list,
 	ROM_RECORD_NONE,
 	ROM_RECORD_object_start_list,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_object_start_list,
+	ROM_RECORD_NONE,
 	ROM_RECORD_remark_routines,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
@@ -1812,10 +2009,17 @@ const unsigned game_link_table_kinds[] =
 	ROM_RECORD_NONE,
 	ROM_RECORD_road_object_stream_entry,
 	ROM_RECORD_traffic_spawn_entry,
+	ROM_RECORD_NONE,
 	ROM_RECORD_palette_fade_list,
 	ROM_RECORD_palette_fade_list,
 	ROM_RECORD_stage_road_palette_record,
 	ROM_RECORD_road_palette_record,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
+	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_sprite_animation,
 	ROM_RECORD_sprite_animation,
@@ -1837,6 +2041,18 @@ static const rom_record_member aurora_record_members[] =
 	{ 0x07u, offsetof(struct aurora_record, animation_frames), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
 };
 
+static const rom_record_member background_setup_members[] =
+{
+	{ 0x00u, offsetof(struct background_setup, pages), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct background_setup, second_pages), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x08u, offsetof(struct background_setup, tile_bank), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
+	{ 0x09u, offsetof(struct background_setup, second_tile_bank), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
+	{ 0x0Au, offsetof(struct background_setup, priority), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
+	{ 0x0Bu, offsetof(struct background_setup, second_priority), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
+	{ 0x0Cu, offsetof(struct background_setup, tile_pages), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x10u, offsetof(struct background_setup, palette_list), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
+};
+
 static const rom_record_member car_handling_members[] =
 {
 	{ 0x00u, offsetof(struct car_handling, steering), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
@@ -1848,6 +2064,18 @@ static const rom_record_member car_handling_members[] =
 	{ 0x1Cu, offsetof(struct car_handling, brake_factor), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x20u, offsetof(struct car_handling, grip), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x24u, offsetof(struct car_handling, slide_factor), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+};
+
+static const rom_record_member car_select_tilemap_setup_members[] =
+{
+	{ 0x00u, offsetof(struct car_select_tilemap_setup, scroll_x_address), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct car_select_tilemap_setup, scroll_y_address), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x08u, offsetof(struct car_select_tilemap_setup, second_scroll_x_address), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x0Cu, offsetof(struct car_select_tilemap_setup, second_scroll_y_address), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x10u, offsetof(struct car_select_tilemap_setup, rowscroll_address), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x14u, offsetof(struct car_select_tilemap_setup, rowselect_address), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x18u, offsetof(struct car_select_tilemap_setup, background), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_background_setup },
+	{ 0x1Cu, offsetof(struct car_select_tilemap_setup, video_register_bits), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
 };
 
 static const rom_record_member course_entry_members[] =
@@ -1926,7 +2154,7 @@ static const rom_record_member flashing_scenery_record_members[] =
 static const rom_record_member object_list_pair_members[] =
 {
 	{ 0x00u, offsetof(struct object_list_pair, handler), ROM_MEMBER_FUNCTION, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x04u, offsetof(struct object_list_pair, data), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct object_list_pair, data), ROM_MEMBER_OBJECT_LINK, 4u, 1u, 0x00u, offsetof(struct object, list_data) },
 };
 
 static const rom_record_member object_start_list_members[] =
@@ -1935,12 +2163,25 @@ static const rom_record_member object_start_list_members[] =
 	{ 0x04u, offsetof(struct object_start_list, pairs), ROM_MEMBER_RECORDS_AFTER, 4u, 0u, ROM_RECORD_object_list_pair },
 };
 
+static const rom_record_member packed_block_entry_members[] =
+{
+	{ 0x00u, offsetof(struct packed_block_entry, source), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x00u, offsetof(struct packed_block_entry, end), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct packed_block_entry, destination), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+};
+
 static const rom_record_member palette_cycle_record_members[] =
 {
 	{ 0x00u, offsetof(struct palette_cycle_record, delay), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
 	{ 0x02u, offsetof(struct palette_cycle_record, frames_left), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
-	{ 0x04u, offsetof(struct palette_cycle_record, palette_list), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct palette_cycle_record, palette_list), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_palette_cycle_step },
 	{ 0x08u, offsetof(struct palette_cycle_record, step_frames), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+};
+
+static const rom_record_member palette_cycle_step_members[] =
+{
+	{ 0x00u, offsetof(struct palette_cycle_step, palettes), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x00u, offsetof(struct palette_cycle_step, bytes_back), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
 };
 
 static const rom_record_member palette_fade_entry_members[] =
@@ -1978,7 +2219,7 @@ static const rom_record_member road_object_stream_entry_members[] =
 static const rom_record_member road_object_stream_entry_object_members[] =
 {
 	{ 0x04u, offsetof(struct road_object_stream_entry, handler), ROM_MEMBER_FUNCTION, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x08u, offsetof(struct road_object_stream_entry, record), ROM_MEMBER_OBJECT_LINK, 4u, 1u, 0x04u },
+	{ 0x08u, offsetof(struct road_object_stream_entry, record), ROM_MEMBER_OBJECT_LINK, 4u, 1u, 0x04u, offsetof(struct object, parameter) },
 	{ 0x08u, offsetof(struct road_object_stream_entry, parameter), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
 };
 
@@ -2067,20 +2308,32 @@ static const rom_record_member traffic_spawn_entry_members[] =
 	{ 0x02u, offsetof(struct traffic_spawn_entry, level), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
 	{ 0x04u, offsetof(struct traffic_spawn_entry, handler), ROM_MEMBER_FUNCTION, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x08u, offsetof(struct traffic_spawn_entry, stop_distance), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x0Cu, offsetof(struct traffic_spawn_entry, record), ROM_MEMBER_OBJECT_LINK, 4u, 1u, 0x04u },
+	{ 0x0Cu, offsetof(struct traffic_spawn_entry, record), ROM_MEMBER_OBJECT_LINK, 4u, 1u, 0x04u, offsetof(struct object, parameter) },
+};
+
+static const rom_record_member turntable_scenery_group_members[] =
+{
+	{ 0x00u, offsetof(struct turntable_scenery_group, animation), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
+	{ 0x02u, offsetof(struct turntable_scenery_group, palette), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct turntable_scenery_group, size), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
+	{ 0x06u, offsetof(struct turntable_scenery_group, item_list), ROM_MEMBER_LINK_SELF, 2u, 1u, ROM_RECORD_NONE },
 };
 
 const rom_record_kind game_record_kinds[ROM_RECORD_COUNT] =
 {
 	[ROM_RECORD_aurora_record] = { "aurora_record", 0x8u, sizeof(struct aurora_record), aurora_record_members, 4u, NULL },
+	[ROM_RECORD_background_setup] = { "background_setup", 0x14u, sizeof(struct background_setup), background_setup_members, 8u, NULL },
 	[ROM_RECORD_car_handling] = { "car_handling", 0x28u, sizeof(struct car_handling), car_handling_members, 9u, NULL },
+	[ROM_RECORD_car_select_tilemap_setup] = { "car_select_tilemap_setup", 0x20u, sizeof(struct car_select_tilemap_setup), car_select_tilemap_setup_members, 8u, NULL },
 	[ROM_RECORD_course_entry] = { "course_entry", 0x2u, sizeof(struct course_entry), course_entry_members, 1u, &course_entry_variants },
 	[ROM_RECORD_demo_caption_cue] = { "demo_caption_cue", 0x8u, sizeof(struct demo_caption_cue), demo_caption_cue_members, 2u, NULL },
 	[ROM_RECORD_dj_message] = { "dj_message", 0x4u, sizeof(struct dj_message), dj_message_members, 2u, NULL },
 	[ROM_RECORD_flashing_scenery_record] = { "flashing_scenery_record", 0x1Au, sizeof(struct flashing_scenery_record), flashing_scenery_record_members, 14u, NULL },
 	[ROM_RECORD_object_list_pair] = { "object_list_pair", 0x8u, sizeof(struct object_list_pair), object_list_pair_members, 2u, NULL },
 	[ROM_RECORD_object_start_list] = { "object_start_list", 0x4u, sizeof(struct object_start_list), object_start_list_members, 2u, NULL },
+	[ROM_RECORD_packed_block_entry] = { "packed_block_entry", 0x8u, sizeof(struct packed_block_entry), packed_block_entry_members, 3u, NULL },
 	[ROM_RECORD_palette_cycle_record] = { "palette_cycle_record", 0xCu, sizeof(struct palette_cycle_record), palette_cycle_record_members, 4u, NULL },
+	[ROM_RECORD_palette_cycle_step] = { "palette_cycle_step", 0x4u, sizeof(struct palette_cycle_step), palette_cycle_step_members, 2u, NULL },
 	[ROM_RECORD_palette_fade_entry] = { "palette_fade_entry", 0xCu, sizeof(struct palette_fade_entry), palette_fade_entry_members, 5u, NULL },
 	[ROM_RECORD_palette_fade_list] = { "palette_fade_list", 0x4u, sizeof(struct palette_fade_list), palette_fade_list_members, 2u, NULL },
 	[ROM_RECORD_radio_song] = { "radio_song", 0x4u, sizeof(struct radio_song), radio_song_members, 2u, NULL },
@@ -2096,6 +2349,7 @@ const rom_record_kind game_record_kinds[ROM_RECORD_COUNT] =
 	[ROM_RECORD_traffic_line_record] = { "traffic_line_record", 0x4u, sizeof(struct traffic_line_record), traffic_line_record_members, 2u, NULL },
 	[ROM_RECORD_traffic_record] = { "traffic_record", 0xAu, sizeof(struct traffic_record), traffic_record_members, 4u, NULL },
 	[ROM_RECORD_traffic_spawn_entry] = { "traffic_spawn_entry", 0x10u, sizeof(struct traffic_spawn_entry), traffic_spawn_entry_members, 5u, NULL },
+	[ROM_RECORD_turntable_scenery_group] = { "turntable_scenery_group", 0x8u, sizeof(struct turntable_scenery_group), turntable_scenery_group_members, 4u, NULL },
 };
 
 const size_t game_record_kind_count = ROM_RECORD_COUNT;
@@ -2104,7 +2358,13 @@ const size_t game_record_kind_count = ROM_RECORD_COUNT;
    native records */
 const game_record_table game_record_tables[] =
 {
+	{ &car_presentation_backgrounds_data, ROM_RECORD_background_setup },
+	{ &name_entry_backgrounds_data, ROM_RECORD_background_setup },
 	{ &meaning_of_the_light_title_data, ROM_RECORD_song_title_record },
+	{ &route_map_backgrounds_data, ROM_RECORD_background_setup },
+	{ &car_select_tilemap_setups_data, ROM_RECORD_car_select_tilemap_setup },
+	{ &entry_countdown_backgrounds_data, ROM_RECORD_background_setup },
+	{ &turntable_scenery_groups_data, ROM_RECORD_turntable_scenery_group },
 	{ &mega_driver_title_data, ROM_RECORD_song_title_record },
 	{ &stage_roadside_surface_lists_data, ROM_RECORD_stage_roadside_surfaces },
 	{ &dream_flying_song_title_data, ROM_RECORD_song_title_record },
@@ -2113,12 +2373,13 @@ const game_record_table game_record_tables[] =
 	{ &radio_songs_data, ROM_RECORD_radio_song },
 	{ &radio_station_title_data, ROM_RECORD_song_title_record },
 	{ &dj_messages_data, ROM_RECORD_dj_message },
+	{ &title_background_setups_data, ROM_RECORD_background_setup },
 	{ &timeline_1AFC0_data, ROM_RECORD_demo_caption_cue },
 	{ &entry_countdown_palette_fades_data, ROM_RECORD_palette_fade_list },
 	{ &name_entry_palette_fades_data, ROM_RECORD_palette_fade_list },
 };
 
-const size_t game_record_table_count = 12;
+const size_t game_record_table_count = 19;
 
 /* the code at the reset vector */
 void game_entry(void)

@@ -27,8 +27,8 @@ void boot(void)
 	uint32_t psw_image = 0;
 	uint32_t psw = 0;
 
-	load_privileged(5u, vector_table_ADDRESS);
-	source = rom_pointer(0xA4u);
+	set_interrupt_table(vector_table);
+	source = boot_e00000_bytes;
 	destination = 0xE00000u;
 	pair_count = 8u;
 	do
@@ -136,7 +136,7 @@ void boot(void)
 		clear_address += 2;
 		block_count--;
 	} while (block_count != 0u);
-	move_halfwords(WORK_RAM + 0x1FF84u, second_task_start_frame_ADDRESS, 0x3Eu);
+	copy_table(WORK_RAM + 0x1FF84u, second_task_start_frame, 0x1Fu);
 	player_car = &game->screen_2.car;
 	game->waiting_task_frame = 0x21FF84u;
 	world->waiting_task_stack = 0x21F800u;
@@ -338,7 +338,7 @@ void second_task(uint32_t entry_point)
 			clear_address += 2;
 			block_count--;
 		} while (block_count != 0u);
-		move_halfwords(WORK_RAM + 0x1FF84u, second_task_start_frame_ADDRESS, 0x3Eu);
+		copy_table(WORK_RAM + 0x1FF84u, second_task_start_frame, 0x1Fu);
 		player_car = &game->screen_2.car;
 		game->waiting_task_frame = 0x21FF84u;
 		world->waiting_task_stack = 0x21F800u;
@@ -623,7 +623,7 @@ void initialise_screen(void)
    their previous values hold. */
 void initialise_board(uint32_t checksum)
 {
-	uint32_t tile_page_list = 0;
+	const uint32_t *tile_page_list = NULL;
 
 	init_io_chips();
 	load_settings(checksum);
@@ -633,11 +633,11 @@ void initialise_board(uint32_t checksum)
 	bookkeeping_check();
 	init_coins();
 	start_sound_program();
-	tile_page_list = boot_tile_pages_5d_ADDRESS;
+	tile_page_list = &boot_tile_pages_5d;
 	unpack_tile_pages(tile_page_list, r12);
-	tile_page_list = boot_tile_pages_5e_ADDRESS;
+	tile_page_list = &boot_tile_pages_5e;
 	unpack_tile_pages(tile_page_list, r12);
-	tile_page_list = boot_tile_pages_29_to_4e_ADDRESS;
+	tile_page_list = &boot_tile_pages_29_to_4e;
 	unpack_tile_pages(tile_page_list, r12);
 	read_switches_and_analog();
 	read_switches_and_analog();

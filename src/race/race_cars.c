@@ -517,7 +517,7 @@ uint32_t race_car_draw_part(uint32_t view_offset, uint16_t x_offset, uint16_t y_
 
 	sprite_x = (uint16_t)x_offset;
 	sprite_y = (uint16_t)y_offset;
-	places = rom_pointer(address_of(places) + view_offset);
+	places += view_offset / 4u;
 	if ((places->x | places->y) == 0u)
 		return sprite_entry;
 	sprite_x = (uint16_t)((sprite_x + places->x) * scale);
@@ -557,7 +557,7 @@ void race_car_put_sprite(uint32_t scale, const uint16_t *palette_words, uint16_t
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = piece_attributes;
 	SPRITE_WORDS(sprite_entry)[0] = piece_attributes;
 	sprite_entry += 2u;
-	size_step = record_at(sprite_size_steps, piece->sprite * 4u);
+	size_step = &sprite_size_steps[piece->sprite / 3u];
 	source_size = size_step->source_size;
 	sprite_source_size = source_size;
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = sprite_source_size;
@@ -620,7 +620,7 @@ void race_car_put_flat_sprite(uint16_t palette_word, uint16_t sprite_x, uint16_t
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = attributes;
 	SPRITE_WORDS(sprite_entry)[0] = attributes;
 	sprite_entry += 2u;
-	size_step = record_at(sprite_size_steps, piece->sprite * 4u);
+	size_step = &sprite_size_steps[piece->sprite / 3u];
 	source_size = size_step->source_size;
 	sprite_source_size = source_size;
 	SPRITE_WORDS(sprite_entry + 0x3000u)[0] = sprite_source_size;

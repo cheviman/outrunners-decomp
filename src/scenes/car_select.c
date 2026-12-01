@@ -39,12 +39,14 @@ void car_select_run(void)
 	uint32_t zero = 0;
 	uint8_t car_index = 0, car_sound = 0, dj_message = 0, group_index = 0, new_turn = 0, sound_code = 0, turn_now = 0;
 	uint16_t default_car = 0, new_angle = 0, row_number = 0;
-	uint32_t background = 0, colour_block = 0, first_rowselect = 0, fourth_rowselect = 0, model = 0, remaining_time = 0, rows_to_fill = 0, rowscroll_address = 0, second_rowselect = 0, wheel = 0, wheel_position = 0;
+	uint32_t first_rowselect = 0, fourth_rowselect = 0, model = 0, remaining_time = 0, rows_to_fill = 0, rowscroll_address = 0, second_rowselect = 0, wheel = 0, wheel_position = 0;
+	const struct background_setup *background = NULL;
 	const struct car_select_tilemap_setup *setup = NULL;
 	struct object *object = NULL;
+	const struct palette_block *colour_block = NULL;
 	struct race *race = NULL;
 	const struct song_title_record *song_title = NULL;
-	uint32_t setup_bits = 0;
+	const struct car_select_tilemap_setup *kept_setup = NULL;
 	uint8_t cars_left = 0, groups_left = 0, turn_rate = 0, turn_delay = 0;
 	uint16_t timer = 0, timer_2 = 0;
 	uint32_t depth_offset = 0;
@@ -74,9 +76,9 @@ void car_select_run(void)
 		current_object->car_select.rowscroll_address = setup->rowscroll_address;
 		current_object->car_select.rowselect_address = setup->rowselect_address;
 		background = setup->background;
-		setup_bits = address_of(&setup->video_register_bits);
-		set_up_background(rom_pointer(background));
-		game->video_registers[2] |= CAR_SELECT_TILEMAP_SETUP(setup_bits - 0x1Cu)->video_register_bits;
+		kept_setup = setup;
+		set_up_background(background);
+		game->video_registers[2] |= kept_setup->video_register_bits;
 		VIDEO_REGISTER_WORDS(current_object->car_select.second_scroll_y_address)[0] = 0xE0u;
 		object = start_object();
 		object->handler = FUNCTION_welcome_letter_start;
@@ -101,11 +103,11 @@ void car_select_run(void)
 			second_rowselect += 2u;
 		} while (rows_to_fill != 0u);
 		rowscroll_address = current_object->car_select.rowscroll_address;
-		move_halfwords(rowscroll_address, zero_block_ADDRESS, 0xE0u);
-		move_halfwords(rowscroll_address + 0x800u, zero_block_ADDRESS, 0xE0u);
-		move_halfwords(rowscroll_address + 0x1000u, zero_block_ADDRESS, 0xE0u);
-		move_halfwords(rowscroll_address + 0x1800u, zero_block_ADDRESS, 0xE0u);
-		move_halfwords(address_of(screen) + 0x3800u, zero_block_ADDRESS, 0xE0u);
+		set_halfwords(rowscroll_address, 0xE0u, 0u);
+		set_halfwords(rowscroll_address + 0x800u, 0xE0u, 0u);
+		set_halfwords(rowscroll_address + 0x1000u, 0xE0u, 0u);
+		set_halfwords(rowscroll_address + 0x1800u, 0xE0u, 0u);
+		set_halfwords(address_of(screen) + 0x3800u, 0xE0u, 0u);
 		return;
 	case 1:
 		if (screen->unpack_state != 0u)
@@ -838,7 +840,8 @@ void turntable_scenery_show(void)
 	uint16_t *saved_place = NULL;
 	const struct turntable_scenery_group *group = NULL;
 	const struct turntable_scenery_item *item_place = NULL;
-	uint32_t kept_saved_place = 0, kept_item_place = 0;
+	const struct turntable_scenery_item *kept_item_place = NULL;
+	uint32_t kept_saved_place = 0;
 
 	switch (current_object->state)
 	{
@@ -851,7 +854,7 @@ void turntable_scenery_show(void)
 		size = group->size;
 		current_object->size_step = size >> 12;
 		current_object->turntable_scenery.size = size & 0xFFFu;
-		host_of(current_object)->turntable_scenery.item_list = rom_pointer(address_of(&group->item_list_offset) + group->item_list_offset);
+		host_of(current_object)->turntable_scenery.item_list = group->item_list;
 		current_object->state++;
 		break;
 	case 1:
@@ -884,9 +887,9 @@ void turntable_scenery_show(void)
 		kept_saved_place = address_of(saved_place);
 		current_object->previous_place = LINKED(address_of(screen), saved_place[0]);
 		current_object->flags = (current_object->flags & 0xDFu) | saved_place[1];
-		kept_item_place = address_of(&item_place->height) + 2u;
+		kept_item_place = item_place + 1;
 		leftover = turntable_draw(across, down, point_depth);
-		item_place = rom_pointer(kept_item_place);
+		item_place = kept_item_place;
 		saved_place = pointer_to(kept_saved_place);
 		saved_place[0] = (uint16_t)current_object->turntable_scenery.previous_place;
 		leftover = (uint16_t)((leftover & ~0xFFu) | current_object->flags);
@@ -1153,8 +1156,9 @@ void transmission_choice_run(void)
 {
 	uint8_t couple_left_side = 0;
 	uint16_t slide_step = 0;
-	uint32_t colour_list = 0, transmission = 0;
+	uint32_t transmission = 0;
 	struct object *object = NULL;
+	const struct palette_block_list *colour_list = NULL;
 	uint8_t slide_frames = 0;
 	uint16_t panels_y = 0;
 	uint32_t second_scroll_y_address = 0, second_scroll_x_address = 0;
@@ -1210,9 +1214,9 @@ void transmission_choice_run(void)
 			if (current_object->transmission_choice.shown_transmission != transmission)
 			{
 				current_object->transmission_choice.shown_transmission = transmission;
-				colour_list = automatic_picked_palettes_ADDRESS;
+				colour_list = automatic_picked_palettes;
 				if (transmission != 0u)
-					colour_list = manual_picked_palettes_ADDRESS;
+					colour_list = manual_picked_palettes;
 				queue_palette_list(colour_list);
 			}
 		}
@@ -1234,7 +1238,7 @@ void transmission_choice_run(void)
 	if (player_car->transmission == 0u)
 	{
 		colour_list = automatic_panel_palette_lists[current_object->transmission_choice.automatic_cycle >> 1];
-		if (colour_list == 0u)
+		if (colour_list == NULL)
 		{
 			current_object->transmission_choice.automatic_cycle = 0u;
 			colour_list = automatic_panel_palette_lists[0];
@@ -1244,7 +1248,7 @@ void transmission_choice_run(void)
 		return;
 	}
 	colour_list = manual_panel_palette_lists[current_object->transmission_choice.manual_cycle >> 1];
-	if (colour_list == 0u)
+	if (colour_list == NULL)
 	{
 		current_object->transmission_choice.manual_cycle = 0u;
 		colour_list = manual_panel_palette_lists[0];
@@ -1721,7 +1725,7 @@ void waiting_banner_show(void)
 void car_select_entries_run(void)
 {
 	uint8_t own_car_number = 0;
-	uint32_t chosen_car = 0, flag_blink_frames = 0, ignored = 0, lcd_text_end = 0, own_number = 0, players_left = 0, racer = 0, racer_car_number = 0, racers_left = 0;
+	uint32_t chosen_car = 0, flag_blink_frames = 0, lcd_text_end = 0, own_number = 0, players_left = 0, racer = 0, racer_car_number = 0, racers_left = 0;
 	struct object *car_flag = NULL, *object = NULL;
 	uint8_t *racer_place = NULL;
 	uint8_t blink_timer = 0;
@@ -1736,7 +1740,7 @@ void car_select_entries_run(void)
 		current_object->state++;
 		if (host_of(screen)->lcd_scroll != NULL || screen->lcd_scroll_spaces != 0u)
 			return;
-		move_string(entry_lcd_text_ADDRESS, 3u, address_of(screen) + 0xF12u, 7u, 2u, 0u, 0u, 0u, &lcd_text_end, &ignored);
+		lcd_text_end = copy_table(address_of(screen) + 0xF12u, entry_lcd_text, 6u);
 		players_left = world->player_count;
 		do
 		{
@@ -1752,7 +1756,7 @@ void car_select_entries_run(void)
 	case 1:
 		if (host_of(screen)->lcd_scroll != NULL || screen->lcd_scroll_spaces != 0u)
 			return;
-		move_string(entry_lcd_text_ADDRESS, 3u, address_of(screen) + 0xF12u, 7u, 2u, 0u, 0u, 0u, &lcd_text_end, &ignored);
+		lcd_text_end = copy_table(address_of(screen) + 0xF12u, entry_lcd_text, 6u);
 		players_left = world->player_count;
 		do
 		{
@@ -2102,12 +2106,13 @@ uint32_t car_select_wait_confirm(void)
 void entry_countdown_start(void)
 {
 	uint8_t dj_message = 0, sound_code = 0;
-	uint32_t animation = 0, background_setup = 0;
+	uint32_t animation = 0;
+	const struct background_setup *background_setup = NULL;
 	struct object *object = NULL;
 	const struct palette_fade_list *palette_fades = NULL;
 
-	background_setup = entry_countdown_backgrounds_ADDRESS + screen->index * 5u * 4u;
-	set_up_background(rom_pointer(background_setup));
+	background_setup = &entry_countdown_backgrounds[screen->index];
+	set_up_background(background_setup);
 	palette_fades = entry_countdown_palette_fades;
 	start_palette_fades(palette_fades);
 	clear_lcd();
@@ -2162,7 +2167,7 @@ void entry_countdown_count(void)
 	divux_pair(0x1Eu, &time_shown, &remainder);
 	current_object->frame = time_shown;
 	OBJECT(current_object->entry_countdown.car_ring)->entry_car_ring.copies = remainder;
-	move_halfwords(address_of(screen) + 0xF12u, entry_countdown_lcd_texts[(remainder + 2u) / 5u], 7u);
+	copy_table(address_of(screen) + 0xF12u, entry_countdown_lcd_texts[(remainder + 2u) / 5u], 0xEu);
 	remainder = 0u;
 	divux_pair(0xAu, &time_shown, &remainder);
 	zero = (uint32_t)(time_shown == 0u);
@@ -2481,7 +2486,7 @@ void step_palette(void)
 	list_place++;
 	if ((int16_t)palette_entry < 0)
 	{
-		list_place = rom_pointer(address_of(list_place) + palette_entry);
+		list_place -= (0u - palette_entry) / 2u;
 		palette_entry = (uint16_t)list_place[0];
 		list_place++;
 	}

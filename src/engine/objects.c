@@ -19,17 +19,17 @@ void clear_objects(void)
 {
 	uint32_t halfword_count = 0;
 
-	move_halfwords(address_of(screen) - 0x7FF0u, zero_block_ADDRESS, 0x7Cu);
+	set_halfwords(address_of(screen) - 0x7FF0u, 0x7Cu, 0u);
 	OBJECT_AREA(address_of(screen) - 0x8000u)->list = address_of(screen) - 0x7E00u;
 	OBJECT_AREA(address_of(screen) - 0x8000u)->list_first = address_of(screen) - 0x7DFEu;
 	OBJECT_AREA(address_of(screen) - 0x8000u)->list_end = address_of(screen) - 0x7DFEu;
 	OBJECT_AREA(address_of(screen) - 0x8000u)->next_list = address_of(screen) - 0x7D00u;
 	halfword_count = (uint8_t)OBJECT_LIST(address_of(screen) - 0x7E00u)->count;
 	halfword_count = (uint16_t)(halfword_count + 1u);
-	move_halfwords(address_of(screen) - 0x7E00u, zero_block_ADDRESS, halfword_count);
+	set_halfwords(address_of(screen) - 0x7E00u, halfword_count, 0u);
 	halfword_count = (uint8_t)OBJECT_LIST(address_of(screen) - 0x7D00u)->count;
 	halfword_count = (uint16_t)(halfword_count + 1u);
-	move_halfwords(address_of(screen) - 0x7D00u, zero_block_ADDRESS, halfword_count);
+	set_halfwords(address_of(screen) - 0x7D00u, halfword_count, 0u);
 	screen->palette_upload_count &= 0xFFFF0000u;
 }
 
@@ -140,7 +140,7 @@ uint32_t reserve_object_slot(void)
 	}
 	OBJECT_SLOT_FLAGS(free_flag)[0] = 0xFFu;
 	object = LINKED(free_flag, (uint16_t)(free_flag << 8));
-	move_halfwords(object, zero_block_ADDRESS, 0x80u);
+	set_halfwords(object, 0x80u, 0u);
 	host_sync_at(object);
 	return object;
 }

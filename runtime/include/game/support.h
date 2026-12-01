@@ -106,6 +106,10 @@ const void *rom_pointer(uint32_t address);
    (the pattern the test mode's memory test writes over a record's link) */
 const void *rom_pointer_if_any(uint32_t address);
 
+/* The place of the program's data or of the game's state at an address, or none where it is no place of
+   either: a link that may lead to both (a queue's, whose bytes may hold a value that is no link) */
+const void *place_if_any(uint32_t address);
+
 /* A record of a table of the program's data a number of bytes into it that is not whole records: the
    original's index counts in pieces of a record (a piece's sprite counts the size steps' records of 12 bytes
    in fours, a place's number the place texts' records of 6 in twos) */
@@ -282,8 +286,11 @@ static inline uint32_t rotate_with_carry_by(uint32_t value, uint32_t count, uint
 }
 static inline uint32_t byte_swap32(uint32_t value) { return v60_byte_swap(value); }
 
-/* LDPR: the privileged registers (the system base register says where the interrupt vectors are) */
+/* LDPR: the privileged registers, and the one that says where the interrupts' handlers are (the system base
+   register): the table of them, by vector, as functions' numbers (enum game_function). An interrupt's vector is
+   0x40 + the byte that its controller gives, so the table has 0x140 */
 void load_privileged(uint32_t number, uint32_t value);
+void set_interrupt_table(const uint32_t *handlers);
 
 /* The frame loop: while the program waits for a frame (polling 'frame_ready', which an interrupt sets), the
    board runs its next event; then the program takes the interrupts that event raised; when the wait is
@@ -349,13 +356,29 @@ void move_string(uint32_t source, uint32_t source_length, uint32_t dest, uint32_
                  uint32_t fill_rest, uint32_t downward, uint32_t fill, uint32_t *dest_end, uint32_t *source_end);
 
 /* the string moves the game makes most, when nothing reads the end addresses: 'count' elements copied
-   from the first one up, or from the last one down (MOVCD), and 'count' elements set to 'value' */
+   from the first one up, or from the last one down (MOVCD), and 'count' elements set to 'value' (which give the
+   address past the last one) */
 void move_bytes(uint32_t dest, uint32_t source, uint32_t count);
 void move_halfwords(uint32_t dest, uint32_t source, uint32_t count);
 void move_bytes_backward(uint32_t dest, uint32_t source, uint32_t count);
 void move_halfwords_backward(uint32_t dest, uint32_t source, uint32_t count);
-void set_bytes(uint32_t dest, uint32_t count, uint32_t value);
-void set_halfwords(uint32_t dest, uint32_t count, uint32_t value);
+uint32_t set_bytes(uint32_t dest, uint32_t count, uint32_t value);
+uint32_t set_halfwords(uint32_t dest, uint32_t count, uint32_t value);
+
+/* The string moves out of the program's data: 'count' values of a table of it, each one written whole where the
+   original's bytes of it go. In the work RAM and the RAM the sound program shares it lies in the host's order, as
+   the C keeps a value of its width there; into the board's other memories and its devices it goes through the bus.
+   From the first value up (copy_table gives the address past the last one), or from the last one down */
+uint32_t copy_table_bytes(uint32_t dest, const uint8_t *table, uint32_t count);
+uint32_t copy_table_halfwords(uint32_t dest, const uint16_t *table, uint32_t count);
+uint32_t copy_table_signed_halfwords(uint32_t dest, const int16_t *table, uint32_t count);
+uint32_t copy_table_words(uint32_t dest, const uint32_t *table, uint32_t count);
+void copy_table_backward(uint32_t dest, const uint16_t *table, uint32_t count);
+#define copy_table(dest, table, count) _Generic((table), \
+	const uint8_t *: copy_table_bytes, \
+	const uint16_t *: copy_table_halfwords, \
+	const int16_t *: copy_table_signed_halfwords, \
+	const uint32_t *: copy_table_words)((dest), (table), (count))
 
 /* MOVBSD / MOVBSU: bit strings, the offsets already split into byte address and bit */
 void move_bits_down(uint32_t source, uint32_t source_offset, uint32_t dest, uint32_t dest_offset, uint32_t length,

@@ -144,14 +144,14 @@ void bar_picture_bar_draw(void)
    port D, which the VBLANK writes). */
 void attract_lamps_update(void)
 {
-	uint32_t screen_index = 0;
+	uint32_t screen_index = 0, step_number = 0;
 	const struct attract_lamp_step *attract_lamp_step = NULL;
 
-	attract_lamp_step = rom_pointer(world->vblank_counter);
-	attract_lamp_step = rom_pointer(address_of(attract_lamp_step) >> 3);
-	attract_lamp_step = rom_pointer((uint8_t)(address_of(attract_lamp_step) * 2u));
+	step_number = world->vblank_counter;
+	step_number = step_number >> 3;
+	step_number = (uint8_t)(step_number * 2u);
 	screen_index = screen->index;
-	attract_lamp_step = &attract_lamp_steps[(uint8_t)(address_of(attract_lamp_step) + screen_index)];
+	attract_lamp_step = &attract_lamp_steps[(uint8_t)(step_number + screen_index)];
 	screen_index = (uint8_t)(screen_index * 2u);
 	screen_index = (uint8_t)(screen_index * 2u);
 	game->checkpoint_lamp[screen_index] = attract_lamp_step->checkpoint;
@@ -168,8 +168,10 @@ void attract_lamps_update(void)
    the picture's colours cycle. State 2 (the palette only, no picture) is not set by its own code. */
 void car_presentation_update(void)
 {
-	uint32_t animation = 0, background_setup = 0, colour_list = 0, palette_index = 0;
+	uint32_t animation = 0, palette_index = 0;
+	const struct background_setup *background_setup = NULL;
 	struct object *object = NULL;
+	const struct palette_block_list *colour_list = NULL;
 
 	switch (current_object->state)
 	{
@@ -181,8 +183,8 @@ void car_presentation_update(void)
 		object->staff_credits_code.presentation = address_of(current_object);
 		current_object->car_presentation.staff_credits_code = address_of(object);
 		current_object->state++;
-		background_setup = car_presentation_backgrounds_ADDRESS + screen->index * 5u * 4u;
-		set_up_background(rom_pointer(background_setup));
+		background_setup = &car_presentation_backgrounds[screen->index];
+		set_up_background(background_setup);
 		current_object->draw_mode = 0u;
 		current_object->x = 0xA0u;
 		current_object->y = 0x60u;
@@ -198,7 +200,7 @@ void car_presentation_update(void)
 		draw_object(0u);
 		palette_index = current_object->car_presentation.palette_step;
 		colour_list = car_presentation_palette_cycle[palette_index];
-		if (colour_list == 0u)
+		if (colour_list == NULL)
 		{
 			colour_list = car_presentation_palette_cycle[0];
 			palette_index = 0u;
@@ -211,7 +213,7 @@ void car_presentation_update(void)
 	}
 	palette_index = current_object->car_presentation.palette_step;
 	colour_list = car_presentation_palette_cycle[palette_index];
-	if (colour_list == 0u)
+	if (colour_list == NULL)
 	{
 		colour_list = car_presentation_palette_cycle[0];
 		palette_index = 0u;
@@ -292,7 +294,7 @@ void staff_credits_code_show(void)
 	while ((int16_t)next_text->x >= 0)
 	{
 		text_record = next_text;
-		next_text = rom_pointer(draw_text(text_record));
+		next_text = draw_text(text_record);
 	}
 	staff_credits_code_done();
 }

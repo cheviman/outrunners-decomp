@@ -15,13 +15,13 @@
    colours at 9E00 (03153C), 16 at 9C00 (031740) and 2560 at 8000 (153904). */
 void upload_boot_palettes(void)
 {
-	uint32_t colour_block = 0;
+	const struct palette_block *colour_block = NULL;
 
-	colour_block = boot_palette_9e00_ADDRESS;
+	colour_block = boot_palette_9e00;
 	upload_palette(colour_block);
-	colour_block = black_background_palette_ADDRESS;
+	colour_block = black_background_palette;
 	upload_palette(colour_block);
-	colour_block = boot_palette_8000_ADDRESS;
+	colour_block = boot_palette_8000;
 	upload_palette(colour_block);
 }
 
@@ -30,7 +30,7 @@ void upload_boot_palettes(void)
    code (002E74). */
 void queue_stage_load(void)
 {
-	uint32_t colour_block = 0;
+	const struct palette_block *colour_block = NULL;
 
 	colour_block = scene_palettes[screen->route_stage];
 	queue_palette(colour_block);
@@ -38,7 +38,7 @@ void queue_stage_load(void)
 
 /* Queues a block of colours (record R19: its place in the palette, its length in bytes, the colours) for
    the screen's palette RAM, copied in the vertical blank (upload_queued_palettes). */
-void queue_palette(uint32_t colour_block)
+void queue_palette(const struct palette_block *colour_block)
 {
 	uint32_t list_flag = 0;
 
@@ -49,7 +49,7 @@ void queue_palette(uint32_t colour_block)
 /* Queues a list of colour blocks (record R19: its length in bytes, then 8-byte entries: the colours'
    address, their place in the palette, how many blocks of 16) for the screen's palette RAM, copied in
    the vertical blank (upload_queued_palettes). */
-void queue_palette_list(uint32_t colour_list)
+void queue_palette_list(const struct palette_block_list *colour_list)
 {
 	uint32_t list_flag = 0;
 
@@ -59,7 +59,7 @@ void queue_palette_list(uint32_t colour_list)
 
 /* Adds R19 (bit 31 from R8: a list, not a block) to the screen's queue of palette uploads (the count at
    palette_upload_count, the entries after it, up to 128). */
-void queue_palette_upload(uint32_t list_flag, uint32_t colour_record)
+void queue_palette_upload(uint32_t list_flag, const void *colour_record)
 {
 	uint32_t upload_count = 0;
 	struct screen *upload_queue = NULL;
@@ -68,7 +68,7 @@ void queue_palette_upload(uint32_t list_flag, uint32_t colour_record)
 	if ((int32_t)upload_queue->palette_upload_count < 0x80)
 	{
 		upload_count = upload_queue->palette_upload_count + 1u;
-		upload_queue->palette_uploads[(int32_t)(upload_count - 1u)] = colour_record | list_flag;
+		host_set_palette_upload(&upload_queue->palette_uploads[(int32_t)(upload_count - 1u)], colour_record, list_flag);
 		upload_queue->palette_upload_count = upload_count;
 	}
 }
@@ -77,17 +77,20 @@ void queue_palette_upload(uint32_t list_flag, uint32_t colour_record)
    the vertical blank and empties the queue. */
 void upload_queued_palettes(void)
 {
-	uint32_t colour_record = 0, upload_queue = 0, uploads_left = 0;
+	uint32_t uploads_left = 0;
+	const void *colour_record = NULL;
+	struct palette_upload *upload = NULL;
+	struct screen *upload_queue = NULL;
 	uint32_t queued_upload = 0;
 
-	upload_queue = address_of(screen) + 0x900u;
-	uploads_left = SCREEN(upload_queue - 0x900u)->palette_upload_count;
-	upload_queue += 4u;
+	upload_queue = screen;
+	uploads_left = upload_queue->palette_upload_count;
+	upload = upload_queue->palette_uploads;
 	for (;;)
 	{
-		queued_upload = PALETTE_UPLOAD_QUEUE(upload_queue)[0];
-		colour_record = queued_upload & 0x7FFFFFFFu;
-		upload_queue += 4u;
+		queued_upload = host_of(upload)->list_flag;
+		colour_record = host_of(upload)->colour_record;
+		upload++;
 		if ((queued_upload & 0x80000000u) == 0u)
 		{
 			upload_palette(colour_record);
@@ -106,67 +109,66 @@ void upload_queued_palettes(void)
 
 /* Copies a block of colours (place, length in bytes, colours) into the screen's palette RAM (600000 for
    screen 1, 680000 for screen 2). */
-void upload_palette(uint32_t colour_block)
+void upload_palette(const struct palette_block *colour_block)
 {
 	uint32_t blocks_left = 0, palette_address = 0;
+	const uint16_t *colours = NULL;
 	uint32_t colours_0_place = 0, colours_2 = 0, colours_4_place = 0, colours_6 = 0, colours_8_place = 0, colours_10 = 0, colours_12_place = 0, colours_14 = 0;
 
 	palette_address = screen->index;
-	palette_address = (palette_address << 19) | (palette_address >> 13) | 0x600000u | PALETTE_BLOCK(colour_block)->place;
-	colour_block += 2u;
-	blocks_left = PALETTE_BLOCK(colour_block - 0x2u)->length;
+	palette_address = (palette_address << 19) | (palette_address >> 13) | 0x600000u | colour_block->place;
+	blocks_left = colour_block->length;
 	blocks_left = blocks_left >> 5;
-	colour_block += 2u;
+	colours = colour_block->colours;
 	do
 	{
 		colours_0_place = palette_address;
 		palette_address += 8u;
-		colours_2 = (PALETTE_COLOURS(colour_block)[2] | ((uint32_t)PALETTE_COLOURS(colour_block)[3] << 16u));
-		io_write32(colours_0_place, (PALETTE_COLOURS(colour_block)[0] | ((uint32_t)PALETTE_COLOURS(colour_block)[1] << 16u)));
+		colours_2 = (colours[2] | ((uint32_t)colours[3] << 16u));
+		io_write32(colours_0_place, (colours[0] | ((uint32_t)colours[1] << 16u)));
 		io_write32(colours_0_place + 4u, colours_2);
-		colour_block += 8u;
+		colours += 4;
 		colours_4_place = palette_address;
 		palette_address += 8u;
-		colours_6 = (PALETTE_COLOURS(colour_block)[2] | ((uint32_t)PALETTE_COLOURS(colour_block)[3] << 16u));
-		io_write32(colours_4_place, (PALETTE_COLOURS(colour_block)[0] | ((uint32_t)PALETTE_COLOURS(colour_block)[1] << 16u)));
+		colours_6 = (colours[2] | ((uint32_t)colours[3] << 16u));
+		io_write32(colours_4_place, (colours[0] | ((uint32_t)colours[1] << 16u)));
 		io_write32(colours_4_place + 4u, colours_6);
-		colour_block += 8u;
+		colours += 4;
 		colours_8_place = palette_address;
 		palette_address += 8u;
-		colours_10 = (PALETTE_COLOURS(colour_block)[2] | ((uint32_t)PALETTE_COLOURS(colour_block)[3] << 16u));
-		io_write32(colours_8_place, (PALETTE_COLOURS(colour_block)[0] | ((uint32_t)PALETTE_COLOURS(colour_block)[1] << 16u)));
+		colours_10 = (colours[2] | ((uint32_t)colours[3] << 16u));
+		io_write32(colours_8_place, (colours[0] | ((uint32_t)colours[1] << 16u)));
 		io_write32(colours_8_place + 4u, colours_10);
-		colour_block += 8u;
+		colours += 4;
 		colours_12_place = palette_address;
 		palette_address += 8u;
-		colours_14 = (PALETTE_COLOURS(colour_block)[2] | ((uint32_t)PALETTE_COLOURS(colour_block)[3] << 16u));
-		io_write32(colours_12_place, (PALETTE_COLOURS(colour_block)[0] | ((uint32_t)PALETTE_COLOURS(colour_block)[1] << 16u)));
+		colours_14 = (colours[2] | ((uint32_t)colours[3] << 16u));
+		io_write32(colours_12_place, (colours[0] | ((uint32_t)colours[1] << 16u)));
 		io_write32(colours_12_place + 4u, colours_14);
 		blocks_left--;
-		colour_block += 8u;
+		colours += 4;
 	} while (blocks_left != 0u);
 }
 
 /* Copies a list of colour blocks (the list's length in bytes, then the address, place and number of
    32-byte blocks of each) into the screen's palette RAM. */
-void upload_palette_list(uint32_t colour_list)
+void upload_palette_list(const struct palette_block_list *colour_list)
 {
 	uint32_t blocks_left = 0, entries_left = 0, palette_address = 0;
+	const struct palette_block_entry *entry = NULL;
 	const uint16_t *colour_source = NULL;
 	uint32_t colours_2 = 0, colours_6 = 0, colours_10 = 0, colours_14 = 0;
 
 	palette_address = screen->index;
 	palette_address = (palette_address << 19) | (palette_address >> 13) | 0x600000u;
-	entries_left = (PALETTE_BLOCK_LIST(colour_list)->length | ((uint32_t)PALETTE_BLOCK_LIST(colour_list)->length_high << 16u)) >> 3;
-	colour_list += 4u;
+	entries_left = (colour_list->length | ((uint32_t)colour_list->length_high << 16u)) >> 3;
+	entry = colour_list->entries;
 	do
 	{
-		colour_source = rom_pointer(PALETTE_BLOCK_ENTRY(colour_list)->colours);
-		colour_list += 4u;
-		palette_address = LINKED(palette_address, PALETTE_BLOCK_ENTRY(colour_list - 0x4u)->place);
-		colour_list += 2u;
-		blocks_left = PALETTE_BLOCK_ENTRY(colour_list - 0x6u)->blocks;
-		colour_list += 2u;
+		colour_source = rom_pointer(entry->colours);
+		palette_address = LINKED(palette_address, entry->place);
+		blocks_left = entry->blocks;
+		entry++;
 		do
 		{
 			colours_2 = (colour_source[2] | ((uint32_t)colour_source[3] << 16u));
@@ -670,5 +672,5 @@ void palette_fade_step(void)
 		difference_place++;
 	}
 	upload = address_of(current_object) + 0x28u;
-	queue_palette_list(upload);
+	queue_palette_list(rom_pointer(upload));
 }

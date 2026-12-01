@@ -279,6 +279,8 @@ enum game_function
 	FUNCTION_int_vector_42,
 	FUNCTION_int_vector_43,
 	FUNCTION_int_vector_44,
+	FUNCTION_int_default,
+	FUNCTION_int_vector_02,
 	FUNCTION_COUNT    /* (how many numbers there are) */
 };
 uint32_t function_number(uint32_t address);     /* the number of the function at a V70 address read
@@ -289,6 +291,7 @@ extern const uint32_t race_car_driver_handlers[8];
 extern const uint32_t race_car_passenger_handlers[8];
 extern const uint32_t race_car_ending_handlers[8];
 extern const uint32_t test_mode_page_jumps[13];
+extern const uint32_t vector_table[320];
 
 /* the program's lists of code: a count, then the numbers (enum game_function) of the functions */
 extern const uint32_t isdn_connection_objects[2];
@@ -549,7 +552,7 @@ uint32_t network_check_greeting(uint32_t left_caller);
 uint32_t network_check_five_ics(uint32_t left_caller);
 uint32_t network_check_four_ics(uint32_t left_caller);
 void network_check_show_ics(uint32_t ic_count, uint8_t self_test);
-void network_check_blink_text(void);
+void network_check_blink_text(const struct text_layer_record *text_record);
 void network_check_clear_status_line(void);
 void network_check_toggle_memory_text(void);
 uint32_t network_check_error(const struct text_layer_record *error_texts);
@@ -724,9 +727,9 @@ void clear_race_state(void);
 /* scenes/kanji_text_viewer.c: a viewer of kanji texts nothing starts (unused) */
 void kanji_text_viewer_update(void);
 void kanji_text_viewer_draw_line(const int16_t *text, uint32_t place, uint32_t *p_text_ended, const int16_t **p_text);
-uint32_t kanji_text_viewer_draw_character(uint32_t place, uint32_t rows);
-void kanji_text_viewer_draw_quarter(uint32_t *p_bitmap_place, uint32_t *p_rows);
-uint32_t kanji_text_viewer_character_address(uint32_t character);
+uint32_t kanji_text_viewer_draw_character(uint32_t place, const uint8_t *rows);
+void kanji_text_viewer_draw_quarter(const uint8_t *rows, uint32_t *p_bitmap_place, const uint8_t **p_next_rows);
+const uint8_t *kanji_text_viewer_character_address(uint32_t character);
 void kanji_text_viewer_draw_number(uint32_t cell, uint16_t number);
 
 /* scenes/name_entry.c: the name entry after a record: the certificate, the letters' drum, the LCD, the car, the drivers and the course's name */
@@ -795,7 +798,7 @@ void update_coins(void);
 void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint32_t meter_bits);
 void write_bookkeeping_credits(uint32_t bookkeeping_place);
 uint16_t add_service_credit(uint16_t credits_given, struct seat_credits *seat_credits, uint32_t service_sounds);
-uint16_t insert_coin(uint8_t released_switches, uint16_t credits_given, uint32_t chute_entry);
+uint16_t insert_coin(uint8_t released_switches, uint16_t credits_given, const struct coin_chute *chute_entry);
 void show_title_on_credit(struct screen *screen_block);
 void bookkeeping_increment16(uint32_t counter);
 void bookkeeping_increment8(uint32_t counter_address);
@@ -1010,12 +1013,12 @@ void test_mode_queue_sound(uint16_t request);
 /* video/palettes.c: the palettes: the boot's, the stages', the upload queue, the screen fades and the palette fades */
 void upload_boot_palettes(void);
 void queue_stage_load(void);
-void queue_palette(uint32_t colour_block);
-void queue_palette_list(uint32_t colour_list);
-void queue_palette_upload(uint32_t list_flag, uint32_t colour_record);
+void queue_palette(const struct palette_block *colour_block);
+void queue_palette_list(const struct palette_block_list *colour_list);
+void queue_palette_upload(uint32_t list_flag, const void *colour_record);
 void upload_queued_palettes(void);
-void upload_palette(uint32_t colour_block);
-void upload_palette_list(uint32_t colour_list);
+void upload_palette(const struct palette_block *colour_block);
+void upload_palette_list(const struct palette_block_list *colour_list);
 void step_screen_fade(void);
 void start_palette_fades(const struct palette_fade_list *fade_list);
 void road_surface_fade_back(const struct palette_fade_list *fade_list);
@@ -1029,9 +1032,9 @@ void palette_fade_step(void);
 void load_text_font(void);
 void load_shadowed_text_font(void);
 void print_text_layer_list(const struct text_layer_record *text_record);
-uint32_t print_text_layer(uint32_t text_record);
+const void *print_text_layer(const struct text_layer_record *text_record);
 void erase_text_layer_to_blank_character(const struct text_layer_record *text_record);
-void print_text_layer_halfwords(uint32_t text_record);
+void print_text_layer_halfwords(const struct text_layer_halfword_record *text_record);
 void erase_text_layer_to_blank_cell(const struct text_layer_record *text_record);
 void print_hex_byte(uint32_t number, uint16_t cell, uint32_t cell_place);
 void print_hex_halfword(uint32_t number, uint16_t cell, uint32_t cell_place);
@@ -1040,17 +1043,17 @@ void print_hex_word(uint32_t number, uint16_t cell, uint32_t cell_place);
 void print_hex_digits(uint32_t number, uint16_t cell, uint32_t digit_count, uint32_t cell_place);
 uint32_t bcd_to_binary(uint32_t value);
 uint32_t binary_to_bcd(uint32_t number);
-void draw_text_at(uint32_t place, uint16_t attribute, uint32_t text);
-uint32_t draw_text(const struct sprite_text_record *text_record);
-uint32_t draw_text_sprites(uint32_t sprite_words_0_1, uint32_t sprite_size, uint32_t place, uint16_t font, uint16_t attribute, uint32_t sprite, uint32_t sprite_copy, uint32_t text);
+void draw_text_at(uint32_t place, uint16_t attribute, const uint8_t *text);
+const void *draw_text(const struct sprite_text_record *text_record);
+const uint8_t *draw_text_sprites(uint32_t sprite_words_0_1, uint32_t sprite_size, uint32_t place, uint16_t font, uint16_t attribute, uint32_t sprite, uint32_t sprite_copy, const uint8_t *text);
 
 /* video/unpack.c: unpacking the tile pages and the lists of packed blocks, a step each frame */
-void unpack(uint32_t source, uint32_t destination);
+void unpack(const uint8_t *source, uint32_t destination);
 void unpack_queued_step(void);
 void unpack_list(const struct packed_block_entry *block_list);
-uint32_t unpack_tile_pages(uint32_t page_list, uint32_t list_next);
+uint32_t unpack_tile_pages(const uint32_t *page_list, uint32_t list_next);
 void queue_unpack_list(const struct packed_block_entry *block_list);
-void queue_tile_pages(uint32_t page_list);
+void queue_tile_pages(const uint32_t *page_list);
 
 /* video/video.c: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips */
 uint32_t init_screen(void);

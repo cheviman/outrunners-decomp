@@ -28,7 +28,7 @@ void load_settings(uint32_t checksum)
 	if (game->eeprom.magic == 0x41474553u)
 	{
 		bookkeeping_reset(checksum);
-		move_halfwords(address_of(&game->eeprom), default_settings_ADDRESS, 0x40u);
+		game->eeprom = default_settings;
 		game->eeprom.settings.eeprom_write_count = 0x64u;
 		game->eeprom.backup_settings.eeprom_write_count = 0x64u;
 		new_checksum = signature_checksum();
@@ -44,7 +44,7 @@ void load_settings(uint32_t checksum)
 	if (game->eeprom.magic != 0x41323353u)
 	{
 		bookkeeping_reset(checksum);
-		move_halfwords(address_of(&game->eeprom), default_settings_ADDRESS, 0x40u);
+		game->eeprom = default_settings;
 		new_checksum = signature_checksum();
 		game->eeprom.signature = new_checksum;
 		settings = pointer_to(address_of(&game->eeprom.settings.eeprom_write_count));
@@ -67,7 +67,7 @@ void load_settings(uint32_t checksum)
 		if (game->eeprom.settings.checksum == new_checksum)
 		{
 			write_count = settings->eeprom_write_count;
-			move_halfwords(address_of(&game->eeprom), default_settings_ADDRESS, 0x40u);
+			game->eeprom = default_settings;
 			game->eeprom.settings.eeprom_write_count = write_count;
 			game->eeprom.backup_settings.eeprom_write_count = write_count;
 			new_checksum = signature_checksum();
@@ -87,7 +87,7 @@ void load_settings(uint32_t checksum)
 		if (game->eeprom.backup_settings.checksum != checksum)
 		{
 			bookkeeping_reset(checksum);
-			move_halfwords(address_of(&game->eeprom), default_settings_ADDRESS, 0x40u);
+			game->eeprom = default_settings;
 			new_checksum = signature_checksum();
 			game->eeprom.signature = new_checksum;
 			settings = pointer_to(address_of(&game->eeprom.settings.eeprom_write_count));
@@ -99,7 +99,7 @@ void load_settings(uint32_t checksum)
 			return;
 		}
 		write_count = settings->eeprom_write_count;
-		move_halfwords(address_of(&game->eeprom), default_settings_ADDRESS, 0x40u);
+		game->eeprom = default_settings;
 		game->eeprom.settings.eeprom_write_count = write_count;
 		game->eeprom.backup_settings.eeprom_write_count = write_count;
 		new_checksum = signature_checksum();
@@ -127,7 +127,7 @@ void load_settings(uint32_t checksum)
 			return;
 		}
 		bookkeeping_reset(checksum);
-		move_halfwords(address_of(&game->eeprom), default_settings_ADDRESS, 0x40u);
+		game->eeprom = default_settings;
 		new_checksum = signature_checksum();
 		game->eeprom.signature = new_checksum;
 		settings = pointer_to(address_of(&game->eeprom.settings.eeprom_write_count));

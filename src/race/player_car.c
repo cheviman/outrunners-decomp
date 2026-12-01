@@ -389,7 +389,7 @@ void player_car_update(void)
 		impact = (impact >> 7) + crash_place_offsets[screen->places[screen->player]];
 		if (impact >= 0x1F0u)
 			impact = 0x1F0u;
-		crash_entry = rom_pointer(address_of(crash_entry) + (impact & ~0xFE0Fu));
+		crash_entry += (impact & ~0xFE0Fu) / 0x10u;
 		current_object->player_car.speed_change = (int32_t)(speed_loss * crash_entry->speed_factor) >> 8;
 		hit_side = (uint16_t)player_car->road_x;
 		hit_side = hit_side >> 15;
@@ -448,7 +448,7 @@ void player_car_update(void)
 	impact = divide_s32((impact >> 8) * other_weight, own_weight) + crash_place_offsets[screen->places[screen->player]];
 	if (impact >= 0x1F0u)
 		impact = 0x1F0u;
-	crash_entry = rom_pointer(address_of(crash_entry) + (impact & ~0xFE0Fu));
+	crash_entry += (impact & ~0xFE0Fu) / 0x10u;
 	current_object->player_car.speed_change = (int32_t)(((int32_t)(speed_difference * crash_entry->car_speed_factor) >> 8) * other_weight) >> 8;
 	side_gap = side_gap - other_x + ((other_slide - own_slide) << 1);
 	hit_side = (0u - side_gap) >> 31;

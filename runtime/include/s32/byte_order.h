@@ -54,6 +54,11 @@ void s32_order_bus_write(uint32_t address, uint16_t mask);
 /* 'size' bytes written there whose places the caller knows (from the program's data, as the loader laid it
    out: how far from each the V70's byte it holds is) */
 void s32_order_placed(const void *place, const int8_t *places, size_t size);
+/* 'size' bytes written there that are one value in the host's order (a table's, whose C type is its width) */
+void s32_order_value(const void *place, size_t size);
+/* the game's: the same places as s32_order_placed's, of 'size' bytes of its program's data at 'at' (0 when they are
+   none of it), for a structure's copy from there, which the compiler's calls say as a wide write and a wide read */
+extern int (*s32_order_data)(const void *at, int8_t *places, size_t size);
 /* the work RAM or the RAM the sound program shares (s32_board's) as the V70 holds it */
 const uint8_t *s32_order_v70(const uint8_t *memory);
 /* the video RAM or the sprite RAM (s32_board's, 16-bit words in the host's order), with the words that still
@@ -66,6 +71,7 @@ const uint8_t *s32_order_words(const uint8_t *memory);
 #define s32_order_bytes(place, size) ((void)0)
 #define s32_order_moved(to, from, size) ((void)0)
 #define s32_order_placed(place, places, size) ((void)0)
+#define s32_order_value(place, size) ((void)0)
 #define s32_order_out(from, address, size) ((void)0)
 #define s32_order_in(to, address, size) ((void)0)
 #define s32_order_bus_write(address, mask) ((void)0)

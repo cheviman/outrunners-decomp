@@ -43,8 +43,10 @@
 void route_map_update(void)
 {
 	uint8_t dj_message = 0, landmark_index = 0, leg_number = 0;
-	uint32_t background_setup = 0, branch_road_length = 0, colour_block = 0, landmarks_left = 0, leg_distance = 0, legs_left = 0, route_branches = 0, setup_base = 0, stage_length = 0, stage_lengths = 0;
+	uint32_t branch_road_length = 0, landmarks_left = 0, leg_distance = 0, legs_left = 0, route_branches = 0, setup_base = 0, stage_length = 0, stage_lengths = 0;
+	const struct background_setup *background_setup = NULL;
 	struct object *object = NULL;
+	const struct palette_block *colour_block = NULL;
 	const struct route_map_registers *route_map_registers = NULL;
 	struct screen *lengths_place = NULL;
 	uint8_t timer = 0, timer_2 = 0, start_leg_frames = 0, turn_leg_frames = 0, approach_leg_frames = 0, branch_leg_frames = 0, stage_leg_frames = 0, timer_3 = 0, timer_4 = 0, timer_5 = 0;
@@ -78,8 +80,8 @@ void route_map_update(void)
 			setup_base = screen->index * 5u * 2u;
 			route_branches = screen->progress.route_branches[0];
 			current_object->route_map.first_branch = route_branches;
-			background_setup = route_map_backgrounds_ADDRESS + (setup_base + route_branches * 5u) * 4u;
-			set_up_background(rom_pointer(background_setup));
+			background_setup = &route_map_backgrounds[(setup_base + route_branches * 5u) / 5u];
+			set_up_background(background_setup);
 			colour_block = route_map_background_palette;
 			queue_palette(colour_block);
 			current_object->state++;
@@ -928,9 +930,10 @@ void map_depth_from_y(void)
 void stage_result_line_draw(void)
 {
 	uint16_t attribute = 0;
-	uint32_t animation = 0, place_index = 0, place_palette = 0, player = 0, retire_text = 0, text_place = 0;
+	uint32_t animation = 0, place_index = 0, place_palette = 0, player = 0, text_place = 0;
 	const struct stage_result_place_text *place_text = NULL;
 	const struct stage_result_text *stage_result_text = NULL;
+	const uint8_t *retire_text = NULL, *text = NULL;
 	uint32_t saved_position = 0;
 	uint8_t final_place = 0;
 
@@ -946,24 +949,24 @@ void stage_result_line_draw(void)
 	attribute = stage_result_text->attribute;
 	text_place = (0x40u + (current_object->stage_result_line.stage << 4)) << 16;
 	text_place |= (uint16_t)(text_place + 0xA8u);
-	stage_result_text = rom_pointer(address_of(stage_result_text) + 2u);
+	text = stage_result_text->characters;
 	saved_position = text_place;
-	draw_text_at(text_place, attribute, address_of(stage_result_text));
+	draw_text_at(text_place, attribute, text);
 	text_place = (saved_position & ~0xFFFFu) | (uint16_t)(saved_position + 0x40u);
 	player = screen->player;
 	place_index = screen->progress.checkpoint_orders[(int32_t)(player + (current_object->stage_result_line.stage << 3))] * 3u;
 	if (current_object->stage_result_line.last == 0u)
 	{
-		place_text = record_at(stage_result_places, place_index * 2u);
+		place_text = &stage_result_places[place_index / 3u];
 		attribute = place_text->attribute;
-		place_text = rom_pointer(address_of(place_text) + 2u);
-		draw_text_at(text_place, attribute, address_of(place_text));
+		text = place_text->characters;
+		draw_text_at(text_place, attribute, text);
 		return;
 	}
 	if (current_object->stage_result_line.stage != 5u)
 	{
 		attribute = stage_result_retire[0].attribute;
-		retire_text = stage_result_retire_ADDRESS + 0x2u;
+		retire_text = stage_result_retire->characters;
 		draw_text_at(text_place, attribute, retire_text);
 		return;
 	}

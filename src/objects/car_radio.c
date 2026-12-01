@@ -625,7 +625,7 @@ void song_title_show(void)
 	colour_step = colour_step >> 1;
 	colour = song_title_colours[colour_step & 7u];
 	text = host_of(current_object)->song_title.text;
-	draw_text_at(position, colour, address_of(text));
+	draw_text_at(position, colour, text);
 }
 
 /* Starts DJ message R0 (start_dj_message) unless one is being said (screen dj_mouth_shapes). */

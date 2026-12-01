@@ -25,7 +25,8 @@
 void title_screen_update(void)
 {
 	uint8_t next_attract_car = 0, object_index = 0;
-	uint32_t background_setup = 0, objects_left = 0;
+	uint32_t objects_left = 0;
+	const struct background_setup *background_setup = NULL;
 	struct object *object = NULL;
 	const struct title_screen_layer_setup *title_screen_layer_setup = NULL;
 	uint8_t frames = 0;
@@ -45,8 +46,8 @@ void title_screen_update(void)
 		current_object->title_screen.second_pages_address = title_screen_layer_setup->second_pages_address;
 		current_object->title_screen.second_scroll_x_address = title_screen_layer_setup->second_scroll_x_address;
 		current_object->title_screen.second_scroll_y_address = title_screen_layer_setup->second_scroll_y_address;
-		background_setup = title_background_setups_ADDRESS + screen->index * 5u * 4u;
-		set_up_background(rom_pointer(background_setup));
+		background_setup = &title_background_setups[screen->index];
+		set_up_background(background_setup);
 		VIDEO_REGISTER_WORDS(current_object->title_screen.second_scroll_y_address)[0] = 0xFFF0u;
 		VIDEO_REGISTER_WORDS(current_object->title_screen.scroll_x_address)[0] = 0x360u;
 		scroll_x_address = current_object->title_screen.scroll_x_address;

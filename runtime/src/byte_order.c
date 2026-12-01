@@ -80,6 +80,9 @@ static const struct read *copied; /* the read a write was taken to copy, for wat
 static unsigned copied_back;
 static const uint8_t *range_read_at;    /* the last read wider than WIDEST: its address and size, for a copy's write */
 static size_t range_read_size;
+int (*s32_order_data)(const void *at, int8_t *places, size_t size);
+static int8_t data_places[0x100];    /* (of a read wider than WIDEST from the program's data) */
+static int range_is_data;
 
 /* the places of the bytes at 'place', when all 'width' of them are in one of the two memories; with 'memory'
    the places of the whole memory and 'size' its size */
@@ -212,7 +215,8 @@ static void settle(void)
 		{
 			int8_t *from_memory;
 			size_t from_size;
-			const int8_t *from_places = places_of(range_read_at, width, &from_memory, &from_size);
+			const int8_t *from_places = range_is_data ? data_places
+				: places_of(range_read_at, width, &from_memory, &from_size);
 			move_places(memory, size, places, from_places, width, "as a range read's bytes", written_by);
 			range_read_at = NULL;
 			return;
@@ -272,7 +276,10 @@ void s32_order_loaded(const void *at, size_t width)
 		   at the next hook, after the copy, against this read */
 		if (!written || written_width != width)
 			settle();
-		range_read_at = places_of(at, width, &memory, &size) ? at : NULL;
+		/* (or game->eeprom = default_settings: the read is the program's data's, as the loader laid it out) */
+		range_is_data = !places_of(at, width, &memory, &size) && s32_order_data && width <= sizeof(data_places)
+			&& s32_order_data(at, data_places, width);
+		range_read_at = range_is_data || places_of(at, width, &memory, &size) ? at : NULL;
 		range_read_size = width;
 		return;
 	}
@@ -341,6 +348,16 @@ void s32_order_placed(const void *at, const int8_t *new_places, size_t size)
 	settle();
 	if (size <= WIDEST && (places = places_of(at, size, &memory, &memory_size)) != NULL)
 		place(memory, memory_size, places, size, new_places, "from the program's data", __builtin_return_address(0));
+}
+
+void s32_order_value(const void *at, size_t size)
+{
+	int8_t places[WIDEST];
+
+	if (size > WIDEST)
+		return;
+	value_places(places, size);
+	s32_order_placed(at, places, size);
 }
 
 /* which of out_bytes' memories 'address' is in, or -1 */

@@ -173,21 +173,21 @@ void road_surface_start(void)
 	current_object->road_surface.line_scroll_table = road_surface_layer_setup->line_scroll_table;
 	line_select_table = road_surface_layer_setup->line_select_table;
 	current_object->road_surface.line_select_table = line_select_table;
-	move_halfwords(line_select_table - 0x1C0u, zero_block_ADDRESS, 0xE0u);
-	move_halfwords(line_select_table + 0x640u, zero_block_ADDRESS, 0xE0u);
-	move_halfwords(line_select_table + 0xE40u, zero_block_ADDRESS, 0xE0u);
-	move_halfwords(line_select_table + 0x1640u, zero_block_ADDRESS, 0xE0u);
+	set_halfwords(line_select_table - 0x1C0u, 0xE0u, 0u);
+	set_halfwords(line_select_table + 0x640u, 0xE0u, 0u);
+	set_halfwords(line_select_table + 0xE40u, 0xE0u, 0u);
+	set_halfwords(line_select_table + 0x1640u, 0xE0u, 0u);
 	current_object->road_surface.page_set = stage_road_page_sets[screen->first_stage];
 	current_object->road_surface.points_buffer = 0u;
 	current_object->road_surface.last_event = 0u;
 	current_object->road_surface.last_segment = 0u;
 	current_object->road_surface.first_tiles_flag = 0u;
 	current_object->road_surface.second_tiles_flag = 0u;
-	move_halfwords(address_of(current_object) + 0x18u, road_surface_page_words_ADDRESS, 0x1Eu);
+	copy_table(address_of(current_object) + 0x18u, road_surface_page_words, 0x3Cu);
 	palettes = stage_road_palettes[screen->first_stage];
 	host_of(screen)->road_palette_fades = palettes->road_fades;
 	palette_list = palettes->palettes;
-	queue_palette_list(address_of(palette_list));
+	queue_palette_list(palette_list);
 }
 
 /* Works out this frame's road: from the segments in view (screen + 3000, 16 bytes each, the first at the
@@ -829,7 +829,7 @@ void road_tiles_change_update(void)
 {
 	uint32_t byte_count = 0, halfword_count = 0, page_count = 0, page_set = 0, row_bytes = 0, row_count = 0, source_end = 0, step = 0, target_end = 0;
 	uint8_t *table_place = NULL;
-	const uint8_t *data = NULL, *page_numbers = NULL, *table_source = NULL, *target_page_numbers = NULL;
+	const uint8_t *data = NULL, *page_numbers = NULL, *source_page_numbers = NULL, *table_bytes = NULL, *table_source = NULL, *target_page_numbers = NULL;
 	uint32_t *source_slot = NULL, *target_slot = NULL;
 	uint8_t target_page = 0, pages_left = 0, step_2 = 0, target_page_back = 0, pages_left_2 = 0, step_3 = 0;
 
@@ -841,20 +841,21 @@ void road_tiles_change_update(void)
 		target_slot = &current_object->road_tiles_change.target_pages[0];
 		page_set = OBJECT(current_object->road_tiles_change.road)->road_surface.page_set;
 		current_object->road_tiles_change.page_set = page_set;
-		r12 = address_of(data) - 0xCu + page_set * 4u;
+		source_page_numbers = data - 12 + page_set * 4u;
 		target_page_numbers = data + 24 + screen->index * 4u;
 		page_count = 4u;
 		do
 		{
-			source_slot[0] = 0x300000u + ((uint32_t)ROAD_TILES_CHANGE_BYTES(r12)[0] << 8) * 4u;
+			source_slot[0] = 0x300000u + ((uint32_t)source_page_numbers[0] << 8) * 4u;
 			target_page = target_page_numbers[0];
 			target_page_numbers++;
 			target_slot[0] = 0x300000u + ((uint32_t)target_page << 8) * 4u;
 			target_slot++;
 			page_count--;
-			r12++;
+			source_page_numbers++;
 			source_slot++;
 		} while (page_count != 0u);
+		r12 = address_of(source_page_numbers);
 		current_object->road_tiles_change.step = 0u;
 		current_object->road_tiles_change.pages_left = 4u;
 		current_object->state++;
@@ -871,17 +872,18 @@ void road_tiles_change_update(void)
 		row_count = 3u;
 		do
 		{
-			r12 = address_of(table_source);
+			table_bytes = table_source;
 			row_bytes = 0xAu;
 			do
 			{
-				table_place[0] = ROAD_TILES_CHANGE_BYTES(r12)[0];
+				table_place[0] = table_bytes[0];
 				row_bytes--;
-				r12++;
+				table_bytes++;
 				table_place += 2;
 			} while (row_bytes != 0u);
 			row_count--;
 		} while (row_count != 0u);
+		r12 = address_of(table_bytes);
 		source_slot = &current_object->road_tiles_change.source_pages[0];
 		page_numbers = data + current_object->road_tiles_change.page_set * 4u;
 		page_count = 4u;
@@ -932,20 +934,21 @@ void road_tiles_change_update(void)
 		target_slot = &current_object->road_tiles_change.target_pages[0];
 		page_set = OBJECT(current_object->road_tiles_change.road)->road_surface.page_set;
 		current_object->road_tiles_change.page_set = page_set;
-		r12 = address_of(data) + page_set * 4u;
+		source_page_numbers = data + page_set * 4u;
 		target_page_numbers = data + 24 + screen->index * 4u;
 		page_count = 4u;
 		do
 		{
-			source_slot[0] = 0x300000u + ((uint32_t)ROAD_TILES_CHANGE_BYTES(r12)[0] << 8) * 4u;
+			source_slot[0] = 0x300000u + ((uint32_t)source_page_numbers[0] << 8) * 4u;
 			target_page_back = target_page_numbers[0];
 			target_page_numbers++;
 			target_slot[0] = 0x300000u + ((uint32_t)target_page_back << 8) * 4u;
 			target_slot++;
 			page_count--;
-			r12++;
+			source_page_numbers++;
 			source_slot++;
 		} while (page_count != 0u);
+		r12 = address_of(source_page_numbers);
 		current_object->road_tiles_change.step = 0u;
 		current_object->road_tiles_change.pages_left = 4u;
 		current_object->state++;
@@ -962,17 +965,18 @@ void road_tiles_change_update(void)
 		row_count = 3u;
 		do
 		{
-			r12 = address_of(table_source);
+			table_bytes = table_source;
 			row_bytes = 0xAu;
 			do
 			{
-				table_place[0] = ROAD_TILES_CHANGE_BYTES(r12)[0];
+				table_place[0] = table_bytes[0];
 				row_bytes--;
-				r12++;
+				table_bytes++;
 				table_place += 2;
 			} while (row_bytes != 0u);
 			row_count--;
 		} while (row_count != 0u);
+		r12 = address_of(table_bytes);
 		source_slot = &current_object->road_tiles_change.source_pages[0];
 		page_numbers = data - 12 + current_object->road_tiles_change.page_set * 4u;
 		page_count = 4u;

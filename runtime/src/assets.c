@@ -731,8 +731,8 @@ static int is_code(const char *format)
 }
 
 /* A font in a PNG (tools/formats/program_fonts.py): 8x8 characters, 16 a row, a pixel's index its pen;
-   'bits' 4 (a character 32 bytes, 4 a row, the left pixel in the high nibble) or 1 (8 bytes, a bit a pixel,
-   the left one in bit 7) */
+   'bits' 4 (a character 32 bytes, 4 a row, the left pixel in the high nibble: the video RAM's halfwords, two
+   bytes each) or 1 (8 bytes, a bit a pixel, the left one in bit 7) */
 static int read_font(const char *path, int bits, piece *into)
 {
 	png_image image;
@@ -764,6 +764,17 @@ static int read_font(const char *path, int bits, piece *into)
 					into->data[character * 8 + y] |= (uint8_t)((pen & 1) << (7 - x));
 			}
 	png_free(&image);
+	if (bits == 4)
+	{
+		if (!(into->units = malloc((size_t)into->size + 1u)))
+		{
+			snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the units of %s", path);
+			return 0;
+		}
+		for (uint32_t at = 0; at <= into->size; at++)
+			into->units[at] = at < into->size ? UNIT(2, at & 1) : 0;
+		host_order(into);
+	}
 	return 1;
 }
 
@@ -1041,6 +1052,24 @@ const uint8_t *data_byte_at(uint32_t address)
 	return chip_byte(&program, data_at(address));
 }
 
+#ifdef S32_BYTE_ORDER_CHECK
+int assets_places(const void *at, int8_t *places, size_t size)
+{
+	for (size_t index = 0; index < program.count; index++)
+	{
+		const piece *holder = &program.pieces[index];
+		const uintptr_t place = (uintptr_t)at - (uintptr_t)holder->data;
+
+		if (place >= holder->size || size > holder->size - place)
+			continue;
+		for (size_t byte = 0; byte < size; byte++)
+			places[byte] = (int8_t)(chip_place(holder, (uint32_t)(place + byte)) - (uint32_t)(place + byte));
+		return 1;
+	}
+	return 0;
+}
+#endif
+
 /* the pieces of the program's data by where their bytes are, for program_data_address (made once the
    pieces are loaded) */
 static const piece **by_place;
@@ -1275,7 +1304,7 @@ static void fill_members(const rom_record_member *members, size_t count, const p
 			if (member->what == ROM_MEMBER_LINK || member->what == ROM_MEMBER_OBJECT_LINK)
 			{
 				pointer = member->what == ROM_MEMBER_LINK ? link_target(number, member->kind)
-					: object_link(function_number(chip_number(holder, place + member->kind, 4)), number);
+					: object_link(function_number(chip_number(holder, place + member->kind, 4)), member->object_place, number);
 				memcpy(into + element * sizeof(pointer), &pointer, sizeof(pointer));
 			}
 			else if (member->width == 4)
@@ -1377,6 +1406,7 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 		const rom_record_member *member = &kind->members[index];
 		uint32_t at = place + member->offset, count = 0, number;
 		uint8_t *into = record + member->place;
+		uint16_t distance;
 		const void *pointer;
 		const void **links;
 
@@ -1447,7 +1477,13 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			*into = (uint8_t)(word_at(holder, at) >> 24);
 			break;
 		case ROM_MEMBER_OBJECT_LINK:
-			pointer = object_link(function_number(word_at(holder, place + member->kind)), word_at(holder, at));
+			pointer = object_link(function_number(word_at(holder, place + member->kind)), member->object_place,
+			                      word_at(holder, at));
+			memcpy(into, &pointer, sizeof(pointer));
+			break;
+		case ROM_MEMBER_LINK_SELF:
+			memcpy(&distance, holder->data + at, sizeof(distance));
+			pointer = link_target(holder->address + at + distance, member->kind);
 			memcpy(into, &pointer, sizeof(pointer));
 			break;
 		}

@@ -787,6 +787,7 @@ field turntable_scenery_group 00 animation u16
 field turntable_scenery_group 02 palette u16
 field turntable_scenery_group 04 size u16
 field turntable_scenery_group 06 item_list_offset u16
+self turntable_scenery_group 06 item_list turntable_scenery_item   # how far from its own place (0057BB)
 local turntable_scenery_show 005784 r10 group turntable_scenery_group
 006A18  table turntable_scenery_groups turntable_scenery_group
 006A78  table turntable_scenery_items  u16   # the groups' items, which each group's item_list_offset reaches (turntable_scenery_show 0057BB "mov.w 18[R20], R10"): an angle, a radius and a height each (turntable_scenery_item), a list closed by a negative angle; halfwords up to 006D9B
@@ -875,12 +876,12 @@ elements lcd_text_characters u8
 018D5C  table lcd_race_info_speed_step_jumps  u32   # lcd_race_info_update (018D58 "jmp [R0]") jumps through it by page_step on page 2: 018D64 018D71
 018D88  table lcd_race_info_maximum_step_jumps  u32   # lcd_race_info_update (018D86 "jmp [R0]") jumps through it by page_step on page 3: 018D90 018D9D
 018DB4  table lcd_race_info_average_step_jumps  u32   # lcd_race_info_update (018DB2 "jmp [R0]") jumps through it by page_step on page 4: 018DBC lcd_race_info_average_page, 018DC9 lcd_race_info_average
-018F1E  table lcd_time_label  u8   # "Time:" and the marks of the minutes and seconds, lcd_race_info_time_page "movcu.h 18F1E[PC], #7, F12[R25], #7" (018C8C): the LCD's text from its third character; census ROM 018F1E-018F2B
-018F2C  table lcd_order_label  u8   # "Order:        ", lcd_race_info_update "movcu.h 18F2C[PC], #7, F12[R25], #7" (018D03)
-018F3A  table lcd_speed_label  u8   # "Speed:    km/h", lcd_race_info_update (018D64)
-018F48  table lcd_maximum_label  u8   # "Max.:     km/h", lcd_race_info_update (018D90)
-018F56  table lcd_average_label  u8   # "Ave.:     km/h", lcd_race_info_average_page (018DBC)
-018F64  table lcd_finish_label  u8   # "### FINISH ###", lcd_race_info_finish (018E50)
+018F1E  table lcd_time_label[14] u8   # "Time:" and the marks of the minutes and seconds, lcd_race_info_time_page "movcu.h 18F1E[PC], #7, F12[R25], #7" (018C8C): the LCD's text from its third character; census ROM 018F1E-018F2B
+018F2C  table lcd_order_label[14] u8   # "Order:        ", lcd_race_info_update "movcu.h 18F2C[PC], #7, F12[R25], #7" (018D03)
+018F3A  table lcd_speed_label[14] u8   # "Speed:    km/h", lcd_race_info_update (018D64)
+018F48  table lcd_maximum_label[14] u8   # "Max.:     km/h", lcd_race_info_update (018D90)
+018F56  table lcd_average_label[14] u8   # "Ave.:     km/h", lcd_race_info_average_page (018DBC)
+018F64  table lcd_finish_label[14] u8   # "### FINISH ###", lcd_race_info_finish (018E50)
 018EA0  table lcd_countdown_bars  u32 lcd_text_characters  # lcd_race_info_update "mov.w 18EA0[PC](R1), R1" (018BF9) by (the frames to the start mod 30 + 2) / 5: a bar of 14 characters, for move_string into the LCD's text; census ROM 018EA0-018EBB (018EBC-018F10, 14 bytes apart)
 018C8C  func  lcd_race_info_time_page
 018C99  func  lcd_race_info_time
@@ -1101,12 +1102,13 @@ local goal_actor_run 01498B t0 command
 struct palette_cycle_record C rom
 field palette_cycle_record 00 delay u16          # "mov.h [R10+], 10[R20]" (017C1D)
 field palette_cycle_record 02 frames_left u16    # "mov.h [R10+], 12[R20]" (017C22)
-field palette_cycle_record 04 palette_list u32 palette_cycle_steps   # "mov.w [R10+], 38[R20]" (017C27)
+field palette_cycle_record 04 palette_list u32 palette_cycle_step[]   # "mov.w [R10+], 38[R20]" (017C27)
 field palette_cycle_record 08 step_frames u32    # "mov.w [R10+], R0" (017C2C), its low half into 14 and 16
 # The steps of a palette_cycle's list (palette_cycle palette_list, 38): the address of a palette list for
 # queue_palette_list, or a negative number of bytes to go back: "mov.w [R10+], R19" (017C8E, 017C98), "test.w
 # R19" (bp), "add.w R19, R10" (017C95)
-elements palette_cycle_steps u32 palette_block_list
+struct palette_cycle_step 4 rom
+field palette_cycle_step 00 palettes u32 palette_block_list
 017CAA  func  sunset_fade_start
 017CB8  table sunset_fade_state_jumps  u32   # sunset_fade_start (017CB3 "jmp [R0]") jumps through it by state: 017CC4 017CDB 017CE4
 # A sunset_fade's data (sunset_fade data, 80; stage_background_object_lists): sunset_fade_start reads it with [R10+] from
@@ -1352,7 +1354,7 @@ scoped object palette_cycle 10 delay u16
 scoped object palette_cycle 12 frames_left u16
 scoped object palette_cycle 14 step_frames u16
 scoped object palette_cycle 16 step_countdown u16
-scoped object palette_cycle 38 palette_list u32 palette_cycle_steps
+scoped object palette_cycle 38 palette_list u32 palette_cycle_step
 scoped object palette_cycle 80 data u32 palette_cycle_record
 scoped object sunset_fade 10 count u32
 scoped object sunset_fade 18 fades u32 object
@@ -1674,7 +1676,7 @@ local checkpoint_board_draw_row 00CD8F,00CDD5,00CE5C R10 place
 00CFC8  table  checkpoint_board_car_sprites  u32  # checkpoint_board_update (00CBF5 "mov.w CFC8[PC](R1), 80[R20](R0)") by the car chosen (byte 49 of the player's race_copy record): the small image's animation (low half) and palette (high half)
 00CFE8  table  checkpoint_board_number_animations  u16  # checkpoint_board_draw_row (00CDAC "movz.hw CFE8[PC](R9), R9") by car_numbers[player]: animations 1D-24 for car numbers 0-7
 00CFF8  table  checkpoint_board_time_places  u32  # checkpoint_board_draw_row (00CE28 "mov.w CFF8[PC](R0), R3", draw_text_at's place) by row: x (low half) C0, y (high half) 40 50 ... B0
-00E4D0  table  link_board_ic_texts  u32           # network_check_show_ics (00D6D7 "mov.w E4D0(R3), R19", print_text_layer) by 2 * IC + its bit: IC17 GOOD E514, BAD E524; IC23 E534, E544; IC11 E554, E564; IC10 E574, E584; IC9 E594, E5A4
+00E4D0  table  link_board_ic_texts  u32 text_layer_record           # network_check_show_ics (00D6D7 "mov.w E4D0(R3), R19", print_text_layer) by 2 * IC + its bit: IC17 GOOD E514, BAD E524; IC23 E534, E544; IC11 E554, E564; IC10 E574, E584; IC9 E594, E5A4
 00E4F8  data  link_board_ic_text_records   # COMMUNICATION BOARD TEST (characters alone, then FFFF), then the print_text_layer records link_board_ic_texts points at (IC17 GOOD ... IC9 BAD), each closed by FFFF
 00E0C4  table  race_copy_player_offsets  u32 race@20FC00  # players_not_ready (00DEE6 "mov.w E0C4[PC](R2), R2", then 1C5C[R24](R2): byte 5C of the record at 20FC00 + it) by player: 0, 80, 100 ... 380
 00E5B3  table  stage_start_times  u8              # race_progress_update (00DC30 "mov.b E5B3[PC](R0), R0", + master_time_difficulty, * 30 into time_left) by the stage the fork leads to: seconds, 40 for stage 0, 32 for 1-2, 34 for 3-6, 31 for 7-C, 40 for D-1E (1F: 0)
@@ -2290,7 +2292,7 @@ scoped object ranking_background 98 zoom_center_x_address u32 video_register_wor
 scoped object ranking_background 9C zoom_center_y_address u32 video_register_words
 scoped object ranking_background A8 second_scroll_x_address u32 video_register_words
 scoped object ranking_background AC second_scroll_y_address u32 video_register_words
-scoped object ranking_background B0 page_list u32
+scoped object ranking_background B0 page_list u32[5]
 scoped object ranking_course_banner 09 course u8
 scoped object ranking_course_banner 10 frames_left u16
 scoped object ranking_record 09 course u8
@@ -2383,7 +2385,7 @@ scoped object stage_result_line 28 stage u32
 # (boot 000032 "movea.b B4[PC], R10", 000040-00004C "mov.b [R10+], [R11+]"), between the 16 bytes it copies to E00000
 # (from 0000A4) and the interrupt controller's 12 (from 0000B8); census ROM 0000B4-0000B7: 01 04 01 01. One word here:
 # a record table this low would also take the structures' fields at these offsets (pointers.indexed_access)
-0000A4  data  boot_e00000_bytes                # the 16 bytes boot copies to E00000 (which the board does not map) a byte at a time (000026, 00002A); after a byte of padding
+0000A4  table boot_e00000_bytes[16]  u8           # the 16 bytes boot copies to E00000 (which the board does not map) a byte at a time (000026, 00002A); after a byte of padding
 0000B4  table boot_e80000_bytes[4]  u8            # the 4 bytes boot writes to E80000-E80003 (which the board does not map), a byte at a time
 0000B8  table boot_interrupt_control_bytes[12]  u8   # the 12 bytes boot writes to the interrupt controller from D00000, a byte at a time: its five sources' vectors (0-4), D00005 0, the mask and the pending 0, the timers' counts (07D0, 1388)
 # Each seat's first car of the attract mode by its car number (second_task 00068B, 000694 "mov.b [R0](R1), 20809E": screen
@@ -2406,12 +2408,12 @@ local bar_picture_start 0010E0 R19 bar
 # The texts of the ISDN connection screen (print_text_layer's records): one table of seven in the code (isdn_status_update
 # 000ED7 "mov.w F78[PC](R0), R19" by R0 0-2, 000EFF "movea.w F78[PC](R0), R10" with R0 3, then "mov.w [R10+], R19" four
 # times), which the C reads by the place of each: census ROM 000F78-000F93: 000F94 000FA6 000FB8 000FCA 000FDC 000FE9 000FF7
-000F78  table isdn_connecting_texts  u32             # blinking by 8 frames: blank (000F94), ISDN CONECTING (000FA6)
-000F80  table isdn_failed_text  u32                  # ISDN FAILED (000FB8)
-000F84  table isdn_success_text  u32                 # ISDN SUCCESS (000FCA)
-000F88  table isdn_this_side_text  u32               # THIS SIDE (000FDC)
-000F8C  table isdn_other_side_text  u32              # OTHER SIDE (000FE9)
-000F90  table isdn_total_text  u32                   # TOTAL (000FF7)
+000F78  table isdn_connecting_texts  u32 text_layer_record             # blinking by 8 frames: blank (000F94), ISDN CONECTING (000FA6)
+000F80  table isdn_failed_text  u32 text_layer_record                  # ISDN FAILED (000FB8)
+000F84  table isdn_success_text  u32 text_layer_record                 # ISDN SUCCESS (000FCA)
+000F88  table isdn_this_side_text  u32 text_layer_record               # THIS SIDE (000FDC)
+000F8C  table isdn_other_side_text  u32 text_layer_record              # OTHER SIDE (000FE9)
+000F90  table isdn_total_text  u32 text_layer_record                   # TOTAL (000FF7)
 000F94  data  isdn_texts                        # the seven texts (print_text_layer's records, no FFFF after them) the tables before it point at
 # The colour blocks (queue_palette's records) of the scenes, by number ("mov.w 31DDC(R19), R19"): 0-1F the stages'
 # (queue_stage_load by screen route_stage), 20-27 the scenes of the attract mode's cars (game_mode_car_presentation 00149F
@@ -2575,7 +2577,7 @@ field stage_result_place_text 00 attribute u16
 field stage_result_place_text 02 characters u8[4]
 004BDA  table stage_result_places  stage_result_place_text   # census ROM 004BDA-004C09: 00C0 1st, 00B0 2nd-8th
 local stage_result_line_draw 0041CB R18 place_text stage_result_place_text
-local stage_result_line_draw 0041D1 R18 place_text
+local stage_result_line_draw 0041D1 R18 text
 # A landmark's picture on the close-up route map (route_map_landmark_update 004083 "movea.b 4C14[PC](R0), R10" by index * 10
 # + screen route_branches * 200, then 004089 "movz.hw [R10+], R9", "mov.h [R10+]" into 3A 34 36 84 88, 0040C9 "movt.hb [R10+],
 # 9[R20]"); census ROM 004C14-005013: 2 x 32, animations 0039-033C, half_rate 0 or 1, the last halfword 0
@@ -2770,7 +2772,7 @@ field road_surface_layer_setup 18 line_scroll_table u32   # "mov.w [R10+], 58[R2
 field road_surface_layer_setup 1C line_select_table u32   # "mov.w [R10], R10" (016C7D) -> 5C[R20]
 01710C  table road_surface_layer_setups  road_surface_layer_setup   # census ROM 01710C-01714B (screen 1: 03FA E005 20E2A2 20E2A6 20E2B2 20E248 208186 31C1C0 31C5C0; screen 2: 03F5 E00A 20E2AA 20E2AE 20E2B3 20E24C 218188 31C3C0 31C7C0)
 03CC80  table stage_road_page_sets  u8   # road_surface_start "mov.b 3CC80(R0), D[R20]" (016CB4) by screen first_stage: page_set; census ROM 03CC80-03CC9F (05 for all 32)
-01714C  table road_surface_page_words  u8   # the road's pages, a byte each as road_tiles_change_update writes them and four of them a page word, which road_surface_update takes whole: five words (by the near scroll, 512 lines a step) for each of page sets 3-5: road_surface_start copies them into its page_table (18) with "movcu.h 1714C[PC], R0, 18[R20], R0" (016CDE, 1E halfwords); census ROM 01714C-017187 (36332C29 36332C29 34332A29 34352A2B 34352A2B, ...)
+01714C  table road_surface_page_words[60] u8   # the road's pages, a byte each as road_tiles_change_update writes them and four of them a page word, which road_surface_update takes whole: five words (by the near scroll, 512 lines a step) for each of page sets 3-5: road_surface_start copies them into its page_table (18) with "movcu.h 1714C[PC], R0, 18[R20], R0" (016CDE, 1E halfwords); census ROM 01714C-017187 (36332C29 36332C29 34332A29 34352A2B 34352A2B, ...)
 031C38  table stage_road_palettes  u32 stage_road_palette_record  # road_surface_start "mov.w 31C38(R0), R19" (016CEC) by screen first_stage: a record of the road's palettes, the address of its fade list first ("mov.w [R19+], 208[R25]" 016CF4: screen road_palette_fades), then its palette list (queue_palette_list); census ROM 031C38-031CB7 (32 stages, 146054-1472BC)
 016D00  func  road_surface_lines
 016E8C  func  road_surface_halfway_lines
@@ -3101,7 +3103,7 @@ scoped object race_background 1C scroll_y_address u32 video_register_words
 scoped object race_background 20 page_word_address u32 tilemap_pages
 scoped object race_background 24 tile_bank_address u32 tilemap_banks
 scoped object race_background 28 next_page_words u32 background_page_word_steps
-scoped object race_background 2C page_list u32
+scoped object race_background 2C page_list u32[A]
 scoped object race_background_lower_animation 10 delay u8
 scoped object race_background_lower_animation 12 step u8
 scoped object race_background_lower_animation 20 page_word_address u32 tilemap_pages
@@ -3654,13 +3656,13 @@ field screen 700 stage_lengths u16[1F]         # the 31 roads of stage_courses, 
 field screen B00 unpack_state u16
 field screen B02 unpack_read_place u8
 field screen B03 unpack_write_place u8
-field screen B04 unpack_source u32
+field screen B04 unpack_source u32 packed_bytes
 field screen B08 unpack_destination u32 unpacked_bytes
 field screen B0C unpack_copy_source u32 unpacked_bytes
 field screen B10 unpack_copy_count u8
 field screen B11 unpack_flags u8
 field screen B12 unpack_flags_left u8
-field screen C00 unpack_queue u32
+member screen C00 unpack_queue unpack_request[40]
 field screen 1F00 crest_count u8
 field screen 1F10 crest_layers u16[10]   # by crest (note_road_crest: at the old count, 3 in the next place)
 field screen 1F30 crest_heights u16[10]   # by crest (entry 0 the bottom of the screen; note_road_crest at the new count)
@@ -4050,6 +4052,7 @@ local demo_captions_run 01AE14,01AE19 r10 cue
 elements kanji_text s16                         # a text's characters (kanji_text_viewer_draw_line 01B1B1 "movs.hw [R10+], R13"): 0 ends a line, negative the text
 elements kanji_character_rows u8                # a quarter of a 16x16 character of the kanji font (1CF000 on, 32 bytes a character: four 8x8 quarters, a byte a row): kanji_text_viewer_draw_quarter 01B1EA "movz.bw [R13+], R0"
 param kanji_text_viewer_draw_quarter r13 rows kanji_character_rows
+handback kanji_text_viewer_draw_quarter R13 next_rows kanji_character_rows   # the next quarter's
 1A6340  table  kanji_row_pixels  u32            # by a byte of a character's row ("rvbyt 1A6340(R0), [R12]", 01B1ED): its eight bits as eight 4-bit pixels of pen 1 (00000000, 00000010, 00000001, ...)
 # The test mode's texts, cursors and lists. A cursor table holds the low halves of the text layer's cells
 # (31xxxx) where test_mode_set_cursor puts the arrow, by test_mode_cursor or test_mode_page_cursor ("mov.h
@@ -4190,7 +4193,7 @@ local test_mode_network_assignments_toggle_privilege_mode 01E5D4 r10 setting
 # A car colour's name on the bookkeeping's second page, by the colour * 6 (test_mode_bookkeeping_draw_
 # histogram 01E8F3 "movea.h 1ED94[PC](R0), R13", then "mov.b [R13+], R0" six times): YELLOW, RED, BLUE,
 # SILVER, BLACK, PINK, ORANGE, GREEN
-01ED94  data  car_colour_names
+01ED94  table  car_colour_names  test_mode_characters
 local test_mode_bookkeeping_draw_histogram 01E8F3 r13 colour_name test_mode_characters
 local test_mode_bookkeeping_draw_histogram 01E8FE,01E904,01E90A,01E910 r13 colour_name
 # A digit of a time in hundredths (01E970, test_mode_bookkeeping_draw_histogram 01E942 "movea.b
@@ -4200,7 +4203,7 @@ local test_mode_bookkeeping_draw_histogram 01E8FE,01E904,01E90A,01E910 r13 colou
 struct time_digit_step 8 rom
 field time_digit_step 00 divisor u32
 field time_digit_step 04 cell_step u32
-01E970  data  time_digit_steps
+01E970  table  time_digit_steps  time_digit_step
 local test_mode_bookkeeping_draw_histogram 01E942 r13 digit_step time_digit_step
 local test_mode_bookkeeping_draw_histogram 01E94A,01E956 r13 digit_step
 01EEAE  table  backup_data_clear_cursor_cells  u16   # by test_mode_page_cursor (01EDE1, 01EE10): YES F51A, NO F61A
@@ -4375,7 +4378,10 @@ field screen 73 behind_player u8
 field screen 73E branch_road_length u16
 field screen 822 sound_start_cleared u8
 field screen 900 palette_upload_count u32
-field screen 904 palette_uploads u32[7F]   # the queued palette uploads (a colour record, bit 31 the list flag), palette_upload_count of them: queue_palette_upload, upload_queued_palettes (the 80th would be unpack_state at B00)
+member screen 904 palette_uploads palette_upload[7F]   # the queued palette uploads, palette_upload_count of them: queue_palette_upload, upload_queued_palettes (the 80th would be unpack_state at B00)
+struct palette_record 1 rom         # what an upload's link leads to: a palette_block, or a palette_block_list
+struct palette_upload 4
+field palette_upload 00 colour_record u32 palette_record    # with its bit 31, the list's flag (memory.ROM_FLAGS)
 field screen 9E next_attract_car u8
 field screen A0 first_stage u8
 field screen A1 route_stage u8
@@ -4790,6 +4796,7 @@ local bar_picture_bar_fly 00117B t3 y_distance
 local game_mode_car_presentation 00149F,0014AD R19 colour_block
 local game_mode_car_presentation 0014BA R10 handler_list
 local demo_race_fade_in 00157B t3 frame_parity
+local attract_lamps_update 0015D8,0015DC,0015E0 R0 step_number   # the video frame / 8, by 2 (and the screen)
 local attract_lamps_update 0015E3 R1 screen_index
 local attract_lamps_update 0015F2,0015F5 R1 screen_index
 local car_presentation_update 00168B R0 routine                            # the state's code (car_presentation_state_jumps), which draw_object is handed
@@ -4928,7 +4935,7 @@ local ranking_background_load 002B27 R0 background_number
 local ranking_background_load 002B5D,002B79 R0 page_numbers
 local ranking_background_load 002BF5,002BF8,002C03 R0 mixer_priority
 local ranking_background_load 002B50,002B66 R10 background_pages tile_page_entries
-local ranking_background_load 002B84 R10 queued_pages
+local ranking_background_load 002B84 R10 queued_pages object_tile_pages
 local ranking_background_load 002BEF,002C00 R10 mixer_place mixer_register_copies
 local ranking_background_load 002B54,002B76 R11 page_place object_tile_pages
 local ranking_background_load 002B63,002B7C R9 pages_to_copy
@@ -4978,7 +4985,7 @@ local stage_result_line_draw 00422A,004231 R0 place_palette
 local stage_result_line_draw 00423A R0 place_palette
 local stage_result_line_draw 004195,004199,0041A8 R3 text_place
 local stage_result_line_draw 004217 R9 animation
-local stage_result_line_draw 0041E6 R18 retire_text
+local stage_result_line_draw 0041E6 R18 retire_text text_characters
 local stage_result_line_draw 00419E s4 saved_position
 local stage_result_line_draw 004226 t2 final_place
 local route_map_leg_show 004244,004249 R0 routine
@@ -5005,7 +5012,7 @@ local game_over_banner_show 00478D R9 animation
 local car_select_run 005096 R10 song_title
 local car_select_run 0050A1 R0 sound_code
 local car_select_run 0050AA,0053BA R0 dj_message
-local car_select_run 0050E8 s4 setup_bits                                # the setup's video register bits (after its background)
+local car_select_run 0050E8 s4 kept_setup                                # the setup, at its video register bits (after its background)
 local car_select_run 0062E3,0062FF R10 first_rowselect
 local car_select_run 0062E8,006302 R11 second_rowselect
 local car_select_run 0062F2,006308 R13 fourth_rowselect                  # the third is R12, which the whole program shares
@@ -5212,7 +5219,7 @@ local player_car_move 0070F5 R15 segment_fraction
 local player_car_move 0070F5 R17 segment_length
 # ROM addresses the batch's functions use as values
 constant boot 16000 BOARD_OFF_LOOPS                    # the busy wait after the link board is turned off (00056C "mov.w #16000, R1", dbr): as network_check_again's
-031740  data  black_background_palette                # a colour block for queue_palette / upload_palette: place 9C00, 20 bytes, 16 black colours (census ROM 031740: 9C00 0020 then zeros); game_mode_car_presentation 0014AD and game_mode_isdn_connection 000E0E "movea.b 31740, R19", upload_boot_palettes
+031740  table  black_background_palette  palette_block                # a colour block for queue_palette / upload_palette: place 9C00, 20 bytes, 16 black colours (census ROM 031740: 9C00 0020 then zeros); game_mode_car_presentation 0014AD and game_mode_isdn_connection 000E0E "movea.b 31740, R19", upload_boot_palettes
 100800  data  zero_block                              # 400 bytes of zeros (100800-100BFF, sine_table follows): the source the clears copy (move_halfwords, move_string from 100800): clear_race_state, car_select_run (rowscroll), clear_objects, clear_screen_ram, race_record_clear...
 109420  table  boot_tile_pages_5d  u32                 # a list of tile pages for unpack_tile_pages (initialise_board 0009C5 "movea.b 109420, R10"): page 5D (packed at 10B439), closed by FFFFFFFF
 109428  table  boot_tile_pages_5e  u32                 # the same (0009D2): page 5E (10B57F)
@@ -5559,24 +5566,24 @@ local player_car_drive 00A41F,00A423,00A434,00A43B,00A47B,00A4C5,00A4C9,00A4DA,0
 00D0AE  data  dream_flying_song_title         # Dream Flying (goal_update 00C987 "movea.b D0AE, R10", start_song_title)
 00D0AE  table dream_flying_song_title  song_title_record   # the same, as the C's record
 00DF74  data  entry_invitation_objects        # the count (3) of the handler list at 00DF78 (entry_countdown_start, credit_display_update, coin_prompt_update), which start_object_list takes from here (entry_invitation_step 00DE57)
-00DF84  data  network_check_text              # NETWORK CHECK (print_text_layer: x, y, attribute, the characters; FFFF closes the list)
-00DF98  data  communication_success_text      # COMMUNICATION SUCCESS. (network_check_result)
-00DFB4  data  machine_id_text                 # THIS MACHINE ID IS (the board's number follows it at 31F736)
-00DFCE  data  communication_failed_text       # COMMUNICATION FAILED.
-00DFEA  data  stand_alone_machine_text        # THIS MACHINE IS STAND-ALONE.
-00E00C  data  master_machine_text             # THIS MACHINE IS MASTER CONTROLLER.
-00E034  data  slave_machine_text              # THIS MACHINE IS SLAVE.
-00E055  data  isdn_machine_text               # THIS MACHINE IS ISDN MODE.
+00DF84  table  network_check_text  text_layer_record              # NETWORK CHECK (print_text_layer: x, y, attribute, the characters; FFFF closes the list)
+00DF98  table  communication_success_text  text_layer_record      # COMMUNICATION SUCCESS. (network_check_result)
+00DFB4  table  machine_id_text  text_layer_record                 # THIS MACHINE ID IS (the board's number follows it at 31F736)
+00DFCE  table  communication_failed_text  text_layer_record       # COMMUNICATION FAILED.
+00DFEA  table  stand_alone_machine_text  text_layer_record        # THIS MACHINE IS STAND-ALONE.
+00E00C  table  master_machine_text  text_layer_record             # THIS MACHINE IS MASTER CONTROLLER.
+00E034  table  slave_machine_text  text_layer_record              # THIS MACHINE IS SLAVE.
+00E055  table  isdn_machine_text  text_layer_record               # THIS MACHINE IS ISDN MODE.
 00E07C  data  unused_race_copy_addresses      # unused: by player, the address of its race_copy record (20FC00, 20FC80 ... 20FF80, then 210000), what race_copy_offsets holds as offsets; after three bytes of padding
-00E10C  data  network_check_master_text       # NETWORK CHECK (MASTER) (network_check)
-00E128  data  network_check_slave_text        # NETWORK CHECK (SLAVE)
-00E143  data  network_check_isdn_text         # NETWORK CHECK (ISDN)
-00E15E  data  board_check_text                # BOARD CHECK
-00E170  data  wait_text                       # WAIT, blinking on the status line (network_check_wait_board, network_check_wait_isdn through current_object, network_check_blink_text)
+00E10C  table  network_check_master_text  text_layer_record       # NETWORK CHECK (MASTER) (network_check)
+00E128  table  network_check_slave_text  text_layer_record        # NETWORK CHECK (SLAVE)
+00E143  table  network_check_isdn_text  text_layer_record         # NETWORK CHECK (ISDN)
+00E15E  table  board_check_text  text_layer_record                # BOARD CHECK
+00E170  table  wait_text  text_layer_record                       # WAIT, blinking on the status line (network_check_wait_board, network_check_wait_isdn through current_object, network_check_blink_text)
 00E17A  table  check_dualport_ram_characters[26]  u8   # "   CHECK DUALPORT RAM    " and its closing 0, characters only (network_check_toggle_memory_text 00D739)
-00E1B6  data  check_network_status_text       # CHECK NETWORK STATUS, blinking (network_check through current_object)
-00E1D6  data  check_trans_end_text            # CHECK TRANS END (network_check)
-00E40E  data  network_error_text              # NETWORK ERROR, blinking (network_check_error, network_check_halt through current_object)
+00E1B6  table  check_network_status_text  text_layer_record       # CHECK NETWORK STATUS, blinking (network_check through current_object)
+00E1D6  table  check_trans_end_text  text_layer_record            # CHECK TRANS END (network_check)
+00E40E  table  network_error_text  text_layer_record              # NETWORK ERROR, blinking (network_check_error, network_check_halt through current_object)
 00E422  table  connection_error_texts  text_layer_record          # CONNECTION ERROR (a list: print_text_layer_list; network_check_board_memory, network_check_greeting)
 00E464  table  communication_board_error_texts  text_layer_record # COMMUNICATION BOARD ERROR (network_check_four_ics, network_check_five_ics)
 00E484  table  communication_time_out_texts  text_layer_record    # COMMUNICATION TIME OUT (network_check_wait_board)
@@ -5651,7 +5658,8 @@ local goal_update 00C942 R0 finish_time
 local goal_update 00C95F,00C992 R0 sound_code
 local goal_update 00C94F,00C955 R0 dj_message
 local goal_update 00C987 R10 song_title
-local goal_update 00C9D6,00C9E1 R19 text
+local goal_update 00C9D6 R19 text
+local goal_update 00C9E1 R19 time_text   # the object's own record (+80)
 local goal_update 00C907 R9 animation
 local goal_update 00C982 t2 show_timer
 local goal_update 00C9C0 t2 title_timer
@@ -5685,7 +5693,7 @@ param checkpoint_board_draw_row R21 player
 local checkpoint_board_draw_row 00CD98,00CDCB,00CDDE,00CE1E,00CE65,00CE92 R0 row_x
 elements board_car_images u32 ram   # the checkpoint board's car images in its object, by player from 80 (checkpoint_board car_sprites; checkpoint_board_update 00CBF5 "mov.w CFC8[PC](R1), 80[R20](R0)" from checkpoint_board_car_sprites): a word each, which checkpoint_board_draw_row (00CDED "movea.w 80[R20](R21), R10") reads a half at a time: the animation in the low one (00CDF3 "movz.hw [R10+], R9"), the palette in the high one (00CDF6 "mov.h [R10+], 3A[R20]")
 local checkpoint_board_draw_row 00CDED R10 car_sprite board_car_images
-local checkpoint_board_draw_row 00CE48 R18 time_text
+local checkpoint_board_draw_row 00CE48 R18 time_text object_text_characters
 local checkpoint_board_draw_row 00CE28,00CE2E R3 text_x
 local checkpoint_board_draw_row 00CE34,00CE3D R5 text_attribute
 local checkpoint_board_draw_row 00CDAC,00CDF3,00CE74 R9 animation
@@ -6094,6 +6102,7 @@ local road_row_draw 00F5D0,00F7A7 R2 window_then_width_bits    # race_copy windo
 local road_row_draw 00F5E0 R3 view_end
 local road_row_draw 00F639 R3 positions_moved         # last frame's first_position - this frame's
 local road_row_draw 00F6C9,00F736,00F760,00F7BF,00F7E6 R3 size   # the segment's scale, shifted (scale_shift, the size table's shift), then the sprite's height
+local road_row_draw 00F76B R4 size_step
 local road_row_draw 00F739,00F745,00F74C R4 size_index
 local road_row_draw 00F88C R4 depth_list depth_list
 local road_row_draw 00F7BB,00F7C4,00F7F5 R4 sprite_width
@@ -6123,6 +6132,7 @@ local road_row_pair_draw 00F91E,00FAD6 R2 window_then_width_bits
 local road_row_pair_draw 00F92E R3 view_end
 local road_row_pair_draw 00F987 R3 positions_moved
 local road_row_pair_draw 00FA17,00FA65,00FA8F,00FAEE,00FB24,00FB95 R3 size
+local road_row_pair_draw 00FA9A R4 size_step
 local road_row_pair_draw 00FA68,00FA74,00FA7B R4 size_index
 local road_row_pair_draw 00FC3B R4 depth_list depth_list
 local road_row_pair_draw 00FAEA,00FAF3,00FB3C,00FBBB R4 sprite_width
@@ -6364,23 +6374,37 @@ local unrolled_copy 010AB0 t4 second_word_64
 010C44  data  last_colour_tables          # load_sprite_ram_tables (C0 halfwords -> 403400): twelve tables of sixteen halfwords, after the ones from indirect_colour_tables
 107020  data  indirect_colour_tables      # load_sprite_ram_tables (1200 halfwords -> 401000): 120 tables of sixteen halfwords; table N maps 1-D to 1000 + N * 10 + them, 0 to 1FFF, E to 1FFE
 12297C  data  solid_colour_blocks         # load_sprite_ram_tables (F0 halfwords -> 410000): fifteen blocks of 32 bytes, each all one nibble (1 to F)
+# What the string moves out of the program's data copy, as the C's tables (copy_table, game/support.h; the same places
+# as their data lines): their types are how the assets lay their values out
+000C98  table second_task_start_frame[31] u32              # boot, second_task: R0-R28, the PC and the PSW (start_task's reads)
+006EB0  table entry_lcd_text[6] u8
+010AB6  table mixer_register_defaults[40] u16
+010B12  table video_register_defaults[71] u16
+010BF4  table sprite_ram_start_entries[40] u16
+010C44  table last_colour_tables[192] u16
+01F304  table test_mode_palettes_1[256] u16                # test_mode_palettes_1_bytes of them
+01F506  table test_mode_palettes_2[256] u16                # test_mode_palettes_2_bytes of them
+03F000  table vector_table[320] u32                        # 40 + any byte that the interrupt controller gives (memory.INTERRUPT_TABLE)
+104020  table text_font[6144] u16                          # the text layer's characters, as the video RAM's halfwords
+107020  table indirect_colour_tables[4608] u16
+12297C  table solid_colour_blocks[120] u32
 # ======== locals (batch L4) ========
 # The names of the parameters, locals and worked-out values of unpacking, fades, coins, sound requests, the
 # road's objects and scenery (batch L4: unpack to fork_branch_draw), and the ROM places they use as numbers.
 # Places in the ROM
 011458  data  bookkeeping_defaults          # bookkeeping_reset 0113E5 "movea.b 11458[PC], R2": the 3E halfwords bookkeeping_copy copies over the block (701F02) when it resets: zeros but SHORTEST GAME TIME (FFFF)
-0114D4  data  seat1_first_chute_entry       # update_coins 011149 "movea.b 114D4[PC], R19" (insert_coin's R19): switch bit 2, seat1_coin_sounds, then twice (alone, shared: chute_entry_offset 0 or 14) the credits (seat1_credits), the meter's pulses owed (20E082), the bookkeeping counter (701F06), the coin units (20E611) and the byte for C00074 (11)
-011504  data  seat1_second_chute_entry      # update_coins 011153: switch bit 3; alone 20E085, 701F08, 20E612, 10; shared as seat1_first_chute_entry's
-011534  data  seat2_first_chute_entry       # update_coins 011164: switch bit 4, seat2_coin_sounds; seat2_credits, 20E088, 701F0A, 20E611, 11 (both ways)
-011564  data  seat2_second_chute_entry      # update_coins 01116E: switch bit 5; alone 20E08B, 701F0C, 20E612, 10; shared as seat2_first_chute_entry's
+0114D4  table  seat1_first_chute_entry  coin_chute       # update_coins 011149 "movea.b 114D4[PC], R19" (insert_coin's R19): switch bit 2, seat1_coin_sounds, then twice (alone, shared: chute_entry_offset 0 or 14) the credits (seat1_credits), the meter's pulses owed (20E082), the bookkeeping counter (701F06), the coin units (20E611) and the byte for C00074 (11)
+011504  table  seat1_second_chute_entry  coin_chute      # update_coins 011153: switch bit 3; alone 20E085, 701F08, 20E612, 10; shared as seat1_first_chute_entry's
+011534  table  seat2_first_chute_entry  coin_chute       # update_coins 011164: switch bit 4, seat2_coin_sounds; seat2_credits, 20E088, 701F0A, 20E611, 11 (both ways)
+011564  table  seat2_second_chute_entry  coin_chute      # update_coins 01116E: switch bit 5; alone 20E08B, 701F0C, 20E612, 10; shared as seat2_first_chute_entry's
 01173E  table  screen_fade_from_black  screen_fade_start     # step_screen_fade 0116B1 (fade_kind 1): screen_fade_starts' second record, 20 01 00 E0
 011742  table  screen_fade_to_white  screen_fade_start       # step_screen_fade 0116BA (fade_kind 2): 00 01 1F E0
 011746  table  screen_fade_from_white  screen_fade_start     # step_screen_fade 0116C3 (fade_kind 3): 1F FF 00 E0
 01174A  table  screen_fade_to_red_tint  screen_fade_start    # step_screen_fade 0116CC (fade_kind 4): 00 01 05 80 (red only)
 01174E  table  screen_fade_from_red_tint  screen_fade_start  # step_screen_fade 0116D5 (fade_kind 5): 05 FF 00 80
 0126BC  table  car_hit_box_sizes  item_hit_box   # player_car_write_hit_box 0122BC "movea.w 126BC(R2), R19" (R2 the model * 8): by car model, 8 bytes as an item_hit_box (along_start, along_end, across_start, across_end: 00A0 0000 FFD4 002C for model 0); 0126BC-0126FB
-03153C  data  boot_palette_9e00             # upload_boot_palettes 011594 "movea.b 3153C, R19" (upload_palette): place 9E00, 200 bytes, 256 colours
-153904  data  boot_palette_8000             # upload_boot_palettes 0115A8 "movea.b 153904, R19" (upload_palette): place 8000, 1400 bytes, 2560 colours
+03153C  table  boot_palette_9e00  palette_block             # upload_boot_palettes 011594 "movea.b 3153C, R19" (upload_palette): place 9E00, 200 bytes, 256 colours
+153904  table  boot_palette_8000  palette_block             # upload_boot_palettes 0115A8 "movea.b 153904, R19" (upload_palette): place 8000, 1400 bytes, 2560 colours
 103C20  table  one_bit_font[1024]  u8       # load_shadowed_text_font 0117FE "movea.b 103C20, R19": 128 characters of 8 rows, a bit a pixel (103C20-10401F)
 104020  data  text_font                     # load_text_font: the text layer's 384 characters (3000 bytes) it copies into 318000
 # Unpacking
@@ -6493,12 +6517,12 @@ local bookkeeping_checksum 011441,011453 R1 halfwords_left
 # Palettes and the screen's fade
 local upload_boot_palettes 011594,01159E,0115A8 R19 colour_block
 local queue_stage_load 0115B6 R19 colour_block
-param queue_palette R19 colour_block
+param queue_palette R19 colour_block palette_block
 local queue_palette 0115C0 R8 list_flag
-param queue_palette_list R19 colour_list
+param queue_palette_list R19 colour_list palette_block_list
 local queue_palette_list 0115C5 R8 list_flag
 param queue_palette_upload R8 list_flag
-param queue_palette_upload R19 colour_record               # a colour block (queue_palette) or a list of them (queue_palette_list)
+param queue_palette_upload R19 colour_record palette_record               # a colour block (queue_palette) or a list of them (queue_palette_list)
 local queue_palette_upload 0115CC R18 upload_queue
 local queue_palette_upload 0115DE R9 upload_count
 local upload_queued_palettes 0115EB R10 upload_queue                            # screen + 900: palette_upload_count ("mov.w [R10+], R0" 0115F0); then (its own line) the uploads after it
@@ -6546,7 +6570,7 @@ local print_text_layer 011881,011884,01188E R9 cell
 param erase_text_layer_to_blank_character R19 text_record text_layer_record
 local erase_text_layer_to_blank_character 0118C4,0118CA R18 cell_place text_layer_cells
 local erase_text_layer_to_blank_character 0118C7 R9 blank_cell
-param print_text_layer_halfwords R19 text_record text_layer_record
+param print_text_layer_halfwords R19 text_record text_layer_halfword_record
 local print_text_layer_halfwords 0118D9,0118EC R18 cell_place text_layer_cells
 local print_text_layer_halfwords 0118DF R9 attribute
 local print_text_layer_halfwords 0118E2,0118EF R8 character
@@ -7022,6 +7046,8 @@ local road_tiles_change_update 0171F8,017220,01729C,0172B2,0172CD,0172E4,01731F,
 local road_tiles_change_update 017273,0172F4,01730C,01739A,01741A,017432 R10 table_source   # the data list's bytes for the road's page table
 local road_tiles_change_update 0171FC,01722F,0172D1,0172E7,017323,017356,0173F8,01740E R11 target_slot tile_page_places   # the object's list of target pages (field 28)
 local road_tiles_change_update 017280,017292,017300,017310,0173A7,0173B9,017426,017436 R11 table_place road_page_table_bytes   # the road's page table (its field 18), every other byte from table_half
+local road_tiles_change_update 017209,01721A,017330,017341 R26 source_page_numbers road_tiles_change_bytes   # the data list's pages by the road's page set (R12's walk: memory.SCRATCH_WALKS)
+local road_tiles_change_update 017288,01728E,0173AF,0173B5 R26 table_bytes road_tiles_change_bytes   # its bytes for the road's page table, a row again and again
 local road_tiles_change_update 0172A4,0172AC,0173CB,0173D3 R11 page_numbers   # the data list's pages by the road's page set
 local road_tiles_change_update 017212,017229,017339,017350 R13 target_page_numbers   # the data list's target pages by screen (+ 18)
 local road_tiles_change_update 01728B,017294,0173B2,0173BB R8 row_bytes
@@ -7041,7 +7067,7 @@ local race_background_update 01784B,017855 R0 scroll_x
 local race_background_update 017877,01787B,01788F R0 scroll_y
 local race_background_update 017885 R1 scroll_y_limit          # 180 less screen road_top_line
 local race_background_update 0176EE,0176F9 R1 branch
-local race_background_update 01759C,0176A8 R10 tile_page_list  # the list for unpack_tile_pages and queue_tile_pages, in the object (+2C)
+local race_background_update 01759C,0176A8 R10 tile_page_list object_tile_pages  # the list for unpack_tile_pages and queue_tile_pages, in the object (+2C)
 local race_background_update 0175A0,0175B4,0175D1,0176AC,0176D1 R11 tile_pages tile_page_entries   # the background's tile pages (background_tile_page_lists)
 local race_background_update 01761D,01763E,01775D R19 palettes
 local race_background_update 01762C,017788,0177DF R19 fades
@@ -7059,7 +7085,7 @@ param race_background_start_upper_animation R0 animation        # 0 for stage 8 
 local race_background_start_upper_animation 017923 R10 tile_pages
 local race_background_upper_animation_cycle 017968,01796C,017974 R0 step
 122B74  table  sprite_size_steps  sprite_size_step   # the sprites' size steps, 12 bytes each, by a piece's sprite (a multiple of 3: "movea.w 122B74(R26), R26" with R26 = sprite * 4, put_object_sprites 00EFB0, fork_branch_sprite 01407A, the road rows, race_car_put_sprite 009CC4)
-1CF000  table  kanji_font  u8   # the kanji font of the unused text viewer, 32 bytes a character (kanji_character_rows): kanji_text_viewer_character_address 01B200-01B203 "add.w R13, R13; movea.w 1CF000(R13), R13": character * 8 on
+1CF000  table  kanji_font[200704]  u8   # the kanji font of the unused text viewer, 32 bytes a character (kanji_character_rows): kanji_text_viewer_character_address 01B200-01B203 "add.w R13, R13; movea.w 1CF000(R13), R13": character * 8 on
 01C5A2  table  test_mode_write_count_text  test_mode_text_bytes   # E2PROM WRITE COUNT at cell FD10 (test_mode_menu_show_write_count 01C43E "movea.b 1C5A2[PC], R10", for test_mode_draw_texts)
 constant test_mode_memory_test 3FFF8 LOW_ROM_TESTED_BYTES    # 01C60C "mov.w #3FFF8, R0": the bytes test_mode_memory_test_checksum sums from 000000 (IC37 and IC40), up to the checksums at 03FFF8
 constant test_mode_memory_test FF000 HIGH_ROM_TESTED_BYTES   # 01C64A "mov.w #FF000, R0": the bytes it sums from 100000 (IC36 and IC39), 100000-1FEFFF
@@ -7071,7 +7097,7 @@ local race_background_start_objects 017BD8 R10 pair object_list_pair   # past th
 local race_background_start_objects 017BE7,017BEC R10 pair   # the list's next (handler, data) pair
 local race_background_start_objects 017BD2 R10 object_list   # stage_background_object_lists's list: a count (bytes), then (handler, data) pairs
 local race_background_start_objects 017BDB t4 entry_count
-local palette_cycle_update 017C8A,017C8E,017C95,017C98 R10 palette_list palette_cycle_steps
+local palette_cycle_update 017C8A,017C8E,017C95,017C98 R10 palette_list palette_cycle_step
 local palette_cycle_update 017C8E,017C98 R19 palettes
 local sunset_fade_start 017CFB,017D11 R17 fade_slot fade_objects   # the object's fades (+18), one a slot
 local sunset_fade_start 017CF2,017D14 R18 fades_left
@@ -7310,10 +7336,12 @@ param kanji_text_viewer_draw_line R4 text_ended
 param kanji_text_viewer_draw_line R10 text kanji_text   # the text's characters, walked a halfword at a time
 handback kanji_text_viewer_draw_line R10 text kanji_text   # where the line ended: the next line's first character
 local kanji_text_viewer_draw_line 01B1B1,01B1BA R13 character
+local kanji_text_viewer_draw_line 01B1BA R13 rows kanji_character_rows
 param kanji_text_viewer_draw_character R11 place
-param kanji_text_viewer_draw_character R13 rows
+param kanji_text_viewer_draw_character R13 rows kanji_character_rows
 local kanji_text_viewer_draw_character 01B1CD,01B1D0,01B1D3,01B1D7,01B1DA,01B1DF,01B1E2 R12 bitmap_place
 local kanji_text_viewer_draw_quarter 01B1E7,01B1FB R1 rows_left
+local kanji_text_viewer_character_address 01B203 R13 rows kanji_character_rows
 param kanji_text_viewer_character_address R13 character   # hands back the address of its rows
 param kanji_text_viewer_draw_number R3 cell text_layer_cells
 param kanji_text_viewer_draw_number R4 number
@@ -8056,13 +8084,14 @@ field coin_meter 02 pulses_owed u8        # the pulses still owed: insert_coin a
 struct coin_chute 30 rom       # a coin chute's entry: seat1_first_chute_entry (0114D4) and the three after it, 30 bytes apart; insert_coin reads it in R19
 field coin_chute 00 switch_bit u32        # the chute's switch: its bit in switches_released (2-5)
 field coin_chute 04 coin_sounds u32 seat_sound_counts       # the address of the seat's pending coin sounds (seat1_coin_sounds, seat2_coin_sounds): one more a coin
+member coin_chute 08 variants coin_chute_variant[2]
 struct coin_chute_variant 14 rom   # the rest of a coin chute's entry, twice from its 8: the chute alone (chute_entry_offset 0) and the chutes shared (14); insert_coin goes on with the one chute_entry_offset picks
 field coin_chute_variant 00 credits u32 seat_credits   # the seat's credits (seat1_credits, seat2_credits)
 field coin_chute_variant 04 pulses_owed u32 coin_meter+2   # its coin meter's pulses owed (20E082, 20E085, 20E088, 20E08B; the second chute's meter counts the first's when shared)
 field coin_chute_variant 08 counter u32 bookkeeping_count16   # the address of the bookkeeping's coin count for the chute (701F06-701F0C, bookkeeping_increment16)
 field coin_chute_variant 0C coin_units u32 chute_unit_settings    # the address of the chute's coin units: first_chute_multiplier (20E611) or second_chute_multiplier (20E612)
 field coin_chute_variant 10 event_code u8   # the byte insert_coin writes to C00074: 11 a first chute's coin, 10 a second's
-local insert_coin 011260 R19 chute_entry coin_chute_variant   # "add.w R0, R19": past the entry's first 8 bytes, chute_entry_offset on
+local insert_coin 011260 R19 variant coin_chute_variant   # "add.w R0, R19": past the entry's first 8 bytes, chute_entry_offset on
 # The settings: a copy of them and its checksum, twice (load_settings checks each against its crc16)
 local load_settings 000268,000281 R10 settings settings   # eeprom settings or backup_settings: the copy whose checksum held, whose eeprom_write_count it reads
 # The seats' inputs
@@ -8119,7 +8148,7 @@ C00060  io  ANALOG_BANK  u8               # the A/D converter's bank of inputs f
 # "movea.w 300000(R0), [R11+]" 011002), as does the unused queue_unpack_list ("mov.d [R10+], [R11+]" 010FC0),
 # and unpack_queued_step takes it ("mov.w [R11+], R10; mov.w [R11+], R11" 010F22); census 208C00-218DFC
 struct unpack_request 8
-field unpack_request 00 source u32 packed_bytes   # the packed data (unpack's format)
+field unpack_request 00 packed_data u32 packed_bytes   # the packed data (unpack's format)
 field unpack_request 04 destination u32 unpacked_bytes   # where it unpacks in video RAM (a tile page: 300000 + 400 * page)
 # A list of packed blocks for the unused unpack_list and queue_unpack_list: 8-byte entries, the packed data and
 # where to unpack it ("mov.w [R10+], R12; mov.w [R10+], R11" 010F66), closed by a negative entry ("test.w [R10]"
@@ -8145,12 +8174,18 @@ struct text_layer_record 3 rom
 field text_layer_record 00 cell u16             # the first cell's address in video RAM, less 310000
 field text_layer_record 02 attribute u8         # the cells' high byte (their palette)
 field text_layer_record 03 characters u8[]      # the cells' low bytes, closed by 0
-local print_text_layer 01187E R19 text_record text_characters
+local print_text_layer 01187E R19 characters text_characters
 local print_text_layer_list 011868 R19 text_record text_layer_record   # what print_text_layer hands back: the list's next string
-elements text_halfword_characters u16           # print_text_layer_halfwords' characters, ORed with the attribute
-local print_text_layer_halfwords 0118DC R19 text_record text_halfword_characters
-local network_check_blink_text entry R20 current_object text_layer_record   # the text record its caller points R20 at (not an object): its cell and attribute, then
-local network_check_blink_text 00D702,00D708 R20 current_object text_characters   # its characters, closed by 0
+elements text_halfword_characters u16 unaligned   # print_text_layer_halfwords' characters, ORed with the attribute:
+# after 3 bytes, so at an odd address if its record is at an even one
+# The record the unused print_text_layer_halfwords takes (no text of the program's is one)
+struct text_layer_halfword_record 3 rom
+field text_layer_halfword_record 00 cell u16             # as text_layer_record's
+field text_layer_halfword_record 02 attribute u8
+field text_layer_halfword_record 03 characters u16[]     # 16 bits each, closed by 0
+local print_text_layer_halfwords 0118DC R19 characters text_halfword_characters
+param network_check_blink_text R26 text_record text_layer_record   # the text record its caller points R20 at (not an object: memory.CONTEXT_PARAMETERS makes it R26's): its cell and attribute, then
+local network_check_blink_text 00D702,00D708 R26 characters text_characters   # its characters, closed by 0
 # A string draw_text draws in sprites: its place (32 bits, x in the low half and y in the high half: "mov.w
 # [R19+], R3; rot.w #10, R3" 011A62), the attribute or-ed into the sprites' ("or.h [R19+], R5" 011A6F), then the
 # characters closed by 0 ("movea.b 6[R19], R18" 011A32, draw_text_sprites: text_characters); census
@@ -8170,7 +8205,7 @@ struct palette_block 4 rom
 field palette_block 00 place u16
 field palette_block 02 length u16
 field palette_block 04 colours u16[]
-local upload_palette 011627 R19 colour_block palette_colours
+local upload_palette 011627 R19 colours palette_colours   # past the place and the length: the colours
 # A list of colour blocks for upload_palette_list (queue_palette_list's record): its length in bytes ("mov.w
 # [R19+], R9; shl.w #FD, R9" 011652: 8 a block), then the blocks (palette_block_entry); census 01AD64-214B28:
 # the program ROM's and work RAM's (a palette_fade's own at 28)
@@ -8185,7 +8220,7 @@ struct palette_block_entry 8 rom
 field palette_block_entry 00 colours u32 palette_colours
 field palette_block_entry 04 place u16
 field palette_block_entry 06 blocks u16
-local upload_palette_list 011652 R19 colour_list palette_block_entry
+local upload_palette_list 011652 R19 entry palette_block_entry   # past the length: the list's blocks
 # The palette fade lists' entries: after the list's length (palette_fade_list), "mov.w [R19+], R18; divu.w #C, R18"
 local start_palette_fades 0184D0 R19 fade palette_fade_entry   # the list's entries, walked (fade_list->fades)
 local road_surface_fade_back 0184EC R19 fade palette_fade_entry
@@ -8225,7 +8260,7 @@ elements remark_routines u32 code   # the routines' numbers, as the loader makes
 # for race_car_start_ending): a 32-bit count, then these pairs, read with [R10+] (017BE7, 017BEC; 0146FA, 0146FF)
 struct object_list_pair 8 rom
 field object_list_pair 00 handler u32 code      # -> the new object's handler (4): the loader's function number
-field object_list_pair 04 data u32 rom          # -> its list_data (80; goal_actor script): a link of the kind the handler's family wants
+field object_list_pair 04 data u32              # -> its list_data (80; goal_actor script): a link as the handler's family keeps it there (memory.ROM_OBJECT_LINKS)
 # A list of handlers to start objects with (start_object_list: the object_handlers_* tables, after their 32-bit count),
 # read with "mov.w [R10+], 4[R21]" (011E35)
 elements object_handlers u32
@@ -8442,8 +8477,8 @@ local players_not_ready 00DEE0,00DEE3 R0 race race_order_players
 field screen 802 sound_queue u8[20]                 # the requests of the ring of 32 (sound_queue_read, sound_queue_write)
 field screen 842 second_sound_queue u8[20]          # the second ring's (second_sound_queue_read, second_sound_queue_write)
 elements stage_length_list u16 ram                  # the screen's stage_lengths, then branch_road_length (14A), which init_screen writes in turn ("mov.h R8, [R11+]" 013DB6, from 700[R25])
-elements palette_upload_queue u32 ram               # the screen's queue of palette uploads at 900, as queue_palette_upload reads it ("cmp.w #80, [R18]", "mov.w R19, [R18](R9)" 0115E3): [0] the count (palette_upload_count), [1]-[80] the uploads (a colour block; a list with bit 31); upload_queued_palettes walks it ("mov.w [R10+]" 0115F0, 0115F3)
-local upload_queued_palettes 0115F0,0115F3 R10 upload_queue palette_upload_queue   # past the count: the uploads (its 0115EB line keeps palette_upload_count)
+local upload_queued_palettes 0115F0 R10 upload palette_upload   # past the count ("mov.w [R10+], R0"): the uploads, walked ("mov.w [R10+]" 0115F3)
+local upload_queued_palettes 0115F3 R10 upload
 elements mixer_colour_offsets u16 ram               # mixer_values' colour offset 0 (registers 40, 42, 44: red, green, blue, at 1A0 of the screen), which step_screen_fade sets to the fade's level for the channels fade_channels has ("mov.h R9, [R19+]" 011725)
 local step_screen_fade 01170E R19 mixer_register     # screen + 19F: colour_offset_mode ("mov.b #C0, [R19+]" 011713); the line with 011713,011725 types the colour offsets after it
 elements palette_fade_colours u16 ram               # a palette fade's 16 colours as they step (the object's 34-53): palette_fade_prepare "mov.h R0, [R12+]" 0185EF, palette_fade_step "add.h R0, [R11+]" 0186BA; queued through the object's record at 28

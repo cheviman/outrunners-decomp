@@ -269,9 +269,11 @@ const game_code_entry game_code[] =
 	{ 0x03F7A0u, int_vector_42 },
 	{ 0x03F7ACu, int_vector_43 },
 	{ 0x03F830u, int_vector_44 },
+	{ 0x03F8B4u, int_default },
+	{ 0x03F8C0u, int_vector_02 },
 };
 
-const size_t game_code_count = 254;
+const size_t game_code_count = 256;
 
 /* the number of the function at a V70 address (its row of game_code, which is in address order, + 1):
    what the C keeps for an address read out of the program ROM's tables; NO_FUNCTION for an address
@@ -731,7 +733,7 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->moving_scenery.record = rom_place(object->moving_scenery.record, 0u);
 		break;
 	case OBJECT_FAMILY_palette_cycle:
-		host->palette_cycle.palette_list = rom_place(object->palette_cycle.palette_list, 0u);
+		host->palette_cycle.palette_list = rom_view_link(ROM_RECORD_palette_cycle_step, object->palette_cycle.palette_list, 0u);
 		host->palette_cycle.data = rom_view_link(ROM_RECORD_palette_cycle_record, object->palette_cycle.data, 0u);
 		break;
 	case OBJECT_FAMILY_palette_fade:
@@ -842,6 +844,42 @@ static void object_unproject(const struct object *object, union object_host *hos
 	}
 }
 
+/* a spare object's ROM fields into its bytes, which hold whatever earlier starts left (memory.ROM_SPARES):
+   only the links stored in its host part since its bytes were last taken, as world_unproject leaves it
+   with none; every other place stays as it is */
+static void spare_object_project(struct object *object, const union object_host *host)
+{
+	struct object linked = *object;
+
+	object_project(&linked, host);
+	if (host->aurora.animation_list != NULL)
+		object->aurora.animation_list = linked.aurora.animation_list;
+	if (host->palette_fade.to != NULL)
+		object->palette_fade.to = linked.palette_fade.to;
+	if (host->race_background.next_page_words != NULL)
+		object->race_background.next_page_words = linked.race_background.next_page_words;
+	if (host->car_radio.remark_list != NULL)
+		object->car_radio.remark_list = linked.car_radio.remark_list;
+	if (host->flashing_scenery.hit_box != NULL)
+		object->flashing_scenery.hit_box = linked.flashing_scenery.hit_box;
+	if (host->backdrop.data != NULL)
+		object->backdrop.data = linked.backdrop.data;
+	if (host->goal_actor.step != NULL)
+		object->goal_actor.step = linked.goal_actor.step;
+	if (host->race_car.driver_places != NULL)
+		object->race_car.driver_places = linked.race_car.driver_places;
+	if (host->race_car.passenger_places != NULL)
+		object->race_car.passenger_places = linked.race_car.passenger_places;
+	if (host->race_car.spray_2_animations != NULL)
+		object->race_car.spray_2_animations = linked.race_car.spray_2_animations;
+	if (host->race_car.spray_2_places != NULL)
+		object->race_car.spray_2_places = linked.race_car.spray_2_places;
+	if (host->race_car.spray_1_animations != NULL)
+		object->race_car.spray_1_animations = linked.race_car.spray_1_animations;
+	if (host->race_car.spray_1_places != NULL)
+		object->race_car.spray_1_places = linked.race_car.spray_1_places;
+}
+
 /* the host part of an object of the state's (host_of): its union object_host in struct world, by its place */
 union object_host *object_host(const struct object *object)
 {
@@ -873,6 +911,8 @@ void object_sync_field(const struct object *object, const void *place)
 	union object_host *host = object_host(object);
 	const size_t slot = (size_t)((const uint8_t *)place - (const uint8_t *)object) / 4u;
 
+	if (object == &game->object_area_1.spare_object || object == &game->object_area_2.spare_object)
+		return;    /* (a spare object's slots are only the links stored there) */
 	switch (object_family(object))
 	{
 	case OBJECT_FAMILY_aurora:
@@ -959,7 +999,7 @@ void object_sync_field(const struct object *object, const void *place)
 		break;
 	case OBJECT_FAMILY_palette_cycle:
 		if (slot == offsetof(struct object, palette_cycle.palette_list) / 4u)
-			host->palette_cycle.palette_list = rom_place(object->palette_cycle.palette_list, 0u);
+			host->palette_cycle.palette_list = rom_view_link(ROM_RECORD_palette_cycle_step, object->palette_cycle.palette_list, 0u);
 		if (slot == offsetof(struct object, palette_cycle.data) / 4u)
 			host->palette_cycle.data = rom_view_link(ROM_RECORD_palette_cycle_record, object->palette_cycle.data, 0u);
 		break;
@@ -1116,21 +1156,12 @@ void object_sync_field(const struct object *object, const void *place)
 	}
 }
 
-/* a link a record of the program's data holds (the pointer the C keeps) into an object's list_data: the
-   address the original holds into the bytes, and the slot of the object's live family from them
-   (object_sync_field) */
-void host_set_list_data(struct object *object, const void *list_data)
-{
-	object->list_data = rom_address(list_data, 0u);
-	object_sync_field(object, &object->list_data);
-}
-
-/* the link 'address' a record of the program's data gives an object to start with in its parameter, as
-   the objects of the function's family keep it there (memory.ROM_OBJECT_LINKS, what the loader asks for
-   when it makes the record): a native record, or the data in place, as object_unproject makes it of
-   the bytes of an object that has only its handler and the link. None where the family keeps no link
-   there, or the address is none of the program's data */
-const void *object_link(uint32_t function, uint32_t address)
+/* the link 'address' a record of the program's data gives an object to start with at 'place', as the
+   objects of the function's family keep it there (memory.ROM_OBJECT_LINKS, what the loader asks for when
+   it makes the record): a native record, or the data in place, as object_unproject makes it of the bytes
+   of an object that has only its handler and the link. None where the family keeps no link there, or
+   the address is none of the program's data */
+const void *object_link(uint32_t function, size_t place, uint32_t address)
 {
 	struct object object;
 	union object_host host;
@@ -1139,9 +1170,19 @@ const void *object_link(uint32_t function, uint32_t address)
 		return NULL;
 	memset(&object, 0, sizeof object);
 	object.handler = function;
-	object.parameter = address;
-	object_unproject(&object, &host);
-	return host.parameter;
+	switch (place)
+	{
+	case offsetof(struct object, parameter):
+		object.parameter = address;
+		object_unproject(&object, &host);
+		return host.parameter;
+	case offsetof(struct object, list_data):
+		object.list_data = address;
+		object_unproject(&object, &host);
+		return host.list_data;
+	default:
+		return NULL;
+	}
 }
 
 /* a link into sunset_fade.fade_list, whose place the code writes over later (memory.ROM_OVERWRITTEN):
@@ -1209,6 +1250,118 @@ static uint32_t rom_link_address(const void *pointer, uint32_t held, uint32_t bi
 	return pointer != NULL || rom_link(held, bias) != NULL ? rom_address(pointer, bias) : held;
 }
 
+/* the link of a queue's record (memory.ROM_QUEUES): the pointer the address stands for, to the
+   program's data or the state; none where there is no such place, or only by another address */
+static const void *queue_link(uint32_t address)
+{
+	const void *pointer = place_if_any(address);
+
+	return pointer != NULL && address_of(pointer) == address ? pointer : NULL;
+}
+
+/* the bytes of a struct palette_upload: past the end of its array, where the code's own bound lets one more in,
+   those of the fields there */
+static uint32_t palette_upload_word(const struct palette_upload *record)
+{
+	if (record == game->screen_1.palette_uploads + 0x7F)
+		return game->screen_1.unpack_state + 0x10000u * game->screen_1.unpack_read_place + 0x1000000u * game->screen_1.unpack_write_place;
+	if (record == game->screen_2.palette_uploads + 0x7F)
+		return game->screen_2.unpack_state + 0x10000u * game->screen_2.unpack_read_place + 0x1000000u * game->screen_2.unpack_write_place;
+	return record->colour_record;
+}
+
+/* and a value into them */
+static void palette_upload_set_word(struct palette_upload *record, uint32_t word)
+{
+	struct screen *holder = NULL;
+
+	if (record == game->screen_1.palette_uploads + 0x7F)
+		holder = &game->screen_1;
+	else if (record == game->screen_2.palette_uploads + 0x7F)
+		holder = &game->screen_2;
+	if (holder == NULL)
+	{
+		record->colour_record = word;
+		return;
+	}
+	holder->unpack_state = (uint16_t)word;
+	holder->unpack_read_place = (uint8_t)(word >> 16);
+	holder->unpack_write_place = (uint8_t)(word >> 24);
+}
+
+/* a struct palette_upload's host part from its bytes */
+static void palette_upload_unproject(const struct palette_upload *record, struct palette_upload_host *host)
+{
+	const uint32_t word = record->colour_record;
+
+	host->colour_record = queue_link(word & 0x7FFFFFFFu);
+	host->list_flag = word & 0x80000000u;
+}
+
+/* the host part of a struct palette_upload (host_of): of the state's arrays, in struct world, by its place; of
+   any other, one made from its bytes each time */
+struct palette_upload_host *palette_upload_host(const struct palette_upload *palette_upload)
+{
+	static struct palette_upload_host elsewhere;
+	uint32_t word;
+
+	if (palette_upload >= game->screen_1.palette_uploads && palette_upload < game->screen_1.palette_uploads + 0x7F)
+		return &world->screen_1_palette_uploads[palette_upload - game->screen_1.palette_uploads];
+	if (palette_upload >= game->screen_2.palette_uploads && palette_upload < game->screen_2.palette_uploads + 0x7F)
+		return &world->screen_2_palette_uploads[palette_upload - game->screen_2.palette_uploads];
+	word = palette_upload_word(palette_upload);
+	elsewhere.colour_record = rom_pointer(word & 0x7FFFFFFFu);
+	elsewhere.list_flag = word & 0x80000000u;
+	return &elsewhere;
+}
+
+/* a link and its other bits into a struct palette_upload, its host part and its bytes:
+   the address the original holds there, with those bits */
+void host_set_palette_upload(struct palette_upload *palette_upload, const void *link, uint32_t bits)
+{
+	struct palette_upload_host *host;
+
+	palette_upload_set_word(palette_upload, address_of(link) | bits);
+	host = palette_upload_host(palette_upload);
+	host->colour_record = link;
+	host->list_flag = bits;
+}
+
+/* a struct unpack_request's host part from its bytes */
+static void unpack_request_unproject(const struct unpack_request *record, struct unpack_request_host *host)
+{
+	const uint32_t word = record->packed_data;
+
+	host->packed_data = queue_link(word);
+}
+
+/* the host part of a struct unpack_request (host_of): of the state's arrays, in struct world, by its place; of
+   any other, one made from its bytes each time */
+struct unpack_request_host *unpack_request_host(const struct unpack_request *unpack_request)
+{
+	static struct unpack_request_host elsewhere;
+	uint32_t word;
+
+	if (unpack_request >= game->screen_1.unpack_queue && unpack_request < game->screen_1.unpack_queue + 0x40)
+		return &world->screen_1_unpack_queue[unpack_request - game->screen_1.unpack_queue];
+	if (unpack_request >= game->screen_2.unpack_queue && unpack_request < game->screen_2.unpack_queue + 0x40)
+		return &world->screen_2_unpack_queue[unpack_request - game->screen_2.unpack_queue];
+	word = unpack_request->packed_data;
+	elsewhere.packed_data = rom_pointer(word);
+	return &elsewhere;
+}
+
+/* a link into a struct unpack_request, its host part and its bytes:
+   the address the original holds there */
+void host_set_unpack_request(struct unpack_request *unpack_request, const uint8_t *link)
+{
+	struct unpack_request_host *host;
+
+	unpack_request->packed_data = address_of(link);
+	host = unpack_request_host(unpack_request);
+	host->packed_data = link;
+}
+
 /* a struct car's ROM fields into its bytes: the addresses the original holds there */
 static void car_project(struct car *record, const struct car_host *host)
 {
@@ -1253,6 +1406,7 @@ void car_sync(const struct car *car)
 static void screen_project(struct screen *record, const struct screen_host *host)
 {
 	record->road_palette_fades = rom_link_address(host->road_palette_fades, record->road_palette_fades, 0u);
+	record->unpack_source = rom_link_address(host->unpack_source, record->unpack_source, 0u);
 	record->dj_mouth_shapes = rom_link_address(host->dj_mouth_shapes, record->dj_mouth_shapes, 0u);
 	record->lcd_scroll_request = rom_link_address(host->lcd_scroll_request, record->lcd_scroll_request, 0u);
 	if (host->lcd_scroll != NULL)
@@ -1263,6 +1417,7 @@ static void screen_project(struct screen *record, const struct screen_host *host
 static void screen_unproject(const struct screen *record, struct screen_host *host)
 {
 	host->road_palette_fades = rom_view_link(ROM_RECORD_palette_fade_list, record->road_palette_fades, 0u);
+	host->unpack_source = rom_link(record->unpack_source, 0u);
 	host->dj_mouth_shapes = rom_link(record->dj_mouth_shapes, 0u);
 	host->lcd_scroll_request = rom_link(record->lcd_scroll_request, 0u);
 	host->lcd_scroll = rom_link(record->lcd_scroll, 0u);
@@ -1395,10 +1550,10 @@ void world_project(void)
 	for (size_t index = 0; index < 0x10; index++)
 		game->test_mode_sound_queue[index] = world->test_mode_sound_queue[index];
 	game->test_mode_privilege_mode = world->test_mode_privilege_mode;
-	object_project(&game->object_area_1.spare_object, &world->object_area_1_spare_object);
+	spare_object_project(&game->object_area_1.spare_object, &world->object_area_1_spare_object);
 	for (size_t index = 0; index < 0x7C; index++)
 		object_project(&game->object_area_1.objects[index], &world->object_area_1_objects[index]);
-	object_project(&game->object_area_2.spare_object, &world->object_area_2_spare_object);
+	spare_object_project(&game->object_area_2.spare_object, &world->object_area_2_spare_object);
 	for (size_t index = 0; index < 0x7C; index++)
 		object_project(&game->object_area_2.objects[index], &world->object_area_2_objects[index]);
 	car_project(&game->screen_1.car, &world->screen_1_car);
@@ -1424,12 +1579,20 @@ void world_unproject(void)
 	game->object_area_2.spare_object.handler = address_function(game->object_area_2.spare_object.handler);
 	for (size_t index = 0; index < 0x7C; index++)
 		game->object_area_2.objects[index].handler = address_function(game->object_area_2.objects[index].handler);
-	object_unproject(&game->object_area_1.spare_object, &world->object_area_1_spare_object);
+	memset(&world->object_area_1_spare_object, 0, sizeof world->object_area_1_spare_object);
 	for (size_t index = 0; index < 0x7C; index++)
 		object_unproject(&game->object_area_1.objects[index], &world->object_area_1_objects[index]);
-	object_unproject(&game->object_area_2.spare_object, &world->object_area_2_spare_object);
+	memset(&world->object_area_2_spare_object, 0, sizeof world->object_area_2_spare_object);
 	for (size_t index = 0; index < 0x7C; index++)
 		object_unproject(&game->object_area_2.objects[index], &world->object_area_2_objects[index]);
+	for (size_t index = 0; index < 0x7F; index++)
+		palette_upload_unproject(&game->screen_1.palette_uploads[index], &world->screen_1_palette_uploads[index]);
+	for (size_t index = 0; index < 0x7F; index++)
+		palette_upload_unproject(&game->screen_2.palette_uploads[index], &world->screen_2_palette_uploads[index]);
+	for (size_t index = 0; index < 0x40; index++)
+		unpack_request_unproject(&game->screen_1.unpack_queue[index], &world->screen_1_unpack_queue[index]);
+	for (size_t index = 0; index < 0x40; index++)
+		unpack_request_unproject(&game->screen_2.unpack_queue[index], &world->screen_2_unpack_queue[index]);
 	car_unproject(&game->screen_1.car, &world->screen_1_car);
 	car_unproject(&game->screen_2.car, &world->screen_2_car);
 	screen_unproject(&game->screen_1, &world->screen_1);

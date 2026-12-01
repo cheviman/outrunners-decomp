@@ -18,11 +18,11 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define PSW_IE        (1u << 18)    /* maskable interrupts enabled */
 #define PSW_IS        (1u << 28)    /* running on the interrupt stack */
 #define PRIVILEGED    29            /* LDPR numbers 0-28 */
-#define SBR           5             /* system base register: the vector table, in 4 KB steps */
 #define TASK_FRAME    0x20E000u     /* 0[R24]: the interrupt frame of the task that waits */
 #define FRAME_PC      116           /* in such a frame (pushm #1FFFFFFF, then the V70's own): R0-R28, */
 #define FRAME_PSW     120           /* then the PC and the PSW RETIS takes */
@@ -37,6 +37,7 @@ static uint64_t first_world[S32_WORK_RAM_SIZE / sizeof(uint64_t)];
 struct game *game = (struct game *)first_world;
 
 static uint32_t privileged[PRIVILEGED];
+static const uint32_t *interrupt_table;    /* the handlers' numbers, by vector (set_interrupt_table) */
 static bool irq_line;
 static uint64_t frames;
 static uint32_t interrupts;
@@ -87,6 +88,11 @@ void load_privileged(uint32_t number, uint32_t value)
 	privileged[number] = value;
 }
 
+void set_interrupt_table(const uint32_t *handlers)
+{
+	interrupt_table = handlers;
+}
+
 /* ---- the frame loop and its interrupts ---- */
 
 void frame_wait(uint32_t frame_ready)
@@ -107,12 +113,11 @@ void take_interrupts(void)
 	{
 		const uint32_t vector = s32_irq_acknowledge() + 0x40u;
 		const uint32_t saved = psw;
-		const uint32_t handler = mem_read32((privileged[SBR] & ~0xfffu) + vector * 4);
 
 		interrupts++;
 		psw &= ~((3u << 24) | (1u << 18) | (1u << 16) | (1u << 27) | (1u << 17) | (1u << 29));
 		psw |= PSW_IS | (1u << 31);
-		call_code(handler);
+		call_function(interrupt_table[vector]);
 		if (swap_pending)
 		{
 			swap_pending = false;
@@ -322,6 +327,13 @@ const void *rom_pointer_if_any(uint32_t address)
 	const uint32_t area = (address >> 20) & 0xf;
 
 	return address != 0 && (area < 0x2 || area == 0xf) ? data_if_any(address) : NULL;
+}
+
+const void *place_if_any(uint32_t address)
+{
+	if (((address >> 20) & 0xf) == 0x2)
+		return &((const uint8_t *)game)[address & 0x1ffff];
+	return rom_pointer_if_any(address);
 }
 
 uint32_t address_outside(const void *pointer)
@@ -616,18 +628,75 @@ void move_halfwords_backward(uint32_t dest, uint32_t source, uint32_t count)
 	move_string(source, count, dest, count, 2, 0, 1, 0, &dest_end, &source_end);
 }
 
-void set_bytes(uint32_t dest, uint32_t count, uint32_t value)
+uint32_t set_bytes(uint32_t dest, uint32_t count, uint32_t value)
 {
 	uint32_t dest_end, source_end;
 
 	move_string(0, 0, dest, count, 1, 1, 0, value, &dest_end, &source_end);
+	return dest_end;
 }
 
-void set_halfwords(uint32_t dest, uint32_t count, uint32_t value)
+uint32_t set_halfwords(uint32_t dest, uint32_t count, uint32_t value)
 {
 	uint32_t dest_end, source_end;
 
 	move_string(0, 0, dest, count, 2, 1, 0, value, &dest_end, &source_end);
+	return dest_end;
+}
+
+/* ---- the string moves out of the program's data ---- */
+
+/* 'count' values of 'width' bytes of a table, each one whole at its place from 'dest' (game/support.h) */
+static uint32_t copy_values(uint32_t dest, const void *table, uint32_t width, uint32_t count, int backward)
+{
+	const uint8_t *values = (const uint8_t *)table;
+
+	world_ram_begin();
+	for (uint32_t number = 0; number < count; number++)
+	{
+		const uint32_t place = (backward ? count - number - 1 : number) * width;
+		const void *value = values + place;
+		uint8_t *to = host_bytes(dest + place, 1);
+
+		if (to)
+		{
+			memcpy(to, value, width);
+			s32_order_value(to, width);
+		}
+		else if (width == 1)
+			mem_write8(dest + place, *(const uint8_t *)value);
+		else if (width == 2)
+			mem_write16(dest + place, *(const uint16_t *)value);
+		else
+			mem_write32(dest + place, *(const uint32_t *)value);
+	}
+	world_ram_end();
+	return dest + count * width;
+}
+
+uint32_t copy_table_bytes(uint32_t dest, const uint8_t *table, uint32_t count)
+{
+	return copy_values(dest, table, sizeof(*table), count, 0);
+}
+
+uint32_t copy_table_halfwords(uint32_t dest, const uint16_t *table, uint32_t count)
+{
+	return copy_values(dest, table, sizeof(*table), count, 0);
+}
+
+uint32_t copy_table_signed_halfwords(uint32_t dest, const int16_t *table, uint32_t count)
+{
+	return copy_values(dest, table, sizeof(*table), count, 0);
+}
+
+uint32_t copy_table_words(uint32_t dest, const uint32_t *table, uint32_t count)
+{
+	return copy_values(dest, table, sizeof(*table), count, 0);
+}
+
+void copy_table_backward(uint32_t dest, const uint16_t *table, uint32_t count)
+{
+	copy_values(dest, table, sizeof(*table), count, 1);
 }
 
 /* ---- MOVBSD / MOVBSU (op7a.hxx) ---- */
@@ -820,8 +889,12 @@ void program_reset(void)
 	/* the board's work RAM is the game's state from here on (s32_init left it cleared, as the world is
 	   before its first run; from then on s32_init clears the world) */
 	s32_board.work_ram = (uint8_t *)game;
+#ifdef S32_BYTE_ORDER_CHECK
+	s32_order_data = assets_places;
+#endif
 	world_clear();
 	world_ram_depth = 0;
+	interrupt_table = NULL;
 	for (int number = 0; number < PRIVILEGED; number++)
 		privileged[number] = 0;
 	privileged[9] = 0x00006000;     /* PIR */

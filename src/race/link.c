@@ -37,8 +37,8 @@ void isdn_count_players(void)
 void game_mode_isdn_connection(void)
 {
 	uint8_t link_status = 0;
-	uint32_t colour_block = 0;
 	const uint32_t *handler_list = NULL;
+	const struct palette_block *colour_block = NULL;
 	struct screen_lamps *lamp_place = NULL;
 	uint8_t mode_timer = 0;
 
@@ -62,7 +62,7 @@ void game_mode_isdn_connection(void)
 		reset_tile_layers();
 		clear_sprite_group_count();
 		clear_text_layer();
-		colour_block = black_background_palette_ADDRESS;
+		colour_block = black_background_palette;
 		queue_palette(colour_block);
 		lamp_place = pointer_to(GAME_VARIABLES + screen->index * 4u);
 		lamp_place->checkpoint = 0u;
@@ -136,7 +136,8 @@ void isdn_status_update(void)
 {
 	uint8_t link_status = 0, other_side_count = 0, players_other_side = 0, players_this_side = 0, this_side_count = 0, total_players = 0;
 	uint16_t cell = 0;
-	uint32_t blink_frames = 0, cell_place = 0, text_record = 0;
+	uint32_t blink_frames = 0, cell_place = 0;
+	const struct text_layer_record *text_record = NULL;
 
 	switch (current_object->state)
 	{
@@ -205,9 +206,9 @@ void network_check_again(void)
 	{
 		delay--;
 	} while (delay != 0u);
-	move_halfwords(machine_count_ADDRESS, zero_block_ADDRESS, 0x20u);
-	move_halfwords(r12 + 4u, zero_block_ADDRESS, 0x10u);
-	move_halfwords(r12 + 0x600u, zero_block_ADDRESS, 0x400u);
+	set_halfwords(machine_count_ADDRESS, 0x20u, 0u);
+	set_halfwords(r12 + 4u, 0x10u, 0u);
+	copy_table(set_halfwords(r12 + 0x600u, 0x200u, 0u), sine_table, 0x200u);
 	memset(game->races, 0, sizeof game->races);
 	memset(game->race_copies, 0, sizeof game->race_copies);
 	network_check_isdn();
@@ -226,14 +227,15 @@ void network_check_again(void)
    test button (test_mode_on) gives it up at any wait (link_failed FF). */
 void network_check(void)
 {
-	uint32_t left_caller = 0, text = 0;
+	uint32_t left_caller = 0;
+	const struct text_layer_record *text = NULL, *text_record = NULL;
 	uint8_t board_status = 0;
 	uint32_t board_flags_greeted = 0, board_flags_role = 0, board_flags_status = 0;
 
 	io_write16(LINK_BOARD_ON, 0u);
 	r12 = 0x800000u;
-	move_halfwords(machine_count_ADDRESS, zero_block_ADDRESS, 0x20u);
-	move_halfwords(r12, zero_block_ADDRESS, 8u);
+	set_halfwords(machine_count_ADDRESS, 0x20u, 0u);
+	set_halfwords(r12, 8u, 0u);
 	memset(game->races, 0, sizeof game->races);
 	memset(game->race_copies, 0, sizeof game->race_copies);
 	world->link_off = game->eeprom.settings.stand_alone;
@@ -243,13 +245,13 @@ void network_check(void)
 		return;
 	}
 	io_write8(LINK_BOARD_ON, 0u);
-	text = network_check_master_text_ADDRESS;
+	text = network_check_master_text;
 	if (game->eeprom.settings.link_master == 0u)
-		text = network_check_slave_text_ADDRESS;
+		text = network_check_slave_text;
 	if (game->eeprom.settings.isdn_mode != 0u)
-		text = network_check_isdn_text_ADDRESS;
+		text = network_check_isdn_text;
 	print_text_layer(text);
-	text = board_check_text_ADDRESS;
+	text = board_check_text;
 	print_text_layer(text);
 	left_caller = 0u;
 	left_caller = network_check_board_memory(left_caller);
@@ -308,14 +310,14 @@ void network_check(void)
 			world->link_failed = 0xFFu;
 			return;
 		}
-		current_object = pointer_to(check_network_status_text_ADDRESS);
-		network_check_blink_text();
+		text_record = check_network_status_text;
+		network_check_blink_text(text_record);
 		board_status = io_read8(LINK_BOARD_FLAGS);
 	} while ((int8_t)board_status >= 0);
 	network_check_clear_status_line();
 	io_write8(r12 + 0xE20u, io_read8(r12 + 2u));
 	io_write8(r12 + 6u, 0xFFu);
-	text = check_trans_end_text_ADDRESS;
+	text = check_trans_end_text;
 	print_text_layer(text);
 	do
 	{
@@ -425,8 +427,9 @@ void network_check_stand_alone(void)
    SUCCESS. and THIS MACHINE ID IS n (the board's 800002); the text cleared. */
 void network_check_result(uint32_t machine)
 {
-	uint32_t frames_left = 0, second_player = 0, text = 0;
+	uint32_t frames_left = 0, second_player = 0;
 	struct race *race = NULL;
+	const struct text_layer_record *text = NULL;
 	uint32_t saved_frames_left = 0;
 	uint8_t isdn_machine_id = 0, board_master = 0, slave_machine_id = 0, master_machine_id = 0;
 
@@ -463,11 +466,11 @@ void network_check_result(uint32_t machine)
 		move_halfwords(address_of(race) + 0x30u, BOOKKEEPING_COURSE_RECORDS_ADDRESS, 0x1Eu);
 	}
 	clear_text_layer();
-	text = network_check_text_ADDRESS;
+	text = network_check_text;
 	print_text_layer(text);
 	if (world->link_failed != 0u)
 	{
-		text = communication_failed_text_ADDRESS;
+		text = communication_failed_text;
 		print_text_layer(text);
 		frames_left = 0x80u;
 		do
@@ -481,11 +484,11 @@ void network_check_result(uint32_t machine)
 	}
 	if (game->eeprom.settings.isdn_mode != 0u)
 	{
-		text = isdn_machine_text_ADDRESS;
+		text = isdn_machine_text;
 		print_text_layer(text);
-		text = communication_success_text_ADDRESS;
+		text = communication_success_text;
 		print_text_layer(text);
-		text = machine_id_text_ADDRESS;
+		text = machine_id_text;
 		print_text_layer(text);
 		isdn_machine_id = io_read8(LINK_MACHINE_NUMBER);
 		MACHINE_ID_TEXT_CELL = (isdn_machine_id + 0x30u) | 0x6000u;
@@ -501,7 +504,7 @@ void network_check_result(uint32_t machine)
 	}
 	if (world->link_off != 0u)
 	{
-		text = stand_alone_machine_text_ADDRESS;
+		text = stand_alone_machine_text;
 		print_text_layer(text);
 		frames_left = 0x80u;
 		do
@@ -516,11 +519,11 @@ void network_check_result(uint32_t machine)
 	board_master = io_read8(LINK_MASTER);
 	if (board_master == 0u)
 	{
-		text = slave_machine_text_ADDRESS;
+		text = slave_machine_text;
 		print_text_layer(text);
-		text = communication_success_text_ADDRESS;
+		text = communication_success_text;
 		print_text_layer(text);
-		text = machine_id_text_ADDRESS;
+		text = machine_id_text;
 		print_text_layer(text);
 		slave_machine_id = io_read8(LINK_MACHINE_NUMBER);
 		MACHINE_ID_TEXT_CELL = (slave_machine_id + 0x30u) | 0x6000u;
@@ -534,11 +537,11 @@ void network_check_result(uint32_t machine)
 		clear_text_layer();
 		return;
 	}
-	text = master_machine_text_ADDRESS;
+	text = master_machine_text;
 	print_text_layer(text);
-	text = communication_success_text_ADDRESS;
+	text = communication_success_text;
 	print_text_layer(text);
-	text = machine_id_text_ADDRESS;
+	text = machine_id_text;
 	print_text_layer(text);
 	master_machine_id = io_read8(LINK_MACHINE_NUMBER);
 	MACHINE_ID_TEXT_CELL = (master_machine_id + 0x30u) | 0x6000u;
@@ -684,7 +687,7 @@ uint8_t network_check_memory_test(uint32_t count, uint32_t memory)
 uint32_t network_check_wait_board(uint32_t left_caller)
 {
 	uint32_t left_caller_2 = 0;
-	const struct text_layer_record *error_texts = NULL;
+	const struct text_layer_record *error_texts = NULL, *text_record = NULL;
 	uint16_t frames_left = 0;
 	uint32_t board_flags = 0;
 
@@ -698,8 +701,8 @@ uint32_t network_check_wait_board(uint32_t left_caller)
 			left_caller_2 = 1u;
 			return left_caller_2;
 		}
-		current_object = pointer_to(wait_text_ADDRESS);
-		network_check_blink_text();
+		text_record = wait_text;
+		network_check_blink_text(text_record);
 		frames_left = world->link_wait_frames;
 		world->link_wait_frames = frames_left - 1u;
 		if (frames_left == 1u)
@@ -721,6 +724,7 @@ uint32_t network_check_wait_board(uint32_t left_caller)
 uint32_t network_check_wait_isdn(uint32_t left_caller)
 {
 	uint32_t left_caller_2 = 0;
+	const struct text_layer_record *text_record = NULL;
 	uint8_t board_machines = 0;
 	uint16_t frames_left = 0;
 
@@ -733,8 +737,8 @@ uint32_t network_check_wait_isdn(uint32_t left_caller)
 			left_caller_2 = 1u;
 			return left_caller_2;
 		}
-		current_object = pointer_to(wait_text_ADDRESS);
-		network_check_blink_text();
+		text_record = wait_text;
+		network_check_blink_text(text_record);
 		board_machines = io_read8(0x800000u);
 	} while (board_machines == 0u);
 	world->link_wait_frames = 0x3Cu;
@@ -747,8 +751,8 @@ uint32_t network_check_wait_isdn(uint32_t left_caller)
 			left_caller_2 = 1u;
 			return left_caller_2;
 		}
-		current_object = pointer_to(wait_text_ADDRESS);
-		network_check_blink_text();
+		text_record = wait_text;
+		network_check_blink_text(text_record);
 		frames_left = world->link_wait_frames;
 		world->link_wait_frames = frames_left - 1u;
 	} while (frames_left != 1u);
@@ -855,7 +859,8 @@ uint32_t network_check_four_ics(uint32_t left_caller)
    (link_board_ic_texts). */
 void network_check_show_ics(uint32_t ic_count, uint8_t self_test)
 {
-	uint32_t ic = 0, text = 0, text_index = 0;
+	uint32_t ic = 0, text_index = 0;
+	const struct text_layer_record *text = NULL;
 
 	ic = 0u;
 	do
@@ -872,22 +877,22 @@ void network_check_show_ics(uint32_t ic_count, uint8_t self_test)
 
 /* Blinks a text record (at current_object: its cell, attribute and characters) by flipping it into the
    text layer every 16th call (network_check_blink_counter): WAIT, CHECK NETWORK STATUS, NETWORK ERROR. */
-void network_check_blink_text(void)
+void network_check_blink_text(const struct text_layer_record *text_record)
 {
 	uint16_t character = 0;
 	uint32_t cell = 0;
+	const uint8_t *characters = NULL;
 
 	world->network_check_blink_counter++;
 	if ((world->network_check_blink_counter & 0xFu) != 0u)
 		return;
-	cell = 0x310000u | 0xF000u | TEXT_LAYER_RECORD(address_of(current_object))->cell;
-	current_object = pointer_to(address_of(current_object) + 2u);
-	character = (uint16_t)((uint32_t)TEXT_LAYER_RECORD(address_of(current_object) - 0x2u)->attribute << 8);
-	current_object = pointer_to(address_of(current_object) + 1u);
+	cell = 0x310000u | 0xF000u | text_record->cell;
+	character = (uint16_t)((uint32_t)text_record->attribute << 8);
+	characters = text_record->characters;
 	for (;;)
 	{
-		character = (uint16_t)((character & ~0xFFu) | TEXT_CHARACTERS(address_of(current_object))[0]);
-		current_object = pointer_to(address_of(current_object) + 1u);
+		character = (uint16_t)((character & ~0xFFu) | characters[0]);
+		characters++;
 		if ((uint8_t)character == 0u)
 			break;
 		TEXT_LAYER_CELLS(cell)[0] ^= character;
@@ -937,6 +942,7 @@ void network_check_toggle_memory_text(void)
 uint32_t network_check_error(const struct text_layer_record *error_texts)
 {
 	uint32_t left_caller = 0;
+	const struct text_layer_record *text_record = NULL;
 
 	clear_text_layer();
 	print_text_layer_list(error_texts);
@@ -947,8 +953,8 @@ uint32_t network_check_error(const struct text_layer_record *error_texts)
 		wait_for_frame();
 		if (world->test_mode_on != 0u)
 			break;
-		current_object = pointer_to(network_error_text_ADDRESS);
-		network_check_blink_text();
+		text_record = network_error_text;
+		network_check_blink_text(text_record);
 	}
 	world->link_failed = 0xFFu;
 	left_caller = 1u;
@@ -960,14 +966,15 @@ uint32_t network_check_error(const struct text_layer_record *error_texts)
 uint32_t network_check_halt(void)
 {
 	uint32_t left_caller = 0;
+	const struct text_layer_record *text_record = NULL;
 
 	for (;;)
 	{
 		wait_for_frame();
 		if (world->test_mode_on != 0u)
 			break;
-		current_object = pointer_to(network_error_text_ADDRESS);
-		network_check_blink_text();
+		text_record = network_error_text;
+		network_check_blink_text(text_record);
 	}
 	world->link_failed = 0xFFu;
 	left_caller = 1u;

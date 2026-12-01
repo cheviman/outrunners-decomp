@@ -63,7 +63,9 @@ extern const size_t game_link_table_count;
    in one 32-bit value are two members (ROM_MEMBER_LINK_24, ROM_MEMBER_TOP_BYTE), both at the value's offset. A link
    an object starts with (ROM_MEMBER_OBJECT_LINK) is the pointer the game's object_link() gives for it and the
    function of the same record, the one the object will run, whose address lies in the record where the member's
-   'kind' says.
+   'kind' says, at its place in the object ('object_place'). A halfword that is how many bytes from its own place to the record it leads to
+   (ROM_MEMBER_LINK_SELF) is the pointer to that record. A link that is a number at other times has a value beside
+   it, at the same offset: the number (its pointer is none where it is no link).
    A run of records of one kind ends at the first record that does not lie as the descriptor says; that record
    joins the run as a partial one when its first member lies as said (a list's closing marker shorter than a
    record: the traffic lists' 8000 FFFF, the demo captions' 0000FFFF), its members from the first that does not
@@ -79,7 +81,8 @@ typedef enum
 	ROM_MEMBER_LINKS_CLOSED,
 	ROM_MEMBER_LINK_24,
 	ROM_MEMBER_TOP_BYTE,
-	ROM_MEMBER_OBJECT_LINK
+	ROM_MEMBER_OBJECT_LINK,
+	ROM_MEMBER_LINK_SELF
 } rom_member_what;
 
 typedef struct
@@ -90,6 +93,7 @@ typedef struct
 	uint32_t width;
 	uint32_t count;
 	unsigned kind;
+	size_t object_place;      /* ROM_MEMBER_OBJECT_LINK: where in struct object the code stores it */
 } rom_record_member;
 
 /* A kind whose records are of several sizes, one after another in a stream (the road's courses: a run of segments,
@@ -145,9 +149,9 @@ extern const size_t game_record_kind_count;
 uint32_t function_number(uint32_t address);
 
 /* the game's too: the link at 'address' as an object that runs the function (its number) keeps it when it starts with
-   it, a native record or the data in place; NULL where it keeps none, or there is no data. What a
-   ROM_MEMBER_OBJECT_LINK member gets */
-const void *object_link(uint32_t function, uint32_t address);
+   it at 'place' of struct object, a native record or the data in place; NULL where it keeps none there, or there is no
+   data. What a ROM_MEMBER_OBJECT_LINK member gets */
+const void *object_link(uint32_t function, size_t place, uint32_t address);
 
 /* the kind each table of links (game_link_tables, in its order) leads to: a native record's, or ROM_RECORD_NONE */
 extern const unsigned game_link_table_kinds[];
@@ -184,6 +188,12 @@ const uint8_t *data_at(uint32_t address);
 /* The byte at an address of the program's data as the program's chips hold it, for the board's bus
    (s32_board.program_at): on a big-endian processor a value's bytes lie the other way round in its piece */
 const uint8_t *data_byte_at(uint32_t address);
+
+#ifdef S32_BYTE_ORDER_CHECK
+/* (s32_order_data) Where the chips' byte is for each of 'size' bytes of one piece at 'at': how far from it. 0 when
+   they are not one piece's */
+int assets_places(const void *at, int8_t *places, size_t size);
+#endif
 
 /* The same for an address of the program's chips without stopping: NULL where no piece has data (the copies
    of the ROM ram_outside makes, for a pointer the C keeps that may hold an address nothing reads through) */

@@ -140,6 +140,7 @@ void kanji_text_viewer_update(void)
 void kanji_text_viewer_draw_line(const int16_t *text, uint32_t place, uint32_t *p_text_ended, const int16_t **p_text)
 {
 	uint32_t character = 0;
+	const uint8_t *rows = NULL;
 
 	for (;;)
 	{
@@ -152,8 +153,8 @@ void kanji_text_viewer_draw_line(const int16_t *text, uint32_t place, uint32_t *
 		}
 		if (character == 0u)
 			break;
-		character = kanji_text_viewer_character_address(character);
-		r12 = kanji_text_viewer_draw_character(place, character);
+		rows = kanji_text_viewer_character_address(character);
+		r12 = kanji_text_viewer_draw_character(place, rows);
 		place += 8u;
 	}
 	*p_text = text;
@@ -162,25 +163,26 @@ void kanji_text_viewer_draw_line(const int16_t *text, uint32_t place, uint32_t *
 /* Only unused code reaches it (kanji_text_viewer_draw_line): draws a 16x16 character on the bitmap layer
    at R11 from its 32 bytes at R13: four 8x8 quarters (kanji_text_viewer_draw_quarter), upper left, upper
    right, lower left, lower right. */
-uint32_t kanji_text_viewer_draw_character(uint32_t place, uint32_t rows)
+uint32_t kanji_text_viewer_draw_character(uint32_t place, const uint8_t *rows)
 {
 	uint32_t bitmap_place = 0;
+	const uint8_t *next_rows = NULL;
 
 	bitmap_place = place;
-	kanji_text_viewer_draw_quarter(&bitmap_place, &rows);
+	kanji_text_viewer_draw_quarter(rows, &bitmap_place, &next_rows);
 	bitmap_place = place + 4u;
-	kanji_text_viewer_draw_quarter(&bitmap_place, &rows);
+	kanji_text_viewer_draw_quarter(next_rows, &bitmap_place, &next_rows);
 	bitmap_place = place + 0x800u;
-	kanji_text_viewer_draw_quarter(&bitmap_place, &rows);
+	kanji_text_viewer_draw_quarter(next_rows, &bitmap_place, &next_rows);
 	bitmap_place = place + 0x804u;
-	kanji_text_viewer_draw_quarter(&bitmap_place, &rows);
+	kanji_text_viewer_draw_quarter(next_rows, &bitmap_place, &next_rows);
 	return bitmap_place;
 }
 
 /* Only unused code reaches it (kanji_text_viewer_draw_character): draws eight rows of eight one-bit
    pixels (a byte each, from R13) at R12 on the bitmap layer, 100 bytes a row, each byte spread by the
    table at 1A6340 into eight 4-bit pixels of pen 1. */
-void kanji_text_viewer_draw_quarter(uint32_t *p_bitmap_place, uint32_t *p_rows)
+void kanji_text_viewer_draw_quarter(const uint8_t *rows, uint32_t *p_bitmap_place, const uint8_t **p_next_rows)
 {
 	uint32_t bitmap_place = *p_bitmap_place;
 	uint32_t rows_left = 0;
@@ -189,22 +191,25 @@ void kanji_text_viewer_draw_quarter(uint32_t *p_bitmap_place, uint32_t *p_rows)
 	rows_left = 8u;
 	do
 	{
-		bitmap_layer_words_long = byte_swap32(kanji_row_pixels[KANJI_CHARACTER_ROWS(*p_rows)[0]]);
+		bitmap_layer_words_long = byte_swap32(kanji_row_pixels[rows[0]]);
 		BITMAP_LAYER_WORDS(bitmap_place)[0] = (uint16_t)bitmap_layer_words_long;
 		BITMAP_LAYER_WORDS(bitmap_place)[1] = (uint16_t)(bitmap_layer_words_long >> 16u);
 		bitmap_place += 0x100u;
 		rows_left--;
-		(*p_rows)++;
+		rows++;
 	} while (rows_left != 0u);
 	*p_bitmap_place = bitmap_place;
+	*p_next_rows = rows;
 }
 
 /* Only unused code reaches it (kanji_text_viewer_draw_line): the address of character R13 of the kanji
    font at 1CF000 (8 bytes a step: a character is 32). */
-uint32_t kanji_text_viewer_character_address(uint32_t character)
+const uint8_t *kanji_text_viewer_character_address(uint32_t character)
 {
-	character = kanji_font_ADDRESS + character * 2u * 4u;
-	return character;
+	const uint8_t *rows = NULL;
+
+	rows = &kanji_font[(int32_t)(character * 2u * 4u)];
+	return rows;
 }
 
 /* Only unused code reaches it (kanji_text_viewer_update): writes R4 (0-999) as three decimal digits on
