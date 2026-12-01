@@ -91,7 +91,7 @@ const struct road_object_stream_entry *road_object_stream_start_object(uint16_t 
 	object_sync_field(object, &object->position);
 	object->handler = entry->handler;
 	object->parameter = entry->parameter;
-	object_sync_field(object, &object->parameter);
+	host_of(object)->parameter = entry->record;
 	next_entry = entry->next;
 	host_of(current_object)->road_object_stream.stream = next_entry;
 	return next_entry;
@@ -249,9 +249,9 @@ void flashing_scenery_update(void)
 	{
 	case 0:
 		current_object->state++;
-		record = rom_pointer(current_object->flashing_scenery.palette_cycle);
+		record = host_of(current_object)->flashing_scenery.record;
 		animation = record->animation;
-		current_object->flashing_scenery.palette_cycle = record->palettes;
+		host_of(current_object)->flashing_scenery.palette_cycle = record->palettes;
 		current_object->flags |= record->flags;
 		current_object->flashing_scenery.size_table = record->size_table;
 		current_object->scale_shift = record->scale_shift;
@@ -271,31 +271,31 @@ void flashing_scenery_update(void)
 		return;
 	case 1:
 		road_row_crash_check(&along_distance, &next_hit_box);
-		palettes = rom_pointer(current_object->flashing_scenery.palette_cycle);
+		palettes = host_of(current_object)->flashing_scenery.palette_cycle;
 		element = palettes[0];
 		palettes++;
 		if ((int16_t)element < 0)
 		{
-			palettes = rom_pointer(address_of(palettes) + element);
+			palettes -= (0u - element) / 2u;
 			element = (uint16_t)palettes[0];
 			palettes++;
 		}
 		current_object->palette = element;
-		current_object->flashing_scenery.palette_cycle = address_of(palettes);
+		host_of(current_object)->flashing_scenery.palette_cycle = palettes;
 		road_row_draw(along_distance, next_hit_box, &r12, &r14);
 		return;
 	case 2:
-		palettes = rom_pointer(current_object->flashing_scenery.palette_cycle);
+		palettes = host_of(current_object)->flashing_scenery.palette_cycle;
 		element = palettes[0];
 		palettes++;
 		if ((int16_t)element < 0)
 		{
-			palettes = rom_pointer(address_of(palettes) + element);
+			palettes -= (0u - element) / 2u;
 			element = (uint16_t)palettes[0];
 			palettes++;
 		}
 		current_object->palette = element;
-		current_object->flashing_scenery.palette_cycle = address_of(palettes);
+		host_of(current_object)->flashing_scenery.palette_cycle = palettes;
 		road_row_draw(along_distance, next_hit_box, &r12, &r14);
 		return;
 	}
@@ -357,8 +357,8 @@ void aurora_update(void)
 	{
 	case 0:
 		current_object->state++;
-		record = rom_pointer(current_object->aurora.animation_list);
-		current_object->aurora.animation_list = record->animations;
+		record = host_of(current_object)->aurora.record;
+		host_of(current_object)->aurora.animation_list = record->animations;
 		current_object->palette = record->palette;
 		current_object->flags |= record->flags;
 		current_object->aurora.animation_frames = record->animation_frames;
@@ -419,17 +419,17 @@ void aurora_next_animation(void)
 	uint32_t animation = 0, element = 0;
 	const unaligned_int16 *animations = NULL;
 
-	animations = rom_pointer(current_object->aurora.animation_list);
+	animations = host_of(current_object)->aurora.animation_list;
 	element = animations[0];
 	animations++;
 	if ((int16_t)element < 0)
 	{
-		animations = rom_pointer(address_of(animations) + element);
+		animations -= (0u - element) / 2u;
 		element = animations[0];
 		animations++;
 	}
 	animation = element;
-	current_object->aurora.animation_list = address_of(animations);
+	host_of(current_object)->aurora.animation_list = animations;
 	current_object->aurora.countdown = current_object->aurora.animation_frames;
 	animation_start(animation);
 }

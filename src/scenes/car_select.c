@@ -39,10 +39,11 @@ void car_select_run(void)
 	uint32_t zero = 0;
 	uint8_t car_index = 0, car_sound = 0, dj_message = 0, group_index = 0, new_turn = 0, sound_code = 0, turn_now = 0;
 	uint16_t default_car = 0, new_angle = 0, row_number = 0;
-	uint32_t background = 0, colour_block = 0, first_rowselect = 0, fourth_rowselect = 0, model = 0, remaining_time = 0, rows_to_fill = 0, rowscroll_address = 0, second_rowselect = 0, song_title = 0, wheel = 0, wheel_position = 0;
+	uint32_t background = 0, colour_block = 0, first_rowselect = 0, fourth_rowselect = 0, model = 0, remaining_time = 0, rows_to_fill = 0, rowscroll_address = 0, second_rowselect = 0, wheel = 0, wheel_position = 0;
 	const struct car_select_tilemap_setup *setup = NULL;
 	struct object *object = NULL;
 	struct race *race = NULL;
+	const struct song_title_record *song_title = NULL;
 	uint32_t setup_bits = 0;
 	uint8_t cars_left = 0, groups_left = 0, turn_rate = 0, turn_delay = 0;
 	uint16_t timer = 0, timer_2 = 0;
@@ -58,7 +59,7 @@ void car_select_run(void)
 		{
 			clear_lcd();
 			screen->dj_face = 0xFFu;
-			song_title = mega_driver_title_ADDRESS;
+			song_title = mega_driver_title;
 			start_song_title(song_title);
 			sound_code = 0xFu;
 			request_sound(sound_code);

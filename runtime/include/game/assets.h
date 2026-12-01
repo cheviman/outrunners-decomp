@@ -57,7 +57,13 @@ extern const size_t game_link_table_count;
    member that holds the address of code (ROM_MEMBER_FUNCTION) becomes the function's number (enum game_function,
    function_number(): NO_FUNCTION where no function starts there). The records that follow a record
    (ROM_MEMBER_RECORDS_AFTER: a list's length, then its entries) become a pointer to the first of them, a native
-   record of the member's kind, or the piece's bytes for ROM_RECORD_NONE.
+   record of the member's kind, or the piece's bytes for ROM_RECORD_NONE. Links that follow a record up to a 0, with
+   one more record of their kind right after the 0 (ROM_MEMBER_LINKS_CLOSED), become an array of pointers: each
+   link's, NULL, then the one to that record (none where no 0 closes them). A 24-bit link and the byte on top of it
+   in one 32-bit value are two members (ROM_MEMBER_LINK_24, ROM_MEMBER_TOP_BYTE), both at the value's offset. A link
+   an object starts with (ROM_MEMBER_OBJECT_LINK) is the pointer the game's object_link() gives for it and the
+   function of the same record, the one the object will run, whose address lies in the record where the member's
+   'kind' says.
    A run of records of one kind ends at the first record that does not lie as the descriptor says; that record
    joins the run as a partial one when its first member lies as said (a list's closing marker shorter than a
    record: the traffic lists' 8000 FFFF, the demo captions' 0000FFFF), its members from the first that does not
@@ -69,7 +75,11 @@ typedef enum
 	ROM_MEMBER_LINKS_AFTER,
 	ROM_MEMBER_WORDS_AFTER,
 	ROM_MEMBER_FUNCTION,
-	ROM_MEMBER_RECORDS_AFTER
+	ROM_MEMBER_RECORDS_AFTER,
+	ROM_MEMBER_LINKS_CLOSED,
+	ROM_MEMBER_LINK_24,
+	ROM_MEMBER_TOP_BYTE,
+	ROM_MEMBER_OBJECT_LINK
 } rom_member_what;
 
 typedef struct
@@ -133,6 +143,11 @@ extern const size_t game_record_kind_count;
 /* the game's (src/projection.c): the number of the function at an address of its code (enum game_function), 0
    (NO_FUNCTION) where none starts there; what a ROM_MEMBER_FUNCTION member gets */
 uint32_t function_number(uint32_t address);
+
+/* the game's too: the link at 'address' as an object that runs the function (its number) keeps it when it starts with
+   it, a native record or the data in place; NULL where it keeps none, or there is no data. What a
+   ROM_MEMBER_OBJECT_LINK member gets */
+const void *object_link(uint32_t function, uint32_t address);
 
 /* the kind each table of links (game_link_tables, in its order) leads to: a native record's, or ROM_RECORD_NONE */
 extern const unsigned game_link_table_kinds[];

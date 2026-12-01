@@ -160,6 +160,13 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
                                # (the views of race_car's: host_of(first_rider)->seat_places, memory.ROM_VIEWS)
                                "race_car_rider.seat_places", "race_car_spray.kind_animations",
                                "race_car_spray.wheel_places",
+                               # (what the road's stream, the traffic's lists and lines and the radio give the
+                               # objects they start, 3c.4 (d): the first four hold a link of another kind at other
+                               # times, memory.ROM_ALIASES; the followers run traffic's code, with its hit box)
+                               "object.aurora.animation_list", "object.flashing_scenery.palette_cycle",
+                               "object.song_title.text", "object.traffic.record", "object.traffic_follower.record",
+                               "object.traffic_follower.hit_box", "object.pulled_vehicle.record",
+                               "object.pulled_vehicle.hit_box",
                                # (the road's stream of objects: its next entry, or its fork's branches)
                                "object.road_object_stream.stream",
                                # (the screens' cars: struct car, host_of(player_car)->member)
@@ -182,6 +189,19 @@ memory.ROM_MIXED = {"screen.lcd_scroll": "lcd_scroll_spaces", "global.test_mode_
 # (sunset_fade_start lists the fades it starts from +18 on, 4 bytes each, over its fade list's address at +38
 # with the ninth: stage 5's, Hawaii's sunset)
 memory.ROM_OVERWRITTEN = frozenset(("object.sunset_fade.fade_list",))
+# the ROM fields whose place holds a link to another kind at other times, by the other name, and what in the object
+# says so: the record the spawner gives, in state 0, and the list, text or animations in it, from then on; a line of
+# traffic's record, for the two handlers that start one, and the leader's own, for the handler it goes on with
+memory.ROM_ALIASES = {"object.aurora.record": ("object.aurora.animation_list", "state", (0,)),
+                      "object.flashing_scenery.record": ("object.flashing_scenery.palette_cycle", "state", (0,)),
+                      "object.song_title.record": ("object.song_title.text", "state", (0,)),
+                      "object.traffic.line": ("object.traffic.record", "handler", ("traffic_car_start_convoy",
+                                                                                   "traffic_figure_start_team"))}
+# what the road's stream and the traffic's lists give the object they start (at +18, its parameter): the pointer the
+# loader makes of it by the entry's handler. The stream's may be a number (ambient_sound's), which stays beside it
+memory.ROM_OBJECT_LINKS = {"road_object_stream_entry.parameter": "record", "traffic_spawn_entry.record": "record"}
+# (their negative entries are how many bytes back the list goes on: whole entries in the 8 lists of the ROM)
+memory.ROM_BACK_LISTS = frozenset(("aurora_animations", "flashing_scenery_palettes"))
 # the kinds of the program's data whose links the C passes through parameters as typed pointers (the test
 # mode's text records: test_mode_draw_texts(character, test_mode_menu_text))
 memory.ROM_PARAM_KINDS = frozenset(("test_mode_text_bytes", "sprite_text_record", "text_layer_record",
@@ -190,7 +210,9 @@ memory.ROM_PARAM_KINDS = frozenset(("test_mode_text_bytes", "sprite_text_record"
                                     "sprite_palette_words", "kanji_text",
                                     # (the palette fade lists start_palette_fades and its two kin walk, and the two
                                     # palettes start_palette_fade takes from an entry)
-                                    "palette_fade_list", "palette_fade_entry", "palette_colours"))
+                                    "palette_fade_list", "palette_fade_entry", "palette_colours",
+                                    # (the song titles' records: start_song_title, car_radio_show_title)
+                                    "song_title_record"))
 memory.ROM_FIELD_SYNCS = frozenset((("reserve_object_slot", "move_halfwords"), ("start_object", "slot"),
                                     ("clear_race_state", "move_halfwords")))
 # the race car's rider and spray records, which race_car_draw and race_car_draw_spray point into the car with: the
@@ -231,7 +253,11 @@ memory.ROM_LINK_RECORDS = frozenset(("car_handling", "palette_cycle_record", "sc
                                      "demo_caption_cue", "remark_routines",
                                      # (3c.4 (c2): the records of several sizes, symbols.txt's variant lines: a
                                      # course's and the road's stream of objects', entry = entry->next)
-                                     "course_entry", "road_object_stream_entry"))
+                                     "course_entry", "road_object_stream_entry",
+                                     # (3c.4 (d): what the spawned objects take, the lines of traffic, the song titles,
+                                     # and the entries with a byte on top of their link: radio_songs[song].sound)
+                                     "aurora_record", "flashing_scenery_record", "traffic_record",
+                                     "traffic_line_record", "song_title_record", "radio_song", "dj_message"))
 # (an animation's entries after its record: a frame's link when positive, else an order, 0, -1 or -2 and the next
 # animation's number: frames[i] the pointer, frame_orders[i] the number)
 memory.ROM_LINK_MIXED = {"sprite_animation.frames": "frame_orders"}

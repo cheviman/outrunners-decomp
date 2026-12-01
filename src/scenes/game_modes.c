@@ -366,11 +366,12 @@ void game_mode_play(void)
 {
 	uint32_t zero = 0;
 	uint8_t model = 0, player = 0, sound_code = 0, stage = 0;
-	uint32_t bookkeeping_entry = 0, colour_block = 0, demo_record = 0, index = 0, race = 0, racers_left = 0, song_title = 0, stage_level = 0, time_played = 0;
+	uint32_t bookkeeping_entry = 0, colour_block = 0, demo_record = 0, index = 0, race = 0, racers_left = 0, stage_level = 0, time_played = 0;
 	const struct demo_race_choice *demo_race_choice = NULL;
 	struct object *car = NULL, *object = NULL;
 	const uint32_t *handler_list = NULL;
 	struct screen_lamps *lamp_place = NULL;
+	const struct song_title_record *song_title = NULL;
 	uint8_t racer = 0;
 	uint32_t flags = 0;
 
@@ -598,7 +599,7 @@ void game_mode_play(void)
 		if (RACE(screen->race_copy)->state.finished == 0u)
 		{
 			reset_screen_sound();
-			song_title = meaning_of_the_light_title_ADDRESS;
+			song_title = meaning_of_the_light_title;
 			start_song_title(song_title);
 			sound_code = 0xBu;
 			request_sound(sound_code);

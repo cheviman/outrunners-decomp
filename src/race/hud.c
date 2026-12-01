@@ -890,8 +890,9 @@ void goal_update(void)
 {
 	uint8_t dj_message = 0;
 	uint16_t sound_code = 0;
-	uint32_t animation = 0, finish_time = 0, object = 0, song_title = 0, text = 0;
+	uint32_t animation = 0, finish_time = 0, object = 0, text = 0;
 	struct object *result_object = NULL;
+	const struct song_title_record *song_title = NULL;
 	uint16_t timer = 0, title_timer = 0, result_timer = 0, show_timer = 0;
 
 	switch (current_object->state)
@@ -985,7 +986,7 @@ void goal_update(void)
 		draw_text(rom_pointer(text));
 		return;
 	}
-	song_title = dream_flying_song_title_ADDRESS;
+	song_title = dream_flying_song_title;
 	start_song_title(song_title);
 	sound_code = 0x10u;
 	request_sound((uint8_t)sound_code);

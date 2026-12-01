@@ -81,7 +81,7 @@ void traffic_spawner_update(void)
 			traffic_object->position = object_position;
 			traffic_object->handler = entry->handler;
 			traffic_object->traffic.stop_distance = entry->stop_distance;
-			traffic_object->traffic.record = entry->record;
+			host_of(traffic_object)->parameter = entry->record;
 			entry++;
 			host_of(current_object)->traffic_spawner.list = entry;
 			screen->traffic_count++;
@@ -121,34 +121,37 @@ void traffic_spawner_update(void)
    record starts with the distance between them and the records of those that follow, closed by 0; starts
    each (handler 013AB7: traffic_car_update, kept live as long as the one before it is, which ends it)
    that distance behind the one before, keeping the one before in its field 14, with the same
-   stop_distance, counted in screen traffic_count; then becomes a traffic_car with the record after the
-   list. */
+   stop_distance, counted in screen traffic_count; then becomes a traffic_car with its own record, after
+   the list (the C's array has NULL, then that record). */
 void traffic_car_start_convoy(void)
 {
 	uint16_t spacing = 0;
-	uint32_t line = 0;
 	struct object *leader = NULL, *object = NULL;
+	const struct traffic_record *const *followers = NULL;
+	const struct traffic_line_record *line = NULL;
+	const struct traffic_record *record = NULL;
 
-	line = current_object->traffic.record;
-	spacing = (uint16_t)TRAFFIC_LINE_RECORD(line)->spacing;
+	line = host_of(current_object)->traffic.line;
+	spacing = (uint16_t)line->spacing;
 	leader = current_object;
-	line += 4u;
+	followers = line->followers;
 	for (;;)
 	{
-		r12 = TRAFFIC_LINE_FOLLOWERS(line)[0];
-		line += 4u;
-		if (r12 == 0u)
+		record = followers[0];
+		followers++;
+		if (record == NULL)
 			break;
 		object = start_object();
 		object->position = leader->position - spacing;
 		object->handler = FUNCTION_traffic_follower_update;
 		object->traffic_follower.stop_distance = leader->traffic.stop_distance;
-		object->traffic_follower.record = r12;
+		host_of(object)->traffic_follower.record = record;
 		object->traffic_follower.leader = address_of(leader);
 		leader = object;
 		screen->traffic_count++;
 	}
-	current_object->traffic.record = line;
+	r12 = 0u;
+	host_of(current_object)->traffic.record = followers[0];
 	current_object->handler = FUNCTION_traffic_car_update;
 	traffic_car_update();
 }
@@ -201,8 +204,8 @@ void traffic_car_start(void)
 	uint16_t animation = 0, palette = 0, weight = 0;
 	uint32_t x_offset_long = 0;
 
-	record = rom_pointer(current_object->traffic.record);
-	traffic_sprite_record = rom_pointer(record->sprite);
+	record = host_of(current_object)->traffic.record;
+	traffic_sprite_record = record->sprite;
 	animation = traffic_sprite_record->animation;
 	start_animation = animation;
 	current_object->draw_mode = 0xBu;
@@ -430,34 +433,37 @@ void traffic_stopping_car_update(void)
    stages 25 and 26): its record starts with the distance and the records of what it pulls, closed by 0;
    starts each (handler 013AD8: traffic_stopping_car_update, kept live as long as the one before it is,
    which ends it) that distance behind the one before (its field 14 the one before, the same
-   stop_distance, counted in screen traffic_count), then becomes a traffic_figure with the record after
-   the list. */
+   stop_distance, counted in screen traffic_count), then becomes a traffic_figure with its own record,
+   after the list (the C's array has NULL, then that record). */
 void traffic_figure_start_team(void)
 {
 	uint16_t spacing = 0;
-	uint32_t line = 0;
 	struct object *leader = NULL, *object = NULL;
+	const struct traffic_record *const *followers = NULL;
+	const struct traffic_line_record *line = NULL;
+	const struct traffic_record *record = NULL;
 
-	line = current_object->traffic.record;
-	spacing = (uint16_t)TRAFFIC_LINE_RECORD(line)->spacing;
+	line = host_of(current_object)->traffic.line;
+	spacing = (uint16_t)line->spacing;
 	leader = current_object;
-	line += 4u;
+	followers = line->followers;
 	for (;;)
 	{
-		r12 = TRAFFIC_LINE_FOLLOWERS(line)[0];
-		line += 4u;
-		if (r12 == 0u)
+		record = followers[0];
+		followers++;
+		if (record == NULL)
 			break;
 		object = start_object();
 		object->position = leader->position - spacing;
 		object->handler = FUNCTION_pulled_vehicle_update;
 		object->pulled_vehicle.stop_distance = leader->traffic.stop_distance;
-		object->pulled_vehicle.record = r12;
+		host_of(object)->pulled_vehicle.record = record;
 		object->pulled_vehicle.leader = address_of(leader);
 		leader = object;
 		screen->traffic_count++;
 	}
-	current_object->traffic.record = line;
+	r12 = 0u;
+	host_of(current_object)->traffic.record = followers[0];
 	current_object->handler = FUNCTION_traffic_figure_update;
 	traffic_figure_update();
 }
@@ -484,8 +490,8 @@ void traffic_figure_update(void)
 	switch (current_object->state)
 	{
 	case 0:
-		record = rom_pointer(current_object->traffic.record);
-		traffic_sprite_record = rom_pointer(record->sprite);
+		record = host_of(current_object)->traffic.record;
+		traffic_sprite_record = record->sprite;
 		animation = traffic_sprite_record->animation;
 		if (animation != SWORDFISH)
 		{

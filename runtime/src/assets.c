@@ -1124,8 +1124,9 @@ static size_t run_count, run_room;
 static int views_failed;    /* no memory for a run (rom_view gives NULL; assets_load reports it) */
 
 /* How many of the kind's members, from the first, the piece holds at 'place' (bytes from its start) laid out as the
-   descriptor says: each member's values at their widths in the piece's units (a byte where the piece is bytes only),
-   a 32-bit value right after the record where links or words follow it, and the records that follow it anywhere
+   descriptor says: each member's values at their widths in the piece's units (a byte where the piece is bytes only;
+   a 24-bit link and the byte on top of it, their 32-bit value), a 32-bit value right after the record where links or
+   words follow it, and the records that follow it anywhere
    up to the piece's end. The kind's member_count for a whole record, 0 for none; between the two, a partial record
    (a list's closing marker shorter than a record), which only closes a run */
 static size_t record_members_at(const rom_record_kind *kind, const piece *holder, uint32_t place)
@@ -1141,7 +1142,8 @@ static size_t record_members_at(const rom_record_kind *kind, const piece *holder
 				return index;
 			continue;
 		}
-		if (member->what == ROM_MEMBER_LINKS_AFTER || member->what == ROM_MEMBER_WORDS_AFTER)
+		if (member->what == ROM_MEMBER_LINKS_AFTER || member->what == ROM_MEMBER_WORDS_AFTER
+		    || member->what == ROM_MEMBER_LINKS_CLOSED)
 		{
 			if (at + 4 > holder->size || !holder->units || holder->units[at] != UNIT(4, 0))
 				return index;
@@ -1270,9 +1272,10 @@ static void fill_members(const rom_record_member *members, size_t count, const p
 			const uint16_t halfword = (uint16_t)number;
 			const void *pointer;
 
-			if (member->what == ROM_MEMBER_LINK)
+			if (member->what == ROM_MEMBER_LINK || member->what == ROM_MEMBER_OBJECT_LINK)
 			{
-				pointer = link_target(number, member->kind);
+				pointer = member->what == ROM_MEMBER_LINK ? link_target(number, member->kind)
+					: object_link(function_number(chip_number(holder, place + member->kind, 4)), number);
 				memcpy(into + element * sizeof(pointer), &pointer, sizeof(pointer));
 			}
 			else if (member->width == 4)
@@ -1418,6 +1421,33 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			break;
 		case ROM_MEMBER_WORDS_AFTER:
 			pointer = holder->data + at;
+			memcpy(into, &pointer, sizeof(pointer));
+			break;
+		case ROM_MEMBER_LINKS_CLOSED:
+			/* (the links that follow the record up to the 0, or where the 32-bit values end with none; the 0 as NULL;
+			   and the record right after it) */
+			while (at + count * 4 + 4 <= holder->size && holder->units[at + count * 4] == UNIT(4, 0)
+			       && word_at(holder, at + count * 4) != 0)
+				count++;
+			if (!(links = malloc((count + 2) * sizeof(*links))))
+				return 0;
+			for (uint32_t element = 0; element < count; element++)
+				links[element] = link_target(word_at(holder, at + element * 4), member->kind);
+			at += count * 4;
+			links[count] = NULL;
+			links[count + 1] = at + 4 < holder->size && holder->units[at] == UNIT(4, 0)
+				? link_target(holder->address + at + 4, member->kind) : NULL;
+			memcpy(into, &links, sizeof(links));
+			break;
+		case ROM_MEMBER_LINK_24:
+			pointer = link_target(word_at(holder, at) & 0xffffff, member->kind);
+			memcpy(into, &pointer, sizeof(pointer));
+			break;
+		case ROM_MEMBER_TOP_BYTE:
+			*into = (uint8_t)(word_at(holder, at) >> 24);
+			break;
+		case ROM_MEMBER_OBJECT_LINK:
+			pointer = object_link(function_number(word_at(holder, place + member->kind)), word_at(holder, at));
 			memcpy(into, &pointer, sizeof(pointer));
 			break;
 		}
@@ -1584,7 +1614,7 @@ static int view_address(const void *pointer, uint32_t *address)
 			}
 			if (within == found->place)
 			{
-				*address += found->offset;
+				*address += found->offset + (found->what == ROM_MEMBER_TOP_BYTE ? 3u : 0u);
 				return 1;
 			}
 		}

@@ -344,13 +344,15 @@ field traffic_spawn_entry 08 stop_distance u32     # 01380E "movt.wh [R10+], 84[
 field traffic_spawn_entry 0C record u32            # 013814 "mov.w [R10+], 18[R21]": its traffic_record (traffic_line_record for a leader)
 # The record a traffic leader starts with (traffic_car_start_convoy 01389E-0138D9, traffic_figure_start_team
 # 013B56-013B8D, from field 18): the distance between the vehicles of the line, then the records of the ones
-# behind it (traffic_follower, pulled_vehicle), closed by 0, then the leader's own traffic_record (030F90: 2,
+# behind it (traffic_follower, pulled_vehicle), closed by 0, then the leader's own traffic_record, not its
+# address (the C's array has the address of each, NULL, then this one's too: closed_lists.py) (030F90: 2,
 # eight followers; 0311DC-0312C8: 1, one)
 struct traffic_line_record 04 rom
 field traffic_line_record 00 spacing u32         # 0138A2, 013B5A "mov.w [R10+], R0" (its low half: sub.h R0, R1)
+field traffic_line_record 04 followers traffic_line_followers[]
 # The records of the vehicles behind a traffic leader, after its traffic_line_record's spacing (0138D9, 013B91
 # "mov.w [R10+], R12"), closed by 0: each one's traffic_record, into the new object's field 18
-elements traffic_line_followers u32 traffic_record
+elements traffic_line_followers u32 traffic_record closed
 field object_area 10 slots u8[7C]                    # a byte an object slot: FF used, 0 free
 field object_list 00 count u16
 field object_list 02 objects u16[7F]                 # the objects on the list (their places' low halves), count of them
@@ -449,6 +451,11 @@ comment start_object Takes the first free object slot of the screen (FF into its
 # negative byte. start_dj_message (019402) starts line R0 (the sound through request_sound, the string's
 # address to F30[R25]); 0189D9 shows its next shape every third frame
 019576  data  dj_messages  record=4 count=61 data=0
+019576  table dj_messages  dj_message
+# (the string in the low 24 bits: 01940E "and.w #FFFFFF, R10"; the sound on top: 01940B "rvbyt R10, R0")
+struct dj_message 4 rom
+field dj_message 00 mouth_shapes u32 dj_mouth_shape_numbers
+top dj_message 00 sound
 
 # 019266-019294: lists of routines an object runs one after another, a step each time; 019280 picks the list
 # by a number below 14 and keeps its place at 38[R20]
@@ -648,7 +655,8 @@ comment animation_advance Steps the object's animation: nothing while frame_time
 comment draw_object Draws the object's sprite, unless flags bit 1 is set or the screen's sprite list is full: field 3E picks the routine (draw_object_mode_jumps): some project the object's road position (1C) with its offsets (20, 24) and set fields 30 and 32 to where it lands and 3C to the road's depth layer there, some draw it at the screen position in 30 and 32, some copy a ready sprite entry from the address in field 38; then links it into the depth list of layer 3C (screen + 5000).
 scoped object flashing_scenery 10 spacing u16
 scoped object flashing_scenery 12 count u16
-scoped object flashing_scenery 18 palette_cycle u32 rom
+scoped object flashing_scenery 18 palette_cycle u32 flashing_scenery_palettes
+alias object flashing_scenery 18 record flashing_scenery_record   # in state 0: the stream's parameter (012923, before 01292A puts the palettes' address there)
 scoped object flashing_scenery 1C position s16
 scoped object flashing_scenery 20 x_offset s16
 scoped object flashing_scenery 24 y_offset s16
@@ -901,7 +909,7 @@ elements lcd_text_characters u8
 0192D1  func  car_radio_dj_remark_2f
 0192D8  func  car_radio_dj_remark_2c
 0192E5  func  car_radio_song
-01942C  table radio_songs  u32   # car_radio_song "mov.w 1942C[PC](R0), R10" (0192E5) by song: its sound in the top byte ("rvbyt R10, R0"), the address of its song_title_record in the low 24 bits; census ROM 01942C-019457 (01019478 02019492 ... 1201953C: 11 songs)
+01942C  table radio_songs  radio_song   # car_radio_song "mov.w 1942C[PC](R0), R10" (0192E5) by song: its sound in the top byte ("rvbyt R10, R0"), the address of its song_title_record in the low 24 bits; census ROM 01942C-019457 (01019478 02019492 ... 1201953C: 11 songs)
 0192F5  func  car_radio_show_title
 01930A  func  start_song_title
 0193FC  func  start_dj_message_if_quiet
@@ -1150,9 +1158,9 @@ comment traffic_start_hit_sound When the traffic object has a hit_sound, starts 
 comment traffic_out_of_view Whether road position R0 is outside every stretch of road the race's players see (zero set: the traffic there is removed): the stretches traffic_spawner writes at F84 of the screen (a count, then each stretch's top and bottom).
 comment traffic_hit_check Whether the screen's car hits this traffic object (negative set), unless the car's object has flags bit 3 set: the car's box (the entry screen->own_hit_box points at) against the object's hit_box (along the road from (position - the car's first segment) * 128 + position_fraction, across from the road's width * side + x_offset). On a hit the car's object gets flags bit 2, byte 6E = 1 (the kind of hit: a single object) and 68 = this object, whose speed and weight the crash (007DBD) reads.
 comment traffic_car_update A traffic car, drawn from the angle the player sees it at. By state: 0 traffic_car_start; 1 moves along the road by speed (128ths of a segment a frame, position_fraction carrying into position), then traffic_car_draw; once the screen's car has reached the goal (car at_goal) it ends when it is 8 segments behind the view.
-comment traffic_car_start_convoy The first vehicle of a convoy (the only one: stage 25, animation 35C followed by eight 35D): its record starts with the distance between them and the records of those that follow, closed by 0; starts each (handler 013AB7: traffic_car_update, kept live as long as the one before it is, which ends it) that distance behind the one before, keeping the one before in its field 14, with the same stop_distance, counted in screen traffic_count; then becomes a traffic_car with the record after the list.
+comment traffic_car_start_convoy The first vehicle of a convoy (the only one: stage 25, animation 35C followed by eight 35D): its record starts with the distance between them and the records of those that follow, closed by 0; starts each (handler 013AB7: traffic_car_update, kept live as long as the one before it is, which ends it) that distance behind the one before, keeping the one before in its field 14, with the same stop_distance, counted in screen traffic_count; then becomes a traffic_car with its own record, after the list (the C's array has NULL, then that record).
 comment traffic_stopping_car_update A traffic car that slows to a stop: as traffic_car_update, but at each segment it counts stop_distance down and, once it has run out (stopping), its speed drops by one a segment to 0. The cars of stages 2 and 12, and what the traffic_figure teams pull (013AD8 runs it).
-comment traffic_figure_start_team The leader of a team (the horses pulling a covered wagon in stage 1, the reindeer pulling a sleigh in stages 25 and 26): its record starts with the distance and the records of what it pulls, closed by 0; starts each (handler 013AD8: traffic_stopping_car_update, kept live as long as the one before it is, which ends it) that distance behind the one before (its field 14 the one before, the same stop_distance, counted in screen traffic_count), then becomes a traffic_figure with the record after the list.
+comment traffic_figure_start_team The leader of a team (the horses pulling a covered wagon in stage 1, the reindeer pulling a sleigh in stages 25 and 26): its record starts with the distance and the records of what it pulls, closed by 0; starts each (handler 013AD8: traffic_stopping_car_update, kept live as long as the one before it is, which ends it) that distance behind the one before (its field 14 the one before, the same stop_distance, counted in screen traffic_count), then becomes a traffic_figure with its own record, after the list (the C's array has NULL, then that record).
 comment traffic_figure_update Traffic drawn from a single view (draw_mode 5) instead of by angle: the horses of the covered wagons (stage 1), the reindeer (stages 25, 26) and the figures of stages 10 and 24 (animation 185) and 30 (258, 071). By state: 0 reads its record as traffic_car_start does (draw_mode 4, scale_shift 2 and y_offset -2C0 for animation 165; scale_shift 0 for 258 and 185, else 1); 1 once the screen's car has reached the goal (car at_goal) ends when 8 segments behind the view; moves along the road by speed, slowing to a stop once stop_distance has run out (stopping); ends when traffic_out_of_view; while within the draw distance ahead of the view: traffic_hit_check when it has a hit box (traffic_start_hit_sound on a hit), draw_object and animation_advance.
 comment stage_entry_update The start of a stage's road (position 0 of streams 1-30): when the car (car segment) reaches it, the stage the car is in becomes the one whose road is being built (screen current_stage_level = built_stage_level, its level; current_stage = built_stage, its number; car reached_stage_start = stage_start, the segment it starts at), and it ends. In the attract demo (screen demo_flags bit 8) it ends at once.
 comment aurora_update The northern lights over stage 26 (stream 26 at 1040: two of them, with their own lists): drawn at a screen position (draw_mode 0) that slides in from x -160 to 160, 8 a frame (y 40, or 30 for car model 6, car model), then stays; it steps through its list of animations (aurora_next_animation, each shown animation_frames frames, aurora_count_down) and is drawn only every other frame (when countdown is odd), so it looks faint. It never ends.
@@ -1211,7 +1219,8 @@ scoped object traffic_spawner 1C stage_start s16
 scoped object traffic_spawner 1E stage u8
 scoped object traffic_spawner 2C traffic_level u16
 scoped object traffic 14 leader u32 object
-scoped object traffic 18 record u32 rom
+scoped object traffic 18 record u32 traffic_record
+alias object traffic 18 line traffic_line_record   # a leader's, until it has started the line (01389E-0138E0, 013B56-013B98)
 scoped object traffic 1C position s16
 scoped object traffic 20 x_offset s16
 scoped object traffic 22 x_offset_sign s16   # the upper half of the 32-bit stores of x_offset (its sign); the object code reads x_offset as 16 bits and nothing reads this
@@ -1232,7 +1241,8 @@ scoped object traffic 87 shake u8
 scoped object stage_entry 1C position s16
 scoped object aurora 09 animation_frames u8
 scoped object aurora 10 countdown u8
-scoped object aurora 18 animation_list u32 rom
+scoped object aurora 18 animation_list u32 aurora_animations
+alias object aurora 18 record aurora_record   # in state 0: the stream's parameter (012A3B, before 012A3F puts the animations' address there)
 scoped object kangaroo 10 draw_distance u16
 scoped object kangaroo 18 record u32 road_crosser_record
 scoped object kangaroo 1C position s16
@@ -2832,13 +2842,20 @@ elements palette_colours u16
 019322  func  song_title_show
 019330  table song_title_state_jumps  u32   # song_title_show (01932B "jmp [R0]") jumps through it by state: 019344 019369 01938A 019394 0193BA
 019561  table song_title_colours  u16   # song_title_show "mov.h 19561[PC](R5), R5" (0193EC) by colour_step >> 1 (0-7), for draw_text_at; census ROM 019561-019570 (0080 00C0 00A0 00B0 00D0 0090 00E0 00F0)
+# An entry of radio_songs: the title's record in the low 24 bits (0192EE "and.w #FFFFFF, R10"), the song's sound on
+# top (0192EB "rvbyt R10, R0")
+struct radio_song 4 rom
+field radio_song 00 title u32 song_title_record
+top radio_song 00 sound
 # A song's title as the radio and the car select show it (radio_songs, start_song_title's record): the x of
 # the title on the screen, its text after it (song_title text after the first frame, and the LCD's
 # scroll): song_title_show "mov.h [R10+], 30[R20]" (019348); census ROM 019478-019560 (0048 "` Magical
 # Sound Shower", 0060 "` Passing Breeze", ...)
 struct song_title_record 2 rom
 field song_title_record 00 x u16
+field song_title_record 02 text text_characters[]
 local song_title_show 019344 R10 record song_title_record
+local song_title_show 019348 R10 title_text text_characters   # past x ("mov.h [R10+], 30[R20]")
 01954C  table radio_station_title  song_title_record   # "Mega Radio Station", the title car_radio_update shows for the station (0190F0 "movea.b 1954C[PC], R10", car_radio_show_title); census ROM 01954C-019560 (0058, then the text)
 019CAC  func  title_screen_update
 019CB8  table title_screen_state_jumps  u32   # title_screen_update (019CB5 "jmp [R0]") jumps through it by state: 019CC4 019DAB 019E27
@@ -3030,9 +3047,11 @@ scoped object demo_captions 80 timeline u32 demo_caption_cue
 scoped object demo_caption 09 record u8
 scoped object demo_caption 10 frames_left u16
 scoped object traffic_follower 14 leader u32 object
-scoped object traffic_follower 18 record u32 rom
+scoped object traffic_follower 18 record u32 traffic_record
+scoped object traffic_follower 60 hit_box u32 item_hit_box   # traffic's (traffic_car_update, which it runs)
 scoped object pulled_vehicle 14 leader u32 object
-scoped object pulled_vehicle 18 record u32 rom
+scoped object pulled_vehicle 18 record u32 traffic_record
+scoped object pulled_vehicle 60 hit_box u32 item_hit_box     # traffic's (traffic_stopping_car_update, which it runs)
 scoped object traffic_hit_sound 10 delay u8
 scoped object traffic_hit_sound 12 sound u8
 scoped object rider_gesture 09 rider u8
@@ -3104,7 +3123,8 @@ scoped object palette_fade 32 blocks u16
 scoped object song_title 0D colour_step u8
 scoped object song_title 10 time_left s16
 scoped object song_title 12 speed u16
-scoped object song_title 18 text u32 rom
+scoped object song_title 18 text u32 text_characters
+alias object song_title 18 record song_title_record   # in state 0 (019344, before 01934D puts the text's address there)
 scoped object song_title 20 slide s16
 scoped object song_title 22 y u16
 field object 3C depth_layer u16
@@ -4577,9 +4597,11 @@ local aurora_next_animation 012AAB,012AB6 R10 animations aurora_animations   # 0
 local traffic_car_start 013900 R10 record traffic_record   # 013900 "mov.w 18[R20], R10": the object's traffic_record (a leader's field 18 has been moved past its traffic_line_record's list to it, 0138E0)
 local traffic_figure_update 013BB8 R10 record traffic_record   # 013BB8 "mov.w 18[R20], R10" in state 0: the traffic_record (a team leader's moved past its list, 013B98)
 local traffic_car_start_convoy 01389E R10 line traffic_line_record   # 01389E "mov.w 18[R20], R10": the leader's record
-local traffic_car_start_convoy 0138A2 R10 line traffic_line_followers   # 0138A2 "mov.w [R10+], R0": past the spacing, the followers' records
+local traffic_car_start_convoy 0138A2 R10 followers traffic_line_followers   # 0138A2 "mov.w [R10+], R0": past the spacing, the followers' records
+local traffic_car_start_convoy 0138D9 R12 record
 local traffic_figure_start_team 013B56 R10 line traffic_line_record   # 013B56 "mov.w 18[R20], R10": the leader's record
-local traffic_figure_start_team 013B5A R10 line traffic_line_followers   # 013B5A "mov.w [R10+], R0": past the spacing, the records of what it pulls
+local traffic_figure_start_team 013B5A R10 followers traffic_line_followers   # 013B5A "mov.w [R10+], R0": past the spacing, the records of what it pulls
+local traffic_figure_start_team 013B91 R12 record
 local traffic_spawner_update 0137CC,0137F1 R10 entry traffic_spawn_entry   # 0137CC "mov.w 18[R20], R10": the list's next entry; 0137F1 "mov.w 2E1F0(R0), R10": the first of the leader's new stage
 local traffic_spawner_update 013852 R10 racer_list   # 013852 "mov.w F80[R25], R10": screen traffic_racer_list (work RAM: the racers' count, then their numbers)
 local game_mode_play 00313A R21 car object.player_car
@@ -5535,6 +5557,7 @@ local player_car_drive 00A41F,00A423,00A434,00A43B,00A47B,00A4C5,00A4C9,00A4DA,0
 00D08E  table  total_time_text  sprite_text_record                 # TOTAL TIME (x 58, y 30, attribute B0; goal_update, draw_text)
 00D0A0  table  branch_arrow_palette_steps  object_palette_steps  # 5D 5D 5E 5E 5F 5F, then FFF2 back to the start: the arrow's colour cycle (branch_arrow_update into palette_list)
 00D0AE  data  dream_flying_song_title         # Dream Flying (goal_update 00C987 "movea.b D0AE, R10", start_song_title)
+00D0AE  table dream_flying_song_title  song_title_record   # the same, as the C's record
 00DF74  data  entry_invitation_objects        # the count (3) of the handler list at 00DF78 (entry_countdown_start, credit_display_update, coin_prompt_update), which start_object_list takes from here (entry_invitation_step 00DE57)
 00DF84  data  network_check_text              # NETWORK CHECK (print_text_layer: x, y, attribute, the characters; FFFF closes the list)
 00DF98  data  communication_success_text      # COMMUNICATION SUCCESS. (network_check_result)
@@ -7197,8 +7220,9 @@ local car_radio_dj_remark_2f 0192D1 R0 message
 local car_radio_dj_remark_2c 0192D8 R0 message
 param car_radio_song R0 song_number
 local car_radio_song 0192EB R0 song_sound   # the entry's top byte
-local car_radio_song 0192E5,0192EE R10 song_entry   # radio_songs's entry: the sound in its top byte, the title's address below
-param car_radio_show_title R10 title
+local car_radio_song 0192E5 R10 song_entry   # radio_songs's entry: the title's address, the song's sound on top
+local car_radio_song 0192EE R10 title
+param car_radio_show_title R10 title song_title_record
 local car_radio_show_title 019302 R21 title_object
 local song_title_show 01939C R0 next_speed
 local song_title_show 01936E,019376,019394,01939E,0193BA,0193BE,0193D3,0193D7 R3 position   # slide in the low half, y in the high, then plus x: where draw_text_at writes
@@ -7885,7 +7909,7 @@ param print_text_layer_list R19 text_record text_layer_record # print_text_layer
 param free_object_slot R21 object                # the object whose slot (bits 8-15 of its address) is freed
 param set_tyre_noise_on_road R0 tyre_noise       # set_tyre_noise's
 param road_object_stream_fork R10 entry road_object_stream_entry.fork+4   # 4 bytes into the fork, its end: its branches follow
-param start_song_title R10 song_title            # the song title's record (x, then the text)
+param start_song_title R10 song_title song_title_record            # the song title's record (x, then the text)
 param start_dj_message_if_quiet R0 dj_message    # start_dj_message's
 param check_test_button R0 leftover              # only its upper bytes go on, under switches_pressed
 local lcd_update 018A51 r26 space_character      # the fill of the LCD text: spaces
@@ -7914,11 +7938,13 @@ param road_row_pair_crash_check R15 next_hit_box
 0034C4  data  demo_race_objects             # the same for the demo's race (demo_flags bit 8): the count (9), then demo_race_object_handlers
 0034EC  data  route_map_objects             # game_mode_play's list for the route map (game step 12): the count (1), then route_map_object_handlers
 003504  data  meaning_of_the_light_title    # a song title (song_title_record: x 48, then "Meaning of the Light"), which game_mode_play starts
+003504  table meaning_of_the_light_title  song_title_record   # the same, as the C's record
 005014  table  thank_you_lcd_text  text_characters            # "Thank you for your playing.", which route_map_update keeps scrolling on the LCD (screen lcd_scroll_request)
 006DCC  table  welcome_letter_palette_steps  object_palette_steps  # welcome_letter_show's palette list (object_palette_steps: 18 19 1A 1B 1C 1B 1A 19, then -12 back)
 006E18  table  transmission_panel_palette_steps  object_palette_steps  # the automatic and manual panels' palette list (object_palette_steps: 2A8 2A9 2AA 2AB 2AC 2AD 2AC 2AB 2AA 2A9, then -16 back)
 006EB0  data  entry_lcd_text                # "Entry:", which car_select_entries_run copies to the LCD's text (screen F12)
 006EB6  data  mega_driver_title             # a song title (song_title_record: x 6C, then "Mega Driver"), which car_select_run starts
+006EB6  table mega_driver_title  song_title_record   # the same, as the C's record
 
 # ======== stack slots ========
 local traffic_car_draw 0139B6 s4 saved_position      # kept across draw_object

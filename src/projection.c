@@ -319,6 +319,7 @@ static uint32_t address_function(uint32_t address)
 enum object_family
 {
 	OBJECT_FAMILY_NONE,
+	OBJECT_FAMILY_aurora,
 	OBJECT_FAMILY_automatic_panel,
 	OBJECT_FAMILY_backdrop,
 	OBJECT_FAMILY_backdrop_flashing,
@@ -337,6 +338,7 @@ enum object_family
 	OBJECT_FAMILY_moving_scenery,
 	OBJECT_FAMILY_palette_cycle,
 	OBJECT_FAMILY_palette_fade,
+	OBJECT_FAMILY_pulled_vehicle,
 	OBJECT_FAMILY_race_background,
 	OBJECT_FAMILY_race_car,
 	OBJECT_FAMILY_race_opening,
@@ -345,6 +347,7 @@ enum object_family
 	OBJECT_FAMILY_road_row,
 	OBJECT_FAMILY_road_tiles_change,
 	OBJECT_FAMILY_santa_sleigh,
+	OBJECT_FAMILY_song_title,
 	OBJECT_FAMILY_sounding_scenery,
 	OBJECT_FAMILY_staff_credits_code,
 	OBJECT_FAMILY_stage_end_sounds,
@@ -358,6 +361,7 @@ enum object_family
 	OBJECT_FAMILY_title_logo_copy,
 	OBJECT_FAMILY_title_screen,
 	OBJECT_FAMILY_traffic,
+	OBJECT_FAMILY_traffic_follower,
 	OBJECT_FAMILY_traffic_spawner,
 	OBJECT_FAMILY_turntable_scenery,
 	OBJECT_FAMILY_welcome_letter,
@@ -382,6 +386,7 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_flashing_scenery_update] = OBJECT_FAMILY_flashing_scenery,
 	[FUNCTION_scenery_pair_update] = OBJECT_FAMILY_road_row,
 	[FUNCTION_overhead_scenery_update] = OBJECT_FAMILY_road_row,
+	[FUNCTION_aurora_update] = OBJECT_FAMILY_aurora,
 	[FUNCTION_fork_sign_update] = OBJECT_FAMILY_road_row,
 	[FUNCTION_animated_scenery_update] = OBJECT_FAMILY_road_row,
 	[FUNCTION_animated_scenery_pair_update] = OBJECT_FAMILY_road_row,
@@ -401,8 +406,8 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_traffic_spawner_update] = OBJECT_FAMILY_traffic_spawner,
 	[FUNCTION_traffic_car_start_convoy] = OBJECT_FAMILY_traffic,
 	[FUNCTION_traffic_car_update] = OBJECT_FAMILY_traffic,
-	[FUNCTION_traffic_follower_update] = OBJECT_FAMILY_traffic,
-	[FUNCTION_pulled_vehicle_update] = OBJECT_FAMILY_traffic,
+	[FUNCTION_traffic_follower_update] = OBJECT_FAMILY_traffic_follower,
+	[FUNCTION_pulled_vehicle_update] = OBJECT_FAMILY_pulled_vehicle,
 	[FUNCTION_traffic_stopping_car_update] = OBJECT_FAMILY_traffic,
 	[FUNCTION_traffic_figure_start_team] = OBJECT_FAMILY_traffic,
 	[FUNCTION_traffic_figure_update] = OBJECT_FAMILY_traffic,
@@ -440,6 +445,7 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_car_radio_dj_remark_2d] = OBJECT_FAMILY_car_radio,
 	[FUNCTION_car_radio_dj_remark_2f] = OBJECT_FAMILY_car_radio,
 	[FUNCTION_car_radio_dj_remark_2c] = OBJECT_FAMILY_car_radio,
+	[FUNCTION_song_title_show] = OBJECT_FAMILY_song_title,
 	[FUNCTION_title_screen_update] = OBJECT_FAMILY_title_screen,
 	[FUNCTION_title_logo_update] = OBJECT_FAMILY_title_logo,
 	[FUNCTION_title_logo_copy_update] = OBJECT_FAMILY_title_logo_copy,
@@ -469,6 +475,16 @@ static const void *rom_view_link(unsigned kind, uint32_t address, uint32_t bias)
 	return address == 0u ? NULL : rom_view(kind, address - bias);
 }
 
+/* the link of a slot that holds links to two kinds (memory.ROM_ALIASES), by the kind of the moment:
+   the pointer the address stands for; none where there is no such record or data, or only by another
+   address, so that the projection leaves such bytes as they are */
+static const void *rom_exact_link(unsigned kind, uint32_t address)
+{
+	const void *pointer = kind == ROM_RECORD_NONE ? rom_pointer_if_any(address) : rom_view(kind, address);
+
+	return pointer != NULL && address_of(pointer) == address ? pointer : NULL;
+}
+
 /* the stop for a place no host part is for: the board's, for an address outside its memories */
 static GAME_NORETURN void host_outside(const void *place)
 {
@@ -486,6 +502,10 @@ static void object_project(struct object *object, const union object_host *host)
 {
 	switch (object_family(object))
 	{
+	case OBJECT_FAMILY_aurora:
+		if (host->aurora.animation_list != NULL)
+			object->aurora.animation_list = rom_address(host->aurora.animation_list, 0u);
+		break;
 	case OBJECT_FAMILY_automatic_panel:
 		object->automatic_panel.palette_list = rom_address(host->automatic_panel.palette_list, 0u);
 		break;
@@ -517,6 +537,8 @@ static void object_project(struct object *object, const union object_host *host)
 		object->flagman.record = rom_address(host->flagman.record, 0u);
 		break;
 	case OBJECT_FAMILY_flashing_scenery:
+		if (host->flashing_scenery.palette_cycle != NULL)
+			object->flashing_scenery.palette_cycle = rom_address(host->flashing_scenery.palette_cycle, 0u);
 		object->flashing_scenery.hit_box = rom_address(host->flashing_scenery.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_goal_actor:
@@ -542,6 +564,10 @@ static void object_project(struct object *object, const union object_host *host)
 	case OBJECT_FAMILY_palette_fade:
 		object->palette_fade.from = rom_address(host->palette_fade.from, 0u);
 		object->palette_fade.to = rom_address(host->palette_fade.to, 0u);
+		break;
+	case OBJECT_FAMILY_pulled_vehicle:
+		object->pulled_vehicle.record = rom_address(host->pulled_vehicle.record, 0u);
+		object->pulled_vehicle.hit_box = rom_address(host->pulled_vehicle.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_race_background:
 		object->race_background.next_page_words = rom_address(host->race_background.next_page_words, 0u);
@@ -572,6 +598,10 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_santa_sleigh:
 		object->santa_sleigh.record = rom_address(host->santa_sleigh.record, 0u);
+		break;
+	case OBJECT_FAMILY_song_title:
+		if (host->song_title.text != NULL)
+			object->song_title.text = rom_address(host->song_title.text, 0u);
 		break;
 	case OBJECT_FAMILY_sounding_scenery:
 		object->sounding_scenery.record = rom_address(host->sounding_scenery.record, 0u);
@@ -612,7 +642,13 @@ static void object_project(struct object *object, const union object_host *host)
 		object->title_screen.wave_times = rom_address(host->title_screen.wave_times, 0u);
 		break;
 	case OBJECT_FAMILY_traffic:
+		if (host->traffic.record != NULL)
+			object->traffic.record = rom_address(host->traffic.record, 0u);
 		object->traffic.hit_box = rom_address(host->traffic.hit_box, 0u);
+		break;
+	case OBJECT_FAMILY_traffic_follower:
+		object->traffic_follower.record = rom_address(host->traffic_follower.record, 0u);
+		object->traffic_follower.hit_box = rom_address(host->traffic_follower.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_traffic_spawner:
 		object->traffic_spawner.list = rom_address(host->traffic_spawner.list, 0u);
@@ -635,6 +671,12 @@ static void object_unproject(const struct object *object, union object_host *hos
 	memset(host, 0, sizeof *host);
 	switch (object_family(object))
 	{
+	case OBJECT_FAMILY_aurora:
+		if (object->state == 0u)
+			host->aurora.record = rom_exact_link(ROM_RECORD_aurora_record, object->aurora.animation_list);
+		else
+			host->aurora.animation_list = rom_exact_link(ROM_RECORD_NONE, object->aurora.animation_list);
+		break;
 	case OBJECT_FAMILY_automatic_panel:
 		host->automatic_panel.palette_list = rom_place(object->automatic_panel.palette_list, 0u);
 		break;
@@ -666,6 +708,10 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->flagman.record = rom_place(object->flagman.record, 0u);
 		break;
 	case OBJECT_FAMILY_flashing_scenery:
+		if (object->state == 0u)
+			host->flashing_scenery.record = rom_exact_link(ROM_RECORD_flashing_scenery_record, object->flashing_scenery.palette_cycle);
+		else
+			host->flashing_scenery.palette_cycle = rom_exact_link(ROM_RECORD_NONE, object->flashing_scenery.palette_cycle);
 		host->flashing_scenery.hit_box = rom_place(object->flashing_scenery.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_goal_actor:
@@ -691,6 +737,10 @@ static void object_unproject(const struct object *object, union object_host *hos
 	case OBJECT_FAMILY_palette_fade:
 		host->palette_fade.from = rom_place(object->palette_fade.from, 0u);
 		host->palette_fade.to = rom_place(object->palette_fade.to, 0u);
+		break;
+	case OBJECT_FAMILY_pulled_vehicle:
+		host->pulled_vehicle.record = rom_view_link(ROM_RECORD_traffic_record, object->pulled_vehicle.record, 0u);
+		host->pulled_vehicle.hit_box = rom_place(object->pulled_vehicle.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_race_background:
 		host->race_background.next_page_words = rom_place(object->race_background.next_page_words, 0u);
@@ -721,6 +771,12 @@ static void object_unproject(const struct object *object, union object_host *hos
 		break;
 	case OBJECT_FAMILY_santa_sleigh:
 		host->santa_sleigh.record = rom_place(object->santa_sleigh.record, 0u);
+		break;
+	case OBJECT_FAMILY_song_title:
+		if (object->state == 0u)
+			host->song_title.record = rom_exact_link(ROM_RECORD_song_title_record, object->song_title.text);
+		else
+			host->song_title.text = rom_exact_link(ROM_RECORD_NONE, object->song_title.text);
 		break;
 	case OBJECT_FAMILY_sounding_scenery:
 		host->sounding_scenery.record = rom_place(object->sounding_scenery.record, 0u);
@@ -762,7 +818,15 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->title_screen.wave_times = rom_place(object->title_screen.wave_times, 0u);
 		break;
 	case OBJECT_FAMILY_traffic:
+		if (object->handler == FUNCTION_traffic_car_start_convoy || object->handler == FUNCTION_traffic_figure_start_team)
+			host->traffic.line = rom_exact_link(ROM_RECORD_traffic_line_record, object->traffic.record);
+		else
+			host->traffic.record = rom_exact_link(ROM_RECORD_traffic_record, object->traffic.record);
 		host->traffic.hit_box = rom_place(object->traffic.hit_box, 0u);
+		break;
+	case OBJECT_FAMILY_traffic_follower:
+		host->traffic_follower.record = rom_view_link(ROM_RECORD_traffic_record, object->traffic_follower.record, 0u);
+		host->traffic_follower.hit_box = rom_place(object->traffic_follower.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_traffic_spawner:
 		host->traffic_spawner.list = rom_view_link(ROM_RECORD_traffic_spawn_entry, object->traffic_spawner.list, 0u);
@@ -811,6 +875,15 @@ void object_sync_field(const struct object *object, const void *place)
 
 	switch (object_family(object))
 	{
+	case OBJECT_FAMILY_aurora:
+		if (slot == offsetof(struct object, aurora.animation_list) / 4u)
+		{
+			if (object->state == 0u)
+				host->aurora.record = rom_exact_link(ROM_RECORD_aurora_record, object->aurora.animation_list);
+			else
+				host->aurora.animation_list = rom_exact_link(ROM_RECORD_NONE, object->aurora.animation_list);
+		}
+		break;
 	case OBJECT_FAMILY_automatic_panel:
 		if (slot == offsetof(struct object, automatic_panel.palette_list) / 4u)
 			host->automatic_panel.palette_list = rom_place(object->automatic_panel.palette_list, 0u);
@@ -852,6 +925,13 @@ void object_sync_field(const struct object *object, const void *place)
 			host->flagman.record = rom_place(object->flagman.record, 0u);
 		break;
 	case OBJECT_FAMILY_flashing_scenery:
+		if (slot == offsetof(struct object, flashing_scenery.palette_cycle) / 4u)
+		{
+			if (object->state == 0u)
+				host->flashing_scenery.record = rom_exact_link(ROM_RECORD_flashing_scenery_record, object->flashing_scenery.palette_cycle);
+			else
+				host->flashing_scenery.palette_cycle = rom_exact_link(ROM_RECORD_NONE, object->flashing_scenery.palette_cycle);
+		}
 		if (slot == offsetof(struct object, flashing_scenery.hit_box) / 4u)
 			host->flashing_scenery.hit_box = rom_place(object->flashing_scenery.hit_box, 0u);
 		break;
@@ -888,6 +968,12 @@ void object_sync_field(const struct object *object, const void *place)
 			host->palette_fade.from = rom_place(object->palette_fade.from, 0u);
 		if (slot == offsetof(struct object, palette_fade.to) / 4u)
 			host->palette_fade.to = rom_place(object->palette_fade.to, 0u);
+		break;
+	case OBJECT_FAMILY_pulled_vehicle:
+		if (slot == offsetof(struct object, pulled_vehicle.record) / 4u)
+			host->pulled_vehicle.record = rom_view_link(ROM_RECORD_traffic_record, object->pulled_vehicle.record, 0u);
+		if (slot == offsetof(struct object, pulled_vehicle.hit_box) / 4u)
+			host->pulled_vehicle.hit_box = rom_place(object->pulled_vehicle.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_race_background:
 		if (slot == offsetof(struct object, race_background.next_page_words) / 4u)
@@ -932,6 +1018,15 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_santa_sleigh:
 		if (slot == offsetof(struct object, santa_sleigh.record) / 4u)
 			host->santa_sleigh.record = rom_place(object->santa_sleigh.record, 0u);
+		break;
+	case OBJECT_FAMILY_song_title:
+		if (slot == offsetof(struct object, song_title.text) / 4u)
+		{
+			if (object->state == 0u)
+				host->song_title.record = rom_exact_link(ROM_RECORD_song_title_record, object->song_title.text);
+			else
+				host->song_title.text = rom_exact_link(ROM_RECORD_NONE, object->song_title.text);
+		}
 		break;
 	case OBJECT_FAMILY_sounding_scenery:
 		if (slot == offsetof(struct object, sounding_scenery.record) / 4u)
@@ -988,8 +1083,21 @@ void object_sync_field(const struct object *object, const void *place)
 			host->title_screen.wave_times = rom_place(object->title_screen.wave_times, 0u);
 		break;
 	case OBJECT_FAMILY_traffic:
+		if (slot == offsetof(struct object, traffic.record) / 4u)
+		{
+			if (object->handler == FUNCTION_traffic_car_start_convoy || object->handler == FUNCTION_traffic_figure_start_team)
+				host->traffic.line = rom_exact_link(ROM_RECORD_traffic_line_record, object->traffic.record);
+			else
+				host->traffic.record = rom_exact_link(ROM_RECORD_traffic_record, object->traffic.record);
+		}
 		if (slot == offsetof(struct object, traffic.hit_box) / 4u)
 			host->traffic.hit_box = rom_place(object->traffic.hit_box, 0u);
+		break;
+	case OBJECT_FAMILY_traffic_follower:
+		if (slot == offsetof(struct object, traffic_follower.record) / 4u)
+			host->traffic_follower.record = rom_view_link(ROM_RECORD_traffic_record, object->traffic_follower.record, 0u);
+		if (slot == offsetof(struct object, traffic_follower.hit_box) / 4u)
+			host->traffic_follower.hit_box = rom_place(object->traffic_follower.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_traffic_spawner:
 		if (slot == offsetof(struct object, traffic_spawner.list) / 4u)
@@ -1015,6 +1123,25 @@ void host_set_list_data(struct object *object, const void *list_data)
 {
 	object->list_data = rom_address(list_data, 0u);
 	object_sync_field(object, &object->list_data);
+}
+
+/* the link 'address' a record of the program's data gives an object to start with in its parameter, as
+   the objects of the function's family keep it there (memory.ROM_OBJECT_LINKS, what the loader asks for
+   when it makes the record): a native record, or the data in place, as object_unproject makes it of
+   the bytes of an object that has only its handler and the link. None where the family keeps no link
+   there, or the address is none of the program's data */
+const void *object_link(uint32_t function, uint32_t address)
+{
+	struct object object;
+	union object_host host;
+
+	if (address > 0xFFFFFFu || rom_pointer_if_any(address) == NULL)
+		return NULL;
+	memset(&object, 0, sizeof object);
+	object.handler = function;
+	object.parameter = address;
+	object_unproject(&object, &host);
+	return host.parameter;
 }
 
 /* a link into sunset_fade.fade_list, whose place the code writes over later (memory.ROM_OVERWRITTEN):

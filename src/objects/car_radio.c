@@ -89,8 +89,9 @@ void car_radio_update(void)
 {
 	uint8_t fade_level = 0, route_stage = 0, sound = 0;
 	uint16_t buttons = 0;
-	uint32_t song = 0, song_number = 0, title = 0;
+	uint32_t song = 0, song_number = 0;
 	struct object *object = NULL;
+	const struct song_title_record *title = NULL;
 	uint8_t previous_song = 0, timer = 0, timer_2 = 0, timer_3 = 0;
 
 	object = pointer_to(current_object->car_radio.title);
@@ -166,7 +167,7 @@ void car_radio_update(void)
 			request_sound((uint8_t)song_number);
 			return;
 		case 2:
-			title = radio_station_title_ADDRESS;
+			title = radio_station_title;
 			car_radio_show_title(title);
 			current_object->car_radio.queued_message = 0x29u;
 			if (screen->nearing_fork != 0u)
@@ -490,18 +491,19 @@ void car_radio_dj_remark_2c(void)
 uint8_t car_radio_song(uint32_t song_number)
 {
 	uint8_t song_sound = 0;
-	uint32_t song_entry = 0;
+	const struct radio_song *song_entry = NULL;
+	const struct song_title_record *title = NULL;
 
-	song_entry = radio_songs[song_number];
-	song_sound = (uint8_t)byte_swap32(song_entry);
-	song_entry &= 0xFFFFFFu;
-	car_radio_show_title(song_entry);
+	song_entry = &radio_songs[song_number];
+	song_sound = song_entry->sound;
+	title = song_entry->title;
+	car_radio_show_title(title);
 	return song_sound;
 }
 
 /* Starts a song title (start_song_title) for the record it is given, sends the one shown (title) away
    and keeps the new one in title. */
-void car_radio_show_title(uint32_t title)
+void car_radio_show_title(const struct song_title_record *title)
 {
 	uint32_t title_object = 0;
 	struct object *object = NULL;
@@ -515,13 +517,13 @@ void car_radio_show_title(uint32_t title)
 
 /* Starts an object that shows the song title of record R10 (x, then the text) on the screen and scrolls
    it on the LCD; returns the object. */
-struct object *start_song_title(uint32_t song_title)
+struct object *start_song_title(const struct song_title_record *song_title)
 {
 	struct object *object = NULL;
 
 	object = start_object();
 	object->handler = FUNCTION_song_title_show;
-	object->song_title.text = song_title;
+	host_of(object)->song_title.record = song_title;
 	object->song_title.time_left = 0x3C;
 	return object;
 }
@@ -536,18 +538,19 @@ void song_title_show(void)
 {
 	uint32_t negative = 0;
 	uint16_t colour = 0, next_speed = 0, speed = 0;
-	uint32_t colour_step = 0, position = 0, text = 0;
+	uint32_t colour_step = 0, position = 0;
 	const struct song_title_record *record = NULL;
+	const uint8_t *text = NULL, *title_text = NULL;
 	uint16_t time_left = 0, new_time_left = 0;
 
 	switch (current_object->state)
 	{
 	case 0:
-		record = rom_pointer(current_object->song_title.text);
+		record = host_of(current_object)->song_title.record;
 		current_object->x = record->x;
-		record = record + 1;
-		current_object->song_title.text = address_of(record);
-		host_of(screen)->lcd_scroll_request = rom_pointer(address_of(record));
+		title_text = record->text;
+		host_of(current_object)->song_title.text = title_text;
+		host_of(screen)->lcd_scroll_request = title_text;
 		current_object->song_title.slide = 0xD2;
 		current_object->song_title.y = 0xC8u;
 		current_object->song_title.speed = 0x14u;
@@ -621,8 +624,8 @@ void song_title_show(void)
 	current_object->song_title.colour_step = colour_step;
 	colour_step = colour_step >> 1;
 	colour = song_title_colours[colour_step & 7u];
-	text = current_object->song_title.text;
-	draw_text_at(position, colour, text);
+	text = host_of(current_object)->song_title.text;
+	draw_text_at(position, colour, address_of(text));
 }
 
 /* Starts DJ message R0 (start_dj_message) unless one is being said (screen dj_mouth_shapes). */
@@ -638,10 +641,10 @@ void start_dj_message_if_quiet(uint8_t dj_message)
 void start_dj_message(uint8_t message)
 {
 	uint8_t sound = 0;
-	uint32_t message_entry = 0;
+	const struct dj_message *message_entry = NULL;
 
-	message_entry = dj_messages[message];
-	sound = (uint8_t)byte_swap32(message_entry);
-	host_of(screen)->dj_mouth_shapes = rom_pointer(message_entry & 0xFFFFFFu);
+	message_entry = &dj_messages[message];
+	sound = message_entry->sound;
+	host_of(screen)->dj_mouth_shapes = message_entry->mouth_shapes;
 	request_sound(sound);
 }
