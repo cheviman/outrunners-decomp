@@ -4,7 +4,7 @@
  *                 game holds reaches
  *    Version:     0.1.0
  *    Created:     27-10-2026
- *    Modified:    30-11-2026
+ *    Modified:    01-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -82,13 +82,47 @@ typedef struct
 	unsigned kind;
 } rom_record_member;
 
+/* A kind whose records are of several sizes, one after another in a stream (the road's courses: a run of segments,
+   or a command): a number every record has says which case it is of, how long it is and the members it has besides
+   the kind's own. Its native struct has the members of all the cases (those of the others 0, NULL) and 'next', the
+   record that follows: the one after it, the one a link in it leads to (a jump), none, or one of a case no number
+   says (what follows a fork: its branches). A record of a number no case has ends its stream, with the kind's own
+   members only. Each record is one address of the program's data, which its pointer stands for */
+typedef enum
+{
+	ROM_NEXT_RECORD,
+	ROM_NEXT_NONE,
+	ROM_NEXT_LINK,
+	ROM_NEXT_CASE
+} rom_next_what;
+
+typedef struct
+{
+	int32_t first, last;      /* its records' numbers: none (last before first) for what only follows a record */
+	uint32_t size;            /* its records', as the V70 holds them */
+	rom_next_what next;
+	uint32_t detail;          /* ROM_NEXT_LINK: where the link lies in the record; ROM_NEXT_CASE: the case that follows */
+	const rom_record_member *members;
+	size_t member_count;
+} rom_record_case;
+
+typedef struct
+{
+	uint32_t offset, width;   /* where the number lies in the record, and how many bytes it takes */
+	int is_signed;
+	size_t next;              /* where the struct's 'next' is */
+	const rom_record_case *cases;
+	size_t case_count;
+} rom_record_variants;
+
 typedef struct
 {
 	const char *name;
-	uint32_t size;         /* the record's, as the V70 holds it */
+	uint32_t size;         /* the record's, as the V70 holds it (of what every record has, for several sizes) */
 	size_t host_size;      /* sizeof the struct */
 	const rom_record_member *members;
 	size_t member_count;
+	const rom_record_variants *variants;    /* NULL for records of one size */
 } rom_record_kind;
 
 #define ROM_RECORD_NONE 0xFFFFu

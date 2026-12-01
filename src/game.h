@@ -3,7 +3,7 @@
  *    Description: prototypes of the game's functions and the addresses of the code it keeps in memory slots
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    30-11-2026
+ *    Modified:    01-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -421,9 +421,9 @@ void road_tiles_change_update(void);
 
 /* objects/scenery.c: the road's objects: the streams that start them along the course, the scenery, the signs, the start gate and flagmen, the goal parades, the fork's branch */
 void road_object_stream_read(void);
-uint32_t road_object_stream_start_object(uint16_t position, uint32_t entry);
+const struct road_object_stream_entry *road_object_stream_start_object(uint16_t position, const struct road_object_stream_entry *entry);
 uint32_t road_object_stream_stage_end(void);
-uint32_t road_object_stream_fork(uint32_t branch_streams);
+uint32_t road_object_stream_fork(const struct road_object_stream_entry *entry);
 uint32_t road_object_stream_end(void);
 void crest_clip_update(void);
 void scenery_update(void);

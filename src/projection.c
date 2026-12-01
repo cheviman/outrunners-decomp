@@ -341,6 +341,7 @@ enum object_family
 	OBJECT_FAMILY_race_car,
 	OBJECT_FAMILY_race_opening,
 	OBJECT_FAMILY_road_crosser,
+	OBJECT_FAMILY_road_object_stream,
 	OBJECT_FAMILY_road_row,
 	OBJECT_FAMILY_road_tiles_change,
 	OBJECT_FAMILY_santa_sleigh,
@@ -376,6 +377,7 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_manual_panel_show] = OBJECT_FAMILY_manual_panel,
 	[FUNCTION_race_car_draw] = OBJECT_FAMILY_race_car,
 	[FUNCTION_branch_arrow_update] = OBJECT_FAMILY_branch_arrow,
+	[FUNCTION_road_object_stream_read] = OBJECT_FAMILY_road_object_stream,
 	[FUNCTION_scenery_update] = OBJECT_FAMILY_road_row,
 	[FUNCTION_flashing_scenery_update] = OBJECT_FAMILY_flashing_scenery,
 	[FUNCTION_scenery_pair_update] = OBJECT_FAMILY_road_row,
@@ -558,6 +560,9 @@ static void object_project(struct object *object, const union object_host *host)
 	case OBJECT_FAMILY_road_crosser:
 		object->road_crosser.record = rom_address(host->road_crosser.record, 0u);
 		break;
+	case OBJECT_FAMILY_road_object_stream:
+		object->road_object_stream.stream = rom_address(host->road_object_stream.stream, 0u);
+		break;
 	case OBJECT_FAMILY_road_row:
 		object->road_row.record = rom_address(host->road_row.record, 0u);
 		object->road_row.hit_box = rom_address(host->road_row.hit_box, 0u);
@@ -703,6 +708,9 @@ static void object_unproject(const struct object *object, union object_host *hos
 		break;
 	case OBJECT_FAMILY_road_crosser:
 		host->road_crosser.record = rom_place(object->road_crosser.record, 0u);
+		break;
+	case OBJECT_FAMILY_road_object_stream:
+		host->road_object_stream.stream = rom_view_link(ROM_RECORD_road_object_stream_entry, object->road_object_stream.stream, 0u);
 		break;
 	case OBJECT_FAMILY_road_row:
 		host->road_row.record = rom_place(object->road_row.record, 0u);
@@ -907,6 +915,10 @@ void object_sync_field(const struct object *object, const void *place)
 		if (slot == offsetof(struct object, road_crosser.record) / 4u)
 			host->road_crosser.record = rom_place(object->road_crosser.record, 0u);
 		break;
+	case OBJECT_FAMILY_road_object_stream:
+		if (slot == offsetof(struct object, road_object_stream.stream) / 4u)
+			host->road_object_stream.stream = rom_view_link(ROM_RECORD_road_object_stream_entry, object->road_object_stream.stream, 0u);
+		break;
 	case OBJECT_FAMILY_road_row:
 		if (slot == offsetof(struct object, road_row.record) / 4u)
 			host->road_row.record = rom_place(object->road_row.record, 0u);
@@ -1076,6 +1088,7 @@ static void car_project(struct car *record, const struct car_host *host)
 	record->torque_curves = rom_link_address(host->torque_curves, record->torque_curves, 0u);
 	record->gear_ratios = rom_link_address(host->gear_ratios, record->gear_ratios, 0u);
 	record->handling = rom_link_address(host->handling, record->handling, 0u);
+	record->course_entry = rom_link_address(host->course_entry, record->course_entry, 0u);
 	record->crash_table = rom_link_address(host->crash_table, record->crash_table, 0u);
 	record->surface_entry_1 = rom_link_address(host->surface_entry_1, record->surface_entry_1, 0u);
 	record->surface_entry_2 = rom_link_address(host->surface_entry_2, record->surface_entry_2, 0u);
@@ -1087,6 +1100,7 @@ static void car_unproject(const struct car *record, struct car_host *host)
 	host->torque_curves = rom_link(record->torque_curves, 0u);
 	host->gear_ratios = rom_link(record->gear_ratios, 0u);
 	host->handling = rom_view_link(ROM_RECORD_car_handling, record->handling, 0u);
+	host->course_entry = rom_view_link(ROM_RECORD_course_entry, record->course_entry, 0u);
 	host->crash_table = rom_link(record->crash_table, 0u);
 	host->surface_entry_1 = rom_link(record->surface_entry_1, 0u);
 	host->surface_entry_2 = rom_link(record->surface_entry_2, 0u);

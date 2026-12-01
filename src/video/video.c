@@ -3,7 +3,7 @@
  *    Description: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    30-11-2026
+ *    Modified:    01-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -16,15 +16,13 @@
    draw_distance (the second of the draw distances at 010BE2), sprite_origin_x, sprite_origin_y and
    view_pitch_base from 010BCC (010BC8 holds the draw distances' address); and stage_lengths: for each of
    the 31 roads of stage_courses (the courses player_car_start_course starts by screen first_stage) the
-   sum of its sections' lengths (the first halfword of each 6-byte record; the negative ones are
-   commands: -1 goes on at the address it holds, -4 is 4 bytes long, -2 and -6 end it), and
-   branch_road_length (14A) after them. */
+   sum of its runs' lengths up to its fork or its goal (-2, -6), and branch_road_length (14A) after them. */
 uint32_t init_screen(void)
 {
 	uint16_t course_length = 0, section_length = 0;
 	uint32_t command_routine = 0, courses_left = 0, index = 0, length = 0;
-	const uint8_t *course_place = NULL;
-	const uint32_t *stage_course = NULL;
+	const struct course_entry *entry = NULL;
+	const struct course_entry *const *stage_course = NULL;
 	const struct screen_hardware *screen_hardware = NULL;
 	uint16_t *length_place = NULL;
 	uint32_t command = 0;
@@ -47,15 +45,15 @@ uint32_t init_screen(void)
 	courses_left = 0x1Fu;
 	do
 	{
-		course_place = rom_pointer(stage_course[0]);
+		entry = stage_course[0];
 		section_length = 0u;
 		course_length = 0u;
 		stage_course++;
 		course_length += section_length;
 		for (;;)
 		{
-			length = (course_place[0] | ((uint32_t)course_place[1] << 8u));
-			course_place += 6;
+			length = (uint16_t)entry->length;
+			entry = entry->next;
 			if ((int16_t)length >= 0)
 			{
 				course_length += length;
@@ -65,15 +63,10 @@ uint32_t init_screen(void)
 			command_routine = course_length_command_jumps[command];
 			switch (command)
 			{
-			case 2:
-			case 4:
-				continue;
 			case 0:
-				course_place -= 4;
-				course_place = rom_pointer((course_place[0] | ((uint32_t)course_place[1] << 8u) | ((uint32_t)course_place[2] << 16u) | ((uint32_t)course_place[3] << 24u)));
-				continue;
+			case 2:
 			case 3:
-				course_place -= 2;
+			case 4:
 				continue;
 			case 1:
 			case 5:

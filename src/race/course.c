@@ -3,7 +3,7 @@
  *    Description: the course: its segments built ahead of the car, the road projected for the view
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    30-11-2026
+ *    Modified:    01-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -11,18 +11,18 @@
  */
 #include "game.h"
 
-/* Starts the race's course (stage_courses by screen first_stage, car course): clears the ring of
+/* Starts the race's course (stage_courses by screen first_stage, car course_entry): clears the ring of
    segments, the first road width, and builds the segments as far as the view reaches (screen
    draw_distance >> 7, prebuilt_segments); the first stage into the stage history. */
 void player_car_start_course(void)
 {
 	uint16_t ring_mask = 0, width_code = 0;
-	const struct course_start *course = NULL;
+	const struct course_entry *entry = NULL;
 
 	move_halfwords(address_of(screen) + 0x2000u, zero_block_ADDRESS, 0x200u);
-	course = rom_pointer(stage_courses[screen->first_stage]);
-	player_car->course = address_of(course);
-	width_code = course->width_code;
+	entry = stage_courses[screen->first_stage];
+	host_of(player_car)->course_entry = entry;
+	width_code = entry->next->width_code;
 	player_car->width_code = (uint8_t)width_code;
 	player_car->road_width = width_code * 0xB0u;
 	player_car->prebuilt_segments = screen->draw_distance >> 7;
@@ -37,16 +37,15 @@ void player_car_start_course(void)
 
 /* Keeps the course built 104 segments past the window's start (window_record, build_end_offset). At a
    fork the building waits (at_fork) until the checkpoint is passed (screen forks_decided): then the
-   branch taken (screen 349 + the fork) goes on: branch, the course of that branch (car course), its
-   stage (screen route_stage, stage indicator A5), the stage and branch histories and forks_taken, the
-   stage's data queued (queue_stage_load) and the branch_arrow. */
+   branch taken (screen 349 + the fork) goes on: branch, the course of that branch (car course_entry),
+   its stage (screen route_stage, stage indicator A5), the stage and branch histories and forks_taken,
+   the stage's data queued (queue_stage_load) and the branch_arrow. */
 void player_car_extend_course(void)
 {
 	uint8_t branch_stages = 0;
 	uint16_t ring_mask = 0, run_width = 0, window_offset = 0;
 	uint32_t branch = 0, forks_reached = 0, forks_taken = 0, run_length = 0;
-	const uint8_t *course_place = NULL;
-	const struct course_fork *course = NULL;
+	const struct course_entry *branches = NULL, *entry = NULL;
 	struct object *object = NULL;
 	struct race *race = NULL;
 
@@ -70,11 +69,11 @@ void player_car_extend_course(void)
 	forks_reached = player_car->forks_reached;
 	if (screen->progress.forks_decided < forks_reached)
 		return;
-	course = rom_pointer(player_car->course);
+	branches = host_of(player_car)->course_entry;
 	branch = screen->progress.route_branches[(int32_t)(forks_reached - 1u)];
 	player_car->branch = branch;
-	branch_stages = course->branch_stages[(int32_t)branch];
-	player_car->course = (course->branch_courses[(int32_t)(branch * 4u)] | ((uint32_t)course->branch_courses[(int32_t)(branch * 4u) + 1] << 8u) | ((uint32_t)course->branch_courses[(int32_t)(branch * 4u) + 2] << 16u) | ((uint32_t)course->branch_courses[(int32_t)(branch * 4u) + 3] << 24u));
+	branch_stages = branches->branch_stages[(int32_t)branch];
+	host_of(player_car)->course_entry = branches->branch_courses[(int32_t)branch];
 	screen->route_stage = branch_stages;
 	player_car->new_branch = 0xFFu;
 	screen->route_stage_level++;
@@ -90,9 +89,8 @@ void player_car_extend_course(void)
 	for (;;)
 	{
 		player_car->course_records_read++;
-		course_place = rom_pointer(player_car->course);
-		run_length = (int16_t)(course_place[0] | ((uint32_t)course_place[1] << 8u));
-		course_place += 2;
+		entry = host_of(player_car)->course_entry;
+		run_length = entry->length;
 		if ((int16_t)run_length > 0)
 			break;
 		switch (0u - run_length)
@@ -106,45 +104,41 @@ void player_car_extend_course(void)
 			object = start_object();
 			object->handler = FUNCTION_goal_update;
 			object->position = player_car->built_segments;
-			player_car->course = address_of(course_place);
+			host_of(player_car)->course_entry = entry->next;
 			continue;
 		case 1:
-			player_car->course = (course_place[0] | ((uint32_t)course_place[1] << 8u) | ((uint32_t)course_place[2] << 16u) | ((uint32_t)course_place[3] << 24u));
+			host_of(player_car)->course_entry = entry->next;
 			continue;
 		case 2:
 			race = pointer_to(screen->race);
 			player_car->forks_reached++;
 			race->state.stage_count++;
-			player_car->course = address_of(course_place);
+			host_of(player_car)->course_entry = entry->next;
 			player_car->at_fork = 0xFFu;
 			return;
 		case 3:
 			player_car->pitch_angle = 0u;
-			player_car->course = address_of(course_place + 4);
+			host_of(player_car)->course_entry = entry->next;
 			continue;
 		case 4:
-			screen->built_stage_level = course_place[0];
-			course_place++;
-			screen->built_stage = course_place[0];
+			screen->built_stage_level = entry->stage_level;
+			screen->built_stage = entry->stage;
 			player_car->stage_segments = 0xFFFFu;
-			player_car->course = address_of(course_place + 1);
+			host_of(player_car)->course_entry = entry->next;
 			player_car->stage_start = player_car->built_segments;
 			continue;
 		case 5:
 			player_car->heading_angle = 0u;
-			player_car->course = address_of(course_place + 4);
+			host_of(player_car)->course_entry = entry->next;
 			continue;
 		}
 	}
 	player_car->run_left = run_length;
-	player_car->pitch_step = (uint32_t)(int8_t)course_place[0] << 8;
-	course_place++;
-	player_car->heading_step = (uint32_t)(int8_t)course_place[0] << 8;
-	course_place++;
-	run_width = course_place[0];
-	course_place++;
-	player_car->road_event = course_place[0];
-	player_car->course = address_of(course_place + 1);
+	player_car->pitch_step = (uint32_t)entry->pitch_step << 8;
+	player_car->heading_step = (uint32_t)entry->heading_step << 8;
+	run_width = entry->width_code;
+	player_car->road_event = entry->road_event;
+	host_of(player_car)->course_entry = entry->next;
 	player_car->width_code = (uint8_t)run_width;
 	run_width = (uint16_t)(run_width * 0xB0u);
 	player_car->road_width_target = run_width;
@@ -152,19 +146,19 @@ void player_car_extend_course(void)
 	player_car_build_segment(ring_mask);
 }
 
-/* Builds the next segment of the road from the course (car course): at the end of a run reads the next
-   records: 0 the course ends (the car's state 3), 1 a jump to another part, 2 a fork (forks_reached, the
-   race's stage count, at_fork), 3 and 5 the pitch and the heading back to 0, 4 a new stage (screen
-   built_stage_level, built_stage; stage_segments, stage_start), 6 the goal (a goal object at this
-   segment), else a run (its length, pitch and heading steps, road width, a byte for the segments). The
-   segment: heading and pitch turned by the run's steps, the position moved along them (next_x/y/z), the
-   width eased toward the run's; written at build_offset, then built_segments and stage_segments count
-   up. */
+/* Builds the next segment of the road from the course (car course_entry): at the end of a run reads the
+   next records: 0 the course ends (the car's state 3), 1 a jump to another part, 2 a fork
+   (forks_reached, the race's stage count, at_fork), 3 and 5 the pitch and the heading back to 0, 4 a new
+   stage (screen built_stage_level, built_stage; stage_segments, stage_start), 6 the goal (a goal object
+   at this segment), else a run (its length, pitch and heading steps, road width, a byte for the
+   segments). The segment: heading and pitch turned by the run's steps, the position moved along them
+   (next_x/y/z), the width eased toward the run's; written at build_offset, then built_segments and
+   stage_segments count up. */
 void player_car_build_segment(uint16_t ring_mask)
 {
 	uint16_t road_width = 0, run_width = 0;
 	uint32_t heading_cosine = 0, heading_sine = 0, pitch_cosine = 0, pitch_sine = 0, run_length = 0;
-	const uint8_t *course_place = NULL;
+	const struct course_entry *entry = NULL;
 	struct object *object = NULL;
 	struct race *race = NULL;
 	struct road_segment *ring_segment = NULL;
@@ -179,9 +173,8 @@ void player_car_build_segment(uint16_t ring_mask)
 		for (;;)
 		{
 			player_car->course_records_read++;
-			course_place = rom_pointer(player_car->course);
-			run_length = (int16_t)(course_place[0] | ((uint32_t)course_place[1] << 8u));
-			course_place += 2;
+			entry = host_of(player_car)->course_entry;
+			run_length = entry->length;
 			if ((int16_t)run_length > 0)
 				break;
 			switch (0u - run_length)
@@ -195,45 +188,41 @@ void player_car_build_segment(uint16_t ring_mask)
 				object = start_object();
 				object->handler = FUNCTION_goal_update;
 				object->position = player_car->built_segments;
-				player_car->course = address_of(course_place);
+				host_of(player_car)->course_entry = entry->next;
 				continue;
 			case 1:
-				player_car->course = (course_place[0] | ((uint32_t)course_place[1] << 8u) | ((uint32_t)course_place[2] << 16u) | ((uint32_t)course_place[3] << 24u));
+				host_of(player_car)->course_entry = entry->next;
 				continue;
 			case 2:
 				race = pointer_to(screen->race);
 				player_car->forks_reached++;
 				race->state.stage_count++;
-				player_car->course = address_of(course_place);
+				host_of(player_car)->course_entry = entry->next;
 				player_car->at_fork = 0xFFu;
 				return;
 			case 3:
 				player_car->pitch_angle = 0u;
-				player_car->course = address_of(course_place + 4);
+				host_of(player_car)->course_entry = entry->next;
 				continue;
 			case 4:
-				screen->built_stage_level = course_place[0];
-				course_place++;
-				screen->built_stage = course_place[0];
+				screen->built_stage_level = entry->stage_level;
+				screen->built_stage = entry->stage;
 				player_car->stage_segments = 0xFFFFu;
-				player_car->course = address_of(course_place + 1);
+				host_of(player_car)->course_entry = entry->next;
 				player_car->stage_start = player_car->built_segments;
 				continue;
 			case 5:
 				player_car->heading_angle = 0u;
-				player_car->course = address_of(course_place + 4);
+				host_of(player_car)->course_entry = entry->next;
 				continue;
 			}
 		}
 		player_car->run_left = run_length;
-		player_car->pitch_step = (uint32_t)(int8_t)course_place[0] << 8;
-		course_place++;
-		player_car->heading_step = (uint32_t)(int8_t)course_place[0] << 8;
-		course_place++;
-		run_width = course_place[0];
-		course_place++;
-		player_car->road_event = course_place[0];
-		player_car->course = address_of(course_place + 1);
+		player_car->pitch_step = (uint32_t)entry->pitch_step << 8;
+		player_car->heading_step = (uint32_t)entry->heading_step << 8;
+		run_width = entry->width_code;
+		player_car->road_event = entry->road_event;
+		host_of(player_car)->course_entry = entry->next;
 		player_car->width_code = (uint8_t)run_width;
 		run_width = (uint16_t)(run_width * 0xB0u);
 		player_car->road_width_target = run_width;

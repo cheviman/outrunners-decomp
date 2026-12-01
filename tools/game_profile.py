@@ -160,8 +160,10 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
                                # (the views of race_car's: host_of(first_rider)->seat_places, memory.ROM_VIEWS)
                                "race_car_rider.seat_places", "race_car_spray.kind_animations",
                                "race_car_spray.wheel_places",
+                               # (the road's stream of objects: its next entry, or its fork's branches)
+                               "object.road_object_stream.stream",
                                # (the screens' cars: struct car, host_of(player_car)->member)
-                               "car.crash_table", "car.gear_ratios", "car.handling", "car.surface_entry_1",
+                               "car.course_entry", "car.crash_table", "car.gear_ratios", "car.handling", "car.surface_entry_1",
                                "car.surface_entry_2", "car.torque_curves",
                                # (the lists the handlers walk whose kinds the loader makes native, 3c.4 (c1): the
                                # sunset's fade list, the demo captions' cues, the DJ's remark routines)
@@ -207,8 +209,9 @@ memory.ROM_LINK_TABLES = frozenset(("advertise_sound_texts", "attract_car_names"
                                     "ending_actor_lists", "first_attract_car_lists", "fork_branch_piece_animation",
                                     "goal_stops", "grid_road_place_lists", "grid_segment_lists", "kanji_texts",
                                     "privilege_mode_texts", "race_car_rider_places", "road_row_size_shift_lists",
-                                    "road_row_size_step_lists", "screen_hardware_records", "sprite_animations",
-                                    "sprite_list_switches", "sprite_palettes", "stage_background_object_lists",
+                                    "road_object_streams", "road_row_size_step_lists",
+                                    "screen_hardware_records", "sprite_animations", "sprite_list_switches",
+                                    "sprite_palettes", "stage_background_object_lists", "stage_courses",
                                     "stage_level_texts", "stage_road_object_lists", "stage_road_palettes",
                                     "steering_wheel_reaction_texts", "test_mode_menu_headings"))
 # (no read of a table of links as the number the original holds is left: race_car_put_frame's palette words go out
@@ -225,7 +228,10 @@ memory.ROM_LINK_RECORDS = frozenset(("car_handling", "palette_cycle_record", "sc
                                      # (the lists that hold functions: a function member is the loader's function
                                      # number, enum game_function; remark_routines a list of them)
                                      "object_start_list", "object_list_pair", "traffic_spawn_entry",
-                                     "demo_caption_cue", "remark_routines"))
+                                     "demo_caption_cue", "remark_routines",
+                                     # (3c.4 (c2): the records of several sizes, symbols.txt's variant lines: a
+                                     # course's and the road's stream of objects', entry = entry->next)
+                                     "course_entry", "road_object_stream_entry"))
 # (an animation's entries after its record: a frame's link when positive, else an order, 0, -1 or -2 and the next
 # animation's number: frames[i] the pointer, frame_orders[i] the number)
 memory.ROM_LINK_MIXED = {"sprite_animation.frames": "frame_orders"}

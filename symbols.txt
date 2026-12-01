@@ -151,17 +151,22 @@ field road_row_record 0A y_offset s16           # -> object 24
 field road_row_record 0C spacing u16            # -> object 10
 field road_row_record 0E count u16              # -> object 12
 member road_row_record 10 hit_box item_hit_box         # its hit box, an item_hit_box: the bounds along the road (along_start, along_end), then across it (across_start, across_end), which the hit checks read a halfword each; the code that starts the object tests the first two as one word (0128CA, 012B42 "test.w [R10]"): none when both are 0; its address -> object 60, where road_row_hit_check reads it (020EBF: 30 -30 50 250, decimal)
-# The objects of a road's stream (road_object_streams), each a (position, command) halfword pair; command 0
-# goes on with the object's handler and its parameter (12 bytes in all; 1 and 2 are 4, 3 a fork: the table of
-# its branches' streams follows): road_object_stream_read 01273D "movz.hw [R10+], R0" (compared with car
-# stage_segments, cmp.h: signed) and 012733 "movz.hw [R10+], R1" (the command, by which 012736 picks the code
-# from road_object_stream_command_jumps), road_object_stream_start_object 012767 and 01276C
-struct road_object_stream_entry 0C rom
+# The records of a road's stream of objects (road_object_streams), each as long as its command says: a (position,
+# command) halfword pair, then an object's handler and its parameter for command 0, nothing for 1 and 2 (the stream
+# is over), the table of its branches' streams for 3, a fork: road_object_stream_read 01273D "movz.hw [R10+], R0"
+# (compared with car stage_segments, cmp.h: signed) and 012733 "movz.hw [R10+], R1" (the command, by which 012736
+# picks the code from road_object_stream_command_jumps), road_object_stream_start_object 012767 and 01276C
+struct road_object_stream_entry 04 rom
 field road_object_stream_entry 00 position s16       # 01273D: segments from the stage's start (+ stage_start -> object 1C)
 field road_object_stream_entry 02 command u16        # 012733: 0 start an object, 1 the stage's end, 2 the end, 3 a fork
-field road_object_stream_entry 04 handler u32        # 012767 "mov.w [R10+], 4[R21]": the new object's handler
-field road_object_stream_entry 08 parameter u32      # 01276C "mov.w [R10+], 18[R21]": its field 18 (most often its record)
-elements road_object_stream_forks u32 road_object_stream_entry   # a fork's table: the streams of its two branches, by the branch the car takes (road_object_stream_read, state 3)
+variant road_object_stream_entry object 0C command=0
+field road_object_stream_entry.object 04 handler u32 code   # 012767 "mov.w [R10+], 4[R21]": the new object's handler
+field road_object_stream_entry.object 08 parameter u32      # 01276C "mov.w [R10+], 18[R21]": its field 18 (most often its record; ambient_sound's a number)
+variant road_object_stream_entry stage_end 04 command=1 end
+variant road_object_stream_entry end 04 command=2 end
+variant road_object_stream_entry fork 04 command=3          # 01278B "mov.w R10, 80[R20]": the reader keeps the place after it, its branches (state 3)
+variant road_object_stream_entry branches 08 after=fork end
+field road_object_stream_entry.branches 00 branch_streams u32[2] road_object_stream_entry   # 0127E2 "mov.w [80[R20]](R0), 80[R20]": the streams of its two branches, by the branch the car takes
 # A flashing_scenery object's record (flashing_scenery_update 012923-012956, from field 18): road_row_record's
 # fields, but with the address of the list of palettes the scenery cycles through (flashing_scenery_palettes)
 # in place of the palette; then the hit box (none: all 11 records in the streams, 021027-02D04C, have 0)
@@ -431,6 +436,7 @@ comment start_object Takes the first free object slot of the screen (FF into its
 # it for good (01279C); 3 is a fork: a table of the streams of its branches follows, and the one the route
 # takes, C9[R23], goes on when the stage changes (012786, 0127CD-0127EB)
 020800  data  road_object_streams  pointers=32 record=12 kinds=2:0=12,1=end,2=end,3=fork code=4 data=8
+020800  table road_object_streams u32 road_object_stream_entry   # the same, as the table of the 32 streams road_object_stream_read picks from by the stage (the C's array of pointers: memory.ROM_LINK_TABLES)
 
 # A timeline: (frame, routine) pairs that 01AE0D-01AE2C calls when the object's counter, 10[R20], reaches the
 # frame, from the address 01ADFC puts in 80[R20]; closed by frame 0000FFFF
@@ -1131,10 +1137,10 @@ local sunset_fade_start 017CFF,017D02,017D05,017D08 R19 fade
 01814C  table backdrop_translucent_state_jumps  u32   # backdrop_translucent_update (018149 "jmp [R0]") jumps through it by state: 018154 01815C
 018110  func  backdrop_translucent_update
 01818A  func  backdrop_off_screen
-comment road_object_stream_read Starts the objects along the road of the stage being built (road_object_streams). By state: 0 takes the stream of the stage being built (screen built_stage); 1 reads the stream's records while their position is not beyond the segments the road generator has built of the stage (car stage_segments): command 0 road_object_stream_start_object, 1 road_object_stream_stage_end, 2 road_object_stream_end, 3 road_object_stream_fork; 2 (the stage's stream is over) waits until the generator builds the stage the route goes to (screen built_stage = stage), then stage_start = car built_segments (the segment the new stage starts at) and its stream; 3 (a fork) waits until the route's next stage is known (screen route_stage no longer stage), then goes on with the stream of the branch the car takes (car branch) from the fork's table, the same stage_start.
+comment road_object_stream_read Starts the objects along the road of the stage being built (road_object_streams). By state: 0 takes the stream of the stage being built (screen built_stage); 1 reads the stream's records while their position is not beyond the segments the road generator has built of the stage (car stage_segments): command 0 road_object_stream_start_object, 1 road_object_stream_stage_end, 2 road_object_stream_end, 3 road_object_stream_fork; 2 (the stage's stream is over) waits until the generator builds the stage the route goes to (screen built_stage = stage), then stage_start = car built_segments (the segment the new stage starts at) and its stream; 3 (a fork) waits until the route's next stage is known (screen route_stage no longer stage), then goes on with the stream of the branch the car takes (car branch) from the fork's branches, the same stage_start.
 comment road_object_stream_start_object Command 0 of a stream: starts an object (start_object) at the record's position plus stage_start (field 1C), with the record's handler and its parameter in field 18 (most often the address of the object's record in the ROM), and moves the stream past the record.
 comment road_object_stream_stage_end Command 1: the stage's stream is over; notes the stage the route goes to next (screen route_stage) in stage and waits for it (state 2).
-comment road_object_stream_fork Command 3, a fork: keeps the address of the table of the branches' streams in stream, the current stage (screen built_stage) in stage, and waits for the branch (state 3).
+comment road_object_stream_fork Command 3, a fork: keeps the entry after it, its branches' streams, in stream, the current stage (screen built_stage) in stage, and waits for the branch (state 3).
 comment road_object_stream_end Command 2: the last stage's stream is over (the goals): ends the reader.
 comment crest_clip_update Cuts the sprites beyond the road's crests: each frame, for the crests the road's projection found (screen crest_count of them; their depth layers at 1F10 of the screen and their screen heights at 1F30), each whose layer is lower than all those before it gets a sprite clip command in its layer (draw_mode 6: the 16-byte entry at clip_command, command 7000: the drawing area from the top of the screen down to clip_bottom = the crest's height + screen sprite_origin_y - 1, across clip_left..clip_right), so the sprites the list draws after it (meant: what lies beyond the crest) are cut at the crest's height.
 comment traffic_spawner_update Starts the traffic of the stage the race's leader is in (stage_road_object_lists). By state: 0 the list of the stage being built (screen built_stage), traffic_level = 8 - the number of players (byte 1F of the record screen host_record points at) + the game setting game_difficulty, the draw distance into screen traffic_draw_distance, no traffic yet (screen traffic_count); 1 (outside the attract demo, screen demo_flags bit 8) when the leader's stage (screen leader_stage) changes, takes its list with positions from where the leader was then (screen leader_window_segment); starts each record (position, level, handler, stop_distance, record) whose position is within the draw distance of the leader's view (window_segment of the race record screen leader_record), when its level is not above traffic_level and fewer than 32 are on the road (screen traffic_count); then writes at F84 of the screen the stretches of road the players can see (each player's view, window_segment of the race records listed after byte 1F, give or take the draw distance; a count, then each stretch's top and bottom from the highest), for traffic_out_of_view.
@@ -1187,7 +1193,7 @@ comment backdrop_landmark_update Keeps the landmark on the background's panorama
 comment backdrop_translucent_start Sets up a sprite on the background that is drawn every other frame, so it looks faint (the pyramids of stages 13 and 20, the spray of stage 4's falls): as backdrop_near_start, layer 1, frame_count 0; then backdrop_translucent_update.
 comment backdrop_translucent_update Keeps the sprite on the background's panorama at the panorama's own speed (as backdrop_far_update), animates it and draws it only on even frames (frame_count), so it looks faint. By state: 0 waits until it is off the screen; 1 drawn while on the screen; off it, it ends once leaving.
 comment backdrop_off_screen Whether the background sprite is wholly off the screen (zero set; it clears flags bit 5 then): its x (field 30) more than half_width beyond the screen's edges (0..140). The edges keep their number, not PAST_LEFT and PAST_RIGHT (support.h): A0 is both the screen's middle (centre_x is x less A0) and how far each edge is from it (half_screen, and the right edge's compare), which a symbols.txt constant line, one name for each of a function's numbers, cannot tell apart; a port with a wider screen replaces the function.
-scoped object road_object_stream 80 stream u32 road_object_stream_forks   # the stream it reads (an entry), or at a fork (state 3) the fork's table
+scoped object road_object_stream 80 stream u32 road_object_stream_entry   # the stream's next entry, or at a fork (state 3) its branches (the entry after it)
 scoped object road_object_stream 84 stage_start u16
 scoped object road_object_stream 86 stage u8
 scoped object crest_clip 10 crest u8
@@ -1708,15 +1714,35 @@ field item_hit_box 00 along_start u16             # road_row_hit_check 01236F "a
 field item_hit_box 02 along_end u16               # 012372 "add.h [R10+], R7"
 field item_hit_box 04 across_start u16            # 012375 "add.h [R10+], R8": across, from the item's place
 field item_hit_box 06 across_end u16              # 012378 "add.h [R10+], R9"
-# The course: stage_courses (03CC00, by stage) holds each stage's stream of commands (car course)
-elements course_pointer u32
+# The course: stage_courses (03CC00, by stage) leads to each stage's stream of records (car course_entry), at even
+# places, each as long as its first halfword says: a run's length in segments, or 0 - a command, by which 00FF39
+# picks the code from course_command_jumps (init_screen, 013D88, by ~ it from course_length_command_jumps).
+# Census ROM 03CCA0-03EAFE: 31 courses start with a stage (its level 0-5, its number 0-1E) and a run (width code 5,
+# 4 for stage 1C) and go on to a fork, or (the goals', stages 15-1E) the goal and the end; the 32nd ends after two
+struct course_entry 02 rom
+field course_entry 00 length s16                 # 00FEE6 "movs.hw [R11+], R0"; init_screen "movz.hw [R12], R0" 013D7B
+variant course_entry run 06 length=1:32767       # 00FEED-00FF11
+field course_entry.run 02 pitch_step s8          # 00FEF2 "movs.bh [R11+], R1" -> car pitch_step
+field course_entry.run 03 heading_step s8        # 00FEFD -> car heading_step
+field course_entry.run 04 width_code u8          # 00FF08 "movz.bh [R11+], R1" -> car width_code, road_width_target; player_car_start_course 00FCDF "movz.bh 8[R11], R0": the first run's, after the stage
+field course_entry.run 05 road_event u8          # 00FF0B "mov.b [R11+], CE[R23]"
+variant course_entry end 02 length=0 end         # 00FF5C: the car's state 3, the place stays here
+variant course_entry jump 06 length=-1
+field course_entry.jump 02 next u32 course_entry # 00FF80 "mov.w [R11+], A0[R23]", init_screen "mov.w [-R12], R12" 013DAC: where the course goes on
+variant course_entry fork 02 length=-2           # 00FF9E "mov.w R11, A0[R23]": the car keeps the place after it, its branches (at_fork)
+variant course_entry level_road 06 length=-3     # 010020: the pitch back to 0; 010026 "movea.b 4[R11], A0[R23]": 4 bytes nothing reads (no course has one)
+variant course_entry stage 04 length=-4
+field course_entry.stage 02 stage_level u8       # 010030 "mov.b [R11+], A2[R25]" -> screen built_stage_level
+field course_entry.stage 03 stage u8             # 010036 -> screen built_stage
+variant course_entry straight_road 06 length=-5  # 010052: the heading back to 0; 010058: 4 bytes nothing reads
+variant course_entry goal 02 length=-6           # 00FF78 "mov.w R11, A0[R23]"
+variant course_entry branches 0A after=fork end
+field course_entry.branches 00 branch_stages u8[2]          # player_car_extend_course 00FFCF "movz.bw [R11](R0), R1" (R0 the branch) -> screen route_stage
+field course_entry.branches 02 branch_courses u32[2] course_entry   # 00FFD3 "mov.w 2[R11](R0), A0[R23]": where each branch's course is
+elements course_pointer u32 course_entry
 03CC00  table  stage_courses  course_pointer      # player_car_start_course (00FCD2 "mov.w 3CC00(R0), R11") by screen first_stage; init_screen walks the 31 (013D6F "mov.w [R10+], R12")
-# A fork's command (-2) is followed by the stages of its two branches and their courses
-struct course_fork 0A rom
-field course_fork 00 branch_stages u8[2]          # player_car_extend_course 00FFCF "movz.bw [R11](R0), R1" (R0 the branch) -> screen route_stage
-field course_fork 02 branch_courses u8[8]         # 00FFD3 "mov.w 2[R11](R0), A0[R23]" -> car course: the two branches' courses, a 32-bit address each, as the bytes of the course's stream they lie in (course_bytes)
-local player_car_extend_course 00FFBF R11 course course_fork
-local player_car_start_course 00FCD2 R11 course course_start
+local player_car_extend_course 00FFBF R11 branches course_entry.branches   # at_fork: what follows the fork
+local player_car_start_course 00FCD2 R11 entry course_entry.stage.run
 elements road_projection_pattern u8               # player_car_project_road 010150 "test.b [AP+]": a byte a segment out from the window, 1 projects it, 0 copies the one before
 local player_car_project_road 01013C R29 projection_pattern road_projection_pattern
 local player_car_project_road 010150 t1 projected
@@ -1773,7 +1799,6 @@ local step_screen_fade 0116A8,0116B1,0116BA,0116C3,0116CC,0116D5 R19 fade_start 
 elements text_font_rows u8                        # a character's 8 rows of 8 one-bit pixels
 local load_shadowed_text_font 0117FE R19 font_rows text_font_rows
 elements text_characters u8                       # a text's characters, closed by 0
-elements course_bytes u8                         # a course's records (stage_courses): a halfword, a run's length or 0 - its command, then its operands (player_car_extend_course and player_car_build_segment read them a byte or a halfword at a time)
 elements input_test_bytes u8                     # input_test_items as test_mode_input_test_draw walks them: the numbers' cells (halfwords), then each switch's port and bit (bytes) and its two cells (halfwords)
 elements test_mode_text_bytes u8                 # a test mode text record as test_mode_draw_texts walks it: lines of a cell (a halfword), characters and colour changes (bytes), each closed by 0
 struct stored_duration 5                         # a time as the unused test_mode_duration_to_seconds and test_mode_split_minutes_seconds keep it
@@ -1828,9 +1853,9 @@ comment player_car_engine_revs Moves the revs (car revs) a third of the way towa
 comment player_car_next_surfaces Takes the roadside surfaces of the stage (screen built_stage): the two lists of stage_roadside_surface_lists for it (car surface_entry_1, surface_entry_2), from the segment where the stage starts (car surface_start) to the next one's (surface_next_start).
 comment player_car_road_drag The drag on the car: speed squared, times the model's off-road factor while slowed (car slowed_frames) or off the road (car off_road, with the off-road shake); and the roadside surfaces under its wheels (car surface_entry_1, surface_entry_2) give the effects at each side (car wheel_effect_sides: bit 0 with wheel_effect_1, bit 1 with wheel_effect_2).
 comment player_car_off_road_shake Off the road: the model's shake to the screen's bits of output port D (wheel_motor, the wheel motor's; car_model_off_road_shakes) and its off-road noise (car_model_off_road_noises).
-comment player_car_start_course Starts the race's course (stage_courses by screen first_stage, car course): clears the ring of segments, the first road width, and builds the segments as far as the view reaches (screen draw_distance >> 7, prebuilt_segments); the first stage into the stage history.
-comment player_car_extend_course Keeps the course built 104 segments past the window's start (window_record, build_end_offset). At a fork the building waits (at_fork) until the checkpoint is passed (screen forks_decided): then the branch taken (screen 349 + the fork) goes on: branch, the course of that branch (car course), its stage (screen route_stage, stage indicator A5), the stage and branch histories and forks_taken, the stage's data queued (queue_stage_load) and the branch_arrow.
-comment player_car_build_segment Builds the next segment of the road from the course (car course): at the end of a run reads the next records: 0 the course ends (the car's state 3), 1 a jump to another part, 2 a fork (forks_reached, the race's stage count, at_fork), 3 and 5 the pitch and the heading back to 0, 4 a new stage (screen built_stage_level, built_stage; stage_segments, stage_start), 6 the goal (a goal object at this segment), else a run (its length, pitch and heading steps, road width, a byte for the segments). The segment: heading and pitch turned by the run's steps, the position moved along them (next_x/y/z), the width eased toward the run's; written at build_offset, then built_segments and stage_segments count up.
+comment player_car_start_course Starts the race's course (stage_courses by screen first_stage, car course_entry): clears the ring of segments, the first road width, and builds the segments as far as the view reaches (screen draw_distance >> 7, prebuilt_segments); the first stage into the stage history.
+comment player_car_extend_course Keeps the course built 104 segments past the window's start (window_record, build_end_offset). At a fork the building waits (at_fork) until the checkpoint is passed (screen forks_decided): then the branch taken (screen 349 + the fork) goes on: branch, the course of that branch (car course_entry), its stage (screen route_stage, stage indicator A5), the stage and branch histories and forks_taken, the stage's data queued (queue_stage_load) and the branch_arrow.
+comment player_car_build_segment Builds the next segment of the road from the course (car course_entry): at the end of a run reads the next records: 0 the course ends (the car's state 3), 1 a jump to another part, 2 a fork (forks_reached, the race's stage count, at_fork), 3 and 5 the pitch and the heading back to 0, 4 a new stage (screen built_stage_level, built_stage; stage_segments, stage_start), 6 the goal (a goal object at this segment), else a run (its length, pitch and heading steps, road width, a byte for the segments). The segment: heading and pitch turned by the run's steps, the position moved along them (next_x/y/z), the width eased toward the run's; written at build_offset, then built_segments and stage_segments count up.
 comment player_car_project_road Projects the road for the view of screen shown_view (player_car_publish): its rotation (view_matrix_*, from the view's pitch and yaw), then each segment from the window's start out to the view's distance turned into the view and scaled by its depth into the screen's list at screen + 3000 (scale, width, x, y, the segment's byte), segments behind the view or too far left out.
 comment player_car_start_engine_sound Starts the car's engine sound on the screen's channel of the sound board: the model's engine sample (car_model_engine_samples) and the engine's loudness by the transmission (10, or 30, 6 dB louder, with the transmission's value set), then the revs on (1) and the requests for the sample and the pitch (A0); silent in the demo without sound.
 comment player_car_engine_sound Sets the engine's pitch from the revs (car revs) each frame, or silences it in the demo without sound.
@@ -2036,7 +2061,7 @@ field car 94 next_y_fine u32
 field car 98 next_z_fine u32
 field car 9C width_code u8
 field car 9D width_changing u8
-field car A0 course u32 rom
+field car A0 course_entry u32 course_entry   # the course's next entry; at a fork (at_fork) its branches, the entry after it
 field car A4 window_offset u16
 field car A6 build_offset u16
 field car A8 build_end_offset u16
@@ -3542,7 +3567,7 @@ comment clear_sprite_group_count Sets the count of sprite groups drawn this fram
 comment draw_text_sprites Writes a sprite per character of the string at R18 (closed by 0) into the sprite list and its halfway copy alike: words 0-3 from R1 and R2 (an 8x8 piece, with the screen's bit), the place R3 (y, x; x 8 more each character), the graphics R4 + 8 * the character, the attribute R5; then links them into depth layer 19E (screen 5678, drawn after nearly all the others) and counts them (sprite_groups). Returns the address after the string. The end of draw_text and draw_text_at.
 comment load_sprite_ram_tables Copies data into sprite RAM outside the lists at boot: 1E0 bytes from 12297C to 410000, 2400 bytes from 107020 to 401000, and twelve tables of sixteen halfwords from 010C44 to 403400 (laid out as the indirect colour tables sprites can take from sprite RAM).
 comment note_road_crest Notes a crest of the road while player_car_project_road projects it, for crest_clip_update: when it is the first, or higher on the screen (R27) than the last one noted, crest_count goes up, its depth layer R28 goes into crest_layers (at the old count, with 3 in the next place) and its height into crest_heights (at the new count; entry 0 is the bottom of the screen).
-comment init_screen Sets up the constants of the screen's block at boot: index (0 for the block at 208000, 1 at 218000) and by it (screen_hardware_records) sprite_screen_bit, palette_ram, mixer and io_chip; eye_distance, draw_distance (the second of the draw distances at 010BE2), sprite_origin_x, sprite_origin_y and view_pitch_base from 010BCC (010BC8 holds the draw distances' address); and stage_lengths: for each of the 31 roads of stage_courses (the courses player_car_start_course starts by screen first_stage) the sum of its sections' lengths (the first halfword of each 6-byte record; the negative ones are commands: -1 goes on at the address it holds, -4 is 4 bytes long, -2 and -6 end it), and branch_road_length (14A) after them.
+comment init_screen Sets up the constants of the screen's block at boot: index (0 for the block at 208000, 1 at 218000) and by it (screen_hardware_records) sprite_screen_bit, palette_ram, mixer and io_chip; eye_distance, draw_distance (the second of the draw distances at 010BE2), sprite_origin_x, sprite_origin_y and view_pitch_base from 010BCC (010BC8 holds the draw distances' address); and stage_lengths: for each of the 31 roads of stage_courses (the courses player_car_start_course starts by screen first_stage) the sum of its runs' lengths up to its fork or its goal (-2, -6), and branch_road_length (14A) after them.
 comment clear_screen_ram Clears the screen's work RAM at boot: E000 bytes from 8000 below its block (the objects and their lists) to 6000 into it.
 comment init_mixer Sets the screen's mixer (registers 00-4E at mixer) and its two copies in the screen's block (mixer_values, mixer_defaults) to the defaults at 010AB6, with the other screen's two tile layers turned off (010B06: NBG1 and NBG3 on screen 1, NBG0 and NBG2 on screen 2; the two screens share video RAM, each showing two of the four layers).
 comment init_io_chips Sets up the two I/O chips at boot: ports D, G and H outputs and cleared (the coin meters, lamps, LCD, the tile bank and the EEPROM's lines), each chip's screen on and the sound CPU out of reset (CNT 6 and 86), and the first bank of the wheels' and pedals' A/D inputs (C00060).
@@ -4543,7 +4568,8 @@ local traffic_spawner_update 0137FF R21 traffic_object object.traffic
 local traffic_car_start_convoy 0138A5,0138D2 R11 leader object.traffic
 local traffic_figure_start_team 013B5D,013B8A R11 leader object.traffic
 local road_object_stream_read 01272C,01273B R10 entry road_object_stream_entry   # 01272C "mov.w 80[R20], R10": the stream's next entry; 01273B: what road_object_stream_start_object hands back, the entry after its own (the other commands leave the reader)
-param road_object_stream_start_object R10 entry road_object_stream_entry+4   # 4 bytes into the entry: road_object_stream_read has read its position and command ([R10+] at 01273D, 012733)
+param road_object_stream_start_object R10 entry road_object_stream_entry.object+4   # 4 bytes into the entry: road_object_stream_read has read its position and command ([R10+] at 01273D, 012733)
+local road_object_stream_start_object 01276C R10 next_entry road_object_stream_entry   # past its parameter ([R10+]), the entry after it
 local flashing_scenery_update 012923 R10 record flashing_scenery_record   # 012923 "mov.w 18[R20], R10" in state 0: the record (01292A puts the palettes' address in field 18 in its place)
 local flashing_scenery_update 01298C,012997 R10 palettes flashing_scenery_palettes   # 01298C "mov.w 18[R20], R10" in states 1 and 2: the next palette; 012997 "add.w R0, R10": back to the list's start
 local aurora_update 012A3B R10 record aurora_record   # 012A3B "mov.w 18[R20], R10" in state 0: the record (012A3F puts the animations' address in field 18 in its place)
@@ -6101,7 +6127,7 @@ local player_car_extend_course 00FD22 R5 ring_mask
 local player_car_extend_course 00FEE6 R0 run_length   # a course record's first halfword: a run's length, or 0 - its command
 local player_car_extend_course 00FFC4 R0 branch
 local player_car_extend_course 00FF08,00FF1B R1 run_width   # the run's width code, then * B0
-local player_car_extend_course 00FEE1 R11 course_place course_bytes
+local player_car_extend_course 00FEE1 R11 entry course_entry
 local player_car_extend_course 00FFEA,00FFF5 R2 forks_taken
 local player_car_build_segment 00FEE6 R0 run_length
 local player_car_build_segment 00FE03 R1 pitch_sine
@@ -6110,7 +6136,7 @@ local player_car_build_segment 00FDF9,00FE0B R2 pitch_cosine     # the pitch ang
 local player_car_build_segment 00FE13 R3 heading_sine
 local player_car_build_segment 00FDFE,00FE1B R4 heading_cosine
 local player_car_build_segment 00FE75 R11 ring_segment road_segment   # the segment it writes, at build_offset in the ring
-local player_car_build_segment 00FEE1 R11 course_place course_bytes
+local player_car_build_segment 00FEE1 R11 entry course_entry
 # player_car_project_road: the view's rotation (view_matrix_*), then each segment from the window
 local player_car_project_road 010070 R1 view_pitch    # "movz.hw C[D0[R25]], R1": the shown view's
 local player_car_project_road 010077 R2 view_yaw      # E[D0[R25]]
@@ -6150,7 +6176,7 @@ local rotate_offset 0102AA R7 y_copy
 local rotate_offset 0102CA R9 minus_x
 # The screens' set-up
 local init_screen 010637 R1 index
-local init_screen 013D5C R10 stage_course             # walks stage_courses
+local init_screen 013D5C R10 stage_course course_pointer   # walks stage_courses
 local init_screen 013D63 R11 length_place stage_length_list   # screen + 700: stage_lengths, then branch_road_length
 local init_screen 013D68 R9 courses_left
 local init_screen 013D75 R8 course_length
@@ -7858,7 +7884,7 @@ param bookkeeping_increment8 R7 counter_address bookkeeping_count8  # the counte
 param print_text_layer_list R19 text_record text_layer_record # print_text_layer's: the list's next string, then past it
 param free_object_slot R21 object                # the object whose slot (bits 8-15 of its address) is freed
 param set_tyre_noise_on_road R0 tyre_noise       # set_tyre_noise's
-param road_object_stream_fork R10 branch_streams # the table of the branches' streams, after the command
+param road_object_stream_fork R10 entry road_object_stream_entry.fork+4   # 4 bytes into the fork, its end: its branches follow
 param start_song_title R10 song_title            # the song title's record (x, then the text)
 param start_dj_message_if_quiet R0 dj_message    # start_dj_message's
 param check_test_button R0 leftover              # only its upper bytes go on, under switches_pressed
@@ -8260,19 +8286,6 @@ field crash_entry 0C hit_sound u8          # the sound at the hit (007EFA "movz.
 field crash_entry 0D crash_sound u8        # the sound 10 frames on (007EED "mov.b D[R19], 134[R23]": car crash_sound)
 field crash_entry 0E car_speed_factor u16  # a car's or the traffic's hit: the speeds' difference times it / 256 (007E99 "movz.hw E[R19], R8")
 local player_car_update 007E0F R10 other_record race   # the other car's race_copy record (007E0F "movea.b 1C00[R24](R10), R10": 20FC00 + 80 * its player)
-# The start of a stage's course (stage_courses; car course): the stage command (-4, then the stage's level and
-# number, as player_car_build_segment reads it) and the first run (its length, pitch and heading steps, width code
-# and road event); player_car_start_course takes the first road width from it (00FCDF "movz.bw 8[R11], R0").
-# Census ROM 03CCA0-03EA5C: all 31 start FFFC, the level 0-5, the stage 0-1E, width code 5 (4 for stage 1C)
-struct course_start 0A rom
-field course_start 00 stage_command s16
-field course_start 02 stage_level u8
-field course_start 03 stage u8
-field course_start 04 run_length s16
-field course_start 06 pitch_step s8
-field course_start 07 heading_step s8
-field course_start 08 width_code u8
-field course_start 09 road_event u8
 # A place of a car's part for one of the car's views (race_car_rider_places by model: 16 bytes a view, the driver's,
 # the passenger's and the two sprays' places; race_car_draw_part 009C77 "add.w R4, R11" by the view, 009C7A "test.w
 # [R11]": none when its 32 bits are 0, 009C7E-009C81 "add.h [R11+], R17/R18")
@@ -8708,11 +8721,7 @@ local test_mode_bookkeeping_draw_totals 01E740 R20 current_object bookkeeping_bl
 local update_coins 011190,0111A0,0111B6,0111C6 R12 r12 port_output_bits   # "movea.b 92[R24], R12", "movea.b 93[R24], R12": port_d_outputs for seat 1's meters, port_d_outputs[1] for seat 2's (pulse_coin_meter "or.b R0, [R12]", "and.b R0, [R12]")
 local pulse_coin_meter 0111FF,01120C R12 meter_bits bookkeeping_halfwords   # 701F74 (BOOKKEEPING_SEAT_1_CREDITS) and 701FF0 in the backup: write_bookkeeping_credits "mov.h A0[R24], [R12+]" 011213-011225
 param pulse_coin_meter R12 meter_bits
-# The course: init_screen adds up each road's lengths walking its stream of 6-byte entries (stage_courses), R12 the entry
-struct course_entry 6 rom            # an entry of a course's stream (car course): a section's length, or a command when negative (FFFF goes on at the address after it; FFFE a fork and FFFA end the road; FFFC, a stage's command, is 4 bytes long)
-field course_entry 00 length u16                 # init_screen "movz.hw [R12], R0" 013D7B, then "add.w #6, R12"
-field course_entry 02 jump u32 course_entry      # FFFF's: where the course goes on ("mov.w [-R12], R12" 013DAC)
-local init_screen 013D6F,013D7E,013DAC,013DB1 R12 course_place course_bytes   # the road's first entry (stage_courses, "mov.w [R10+], R12"), the next one ("add.w #6, R12"), where an FFFF entry goes on ("mov.w [-R12], R12" 013DAC), and the one after a stage's 4-byte command ("sub.w #2, R12" 013DB1)
+local init_screen 013D6F,013D7E R12 entry course_entry   # the road's first entry (stage_courses, "mov.w [R10+], R12"), then the one that follows: "add.w #6, R12" 013D7E, 2 back where it was a stage's 4 bytes (013DB1), where a jump goes on ("mov.w [-R12], R12" 013DAC); nothing reads it at a fork or the goal
 local init_screen 013D7B R0 length   # the entry's first halfword: a section's length, or a command when negative
 # The unused unpack_list carries its list's next entry in R12 across unpack
 local unpack_list 010F6C R12 r12 packed_block_entry   # "xch.w R10, R12": the next entry (8 bytes on)

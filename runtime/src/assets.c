@@ -4,7 +4,7 @@
  *                 reaches (game/assets.h)
  *    Version:     0.1.0
  *    Created:     27-10-2026
- *    Modified:    30-11-2026
+ *    Modified:    01-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -1010,23 +1010,30 @@ const uint8_t *data_at(uint32_t address)
 	return found;
 }
 
-/* The byte a region's chips hold where 'found' (what find() gave, which leaves the region's last at the piece
-   it found) points: on a big-endian processor a value's bytes lie the other way round in its piece */
-static const uint8_t *chip_byte(const data_region *region, const uint8_t *found)
+/* Where the piece has the byte the chips hold at 'place' (bytes from its start): on a big-endian processor a
+   value's bytes lie the other way round */
+static uint32_t chip_place(const piece *holder, uint32_t place)
 {
 #if S32_HOST_BIG_ENDIAN
-	const piece *holder = region->last < region->count ? &region->pieces[region->last] : NULL;
-	uint8_t unit;
+	const uint8_t unit = holder->units ? holder->units[place] : 0;
 
-	if (!found || !holder || !holder->units || (uintptr_t)found - (uintptr_t)holder->data >= holder->size)
-		return found;    /* (a byte only, the work RAM, or no data) */
-	unit = holder->units[found - holder->data];
 	if (UNIT_WIDTH(unit) > 1)
-		return found - UNIT_PLACE(unit) + (UNIT_WIDTH(unit) - 1 - UNIT_PLACE(unit));
+		return place - UNIT_PLACE(unit) + (UNIT_WIDTH(unit) - 1u - UNIT_PLACE(unit));
 #else
-	(void)region;
+	(void)holder;
 #endif
-	return found;
+	return place;
+}
+
+/* The byte a region's chips hold where 'found' (what find() gave, which leaves the region's last at the piece
+   it found) points */
+static const uint8_t *chip_byte(const data_region *region, const uint8_t *found)
+{
+	const piece *holder = region->last < region->count ? &region->pieces[region->last] : NULL;
+
+	if (!found || !holder || (uintptr_t)found - (uintptr_t)holder->data >= holder->size)
+		return found;    /* (the work RAM, or no data) */
+	return holder->data + chip_place(holder, (uint32_t)(found - holder->data));
 }
 
 const uint8_t *data_byte_at(uint32_t address)
@@ -1161,6 +1168,194 @@ static uint32_t word_at(const piece *holder, uint32_t at)
 	return value;
 }
 
+/* The records of a kind of several sizes (rom_record_variants) that follow each other in a piece, from one a link
+   leads to: up to one nothing follows there, or one that is in another stream already. Each is filled once, and
+   links into any of them get that record, so one address is one record here too */
+typedef struct
+{
+	unsigned kind;
+	const piece *holder;
+	uint32_t count;
+	uint32_t *places;    /* where each one is, from the piece's start: always further on */
+	size_t *cases;       /* the case each one is of (the kind's case_count for a number no case has) */
+	uint8_t *records;    /* count records of the kind's host_size */
+} record_stream;
+
+static record_stream *streams;
+static size_t stream_count, stream_room;
+
+/* The number in the 'width' bytes the chips hold at 'place' of the piece, low byte first, at whatever widths the
+   asset has them (the courses are bytes there, their links at any address) */
+static uint32_t chip_number(const piece *holder, uint32_t place, uint32_t width)
+{
+	uint32_t number = 0;
+
+	for (uint32_t index = 0; index < width; index++)
+		number |= (uint32_t)holder->data[chip_place(holder, place + index)] << (8 * index);
+	return number;
+}
+
+/* The case of the record of the kind at 'place' of the piece, by its number (what every record has lies whole
+   there): case_count for a number no case has, and for a record that does not end in the piece */
+static size_t record_case(const rom_record_kind *kind, const piece *holder, uint32_t place)
+{
+	const rom_record_variants *variants = kind->variants;
+	const uint32_t number = chip_number(holder, place + variants->offset, variants->width);
+	const uint32_t sign = variants->is_signed ? 1u << (8 * variants->width - 1) : 0;
+	const int32_t value = (int32_t)((number ^ sign) - sign);
+
+	for (size_t index = 0; index < variants->case_count; index++)
+		if (value >= variants->cases[index].first && value <= variants->cases[index].last)
+			return place + variants->cases[index].size <= holder->size ? index : variants->case_count;
+	return variants->case_count;
+}
+
+/* From the record of case 'number' at 'place' to the one that follows it in the piece (1), or 0 where none does
+   there: its case has none, or goes on by a link, its number is no case's, or the piece ends */
+static int record_follows(const rom_record_kind *kind, const piece *holder, uint32_t *place, size_t *number)
+{
+	const rom_record_case *found = *number < kind->variants->case_count ? &kind->variants->cases[*number] : NULL;
+	uint32_t after;
+
+	if (!found || found->next == ROM_NEXT_NONE || found->next == ROM_NEXT_LINK)
+		return 0;
+	after = *place + found->size;
+	if (after + (found->next == ROM_NEXT_CASE ? kind->variants->cases[found->detail].size : kind->size) > holder->size)
+		return 0;
+	*place = after;
+	*number = found->next == ROM_NEXT_CASE ? found->detail : record_case(kind, holder, after);
+	return 1;
+}
+
+/* The record of the kind at 'place' of the piece, where a stream has it already; or NULL */
+static uint8_t *stream_record(unsigned kind, const piece *holder, uint32_t place)
+{
+	for (size_t index = 0; index < stream_count; index++)
+	{
+		const record_stream *stream = &streams[index];
+		uint32_t low = 0, high = stream->count;
+
+		if (stream->kind != kind || stream->holder != holder)
+			continue;
+		while (low < high)
+		{
+			const uint32_t middle = (low + high) / 2;
+
+			if (stream->places[middle] < place)
+				low = middle + 1;
+			else
+				high = middle;
+		}
+		if (low < stream->count && stream->places[low] == place)
+			return stream->records + low * game_record_kinds[kind].host_size;
+	}
+	return NULL;
+}
+
+static const void *link_target(uint32_t address, unsigned kind);
+
+/* Fills the members of a record of several sizes at 'place' of the piece: the kind's own ones, or its case's */
+static void fill_members(const rom_record_member *members, size_t count, const piece *holder, uint32_t place, uint8_t *record)
+{
+	for (size_t index = 0; index < count; index++)
+	{
+		const rom_record_member *member = &members[index];
+		uint32_t at = place + member->offset;
+		uint8_t *into = record + member->place;
+
+		for (uint32_t element = 0; element < member->count; element++, at += member->width)
+		{
+			const uint32_t number = chip_number(holder, at, member->width);
+			const uint32_t function = member->what == ROM_MEMBER_FUNCTION ? function_number(number) : number;
+			const uint16_t halfword = (uint16_t)number;
+			const void *pointer;
+
+			if (member->what == ROM_MEMBER_LINK)
+			{
+				pointer = link_target(number, member->kind);
+				memcpy(into + element * sizeof(pointer), &pointer, sizeof(pointer));
+			}
+			else if (member->width == 4)
+				memcpy(into + element * 4, &function, 4);
+			else if (member->width == 2)
+				memcpy(into + element * 2, &halfword, 2);
+			else
+				into[element] = (uint8_t)number;
+		}
+	}
+}
+
+/* The native record of a kind of several sizes at 'place' of the piece, made with the ones that follow it there */
+static const void *stream_view(unsigned kind, const piece *holder, uint32_t place)
+{
+	const rom_record_kind *descriptor = &game_record_kinds[kind];
+	const rom_record_variants *variants = descriptor->variants;
+	uint32_t count = 1, at = place;
+	uint32_t *places;
+	size_t number, *cases;
+	uint8_t *records = stream_record(kind, holder, place);
+
+	if (records)
+		return records;
+	if (place + descriptor->size > holder->size)
+		return NULL;
+	number = record_case(descriptor, holder, place);
+	while (record_follows(descriptor, holder, &at, &number) && !stream_record(kind, holder, at))
+		count++;
+	if (stream_count == stream_room)
+	{
+		record_stream *grown = realloc(streams, (stream_room ? stream_room * 2 : 16) * sizeof(*streams));
+
+		if (!grown)
+		{
+			views_failed = 1;
+			return NULL;
+		}
+		streams = grown;
+		stream_room = stream_room ? stream_room * 2 : 16;
+	}
+	places = malloc(count * sizeof(*places));
+	cases = malloc(count * sizeof(*cases));
+	records = calloc(count, descriptor->host_size);
+	if (!places || !cases || !records)
+	{
+		free(places);
+		free(cases);
+		free(records);
+		views_failed = 1;
+		return NULL;
+	}
+	at = place;
+	number = record_case(descriptor, holder, place);
+	for (uint32_t index = 0; index < count; index++)
+	{
+		places[index] = at;
+		cases[index] = number;
+		record_follows(descriptor, holder, &at, &number);
+	}
+	/* (the stream is listed before its records are filled: a link that leads back into it finds it) */
+	streams[stream_count++] = (record_stream){ kind, holder, count, places, cases, records };
+	for (uint32_t index = 0; index < count; index++)
+	{
+		uint8_t *record = records + index * descriptor->host_size;
+		const rom_record_case *found = cases[index] < variants->case_count ? &variants->cases[cases[index]] : NULL;
+		const void *next = NULL;
+
+		if (!found || found->first <= found->last)    /* (what only follows a record has no number, nor the kind's own) */
+			fill_members(descriptor->members, descriptor->member_count, holder, places[index], record);
+		if (found)
+			fill_members(found->members, found->member_count, holder, places[index], record);
+		at = places[index];
+		number = cases[index];
+		if (found && found->next == ROM_NEXT_LINK)
+			next = link_target(chip_number(holder, places[index] + found->detail, 4), kind);
+		else if (record_follows(descriptor, holder, &at, &number))
+			next = index + 1 < count ? record + descriptor->host_size : stream_record(kind, holder, at);
+		memcpy(record + variants->next, &next, sizeof(next));
+	}
+	return records;
+}
+
 /* What a link leads to: the native record of 'kind' there, or the piece's bytes for ROM_RECORD_NONE; none where it
    is no address of such a record or of some data (0, or with a byte on top) */
 static const void *link_target(uint32_t address, unsigned kind)
@@ -1242,6 +1437,9 @@ const void *rom_view(unsigned kind, uint32_t address)
 		return NULL;    /* (no address of the program's data: 0, or a value with a byte on top) */
 	address = folded(address);
 	descriptor = &game_record_kinds[kind];
+	if (descriptor->variants)
+		return find(&program, address) ? stream_view(kind, &program.pieces[program.last],
+		                                             address - program.pieces[program.last].address) : NULL;
 	for (size_t index = 0; index < run_count; index++)
 	{
 		const view_run *run = &runs[index];
@@ -1343,9 +1541,23 @@ static int read_links(const void **table, unsigned kind)
 }
 
 /* The address of the program's data a pointer into a native record (rom_view) stands for (1): the record's, or a
-   member's where it points at one (address_of(&setup->video_register_bits)); 0 where it points into no record */
+   member's where it points at one (address_of(&setup->video_register_bits)); 0 where it points into no record. For
+   a record of several sizes, the record's only */
 static int view_address(const void *pointer, uint32_t *address)
 {
+	for (size_t index = 0; index < stream_count; index++)
+	{
+		const record_stream *stream = &streams[index];
+		const size_t host_size = game_record_kinds[stream->kind].host_size;
+		const uintptr_t offset = (uintptr_t)pointer - (uintptr_t)stream->records;
+
+		if (offset >= (uintptr_t)stream->count * host_size)
+			continue;
+		if (offset % host_size)
+			return 0;
+		*address = stream->holder->address + stream->places[offset / host_size];
+		return 1;
+	}
 	for (size_t index = 0; index < run_count; index++)
 	{
 		const view_run *run = &runs[index];

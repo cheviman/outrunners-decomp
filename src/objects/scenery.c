@@ -3,7 +3,7 @@
  *    Description: the road's objects: the streams that start them along the course, the scenery, the signs, the start gate and flagmen, the goal parades, the fork's branch
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    30-11-2026
+ *    Modified:    01-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -19,18 +19,19 @@
    route goes to (screen built_stage = stage), then stage_start = car built_segments (the segment the new
    stage starts at) and its stream; 3 (a fork) waits until the route's next stage is known (screen
    route_stage no longer stage), then goes on with the stream of the branch the car takes (car branch)
-   from the fork's table, the same stage_start. */
+   from the fork's branches, the same stage_start. */
 void road_object_stream_read(void)
 {
 	uint16_t position = 0;
-	uint32_t built_stage = 0, entry = 0, left_caller = 0;
+	uint32_t built_stage = 0, left_caller = 0;
+	const struct road_object_stream_entry *entry = NULL;
 	uint32_t command = 0;
 
 	switch (current_object->state)
 	{
 	case 0:
 		current_object->state++;
-		current_object->road_object_stream.stream = road_object_streams[screen->built_stage];
+		host_of(current_object)->road_object_stream.stream = road_object_streams[screen->built_stage];
 		return;
 	case 1:
 		break;
@@ -40,25 +41,23 @@ void road_object_stream_read(void)
 		current_object->state--;
 		built_stage = screen->built_stage;
 		current_object->road_object_stream.stage_start = player_car->built_segments;
-		current_object->road_object_stream.stream = road_object_streams[built_stage];
+		host_of(current_object)->road_object_stream.stream = road_object_streams[built_stage];
 		break;
 	case 3:
 		if (screen->route_stage == current_object->road_object_stream.stage)
 			return;
 		current_object->state -= 2u;
-		current_object->road_object_stream.stream = ROAD_OBJECT_STREAM_FORKS(current_object->road_object_stream.stream)[player_car->branch];
+		host_of(current_object)->road_object_stream.stream = host_of(current_object)->road_object_stream.stream->branch_streams[player_car->branch];
 		break;
 	}
-	entry = current_object->road_object_stream.stream;
+	entry = host_of(current_object)->road_object_stream.stream;
 	for (;;)
 	{
-		position = (uint16_t)ROAD_OBJECT_STREAM_ENTRY(entry)->position;
-		entry += 2u;
+		position = (uint16_t)entry->position;
 		if ((int16_t)player_car->stage_segments < (int16_t)position)
 			break;
-		command = ROAD_OBJECT_STREAM_ENTRY(entry - 0x2u)->command;
+		command = entry->command;
 		left_caller = 0u;
-		entry += 2u;
 		switch (command)
 		{
 		case 0:
@@ -82,20 +81,20 @@ void road_object_stream_read(void)
 /* Command 0 of a stream: starts an object (start_object) at the record's position plus stage_start
    (field 1C), with the record's handler and its parameter in field 18 (most often the address of the
    object's record in the ROM), and moves the stream past the record. */
-uint32_t road_object_stream_start_object(uint16_t position, uint32_t entry)
+const struct road_object_stream_entry *road_object_stream_start_object(uint16_t position, const struct road_object_stream_entry *entry)
 {
 	struct object *object = NULL;
+	const struct road_object_stream_entry *next_entry = NULL;
 
 	object = start_object();
 	object->position = position + current_object->road_object_stream.stage_start;
 	object_sync_field(object, &object->position);
-	object->handler = function_number(ROAD_OBJECT_STREAM_ENTRY(entry - 0x4u)->handler);
-	entry += 4u;
-	object->parameter = ROAD_OBJECT_STREAM_ENTRY(entry - 0x8u)->parameter;
+	object->handler = entry->handler;
+	object->parameter = entry->parameter;
 	object_sync_field(object, &object->parameter);
-	entry += 4u;
-	current_object->road_object_stream.stream = entry;
-	return entry;
+	next_entry = entry->next;
+	host_of(current_object)->road_object_stream.stream = next_entry;
+	return next_entry;
 }
 
 /* Command 1: the stage's stream is over; notes the stage the route goes to next (screen route_stage) in
@@ -110,14 +109,14 @@ uint32_t road_object_stream_stage_end(void)
 	return left_caller;
 }
 
-/* Command 3, a fork: keeps the address of the table of the branches' streams in stream, the current
-   stage (screen built_stage) in stage, and waits for the branch (state 3). */
-uint32_t road_object_stream_fork(uint32_t branch_streams)
+/* Command 3, a fork: keeps the entry after it, its branches' streams, in stream, the current stage
+   (screen built_stage) in stage, and waits for the branch (state 3). */
+uint32_t road_object_stream_fork(const struct road_object_stream_entry *entry)
 {
 	uint32_t left_caller = 0;
 
 	current_object->state += 2u;
-	current_object->road_object_stream.stream = branch_streams;
+	host_of(current_object)->road_object_stream.stream = entry->next;
 	current_object->road_object_stream.stage = screen->built_stage;
 	left_caller = 1u;
 	return left_caller;
