@@ -87,7 +87,7 @@ void ranking_update(void)
 		handler_list = ranking_objects;
 		start_object_list(handler_list);
 		object = start_object();
-		object->ranking_background.ranking = address_of(current_object);
+		host_of(object)->ranking_background.ranking = current_object;
 		object->handler = FUNCTION_ranking_background_update;
 		object = start_object();
 		object->handler = FUNCTION_ranking_title_left_update;
@@ -109,7 +109,7 @@ void ranking_update(void)
 		record_course = screen->record_course;
 		object = start_object();
 		object->handler = FUNCTION_ranking_course_banner_update;
-		object->ranking_course_banner.ranking = address_of(current_object);
+		host_of(object)->ranking_course_banner.ranking = current_object;
 		object->ranking_course_banner.course = record_course;
 		object = start_object();
 		object->handler = FUNCTION_ranking_record_start;
@@ -149,7 +149,7 @@ void ranking_background_update(void)
 			switch (current_object->state)
 			{
 			case 0:
-				current_object->ranking_background.courses_shown = OBJECT(current_object->ranking_background.ranking)->ranking.courses_shown;
+				current_object->ranking_background.courses_shown = host_of(current_object)->ranking_background.ranking->ranking.courses_shown;
 				if (current_object->ranking_background.courses_shown == 0u)
 				{
 					if (screen->index != 0u)
@@ -170,7 +170,7 @@ void ranking_background_update(void)
 					screen->flags |= 1u;
 				}
 				current_object->state++;
-				if ((OBJECT(current_object->ranking_background.ranking)->ranking.course_over & 0x2000u) == 0u)
+				if ((host_of(current_object)->ranking_background.ranking->ranking.course_over & 0x2000u) == 0u)
 					break;
 				if (current_object->ranking_background.courses_shown != 3u)
 				{
@@ -187,7 +187,7 @@ void ranking_background_update(void)
 				current_object->state = 4u;
 				continue;
 			case 2:
-				if ((OBJECT(current_object->ranking_background.ranking)->ranking.course_over & 0x2000u) == 0u)
+				if ((host_of(current_object)->ranking_background.ranking->ranking.course_over & 0x2000u) == 0u)
 					break;
 				if (current_object->ranking_background.courses_shown != 3u)
 				{
@@ -350,7 +350,7 @@ void ranking_record_start(void)
 	do
 	{
 		object = start_object();
-		object->ranking_record_character.ranking_record = address_of(current_object);
+		host_of(object)->ranking_record_character.ranking_record = current_object;
 		object->ranking_record_character.index = character_index;
 		object->ranking_record_character.course = current_object->ranking_record.course;
 		object->handler = FUNCTION_ranking_record_character_update;
@@ -382,7 +382,7 @@ void ranking_record_character_update(void)
 		current_object->palette = 0x27u;
 		animation = NAME_ENTRY_FONT;
 		animation_start(animation);
-		object = pointer_to(current_object->ranking_record_character.ranking_record);
+		object = host_of(current_object)->ranking_record_character.ranking_record;
 		character_index = current_object->ranking_record_character.index;
 		current_object->depth_layer = current_object->ranking_record_character.index;
 		current_object->frame = object->ranking_record.text[(int32_t)character_index];

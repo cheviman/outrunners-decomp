@@ -20,7 +20,7 @@ uint32_t course_record_beaten(void)
 	uint32_t zero = 0;
 	uint32_t course_number = 0, player = 0;
 
-	if (RACE(screen->race_copy)->state.finished != 0u)
+	if (host_of(screen)->race_copy->state.finished != 0u)
 	{
 		course_number = screen->built_stage;
 		course_number = (uint8_t)(course_number - 0x15u);
@@ -69,7 +69,7 @@ void name_entry_update(void)
 		world->lcd_restart_frames = 0u;
 		object = start_object();
 		object->handler = FUNCTION_name_entry_lcd_update;
-		object->name_entry_lcd.name_entry = address_of(current_object);
+		host_of(object)->name_entry_lcd.name_entry = current_object;
 		background_setup = &name_entry_backgrounds[screen->index];
 		set_up_background(background_setup);
 		palette_fades = name_entry_palette_fades;
@@ -81,7 +81,7 @@ void name_entry_update(void)
 		do
 		{
 			object = start_object();
-			object->name_entry_letter.name_entry = address_of(current_object);
+			host_of(object)->name_entry_letter.name_entry = current_object;
 			object->handler = FUNCTION_name_entry_letter_update;
 			letters_left = letter_index;
 			letter_index = (uint8_t)(letters_left - 1u);
@@ -444,7 +444,7 @@ void name_entry_store_record(void)
 	{
 		screen->button_lamps = 0u;
 		screen->game_step = 0x15u;
-		race = pointer_to(screen->race);
+		race = host_of(screen)->race;
 		race->record_serial++;
 		race->finish_time = screen->progress.checkpoint_times_by_player[screen->player + 0x28u];
 		race->record_model = player_car->model;
@@ -493,7 +493,7 @@ void name_entry_letter_update(void)
 	uint16_t spin_frames = 0;
 	uint32_t toward_front = 0;
 
-	object = pointer_to(current_object->name_entry_letter.name_entry);
+	object = host_of(current_object)->name_entry_letter.name_entry;
 	if (object->name_entry.open == 0u)
 	{
 		current_object->flags = 0u;
@@ -598,13 +598,13 @@ void name_entry_lcd_update(void)
 	case 0:
 		clear_lcd();
 		screen->dj_face = 0xFFu;
-		move_bytes(address_of(screen) + 0xF13u, current_object->name_entry_lcd.name_entry + 0xAAu, 7u);
+		move_bytes(address_of(screen) + 0xF13u, address_of(host_of(current_object)->name_entry_lcd.name_entry) + 0xAAu, 7u);
 		current_object->state++;
 		break;
 	case 1:
 		break;
 	}
-	object = pointer_to(current_object->name_entry_lcd.name_entry);
+	object = host_of(current_object)->name_entry_lcd.name_entry;
 	name_place = pointer_to(address_of(object) + 0xA0u);
 	lcd_place = &screen->lcd_text[12];
 	characters_left = 3u;

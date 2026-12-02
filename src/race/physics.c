@@ -216,7 +216,7 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 		drag = player_car_road_drag(drag, start_road_x, road_half_width, half_width, car_handling);
 	}
 	segment_pitch = ROAD_SEGMENT(segment_record)->pitch;
-	RACE(screen->race)->state.segment_pitch = segment_pitch;
+	host_of(screen)->race->state.segment_pitch = segment_pitch;
 	road_force = ((int32_t)sine_table[segment_pitch] >> 1) - (drag + 0x1800u);
 	gas = current_object->player_car.gas;
 	player_car->brake_lights = 0u;
@@ -235,7 +235,7 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 	gear_ratio = player_car->gear_ratio;
 	player_car_engine(road_force, drive_force, brake_force, car_handling, gear_ratio);
 	if (game->eeprom.settings.isdn_mode != 0u)
-		player_car->speed = RACE(screen->race_copy)->state.speed;
+		player_car->speed = host_of(screen)->race_copy->state.speed;
 	new_speed = player_car->speed;
 	current_object->player_car.speed = new_speed;
 	wheel = current_object->player_car.wheel;
@@ -295,7 +295,7 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 		else
 		{
 			new_sideways_speed += steering;
-			if ((screen->demo_flags & 0x100u) != 0u || RACE(screen->race_copy)->state.finished != 0u)
+			if ((screen->demo_flags & 0x100u) != 0u || host_of(screen)->race_copy->state.finished != 0u)
 			{
 				drift = (uint16_t)current_object->player_car.sideways_speed;
 				target_sideways_speed = new_sideways_speed;
@@ -313,7 +313,7 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 	}
 	if (game->eeprom.settings.isdn_mode != 0u)
 	{
-		drift = (uint16_t)RACE(screen->race_copy)->state.sideways_speed;
+		drift = (uint16_t)host_of(screen)->race_copy->state.sideways_speed;
 		current_object->player_car.sideways_speed = drift;
 	}
 	drift = (uint32_t)(int16_t)drift << 8;
@@ -326,7 +326,7 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 	segment_fraction = player_car->segment_progress + forward_speed;
 	if (current_object->player_car.finished == 0u)
 	{
-		catch_up_target = (uint16_t)(RACE(screen->ahead_record)->state.segment - RACE(screen->race_copy)->state.segment);
+		catch_up_target = (uint16_t)(host_of(screen)->ahead_record->state.segment - host_of(screen)->race_copy->state.segment);
 		if ((int16_t)catch_up_target > 0x20)
 			catch_up_target = 0x20u;
 		gap_to_ahead = catch_up_target;
@@ -351,9 +351,9 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 	}
 	if (game->eeprom.settings.isdn_mode != 0u)
 	{
-		segment_fraction = RACE(screen->race_copy)->state.segment_fraction;
-		segment_then_offset = RACE(screen->race_copy)->state.segment;
-		road_x = RACE(screen->race_copy)->state.road_x;
+		segment_fraction = host_of(screen)->race_copy->state.segment_fraction;
+		segment_then_offset = host_of(screen)->race_copy->state.segment;
+		road_x = host_of(screen)->race_copy->state.road_x;
 		player_car->segment_fraction = segment_fraction;
 		player_car->segment_progress = segment_fraction;
 		player_car->segment_progress = player_car->segment_progress << 8;
@@ -367,7 +367,7 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 		segment_length = sine_table[segment_length & 0xFFFu] * road_x;
 		carry = (segment_length >> 5) & 1u;
 		segment_length = (int32_t)(((int32_t)segment_length >> 6) + 0x8000u + carry) >> 8;
-		window_segment = RACE(screen->race_copy)->state.window_segment;
+		window_segment = host_of(screen)->race_copy->state.window_segment;
 		player_car->window_segment = window_segment;
 		player_car->window_offset = (window_segment * 0x20u) & 0xFFFu;
 	}
@@ -461,9 +461,9 @@ void player_car_world_position(struct road_segment *segment_record, struct road_
 	}
 	else
 	{
-		current_object->player_car.world_x = RACE(screen->race_copy)->state.world_x;
-		height = (uint32_t)RACE(screen->race_copy)->state.world_y + RACE(screen->race_copy)->state.bounce_height;
-		current_object->player_car.world_z = RACE(screen->race_copy)->state.world_z;
+		current_object->player_car.world_x = host_of(screen)->race_copy->state.world_x;
+		height = (uint32_t)host_of(screen)->race_copy->state.world_y + host_of(screen)->race_copy->state.bounce_height;
+		current_object->player_car.world_z = host_of(screen)->race_copy->state.world_z;
 		segment_remaining = segment_length - segment_fraction;
 	}
 	world_y = height;

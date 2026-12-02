@@ -29,7 +29,7 @@ void car_radio_start(void)
 	object->car_radio.car_models[5] = 0xFFu;
 	object->car_radio.car_models[6] = 0xFFu;
 	object->car_radio.car_models[7] = 0xFFu;
-	race = screen->host_record + 0x1Fu;
+	race = address_of(host_of(screen)->host_record) + 0x1Fu;
 	racers_left = RACE(race - 0x1Fu)->racer_count;
 	current_object->car_radio.cars_to_introduce = racers_left;
 	race++;
@@ -52,7 +52,7 @@ void car_radio_start(void)
    car_radio_read_buttons. */
 void car_radio_wait_start(void)
 {
-	if (OBJECT(player_car->object)->player_car.timer != 0u)
+	if (host_of(player_car)->object->player_car.timer != 0u)
 		return;
 	current_object->handler = FUNCTION_car_radio_read_buttons;
 	car_radio_read_buttons();
@@ -94,9 +94,9 @@ void car_radio_update(void)
 	const struct song_title_record *title = NULL;
 	uint8_t previous_song = 0, timer = 0, timer_2 = 0, timer_3 = 0;
 
-	object = pointer_to(current_object->car_radio.title);
+	object = host_of(current_object)->car_radio.title;
 	if (object != NULL && (object->flags & 1u) == 0u)
-		current_object->car_radio.title = 0u;
+		host_of(current_object)->car_radio.title = NULL;
 	if (screen->nearing_fork != 0u)
 	{
 		route_stage = screen->route_stage;
@@ -427,7 +427,7 @@ void car_radio_dj_leader(void)
 {
 	uint8_t message = 0;
 
-	message = (uint8_t)(world->car_numbers[RACE(screen->host_record)->race_order] + 0x11u);
+	message = (uint8_t)(world->car_numbers[host_of(screen)->host_record->race_order] + 0x11u);
 	start_dj_message(message);
 }
 
@@ -508,11 +508,11 @@ void car_radio_show_title(const struct song_title_record *title)
 	uint32_t title_object = 0;
 	struct object *object = NULL;
 
-	object = pointer_to(current_object->car_radio.title);
+	object = host_of(current_object)->car_radio.title;
 	if (object != NULL)
 		object->song_title.time_left = 0;
 	title_object = address_of(start_song_title(title));
-	current_object->car_radio.title = title_object;
+	host_of(current_object)->car_radio.title = pointer_to(title_object);
 }
 
 /* Starts an object that shows the song title of record R10 (x, then the text) on the screen and scrolls

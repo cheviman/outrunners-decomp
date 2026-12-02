@@ -538,7 +538,7 @@ uint32_t check_game_start(uint32_t mode, struct seat_credits *seat_credits)
 		screen->game_mode_spare = 0u;
 		screen->link_event = 1u;
 		race_record_clear();
-		RACE(screen->race)->entry_request = 0xFFu;
+		host_of(screen)->race->entry_request = 0xFFu;
 		return play_mode;
 	}
 	seat_credits = pointer_to(seat_credits_addresses[index]);
@@ -563,7 +563,7 @@ uint32_t check_game_start(uint32_t mode, struct seat_credits *seat_credits)
 	screen->game_mode_spare = 0u;
 	screen->link_event = 1u;
 	race_record_clear();
-	RACE(screen->race)->entry_request = 0xFFu;
+	host_of(screen)->race->entry_request = 0xFFu;
 	return play_mode;
 }
 

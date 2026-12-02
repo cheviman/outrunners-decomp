@@ -367,7 +367,7 @@ void race_background_fade_palettes(const struct palette_fade_list *fade_list)
 	}
 	object = start_object();
 	object->handler = FUNCTION_race_background_fade_watch_update;
-	object->race_background_fade_watch.background = address_of(current_object);
+	host_of(object)->race_background_fade_watch.background = current_object;
 	object->race_background_fade_watch.count = fades_left;
 	fade_slot = &object->race_background_fade_watch.fades;
 	do

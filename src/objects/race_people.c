@@ -74,7 +74,7 @@ void race_car_occupant_update(void)
 	current_object->height_scale = scale;
 	current_object->x = object->x + screen->sprite_origin_x;
 	if (object->race_car.rival != 0u)
-		current_object->y = ((int32_t)(RACE(object->race_car.record)->state.bounce_height * scale) >> 8) + object->y + screen->sprite_origin_y;
+		current_object->y = ((int32_t)(host_of(object)->race_car.record->state.bounce_height * scale) >> 8) + object->y + screen->sprite_origin_y;
 	draw_object(scale);
 	animation_advance();
 	if (current_object->frame_time == 0u)
@@ -186,7 +186,7 @@ uint32_t rider_gesture_check_view(struct object *car)
 	uint32_t visible_mask = 0;
 	uint8_t gesture_shown = 0;
 
-	visible_mask = rider_gesture_car_states[OBJECT(player_car->object)->state];
+	visible_mask = rider_gesture_car_states[host_of(player_car)->object->state];
 	visible_mask = visible_mask & rider_gesture_views[car->race_car.view];
 	if (visible_mask == 0u)
 	{
@@ -346,13 +346,13 @@ void stage_end_sounds_update(void)
 	{
 	case 0:
 		current_object->state++;
-		current_object->stage_end_sounds.stage = RACE(screen->race_copy)->state.stage_count;
+		current_object->stage_end_sounds.stage = host_of(screen)->race_copy->state.stage_count;
 		sound_cue = stage_end_sound_cues;
 		current_object->stage_end_sounds.countdown = sound_cue->time;
 		host_of(current_object)->stage_end_sounds.sound_list = sound_cue;
 		return;
 	case 1:
-		if (current_object->stage_end_sounds.stage != RACE(screen->race_copy)->state.stage_count)
+		if (current_object->stage_end_sounds.stage != host_of(screen)->race_copy->state.stage_count)
 		{
 			current_object->state++;
 			return;
@@ -374,7 +374,7 @@ void stage_end_sounds_update(void)
 		current_object->state++;
 		return;
 	case 2:
-		if (current_object->stage_end_sounds.stage == RACE(screen->race_copy)->state.stage_count)
+		if (current_object->stage_end_sounds.stage == host_of(screen)->race_copy->state.stage_count)
 			return;
 		end_sound = 0x24u;
 		if (screen->player != screen->leader_player)
@@ -404,10 +404,10 @@ void fork_camera_update(void)
 	switch (current_object->state)
 	{
 	case 0:
-		if (RACE(screen->race_copy)->state.segment < (uint16_t)current_object->position)
+		if (host_of(screen)->race_copy->state.segment < (uint16_t)current_object->position)
 			return;
 		current_object->state++;
-		model = (uint8_t)(RACE(screen->race_copy)->state.car_choice_and_model >> 8u);
+		model = (uint8_t)(host_of(screen)->race_copy->state.car_choice_and_model >> 8u);
 		current_object->fork_camera.lift_height = 0u - screen_view_defaults[0].view_pitch_bases[model] + 0x1E0u;
 		current_object->fork_camera.lift_step = fork_camera_lift_steps[model];
 		current_object->fork_camera.tilt_step = fork_camera_tilt_steps[model];
@@ -427,7 +427,7 @@ void fork_camera_update(void)
 		player_car->view_shift_lift -= current_object->fork_camera.tilt_step;
 		return;
 	case 2:
-		if (RACE(screen->race_copy)->state.segment < current_object->fork_camera.lower_position)
+		if (host_of(screen)->race_copy->state.segment < current_object->fork_camera.lower_position)
 			return;
 		current_object->state++;
 		break;
@@ -470,7 +470,7 @@ void race_car_start_ending(void)
 		current_object->x += 0xA0u;
 		current_object->y += 0xDEu;
 		player = screen->player;
-		if (RACE(screen->race_copy)->state.finished == 0u)
+		if (host_of(screen)->race_copy->state.finished == 0u)
 		{
 			actor_count = unfinished_ending_actor_count;
 			pair = unfinished_ending_actors;
@@ -488,7 +488,7 @@ void race_car_start_ending(void)
 			actor = start_object();
 			actor->handler = pair->handler;
 			host_of(actor)->list_data = pair->data;
-			actor->goal_actor.scene = address_of(current_object);
+			host_of(actor)->goal_actor.scene = current_object;
 			pair++;
 			actor_count--;
 		} while (actor_count != 0u);
@@ -502,7 +502,7 @@ void race_car_start_ending(void)
 		request_sound(sound);
 		screen->flags |= 2u;
 		screen->flags &= 0xFFFFFFEFu;
-		if (RACE(screen->race_copy)->state.finished == 0u)
+		if (host_of(screen)->race_copy->state.finished == 0u)
 		{
 			fade_out_music();
 			return;
@@ -519,12 +519,12 @@ void goal_actor_car_start(void)
 	uint32_t animation = 0;
 	struct object *object = NULL;
 
-	object = pointer_to(current_object->goal_actor.scene);
-	animation = RACE(screen->race_copy)->state.animation;
+	object = host_of(current_object)->goal_actor.scene;
+	animation = host_of(screen)->race_copy->state.animation;
 	current_object->animation = animation;
 	animation_start(animation);
-	current_object->palette = RACE(screen->race_copy)->state.palette;
-	current_object->frame = RACE(screen->race_copy)->state.frame;
+	current_object->palette = host_of(screen)->race_copy->state.palette;
+	current_object->frame = host_of(screen)->race_copy->state.frame;
 	current_object->depth_layer = object->depth_layer;
 	current_object->x = object->x;
 	current_object->y = object->y;
@@ -538,7 +538,7 @@ void goal_actor_driver_start(void)
 {
 	uint32_t scene = 0;
 
-	scene = current_object->goal_actor.scene;
+	scene = address_of(host_of(current_object)->goal_actor.scene);
 	r12 = scene + 0x90u;
 	goal_actor_rider_place(pointer_to(scene));
 }
@@ -549,7 +549,7 @@ void goal_actor_passenger_start(void)
 {
 	uint32_t scene = 0;
 
-	scene = current_object->goal_actor.scene;
+	scene = address_of(host_of(current_object)->goal_actor.scene);
 	r12 = scene + 0xA0u;
 	goal_actor_rider_place(pointer_to(scene));
 }
@@ -569,7 +569,7 @@ void goal_actor_rider_place(struct object *scene)
 
 	current_object->palette = RACE_CAR_RIDER(r12)->palette;
 	current_object->depth_layer = scene->depth_layer;
-	race = pointer_to(screen->race_copy);
+	race = host_of(screen)->race_copy;
 	piece = sprite_animations[race->state.animation]->frames[race->state.frame]->pieces;
 	view = piece->attributes;
 	view = view & 0x40u;
@@ -775,7 +775,7 @@ void goal_actor_run(void)
 		switch (command)
 		{
 		case 0:
-			OBJECT(current_object->goal_actor.scene)->state = 2u;
+			host_of(current_object)->goal_actor.scene->state = 2u;
 			next_step = script_word;
 			script = host_of(current_object)->goal_actor.script;
 			host_of(current_object)->goal_actor.script = next_step;

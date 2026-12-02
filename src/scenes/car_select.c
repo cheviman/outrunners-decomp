@@ -114,16 +114,16 @@ void car_select_run(void)
 			return;
 		object = start_object();
 		object->handler = FUNCTION_car_attendant_run;
-		object->car_attendant.car_select = address_of(current_object);
+		host_of(object)->car_attendant.car_select = current_object;
 		object = start_object();
 		object->handler = FUNCTION_car_select_entries_run;
-		object->car_select_entries.car_select = address_of(current_object);
+		host_of(object)->car_select_entries.car_select = current_object;
 		car_index = 8u;
 		do
 		{
 			object = start_object();
 			object->handler = FUNCTION_turntable_car_show;
-			object->turntable_car.car_select = address_of(current_object);
+			host_of(object)->turntable_car.car_select = current_object;
 			cars_left = car_index;
 			car_index = (uint8_t)(cars_left - 1u);
 			object->turntable_car.car = car_index;
@@ -133,7 +133,7 @@ void car_select_run(void)
 		{
 			object = start_object();
 			object->handler = FUNCTION_turntable_scenery_show;
-			object->turntable_scenery.car_select = address_of(current_object);
+			host_of(object)->turntable_scenery.car_select = current_object;
 			groups_left = group_index;
 			group_index = (uint8_t)(groups_left - 1u);
 			object->turntable_scenery.group = group_index;
@@ -196,10 +196,10 @@ void car_select_run(void)
 		current_object->state++;
 		object = start_object();
 		object->handler = FUNCTION_select_car_heading_show;
-		object->select_car_heading.car_select = address_of(current_object);
+		host_of(object)->select_car_heading.car_select = current_object;
 		object = start_object();
 		object->handler = FUNCTION_car_caption_show;
-		object->car_caption.car_select = address_of(current_object);
+		host_of(object)->car_caption.car_select = current_object;
 		remaining_time = current_object->car_select.time_left;
 		remaining_time = remaining_time / 0x1Eu;
 		remaining_time = binary_to_bcd(remaining_time);
@@ -289,7 +289,7 @@ void car_select_run(void)
 			}
 		}
 		current_object->car_select.car_chosen = 0xFFu;
-		race = pointer_to(screen->race);
+		race = host_of(screen)->race;
 		model = player_car->model;
 		race->state.car_choice_and_model = (race->state.car_choice_and_model & 0xFFu) | ((model & 0xFFu) << 8u);
 		race->state.car_choice_and_model = (race->state.car_choice_and_model & 0xFF00u) | (model + 1u & 0xFFu);
@@ -300,7 +300,7 @@ void car_select_run(void)
 			current_object->car_select.time_left = 0xB4u;
 		object = start_object();
 		object->handler = FUNCTION_transmission_choice_run;
-		object->transmission_choice.car_select = address_of(current_object);
+		host_of(object)->transmission_choice.car_select = current_object;
 		current_object->state++;
 		car_select_turn_to_choice();
 		r12 = car_select_update_rowscroll();
@@ -328,7 +328,7 @@ void car_select_run(void)
 		}
 		object = start_object();
 		object->handler = FUNCTION_waiting_banner_show;
-		object->waiting_banner.car_select = address_of(current_object);
+		host_of(object)->waiting_banner.car_select = current_object;
 		current_object->car_select.transmission_chosen = 0xFFu;
 		current_object->state++;
 	case 6:
@@ -631,14 +631,14 @@ void car_attendant_run(void)
 			animation = STANDING;
 			current_object->palette = 0x7Cu;
 			animation_start(animation);
-			current_object->car_attendant.angle = OBJECT(current_object->car_attendant.car_select)->car_select.angle + 0x100u;
+			current_object->car_attendant.angle = host_of(current_object)->car_attendant.car_select->car_select.angle + 0x100u;
 			current_object->car_attendant.radius = 0x160u;
 			current_object->car_attendant.size = 0xC0u;
 			current_object->state++;
 		case 1:
 			if (((((uint32_t)player_car->model << 9) - current_object->car_attendant.angle) & 0xFFFu) == 0u)
 			{
-				if (OBJECT(current_object->car_attendant.car_select)->car_select.car_chosen == 0u)
+				if (host_of(current_object)->car_attendant.car_select->car_select.car_chosen == 0u)
 				{
 					attendant_angle = current_object->car_attendant.angle;
 					break;
@@ -652,7 +652,7 @@ void car_attendant_run(void)
 			current_object->state++;
 		case 2:
 			attendant_angle = current_object->car_attendant.angle;
-			angle_to_front = (attendant_angle - OBJECT(current_object->car_attendant.car_select)->car_select.angle) << 4;
+			angle_to_front = (attendant_angle - host_of(current_object)->car_attendant.car_select->car_select.angle) << 4;
 			negative = angle_to_front >> 15;
 			if (angle_to_front == 0u)
 			{
@@ -678,7 +678,7 @@ void car_attendant_run(void)
 			target_side = (uint16_t)((uint32_t)player_car->transmission << 7);
 			if (attendant_angle == target_side)
 			{
-				if (OBJECT(current_object->car_attendant.car_select)->car_select.transmission_chosen == 0u)
+				if (host_of(current_object)->car_attendant.car_select->car_select.transmission_chosen == 0u)
 				{
 					animation = STANDING;
 					if (current_object->animation != STANDING)
@@ -694,7 +694,7 @@ void car_attendant_run(void)
 				current_object->state++;
 				attendant_angle = current_object->car_attendant.angle;
 				attendant_angle = (uint16_t)(attendant_angle - 0x40u);
-				attendant_angle = (uint16_t)(attendant_angle - OBJECT(current_object->car_attendant.car_select)->car_select.angle);
+				attendant_angle = (uint16_t)(attendant_angle - host_of(current_object)->car_attendant.car_select->car_select.angle);
 				attendant_angle = attendant_angle & 0xFFFu;
 				across = sine_table[attendant_angle];
 				point_depth = 0u - cosine_table[attendant_angle];
@@ -722,7 +722,7 @@ void car_attendant_run(void)
 			{
 				attendant_angle = (uint16_t)(attendant_angle + current_object->car_attendant.angle);
 				attendant_angle = (uint16_t)(attendant_angle - 0x40u);
-				attendant_angle = (uint16_t)(attendant_angle - OBJECT(current_object->car_attendant.car_select)->car_select.angle);
+				attendant_angle = (uint16_t)(attendant_angle - host_of(current_object)->car_attendant.car_select->car_select.angle);
 				attendant_angle = attendant_angle & 0xFFFu;
 				across = sine_table[attendant_angle];
 				point_depth = 0u - cosine_table[attendant_angle];
@@ -737,7 +737,7 @@ void car_attendant_run(void)
 			animation_start(animation);
 			attendant_angle = (uint16_t)(attendant_angle + current_object->car_attendant.angle);
 			attendant_angle = (uint16_t)(attendant_angle - 0x40u);
-			attendant_angle = (uint16_t)(attendant_angle - OBJECT(current_object->car_attendant.car_select)->car_select.angle);
+			attendant_angle = (uint16_t)(attendant_angle - host_of(current_object)->car_attendant.car_select->car_select.angle);
 			attendant_angle = attendant_angle & 0xFFFu;
 			across = sine_table[attendant_angle];
 			point_depth = 0u - cosine_table[attendant_angle];
@@ -751,7 +751,7 @@ void car_attendant_run(void)
 		case 4:
 			attendant_angle = current_object->car_attendant.angle;
 			attendant_angle = (uint16_t)(attendant_angle - 0x40u);
-			attendant_angle = (uint16_t)(attendant_angle - OBJECT(current_object->car_attendant.car_select)->car_select.angle);
+			attendant_angle = (uint16_t)(attendant_angle - host_of(current_object)->car_attendant.car_select->car_select.angle);
 			attendant_angle = attendant_angle & 0xFFFu;
 			across = sine_table[attendant_angle];
 			point_depth = 0u - cosine_table[attendant_angle];
@@ -766,7 +766,7 @@ void car_attendant_run(void)
 		break;
 	}
 	attendant_angle = (uint16_t)(attendant_angle - 0x40u);
-	attendant_angle = (uint16_t)(attendant_angle - OBJECT(current_object->car_attendant.car_select)->car_select.angle);
+	attendant_angle = (uint16_t)(attendant_angle - host_of(current_object)->car_attendant.car_select->car_select.angle);
 	attendant_angle = attendant_angle & 0xFFFu;
 	across = sine_table[attendant_angle];
 	point_depth = 0u - cosine_table[attendant_angle];
@@ -809,10 +809,10 @@ void turntable_car_show(void)
 	}
 	car_angle = current_object->turntable_car.car;
 	car_angle = (uint16_t)(car_angle << 9);
-	car_angle = (uint16_t)(car_angle - OBJECT(current_object->turntable_car.car_select)->car_select.angle);
+	car_angle = (uint16_t)(car_angle - host_of(current_object)->turntable_car.car_select->car_select.angle);
 	angle_from_front = car_angle & 0xFFFu;
 	seen_angle = angle_from_front;
-	if (angle_from_front == 0u && OBJECT(current_object->turntable_car.car_select)->car_select.car_chosen != 0u)
+	if (angle_from_front == 0u && host_of(current_object)->turntable_car.car_select->car_select.car_chosen != 0u)
 	{
 		if (current_object->turntable_car.car == player_car->model)
 			current_object->palette += 4u;
@@ -862,7 +862,7 @@ void turntable_scenery_show(void)
 	}
 	item_place = host_of(current_object)->turntable_scenery.item_list;
 	saved_place = &current_object->turntable_scenery.item_places;
-	current_object->turntable_scenery.angle = OBJECT(current_object->turntable_scenery.car_select)->car_select.angle;
+	current_object->turntable_scenery.angle = host_of(current_object)->turntable_scenery.car_select->car_select.angle;
 	for (;;)
 	{
 		item_angle = item_place->angle;
@@ -994,7 +994,7 @@ void select_car_heading_show(void)
 		{
 			object = start_object();
 			object->handler = FUNCTION_select_instruction_show;
-			object->select_instruction.car_select = current_object->select_car_heading.car_select;
+			host_of(object)->select_instruction.car_select = host_of(current_object)->select_car_heading.car_select;
 			object->select_instruction.piece_animation = piece->animation;
 			object->palette = piece->palette;
 			object->x = piece->x;
@@ -1010,7 +1010,7 @@ void select_car_heading_show(void)
 		current_object->y = 0x30u;
 		current_object->select_car_heading.timer = 0x14u;
 		current_object->state++;
-		if (OBJECT(current_object->select_car_heading.car_select)->car_select.car_chosen != 0u)
+		if (host_of(current_object)->select_car_heading.car_select->car_select.car_chosen != 0u)
 		{
 			current_object->flags = 0u;
 			return;
@@ -1025,7 +1025,7 @@ void select_car_heading_show(void)
 		draw_object(0u);
 		return;
 	case 1:
-		if (OBJECT(current_object->select_car_heading.car_select)->car_select.car_chosen != 0u)
+		if (host_of(current_object)->select_car_heading.car_select->car_select.car_chosen != 0u)
 		{
 			current_object->flags = 0u;
 			return;
@@ -1040,7 +1040,7 @@ void select_car_heading_show(void)
 		draw_object(0u);
 		return;
 	case 2:
-		if (OBJECT(current_object->select_car_heading.car_select)->car_select.car_chosen != 0u)
+		if (host_of(current_object)->select_car_heading.car_select->car_select.car_chosen != 0u)
 		{
 			current_object->flags = 0u;
 			return;
@@ -1074,7 +1074,7 @@ void select_instruction_show(void)
 		piece_animation = current_object->select_instruction.piece_animation;
 		animation_start(piece_animation);
 		current_object->state++;
-		if (OBJECT(current_object->select_instruction.car_select)->car_select.car_chosen == 0u)
+		if (host_of(current_object)->select_instruction.car_select->car_select.car_chosen == 0u)
 		{
 			draw_object(0u);
 			animation_advance();
@@ -1084,7 +1084,7 @@ void select_instruction_show(void)
 		current_object->state++;
 		break;
 	case 1:
-		if (OBJECT(current_object->select_instruction.car_select)->car_select.car_chosen == 0u)
+		if (host_of(current_object)->select_instruction.car_select->car_select.car_chosen == 0u)
 		{
 			draw_object(0u);
 			animation_advance();
@@ -1102,7 +1102,7 @@ void select_instruction_show(void)
 			return;
 		}
 		current_object->state++;
-		if (OBJECT(current_object->select_instruction.car_select)->car_select.transmission_chosen != 0u)
+		if (host_of(current_object)->select_instruction.car_select->car_select.transmission_chosen != 0u)
 		{
 			current_object->flags = 0u;
 			return;
@@ -1113,7 +1113,7 @@ void select_instruction_show(void)
 	case 2:
 		break;
 	case 3:
-		if (OBJECT(current_object->select_instruction.car_select)->car_select.transmission_chosen != 0u)
+		if (host_of(current_object)->select_instruction.car_select->car_select.transmission_chosen != 0u)
 		{
 			current_object->flags = 0u;
 			return;
@@ -1132,7 +1132,7 @@ void select_instruction_show(void)
 		return;
 	}
 	current_object->state++;
-	if (OBJECT(current_object->select_instruction.car_select)->car_select.transmission_chosen != 0u)
+	if (host_of(current_object)->select_instruction.car_select->car_select.transmission_chosen != 0u)
 	{
 		current_object->flags = 0u;
 		return;
@@ -1168,14 +1168,14 @@ void transmission_choice_run(void)
 	case 0:
 		object = start_object();
 		object->handler = FUNCTION_automatic_panel_show;
-		object->automatic_panel.choice = address_of(current_object);
+		host_of(object)->automatic_panel.choice = current_object;
 		object = start_object();
 		object->handler = FUNCTION_manual_panel_show;
-		object->manual_panel.choice = address_of(current_object);
+		host_of(object)->manual_panel.choice = current_object;
 		current_object->transmission_choice.shown_transmission = 0xFFu;
 		current_object->state++;
 	case 1:
-		object = pointer_to(current_object->transmission_choice.car_select);
+		object = host_of(current_object)->transmission_choice.car_select;
 		current_object->y -= 0x10u;
 		second_scroll_y_address = object->car_select.second_scroll_y_address;
 		panels_y = VIDEO_REGISTER_WORDS(second_scroll_y_address)[0];
@@ -1184,7 +1184,7 @@ void transmission_choice_run(void)
 			return;
 		current_object->state++;
 	case 2:
-		if (OBJECT(current_object->transmission_choice.car_select)->car_select.transmission_chosen != 0u)
+		if (host_of(current_object)->transmission_choice.car_select->car_select.transmission_chosen != 0u)
 		{
 			current_object->transmission_choice.slide_step = 0x10;
 			couple_left_side = 0u;
@@ -1198,7 +1198,7 @@ void transmission_choice_run(void)
 			object->handler = FUNCTION_driver_couple_start;
 			object->driver_couple.left_side = couple_left_side;
 			current_object->state++;
-			object = pointer_to(current_object->transmission_choice.car_select);
+			object = host_of(current_object)->transmission_choice.car_select;
 			slide_step = (uint16_t)current_object->transmission_choice.slide_step;
 			current_object->x += slide_step;
 			second_scroll_x_address = object->car_select.second_scroll_x_address;
@@ -1222,7 +1222,7 @@ void transmission_choice_run(void)
 		}
 		break;
 	case 3:
-		object = pointer_to(current_object->transmission_choice.car_select);
+		object = host_of(current_object)->transmission_choice.car_select;
 		slide_step = (uint16_t)current_object->transmission_choice.slide_step;
 		current_object->x += slide_step;
 		second_scroll_x_address = object->car_select.second_scroll_x_address;
@@ -1272,7 +1272,7 @@ void automatic_panel_show(void)
 	case 0:
 		object = start_object();
 		object->handler = FUNCTION_transmission_label_start_automatic;
-		object->transmission_label.panel = address_of(current_object);
+		host_of(object)->transmission_label.panel = current_object;
 		current_object->draw_mode = 0xAu;
 		current_object->depth_layer = 0xF0u;
 		animation = AUTOMATIC_PANEL;
@@ -1286,7 +1286,7 @@ void automatic_panel_show(void)
 	case 1:
 		break;
 	case 2:
-		object = pointer_to(current_object->automatic_panel.choice);
+		object = host_of(current_object)->automatic_panel.choice;
 		current_object->x = 0u - object->x + current_object->x_offset;
 		current_object->y = 0u - object->y + current_object->y_offset;
 		draw_object(0u);
@@ -1295,14 +1295,14 @@ void automatic_panel_show(void)
 	if (player_car->transmission != 0u)
 	{
 		current_object->palette = 0x2AEu;
-		object = pointer_to(current_object->automatic_panel.choice);
+		object = host_of(current_object)->automatic_panel.choice;
 		current_object->x = 0u - object->x + current_object->x_offset;
 		current_object->y = 0u - object->y + current_object->y_offset;
 		draw_object(0u);
 		return;
 	}
 	step_palette();
-	object = pointer_to(current_object->automatic_panel.choice);
+	object = host_of(current_object)->automatic_panel.choice;
 	current_object->x = 0u - object->x + current_object->x_offset;
 	current_object->y = 0u - object->y + current_object->y_offset;
 	draw_object(0u);
@@ -1323,7 +1323,7 @@ void manual_panel_show(void)
 	case 0:
 		object = start_object();
 		object->handler = FUNCTION_transmission_label_start_manual;
-		object->transmission_label.panel = address_of(current_object);
+		host_of(object)->transmission_label.panel = current_object;
 		current_object->draw_mode = 0xAu;
 		current_object->depth_layer = 0xF0u;
 		animation = MANUAL_PANEL;
@@ -1338,7 +1338,7 @@ void manual_panel_show(void)
 	case 1:
 		break;
 	case 2:
-		object = pointer_to(current_object->manual_panel.choice);
+		object = host_of(current_object)->manual_panel.choice;
 		current_object->x = 0u - object->x + current_object->x_offset;
 		current_object->y = 0u - object->y + current_object->y_offset;
 		draw_object(0u);
@@ -1347,14 +1347,14 @@ void manual_panel_show(void)
 	if (player_car->transmission == 0u)
 	{
 		current_object->palette = 0x2AEu;
-		object = pointer_to(current_object->manual_panel.choice);
+		object = host_of(current_object)->manual_panel.choice;
 		current_object->x = 0u - object->x + current_object->x_offset;
 		current_object->y = 0u - object->y + current_object->y_offset;
 		draw_object(0u);
 		return;
 	}
 	step_palette();
-	object = pointer_to(current_object->manual_panel.choice);
+	object = host_of(current_object)->manual_panel.choice;
 	current_object->x = 0u - object->x + current_object->x_offset;
 	current_object->y = 0u - object->y + current_object->y_offset;
 	draw_object(0u);
@@ -1402,7 +1402,7 @@ void transmission_label_follow(void)
 {
 	struct object *object = NULL;
 
-	object = pointer_to(current_object->transmission_label.panel);
+	object = host_of(current_object)->transmission_label.panel;
 	if ((object->flags & 1u) == 0u)
 	{
 		current_object->flags = 0u;
@@ -1452,7 +1452,7 @@ void car_caption_show(void)
 	case 0:
 		object = start_object();
 		object->handler = FUNCTION_car_gears_caption_show;
-		object->car_gears_caption.car_select = current_object->car_caption.car_select;
+		host_of(object)->car_gears_caption.car_select = host_of(current_object)->car_caption.car_select;
 		current_object->draw_mode = 0u;
 		current_object->depth_layer = 0x19Eu;
 		animation = CAR_CAPTION_LETTERS;
@@ -1461,7 +1461,7 @@ void car_caption_show(void)
 		current_object->y = 0xC4u;
 		current_object->car_caption.timer = 0xAu;
 		current_object->state++;
-		if (OBJECT(current_object->car_caption.car_select)->car_select.car_chosen != 0u)
+		if (host_of(current_object)->car_caption.car_select->car_select.car_chosen != 0u)
 		{
 			current_object->flags = 0u;
 			return;
@@ -1484,7 +1484,7 @@ void car_caption_show(void)
 		draw_object(car_model);
 		return;
 	case 1:
-		if (OBJECT(current_object->car_caption.car_select)->car_select.car_chosen != 0u)
+		if (host_of(current_object)->car_caption.car_select->car_select.car_chosen != 0u)
 		{
 			current_object->flags = 0u;
 			return;
@@ -1507,7 +1507,7 @@ void car_caption_show(void)
 		draw_object(car_model);
 		return;
 	case 2:
-		if (OBJECT(current_object->car_caption.car_select)->car_select.car_chosen != 0u)
+		if (host_of(current_object)->car_caption.car_select->car_select.car_chosen != 0u)
 		{
 			current_object->flags = 0u;
 			return;
@@ -1554,7 +1554,7 @@ void car_gears_caption_show(void)
 		current_object->y = 0xD4u;
 		current_object->car_gears_caption.shown_car = 0xFFu;
 		current_object->state++;
-		if (OBJECT(current_object->car_gears_caption.car_select)->car_select.car_chosen != 0u)
+		if (host_of(current_object)->car_gears_caption.car_select->car_select.car_chosen != 0u)
 		{
 			current_object->flags = 0u;
 			return;
@@ -1576,7 +1576,7 @@ void car_gears_caption_show(void)
 		draw_object(car_model);
 		return;
 	case 1:
-		if (OBJECT(current_object->car_gears_caption.car_select)->car_select.car_chosen != 0u)
+		if (host_of(current_object)->car_gears_caption.car_select->car_select.car_chosen != 0u)
 		{
 			current_object->flags = 0u;
 			return;
@@ -1598,7 +1598,7 @@ void car_gears_caption_show(void)
 		draw_object(car_model);
 		return;
 	case 2:
-		if (OBJECT(current_object->car_gears_caption.car_select)->car_select.car_chosen != 0u)
+		if (host_of(current_object)->car_gears_caption.car_select->car_select.car_chosen != 0u)
 		{
 			current_object->flags = 0u;
 			return;
@@ -1645,7 +1645,7 @@ void waiting_banner_show(void)
 			current_object->y = 0x88u;
 			current_object->waiting_banner.timer = 0x14u;
 			current_object->state++;
-			if (OBJECT(current_object->waiting_banner.car_select)->car_select.entry_over == 0u)
+			if (host_of(current_object)->waiting_banner.car_select->car_select.entry_over == 0u)
 			{
 				timer = current_object->waiting_banner.timer;
 				current_object->waiting_banner.timer = timer - 1u;
@@ -1663,7 +1663,7 @@ void waiting_banner_show(void)
 			current_object->state = 3u;
 			continue;
 		case 1:
-			if (OBJECT(current_object->waiting_banner.car_select)->car_select.entry_over == 0u)
+			if (host_of(current_object)->waiting_banner.car_select->car_select.entry_over == 0u)
 			{
 				timer = current_object->waiting_banner.timer;
 				current_object->waiting_banner.timer = timer - 1u;
@@ -1691,7 +1691,7 @@ void waiting_banner_show(void)
 			draw_object(0u);
 			return;
 		case 2:
-			if (OBJECT(current_object->waiting_banner.car_select)->car_select.entry_over != 0u)
+			if (host_of(current_object)->waiting_banner.car_select->car_select.entry_over != 0u)
 			{
 				animation = WAIT_A_MINUTE_BANNER;
 				animation_start(animation);
@@ -1734,7 +1734,7 @@ void car_select_entries_run(void)
 	switch (current_object->state)
 	{
 	case 0:
-		current_object->car_select_entries.race_order = screen->host_record + 0x1Fu;
+		current_object->car_select_entries.race_order = address_of(host_of(screen)->host_record) + 0x1Fu;
 		current_object->car_select_entries.shown_players &= 0xFFFFFF00u;
 		current_object->car_select_entries.frames = 0u;
 		current_object->state++;
@@ -1800,15 +1800,15 @@ void car_select_entries_run(void)
 				if (car_flag == NULL)
 				{
 					object->handler = FUNCTION_choice_flag_start;
-					object->choice_flag.top_flag = address_of(object);
-					object->choice_flag.entries = address_of(current_object);
+					host_of(object)->choice_flag.top_flag = object;
+					host_of(object)->choice_flag.entries = current_object;
 					current_object->car_select_entries.car_flags[(int32_t)chosen_car] = address_of(object);
 				}
 				else
 				{
 					object->handler = FUNCTION_stacked_choice_flag_start;
-					object->stacked_choice_flag.below = car_flag->choice_flag.top_flag;
-					car_flag->choice_flag.top_flag = address_of(object);
+					host_of(object)->stacked_choice_flag.below = host_of(car_flag)->choice_flag.top_flag;
+					host_of(car_flag)->choice_flag.top_flag = object;
 				}
 				object->number = racer;
 				object->car = chosen_car;
@@ -1841,7 +1841,7 @@ void choice_flag_start(void)
 	current_object->choice_flag.angle = car << 9;
 	object = start_object();
 	object->handler = FUNCTION_choice_flag_number_start;
-	object->choice_flag_number.flag = address_of(current_object);
+	host_of(object)->choice_flag_number.flag = current_object;
 	current_object->handler = FUNCTION_choice_flag_follow;
 	choice_flag_follow();
 }
@@ -1857,7 +1857,7 @@ void choice_flag_follow(void)
 	uint8_t flags_shown = 0;
 	uint32_t turntable_depth_offset = 0, view_distance = 0;
 
-	object = pointer_to(current_object->choice_flag.entries);
+	object = host_of(current_object)->choice_flag.entries;
 	flags_shown = ~~object->car_select_entries.flags_visible;
 	current_object->choice_flag.visible = flags_shown;
 	if (flags_shown == 0u)
@@ -1866,7 +1866,7 @@ void choice_flag_follow(void)
 		return;
 	}
 	seen_angle = current_object->choice_flag.angle;
-	seen_angle = (uint16_t)(seen_angle - OBJECT(object->car_select_entries.car_select)->car_select.angle);
+	seen_angle = (uint16_t)(seen_angle - host_of(object)->car_select_entries.car_select->car_select.angle);
 	seen_angle = seen_angle & 0xFFFu;
 	ring_radius = screen->turntable_radius_offset + 0x140u;
 	flag_x = (int32_t)(sine_table[seen_angle] * ring_radius) >> 14;
@@ -1911,7 +1911,7 @@ void stacked_choice_flag_start(void)
 	current_object->palette = choice_flag_palettes[current_object->car];
 	object = start_object();
 	object->handler = FUNCTION_choice_flag_number_start;
-	object->choice_flag_number.flag = address_of(current_object);
+	host_of(object)->choice_flag_number.flag = current_object;
 	current_object->handler = FUNCTION_stacked_choice_flag_follow;
 	stacked_choice_flag_follow();
 }
@@ -1923,7 +1923,7 @@ void stacked_choice_flag_follow(void)
 	struct object *object = NULL;
 	uint8_t below_shown = 0;
 
-	object = pointer_to(current_object->stacked_choice_flag.below);
+	object = host_of(current_object)->stacked_choice_flag.below;
 	if ((object->flags & 0x20u) != 0u)
 	{
 		below_shown = ~~object->choice_flag.visible;
@@ -1947,7 +1947,7 @@ void choice_flag_number_start(void)
 
 	current_object->draw_mode = 0xAu;
 	current_object->depth_layer = 0xEFu;
-	animation = choice_flag_number_animations[world->car_numbers[OBJECT(current_object->choice_flag_number.flag)->choice_flag.player]];
+	animation = choice_flag_number_animations[world->car_numbers[host_of(current_object)->choice_flag_number.flag->choice_flag.player]];
 	animation_start(animation);
 	current_object->palette = 0x27u;
 	current_object->handler = FUNCTION_choice_flag_number_follow;
@@ -1961,7 +1961,7 @@ void choice_flag_number_follow(void)
 	struct object *object = NULL;
 	uint8_t flag_shown = 0;
 
-	object = pointer_to(current_object->choice_flag_number.flag);
+	object = host_of(current_object)->choice_flag_number.flag;
 	if ((object->flags & 0x20u) != 0u)
 	{
 		flag_shown = ~~object->choice_flag.visible;
@@ -2126,7 +2126,7 @@ void entry_countdown_start(void)
 	object->handler = FUNCTION_entry_banner_start;
 	object = start_object();
 	object->handler = FUNCTION_entry_car_ring_start;
-	current_object->entry_countdown.car_ring = address_of(object);
+	host_of(current_object)->entry_countdown.car_ring = object;
 	object = start_object();
 	object->handler = FUNCTION_entry_traffic_run;
 	current_object->draw_mode = 0u;
@@ -2166,7 +2166,7 @@ void entry_countdown_count(void)
 	remainder = 0u;
 	divux_pair(0x1Eu, &time_shown, &remainder);
 	current_object->frame = time_shown;
-	OBJECT(current_object->entry_countdown.car_ring)->entry_car_ring.copies = remainder;
+	host_of(current_object)->entry_countdown.car_ring->entry_car_ring.copies = remainder;
 	copy_table(address_of(screen) + 0xF12u, entry_countdown_lcd_texts[(remainder + 2u) / 5u], 0xEu);
 	remainder = 0u;
 	divux_pair(0xAu, &time_shown, &remainder);

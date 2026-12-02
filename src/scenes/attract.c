@@ -180,8 +180,8 @@ void car_presentation_update(void)
 		object->handler = FUNCTION_car_name_start;
 		object = start_object();
 		object->handler = FUNCTION_staff_credits_code_start;
-		object->staff_credits_code.presentation = address_of(current_object);
-		current_object->car_presentation.staff_credits_code = address_of(object);
+		host_of(object)->staff_credits_code.presentation = current_object;
+		host_of(current_object)->car_presentation.staff_credits_code = object;
 		current_object->state++;
 		background_setup = &car_presentation_backgrounds[screen->index];
 		set_up_background(background_setup);
@@ -268,7 +268,7 @@ void staff_credits_code_watch(void)
 	sound_code = 9u;
 	queue_sound(sound_code);
 	screen->mode_timer += 0x4B0u;
-	presentation_timer = current_object->staff_credits_code.presentation + 0x10u;
+	presentation_timer = address_of(host_of(current_object)->staff_credits_code.presentation) + 0x10u;
 	OBJECT(presentation_timer - 0x10u)->car_presentation.timer += 0x4B0u;
 	current_object->staff_credits_code.frames_left = 0x4B0u;
 	current_object->handler = FUNCTION_staff_credits_code_show;

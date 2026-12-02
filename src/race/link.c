@@ -18,8 +18,8 @@ void isdn_count_players(void)
 {
 	uint8_t player_sum = 0, players_this_side = 0;
 
-	players_this_side = RACE(screen->race_copy)->players_this_side;
-	player_sum = RACE(screen->race_copy)->players_other_side;
+	players_this_side = host_of(screen)->race_copy->players_this_side;
+	player_sum = host_of(screen)->race_copy->players_other_side;
 	world->isdn_players_this_side = players_this_side;
 	world->isdn_players_other_side = player_sum;
 	player_sum += players_this_side;
@@ -174,11 +174,11 @@ void isdn_status_update(void)
 	text_record = isdn_total_text;
 	print_text_layer(text_record);
 	cell = 0x6000u;
-	players_this_side = RACE(screen->race_copy)->players_this_side;
+	players_this_side = host_of(screen)->race_copy->players_this_side;
 	this_side_count = (uint8_t)players_this_side;
 	cell_place = TEXT_CELL(24, 12);
 	print_hex_byte(players_this_side, cell, cell_place);
-	players_other_side = RACE(screen->race_copy)->players_other_side;
+	players_other_side = host_of(screen)->race_copy->players_other_side;
 	other_side_count = (uint8_t)players_other_side;
 	cell_place = TEXT_CELL(24, 13);
 	print_hex_byte(players_other_side, cell, cell_place);
@@ -442,11 +442,11 @@ void network_check_result(uint32_t machine)
 	game->races[1].player = second_player;
 	game->screen_1.player = machine;
 	game->screen_2.player = second_player;
-	game->screen_1.race_copy = race_copy_offsets[machine] + GAME_VARIABLES;
-	game->screen_2.race_copy = race_copy_offsets[second_player] + GAME_VARIABLES;
+	host_of(&game->screen_1)->race_copy = pointer_to(race_copy_offsets[machine] + GAME_VARIABLES);
+	host_of(&game->screen_2)->race_copy = pointer_to(race_copy_offsets[second_player] + GAME_VARIABLES);
 	race = &game->races[0];
-	game->screen_1.race = RACE_1;
-	game->screen_2.race = RACE_2;
+	host_of(&game->screen_1)->race = &game->races[0];
+	host_of(&game->screen_2)->race = &game->races[1];
 	if (machine == 0u)
 	{
 		race->master_advertise_sound = game->eeprom.settings.advertise_sound;
@@ -1084,7 +1084,7 @@ uint32_t race_entries_update(uint32_t entry_place)
 	uint16_t old_entry_frames = 0;
 	uint32_t entrants_2 = 0;
 
-	race = pointer_to(screen->race);
+	race = host_of(screen)->race;
 	race_2 = &game->race_copies[0];
 	if (screen->player == 0u)
 	{
@@ -1282,8 +1282,8 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 	uint8_t racer_total = 0;
 	uint32_t swapped_player = 0;
 
-	race = pointer_to(screen->race);
-	race_2 = pointer_to(screen->host_record);
+	race = host_of(screen)->race;
+	race_2 = host_of(screen)->host_record;
 	if (screen->in_game != 0u)
 	{
 		if (screen->is_host != 0u)
@@ -1520,13 +1520,13 @@ void entry_invitation_step(void)
    checkpoint passes, the times), from the zeros at 100800. */
 void race_record_clear(void)
 {
-	memset(&RACE(screen->race)->state, 0, sizeof RACE(screen->race)->state);
+	memset(&RACE(address_of(host_of(screen)->race))->state, 0, sizeof RACE(address_of(host_of(screen)->race))->state);
 }
 
 /* Marks the screen's player ready in its race record (ready), after its selections. */
 void set_player_ready(void)
 {
-	RACE(screen->race)->state.ready = 0xFFu;
+	host_of(screen)->race->state.ready = 0xFFu;
 }
 
 /* Whether a player of the race has not marked itself ready yet (zero set): byte 5C of each one's
@@ -1537,7 +1537,7 @@ uint32_t players_not_ready(void)
 	uint32_t race = 0, racers_left = 0;
 	uint8_t ready = 0;
 
-	race = screen->host_record + 0x1Fu;
+	race = address_of(host_of(screen)->host_record) + 0x1Fu;
 	racers_left = RACE(race - 0x1Fu)->racer_count;
 	race++;
 	do
@@ -1855,13 +1855,13 @@ void link_send_records(void)
 			board_records -= 2u;
 			io_write16(board_records, (uint8_t)race->state.world_x);
 			board_records -= 2u;
-			io_write16(board_records, race->link_brake);
+			io_write16(board_records, race->link_inputs.brake);
 			board_records -= 2u;
-			io_write16(board_records, race->link_gas);
+			io_write16(board_records, race->link_inputs.gas);
 			board_records -= 2u;
-			io_write16(board_records, race->link_wheel);
+			io_write16(board_records, race->link_inputs.wheel);
 			board_records -= 2u;
-			io_write16(board_records, race->link_buttons);
+			io_write16(board_records, race->link_inputs.buttons);
 			board_records -= 2u;
 			io_write16(board_records, race->link_status);
 			board_records -= 2u;

@@ -62,7 +62,7 @@ void speedometer_update(void)
 		animation_start(animation);
 		return;
 	case 1:
-		speed_kmh = OBJECT(player_car->object)->player_car.speed;
+		speed_kmh = host_of(player_car)->object->player_car.speed;
 		screen->shown_speed = speed_kmh;
 		if (speed_kmh != 0u)
 		{
@@ -179,7 +179,7 @@ void gear_indicator_update(void)
 				current_object->gear_indicator.hint_started = 0xFFu;
 				object = start_object();
 				object->handler = FUNCTION_shift_up_hint_update;
-				object->shift_up_hint.indicator = address_of(current_object);
+				host_of(object)->shift_up_hint.indicator = current_object;
 				object->shift_up_hint.gear = gear;
 			}
 		}
@@ -218,8 +218,8 @@ void shift_up_hint_update(void)
 		{
 			current_object->flags = 0u;
 			current_object->flags_high = 0u;
-			OBJECT(current_object->shift_up_hint.indicator)->gear_indicator.hint_started = 0u;
-			OBJECT(current_object->shift_up_hint.indicator)->gear_indicator.redline_frames = 0u;
+			host_of(current_object)->shift_up_hint.indicator->gear_indicator.hint_started = 0u;
+			host_of(current_object)->shift_up_hint.indicator->gear_indicator.redline_frames = 0u;
 			return;
 		}
 		blink = (uint8_t)(current_object->shift_up_hint.blink + 1u);
@@ -251,14 +251,14 @@ void place_count_update(void)
 		if (current_object->place_count.place != initial_place)
 		{
 			current_object->place_count.place = initial_place;
-			object = pointer_to(current_object->place_count.number);
+			object = host_of(current_object)->place_count.number;
 			object->place_number.place = initial_place;
 			object->state = 2u;
 		}
 		draw_object(initial_place);
 		return;
 	}
-	racer_count = RACE(screen->host_record)->racer_count;
+	racer_count = host_of(screen)->host_record->racer_count;
 	count_frame = (uint8_t)(racer_count - 1u);
 	if (racer_count == 1u)
 	{
@@ -279,13 +279,13 @@ void place_count_update(void)
 	object = start_object();
 	object->handler = FUNCTION_place_number_update;
 	object->place_number.place = place;
-	current_object->place_count.number = address_of(object);
+	host_of(current_object)->place_count.number = object;
 	current_object->state++;
 	initial_place = screen->place;
 	if (current_object->place_count.place != initial_place)
 	{
 		current_object->place_count.place = initial_place;
-		object = pointer_to(current_object->place_count.number);
+		object = host_of(current_object)->place_count.number;
 		object->place_number.place = initial_place;
 		object->state = 2u;
 	}
@@ -412,7 +412,7 @@ void lap_timer_update(void)
 		object->lap_timer.text_x = 0xF8u;
 		object->lap_timer.text_y = 0xEu;
 		object->lap_timer.text_attribute = 0x90u;
-		current_object->lap_timer.checkpoints = RACE(screen->race_copy)->state.stage_count;
+		current_object->lap_timer.checkpoints = host_of(screen)->race_copy->state.stage_count;
 		current_object->state++;
 		return;
 	case 2:
@@ -528,7 +528,7 @@ void start_message_update(void)
 		dj_message = (uint8_t)(0x21u + screen->car_number);
 		start_dj_message((uint8_t)dj_message);
 		current_object->state++;
-		if (OBJECT(player_car->object)->player_car.timer != 0x1Eu)
+		if (host_of(player_car)->object->player_car.timer != 0x1Eu)
 		{
 			draw_object(dj_message);
 			return;
@@ -541,7 +541,7 @@ void start_message_update(void)
 		current_object->state++;
 		break;
 	case 1:
-		if (OBJECT(player_car->object)->player_car.timer != 0x1Eu)
+		if (host_of(player_car)->object->player_car.timer != 0x1Eu)
 		{
 			draw_object(dj_message);
 			return;
@@ -566,7 +566,7 @@ void start_message_update(void)
 		draw_object(dj_message);
 		return;
 	}
-	if (OBJECT(player_car->object)->player_car.timer != 0u)
+	if (host_of(player_car)->object->player_car.timer != 0u)
 	{
 		draw_object(dj_message);
 		return;
@@ -601,7 +601,7 @@ void time_left_display_update(void)
 	switch (current_object->state)
 	{
 	case 0:
-		time_left = RACE(screen->host_record)->state.time_left;
+		time_left = host_of(screen)->host_record->state.time_left;
 		if (time_left == 0u)
 			return;
 		player_car->time_left = time_left;
@@ -609,30 +609,30 @@ void time_left_display_update(void)
 		time_digits_start();
 		return;
 	case 1:
-		if (OBJECT(player_car->object)->state != 1u)
+		if (host_of(player_car)->object->state != 1u)
 		{
 			current_object->state++;
 			time_left_display_check_extension();
-			if (RACE(screen->race_copy)->state.finished == 0u)
-				player_car->time_left = RACE(screen->host_record)->state.time_left;
+			if (host_of(screen)->race_copy->state.finished == 0u)
+				player_car->time_left = host_of(screen)->host_record->state.time_left;
 		}
 		break;
 	case 2:
 		time_left_display_check_extension();
-		if (RACE(screen->race_copy)->state.finished == 0u)
-			player_car->time_left = RACE(screen->host_record)->state.time_left;
+		if (host_of(screen)->race_copy->state.finished == 0u)
+			player_car->time_left = host_of(screen)->host_record->state.time_left;
 		break;
 	case 3:
 		time_left_display_check_extension();
-		shown_time = RACE(screen->host_record)->state.time_left;
+		shown_time = host_of(screen)->host_record->state.time_left;
 		if (shown_time != 0u)
 		{
 			player_car->time_left = shown_time;
 			current_object->state--;
 			player_car->time_up = 0u;
-			OBJECT(player_car->object)->state = 2u;
-			OBJECT(player_car->object)->player_car.step = 0u;
-			OBJECT(player_car->object)->player_car.state_high = 0u;
+			host_of(player_car)->object->state = 2u;
+			host_of(player_car)->object->player_car.step = 0u;
+			host_of(player_car)->object->player_car.state_high = 0u;
 		}
 		shown_time = binary_to_bcd(shown_time);
 		time_digits_draw(shown_time);
@@ -644,15 +644,15 @@ void time_left_display_update(void)
 		current_object->state++;
 		player_car->time_up = 0xFFu;
 		time_left_display_check_extension();
-		shown_time = RACE(screen->host_record)->state.time_left;
+		shown_time = host_of(screen)->host_record->state.time_left;
 		if (shown_time != 0u)
 		{
 			player_car->time_left = shown_time;
 			current_object->state--;
 			player_car->time_up = 0u;
-			OBJECT(player_car->object)->state = 2u;
-			OBJECT(player_car->object)->player_car.step = 0u;
-			OBJECT(player_car->object)->player_car.state_high = 0u;
+			host_of(player_car)->object->state = 2u;
+			host_of(player_car)->object->player_car.step = 0u;
+			host_of(player_car)->object->player_car.state_high = 0u;
 		}
 		shown_time = binary_to_bcd(shown_time);
 		time_digits_draw(shown_time);
@@ -904,7 +904,7 @@ void goal_update(void)
 		player_car->at_goal = 0xFFu;
 		current_object->state++;
 	case 1:
-		if (RACE(screen->race)->state.finished == 0u)
+		if (host_of(screen)->race->state.finished == 0u)
 			return;
 		player_car->at_goal = 0xFFu;
 		current_object->draw_mode = 8u;
@@ -991,7 +991,7 @@ void goal_update(void)
 	start_song_title(song_title);
 	sound_code = 0x10u;
 	request_sound((uint8_t)sound_code);
-	if (RACE(screen->host_record)->racer_count != 1u)
+	if (host_of(screen)->host_record->racer_count != 1u)
 	{
 		result_object = start_object();
 		result_object->handler = FUNCTION_race_result_start;
@@ -1139,7 +1139,7 @@ void branch_arrow_update(void)
 		current_object->x = 0xA0u;
 		current_object->y = 0xD0u;
 		host_of(current_object)->branch_arrow.palette_list = branch_arrow_palette_steps;
-		current_object->branch_arrow.leave_segment = RACE(screen->race_copy)->state.segment + 0x39u;
+		current_object->branch_arrow.leave_segment = host_of(screen)->race_copy->state.segment + 0x39u;
 		current_object->state++;
 	case 1:
 		if (player_car->race_over != 0u)
@@ -1147,7 +1147,7 @@ void branch_arrow_update(void)
 			current_object->flags = 0u;
 			return;
 		}
-		if ((int16_t)RACE(screen->race_copy)->state.segment < (int16_t)current_object->branch_arrow.leave_segment)
+		if ((int16_t)host_of(screen)->race_copy->state.segment < (int16_t)current_object->branch_arrow.leave_segment)
 		{
 			palette_list = host_of(current_object)->branch_arrow.palette_list;
 			palette = palette_list[0];
@@ -1213,7 +1213,7 @@ void checkpoint_board_update(void)
 	switch (current_object->state)
 	{
 	case 0:
-		race = screen->host_record + 0x1Fu;
+		race = address_of(host_of(screen)->host_record) + 0x1Fu;
 		racers_left = RACE(race - 0x1Fu)->racer_count;
 		race++;
 		do
@@ -1365,7 +1365,7 @@ void checkpoint_board_update(void)
 		current_object->checkpoint_board.rows_left = rows_left - 1u;
 	} while (rows_left != 1u);
 	leave_segment = current_object->checkpoint_board.leave_segment;
-	if (leave_segment != 0u && (int16_t)leave_segment <= (int16_t)RACE(screen->race_copy)->state.segment)
+	if (leave_segment != 0u && (int16_t)leave_segment <= (int16_t)host_of(screen)->race_copy->state.segment)
 		current_object->checkpoint_board.leave_segment = 0u;
 	if (current_object->checkpoint_board.rows_shown == 0u)
 	{

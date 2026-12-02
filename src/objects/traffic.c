@@ -41,9 +41,9 @@ void traffic_spawner_update(void)
 		built_stage = screen->built_stage;
 		current_object->traffic_spawner.stage = built_stage;
 		host_of(current_object)->traffic_spawner.list = stage_road_object_lists[built_stage];
-		current_object->traffic_spawner.traffic_level = (uint8_t)(8u - RACE(screen->host_record)->racer_count + game->eeprom.settings.game_difficulty);
+		current_object->traffic_spawner.traffic_level = (uint8_t)(8u - host_of(screen)->host_record->racer_count + game->eeprom.settings.game_difficulty);
 		screen->traffic_draw_distance = screen->draw_distance >> 7;
-		screen->traffic_racer_list = screen->host_record + 0x1Fu;
+		screen->traffic_racer_list = address_of(host_of(screen)->host_record) + 0x1Fu;
 		screen->traffic_count = 0u;
 		current_object->state++;
 		return;
@@ -146,7 +146,7 @@ void traffic_car_start_convoy(void)
 		object->handler = FUNCTION_traffic_follower_update;
 		object->traffic_follower.stop_distance = leader->traffic.stop_distance;
 		host_of(object)->traffic_follower.record = record;
-		object->traffic_follower.leader = address_of(leader);
+		host_of(object)->traffic_follower.leader = leader;
 		leader = object;
 		screen->traffic_count++;
 	}
@@ -172,7 +172,7 @@ void traffic_car_update(void)
 	case 1:
 		break;
 	}
-	if (player_car->at_goal != 0u && (int16_t)(current_object->position - 8u) < (int16_t)RACE(screen->race_copy)->state.window_segment)
+	if (player_car->at_goal != 0u && (int16_t)(current_object->position - 8u) < (int16_t)host_of(screen)->race_copy->state.window_segment)
 	{
 		screen->traffic_count--;
 		current_object->flags = 0u;
@@ -258,7 +258,7 @@ void traffic_car_draw(uint16_t position_fraction)
 		current_object->flags = 0u;
 		return;
 	}
-	race = pointer_to(screen->race_copy);
+	race = host_of(screen)->race_copy;
 	seen_from = (uint16_t)(position - screen->traffic_draw_distance);
 	segment = race->state.segment;
 	if (current_object->traffic.passed != 0u)
@@ -340,7 +340,7 @@ void traffic_car_draw(uint16_t position_fraction)
    of animation 35C and eight of 35D); the scenarios start it only for a frame or two. */
 void traffic_follower_update(void)
 {
-	if (OBJECT(current_object->traffic_follower.leader)->flags == 0u)
+	if (host_of(current_object)->traffic_follower.leader->flags == 0u)
 	{
 		screen->traffic_count--;
 		current_object->flags = 0u;
@@ -361,7 +361,7 @@ void traffic_follower_update(void)
    has ended it ends too (screen traffic_count less 1). */
 void pulled_vehicle_update(void)
 {
-	if (OBJECT(current_object->pulled_vehicle.leader)->flags == 0u)
+	if (host_of(current_object)->pulled_vehicle.leader->flags == 0u)
 	{
 		screen->traffic_count--;
 		current_object->flags = 0u;
@@ -391,7 +391,7 @@ void traffic_stopping_car_update(void)
 	case 1:
 		break;
 	}
-	if (player_car->at_goal != 0u && (int16_t)(current_object->position - 8u) < (int16_t)RACE(screen->race_copy)->state.window_segment)
+	if (player_car->at_goal != 0u && (int16_t)(current_object->position - 8u) < (int16_t)host_of(screen)->race_copy->state.window_segment)
 	{
 		screen->traffic_count--;
 		current_object->flags = 0u;
@@ -458,7 +458,7 @@ void traffic_figure_start_team(void)
 		object->handler = FUNCTION_pulled_vehicle_update;
 		object->pulled_vehicle.stop_distance = leader->traffic.stop_distance;
 		host_of(object)->pulled_vehicle.record = record;
-		object->pulled_vehicle.leader = address_of(leader);
+		host_of(object)->pulled_vehicle.leader = leader;
 		leader = object;
 		screen->traffic_count++;
 	}
@@ -533,7 +533,7 @@ void traffic_figure_update(void)
 		animation_start(animation);
 		return;
 	case 1:
-		if (player_car->at_goal != 0u && (int16_t)(current_object->position - 8u) < (int16_t)RACE(screen->race_copy)->state.window_segment)
+		if (player_car->at_goal != 0u && (int16_t)(current_object->position - 8u) < (int16_t)host_of(screen)->race_copy->state.window_segment)
 		{
 			screen->traffic_count--;
 			current_object->flags = 0u;
@@ -572,7 +572,7 @@ void traffic_figure_update(void)
 			current_object->flags = 0u;
 			return;
 		}
-		race = pointer_to(screen->race_copy);
+		race = host_of(screen)->race_copy;
 		seen_from = (uint16_t)(position - screen->traffic_draw_distance);
 		if ((int16_t)position < (int16_t)race->state.window_segment || (int16_t)race->state.window_segment <= (int16_t)seen_from)
 			return;

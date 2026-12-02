@@ -99,7 +99,7 @@ void draw_object_between_segments(uint32_t *p_leftover, uint32_t *p_sprite_entry
 	uint16_t window_segment = 0, segment = 0;
 
 	position = (uint16_t)current_object->position;
-	window_segment = RACE(screen->race_copy)->state.window_segment;
+	window_segment = host_of(screen)->race_copy->state.window_segment;
 	segment = position;
 	projected_offset = (uint16_t)(segment - window_segment);
 	if ((int16_t)window_segment <= (int16_t)segment)
@@ -148,7 +148,7 @@ void draw_object_from_road_edge(uint32_t *p_leftover, uint32_t *p_sprite_entry, 
 
 	position = (uint16_t)current_object->position;
 	ring_offset = position;
-	window_segment = RACE(screen->race_copy)->state.window_segment;
+	window_segment = host_of(screen)->race_copy->state.window_segment;
 	segment = position;
 	projected_offset = (uint16_t)(segment - window_segment);
 	if ((int16_t)window_segment <= (int16_t)segment)
@@ -190,7 +190,7 @@ void draw_object_from_road_edge_unshifted(uint32_t *p_leftover, uint32_t *p_spri
 
 	position = (uint16_t)current_object->position;
 	ring_offset = position;
-	window_segment = RACE(screen->race_copy)->state.window_segment;
+	window_segment = host_of(screen)->race_copy->state.window_segment;
 	segment = position;
 	projected_offset = (uint16_t)(segment - window_segment);
 	if ((int16_t)window_segment <= (int16_t)segment)
@@ -233,7 +233,7 @@ void draw_object_from_road_edge_doubled(uint32_t *p_leftover, uint32_t *p_sprite
 
 	position = (uint16_t)current_object->position;
 	ring_offset = position;
-	window_segment = RACE(screen->race_copy)->state.window_segment;
+	window_segment = host_of(screen)->race_copy->state.window_segment;
 	segment = position;
 	projected_offset = (uint16_t)(segment - window_segment);
 	if ((int16_t)window_segment <= (int16_t)segment)
@@ -307,7 +307,7 @@ void draw_object_at_segment(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint
 	uint16_t window_segment = 0, segment = 0;
 
 	position = (uint16_t)current_object->position;
-	window_segment = RACE(screen->race_copy)->state.window_segment;
+	window_segment = host_of(screen)->race_copy->state.window_segment;
 	segment = position;
 	projected_offset = (uint16_t)(segment - window_segment);
 	if ((int16_t)window_segment <= (int16_t)segment)
@@ -942,7 +942,7 @@ void road_row_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_ste
 
 	item_position = (uint16_t)current_object->road_row.first_position;
 	item_count = (uint16_t)current_object->road_row.end_position;
-	window_then_width_bits = RACE(screen->race_copy)->state.window_segment;
+	window_then_width_bits = host_of(screen)->race_copy->state.window_segment;
 	view_end = (uint16_t)(window_then_width_bits + (screen->draw_distance >> 7));
 	spacing = current_object->road_row.spacing;
 	if ((int16_t)item_count <= (int16_t)window_then_width_bits)
@@ -1171,7 +1171,7 @@ void road_row_pair_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *
 	mirror_bits = 0x43u;
 	item_position = (uint16_t)current_object->road_row.first_position;
 	item_count = (uint16_t)current_object->road_row.end_position;
-	window_then_width_bits = RACE(screen->race_copy)->state.window_segment;
+	window_then_width_bits = host_of(screen)->race_copy->state.window_segment;
 	view_end = (uint16_t)(window_then_width_bits + (screen->draw_distance >> 7));
 	spacing = current_object->road_row.spacing;
 	if ((int16_t)item_count <= (int16_t)window_then_width_bits)

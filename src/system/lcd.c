@@ -644,7 +644,7 @@ void lcd_race_info_update(void)
 	switch (current_object->state)
 	{
 	case 0:
-		countdown = OBJECT(player_car->object)->player_car.timer;
+		countdown = host_of(player_car)->object->player_car.timer;
 		if (countdown != 0u)
 		{
 			countdown_frames = 0u;
@@ -653,8 +653,8 @@ void lcd_race_info_update(void)
 			screen->lcd_text[9] = countdown + 0x31u;
 			return;
 		}
-		current_object->lcd_race_info.racer_count = RACE(screen->host_record)->racer_count;
-		current_object->lcd_race_info.order_list = screen->host_record + 0x20u;
+		current_object->lcd_race_info.racer_count = host_of(screen)->host_record->racer_count;
+		current_object->lcd_race_info.order_list = address_of(host_of(screen)->host_record) + 0x20u;
 		current_object->lcd_race_info.page_frames = 0x96u;
 		current_object->state++;
 		current_object->lcd_race_info.page_step = 0u;
@@ -736,7 +736,7 @@ void lcd_race_info_update(void)
 	switch (current_object->lcd_race_info.page_step)
 	{
 	case 0:
-		if (RACE(screen->host_record)->racer_count == 1u)
+		if (host_of(screen)->host_record->racer_count == 1u)
 		{
 			current_object->lcd_race_info.page++;
 			switch (current_object->lcd_race_info.page_step)

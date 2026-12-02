@@ -22,7 +22,7 @@ void race_cars_start(void)
 	struct object *object = NULL, *occupant = NULL;
 	struct race *record = NULL;
 
-	race = screen->host_record + 0x1Fu;
+	race = address_of(host_of(screen)->host_record) + 0x1Fu;
 	cars_left = RACE(race - 0x1Fu)->racer_count;
 	race++;
 	do
@@ -32,7 +32,7 @@ void race_cars_start(void)
 		object->handler = FUNCTION_race_car_draw;
 		object->race_car.player = player;
 		record = pointer_to(race_copy_offsets[player] + GAME_VARIABLES);
-		object->race_car.record = address_of(record);
+		host_of(object)->race_car.record = record;
 		model = (uint8_t)(record->state.car_choice_and_model >> 8u);
 		object->race_car.model = model;
 		object->race_car.first_body_piece = race_car_first_body_pieces[model];
@@ -60,7 +60,7 @@ void race_cars_start(void)
 		object->race_car.tag_animation = race_car_tag_animations[car_number];
 		object->race_car.tag_palette = race_car_tag_palettes[model];
 		object->race_car.blink_counter = race_car_blink_starts[car_number];
-		object->race_car.rival = car_number - RACE(screen->race_copy)->car_number;
+		object->race_car.rival = car_number - host_of(screen)->race_copy->car_number;
 		r12 = LINKED(r12, (uint16_t)address_of(object));
 		driver_occupant = model;
 		race++;
@@ -123,7 +123,7 @@ void race_car_draw(void)
 		return;
 	window_segment = player_car->window_segment;
 	far_segment = (uint16_t)(window_segment + (screen->draw_distance >> 7));
-	race = pointer_to(current_object->race_car.record);
+	race = host_of(current_object)->race_car.record;
 	segment = race->state.segment;
 	if (current_object->race_car.rival == 0u)
 	{
@@ -303,7 +303,7 @@ void race_car_draw(void)
 				player_car->crash_body_shown = 0xFFu;
 		}
 	}
-	if (screen->race_started == 0u && OBJECT(player_car->object)->player_car.timer >= 0x3Cu)
+	if (screen->race_started == 0u && host_of(player_car)->object->player_car.timer >= 0x3Cu)
 	{
 		if (current_object->race_car.rival != 0u)
 		{
@@ -420,7 +420,7 @@ void race_car_draw_behind(uint32_t sprite_entry, struct race *race, uint32_t *p_
 
 	current_object->race_car.special_body = 0u;
 	current_object->race_car.gesture_shown = 0u;
-	own_race = pointer_to(screen->race_copy);
+	own_race = host_of(screen)->race_copy;
 	distance_behind = own_race->state.segment;
 	distance_behind = (uint16_t)(distance_behind - race->state.segment);
 	past_limit = distance_behind - 0x100u;

@@ -4429,10 +4429,7 @@ field race 24 race_order_4_7 u32
 field race 29 players_this_side u8
 field race 2A players_other_side u8
 field race 2B link_status u8
-field race 2C link_buttons u8
-field race 2D link_wheel u8
-field race 2E link_gas u8
-field race 2F link_brake u8
+member race 2C link_inputs seat_inputs   # the buttons, wheel, gas and brake the link board gave for this machine's seat (queue_screen_inputs takes them as a seat's inputs)
 field race_state 0 world_x s32
 field race_state 4 world_y s32
 field race_state 8 world_z s32

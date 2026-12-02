@@ -218,7 +218,7 @@ void queue_screen_inputs(struct screen *seat_screen, struct seat_inputs *seat_re
 	uint32_t wheel_long = 0;
 
 	if (game->eeprom.settings.isdn_mode != 0u)
-		seat_record = pointer_to(seat_screen->race_copy + 0x2Cu);
+		seat_record = &host_of(seat_screen)->race_copy->link_inputs;
 	inputs = (uint8_t)~io_read8(io_chip + 2u);
 	seat_inputs = (seat_record->buttons | ((uint32_t)seat_record->wheel << 8u) | ((uint32_t)seat_record->gas << 16u) | ((uint32_t)seat_record->brake << 24u));
 	input_write_place = seat_screen->input_write_place;
@@ -256,7 +256,7 @@ uint32_t take_screen_inputs(void)
 	buttons_place->buttons_released = buttons & ~inputs;
 	if (game->eeprom.settings.isdn_mode != 0u)
 	{
-		new_link_status = RACE(screen->race_copy)->link_status;
+		new_link_status = host_of(screen)->race_copy->link_status;
 		new_status = new_link_status;
 		old_link_status = screen->link_status;
 		screen->link_status = new_status;

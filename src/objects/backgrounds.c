@@ -58,9 +58,9 @@ void race_background_update(void)
 		race_background_layer_setup = &race_background_layer_setups[(int32_t)index];
 		current_object->race_background.scroll_x_address = race_background_layer_setup->scroll_x_address;
 		current_object->race_background.scroll_y_address = race_background_layer_setup->scroll_y_address;
-		current_object->race_background.tile_bank_address = race_background_layer_setup->tile_bank_address;
+		host_of(current_object)->race_background.tile_bank_address = pointer_to(race_background_layer_setup->tile_bank_address);
 		page_word_address = pointer_to(race_background_layer_setup->page_word_address);
-		current_object->race_background.page_word_address = address_of(page_word_address);
+		host_of(current_object)->race_background.page_word_address = page_word_address;
 		upper_pages_long = background_page_words[current_object->race_background.page_half * 8u];
 		page_word_address->upper_pages = (uint16_t)upper_pages_long;
 		page_word_address->lower_pages = (uint16_t)(upper_pages_long >> 16u);
@@ -93,7 +93,7 @@ void race_background_update(void)
 		} while (page_count != 0u);
 		OBJECT_TILE_PAGES(r12)[0] = 0xFFFFFFFFu;
 		r12 = unpack_tile_pages(tile_page_list, r12);
-		TILEMAP_BANKS(current_object->race_background.tile_bank_address)->tile_bank = stage_tile_banks[screen->first_stage];
+		host_of(current_object)->race_background.tile_bank_address->tile_bank = stage_tile_banks[screen->first_stage];
 		screen->background_changing = 0u;
 		screen->stage_background_change = 0u;
 		screen->backdrops_leaving = 0u;
@@ -194,11 +194,11 @@ void race_background_update(void)
 			background = current_object->race_background.background;
 			palettes = background_palettes[background];
 			queue_palette_list(palettes);
-			TILEMAP_BANKS(current_object->race_background.tile_bank_address)->tile_bank = background_tile_banks[background];
+			host_of(current_object)->race_background.tile_bank_address->tile_bank = background_tile_banks[background];
 			next_page_words = host_of(current_object)->race_background.next_page_words;
 			upper_pages_long_2 = next_page_words[0];
-			TILEMAP_PAGES(current_object->race_background.page_word_address)->upper_pages = (uint16_t)upper_pages_long_2;
-			TILEMAP_PAGES(current_object->race_background.page_word_address)->lower_pages = (uint16_t)(upper_pages_long_2 >> 16u);
+			host_of(current_object)->race_background.page_word_address->upper_pages = (uint16_t)upper_pages_long_2;
+			host_of(current_object)->race_background.page_word_address->lower_pages = (uint16_t)(upper_pages_long_2 >> 16u);
 			host_of(current_object)->race_background.next_page_words = next_page_words + 1;
 			current_object->race_background.change_step++;
 			break;
@@ -213,8 +213,8 @@ void race_background_update(void)
 			{
 				next_page_words = host_of(current_object)->race_background.next_page_words;
 				upper_pages_long_3 = next_page_words[0];
-				TILEMAP_PAGES(current_object->race_background.page_word_address)->upper_pages = (uint16_t)upper_pages_long_3;
-				TILEMAP_PAGES(current_object->race_background.page_word_address)->lower_pages = (uint16_t)(upper_pages_long_3 >> 16u);
+				host_of(current_object)->race_background.page_word_address->upper_pages = (uint16_t)upper_pages_long_3;
+				host_of(current_object)->race_background.page_word_address->lower_pages = (uint16_t)(upper_pages_long_3 >> 16u);
 				host_of(current_object)->race_background.next_page_words = next_page_words + 1;
 				current_object->race_background.change_step++;
 				break;
@@ -224,8 +224,8 @@ void race_background_update(void)
 			start_palette_fades(road_fades);
 			next_page_words = host_of(current_object)->race_background.next_page_words;
 			upper_pages_long_4 = next_page_words[0];
-			TILEMAP_PAGES(current_object->race_background.page_word_address)->upper_pages = (uint16_t)upper_pages_long_4;
-			TILEMAP_PAGES(current_object->race_background.page_word_address)->lower_pages = (uint16_t)(upper_pages_long_4 >> 16u);
+			host_of(current_object)->race_background.page_word_address->upper_pages = (uint16_t)upper_pages_long_4;
+			host_of(current_object)->race_background.page_word_address->lower_pages = (uint16_t)(upper_pages_long_4 >> 16u);
 			host_of(current_object)->race_background.next_page_words = next_page_words + 1;
 			current_object->race_background.change_step++;
 			break;
@@ -244,8 +244,8 @@ void race_background_update(void)
 			race_background_fade_palettes(fades);
 			next_page_words = host_of(current_object)->race_background.next_page_words;
 			upper_pages_long_5 = next_page_words[0];
-			TILEMAP_PAGES(current_object->race_background.page_word_address)->upper_pages = (uint16_t)upper_pages_long_5;
-			TILEMAP_PAGES(current_object->race_background.page_word_address)->lower_pages = (uint16_t)(upper_pages_long_5 >> 16u);
+			host_of(current_object)->race_background.page_word_address->upper_pages = (uint16_t)upper_pages_long_5;
+			host_of(current_object)->race_background.page_word_address->lower_pages = (uint16_t)(upper_pages_long_5 >> 16u);
 			host_of(current_object)->race_background.next_page_words = next_page_words + 1;
 			current_object->race_background.change_step++;
 			break;
@@ -254,8 +254,8 @@ void race_background_update(void)
 				break;
 			next_page_words = host_of(current_object)->race_background.next_page_words;
 			upper_pages_long_6 = next_page_words[0];
-			TILEMAP_PAGES(current_object->race_background.page_word_address)->upper_pages = (uint16_t)upper_pages_long_6;
-			TILEMAP_PAGES(current_object->race_background.page_word_address)->lower_pages = (uint16_t)(upper_pages_long_6 >> 16u);
+			host_of(current_object)->race_background.page_word_address->upper_pages = (uint16_t)upper_pages_long_6;
+			host_of(current_object)->race_background.page_word_address->lower_pages = (uint16_t)(upper_pages_long_6 >> 16u);
 			host_of(current_object)->race_background.next_page_words = next_page_words + 1;
 			current_object->race_background.change_step++;
 			break;
@@ -321,7 +321,7 @@ void race_background_start_lower_animation(void)
 	object = start_object();
 	object->race_background_lower_animation.delay = 2u;
 	object->race_background_lower_animation.step = screen->index;
-	object->race_background_lower_animation.page_word_address = current_object->race_background.page_word_address;
+	host_of(object)->race_background_lower_animation.page_word_address = host_of(current_object)->race_background.page_word_address;
 	object->handler = FUNCTION_race_background_lower_animation_wait;
 }
 
@@ -357,7 +357,7 @@ void race_background_lower_animation_cycle(void)
 		step = (uint8_t)(step + 2u);
 		step = step & 7u;
 		current_object->race_background_lower_animation.step = step;
-		TILEMAP_PAGES(current_object->race_background_lower_animation.page_word_address)->lower_pages = background_lower_animation_page_pairs[step];
+		host_of(current_object)->race_background_lower_animation.page_word_address->lower_pages = background_lower_animation_page_pairs[step];
 	}
 }
 
@@ -374,7 +374,7 @@ void race_background_start_upper_animation(uint32_t animation)
 	object = start_object();
 	object->race_background_upper_animation.delay = 3u;
 	object->race_background_upper_animation.step = screen->index;
-	object->race_background_upper_animation.page_word_address = current_object->race_background.page_word_address;
+	host_of(object)->race_background_upper_animation.page_word_address = host_of(current_object)->race_background.page_word_address;
 	object->handler = FUNCTION_race_background_upper_animation_wait;
 }
 
@@ -411,7 +411,7 @@ void race_background_upper_animation_cycle(void)
 	if ((int8_t)step >= 6)
 		step = (uint8_t)(step - 6u);
 	current_object->race_background_upper_animation.step = step;
-	TILEMAP_PAGES(current_object->race_background_upper_animation.page_word_address)->upper_pages = background_upper_animation_page_pairs[step];
+	host_of(current_object)->race_background_upper_animation.page_word_address->upper_pages = background_upper_animation_page_pairs[step];
 }
 
 /* Sets up the screen's two tilemaps (0 and 2 for screen 1, 1 and 3 for screen 2; their register copies
@@ -501,6 +501,7 @@ void race_background_start_objects(uint32_t stage)
 			object->handler = pair->handler;
 			host_of(object)->list_data = pair->data;
 			object->parent = address_of(current_object);
+			object_sync_field(object, &object->parent);
 			objects_left--;
 			pair++;
 		} while (objects_left != 0u);

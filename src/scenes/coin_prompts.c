@@ -97,7 +97,7 @@ void coin_prompt_update(void)
 			message = 0u;
 		object = start_object();
 		object->handler = FUNCTION_coin_prompt_message_update;
-		object->coin_prompt_message.prompt = address_of(current_object);
+		host_of(object)->coin_prompt_message.prompt = current_object;
 		object->coin_prompt_message.message = message;
 	}
 	current_object->coin_prompt.message = message;
@@ -150,7 +150,7 @@ void coin_prompt_message_update(void)
 	uint32_t animation = 0;
 	uint8_t frames = 0, frames_2 = 0, frames_3 = 0;
 
-	if (OBJECT(current_object->coin_prompt_message.prompt)->coin_prompt.message != current_object->coin_prompt_message.message)
+	if (host_of(current_object)->coin_prompt_message.prompt->coin_prompt.message != current_object->coin_prompt_message.message)
 	{
 		current_object->flags = 0u;
 		return;

@@ -3496,6 +3496,14 @@ struct race_state
 	uint8_t pad_40[0x10];
 };
 
+struct seat_inputs
+{
+	uint8_t buttons;
+	uint8_t wheel;
+	uint8_t gas;
+	uint8_t brake;
+};
+
 struct race
 {
 	uint8_t machine;
@@ -3531,10 +3539,7 @@ struct race
 	uint8_t players_this_side;
 	uint8_t players_other_side;
 	uint8_t link_status;
-	uint8_t link_buttons;
-	uint8_t link_wheel;
-	uint8_t link_gas;
-	uint8_t link_brake;
+	struct seat_inputs link_inputs;
 	struct race_state state;
 };
 
@@ -4171,14 +4176,6 @@ struct coin_chute
 	struct coin_chute_variant variants[0x2];
 };
 
-struct seat_inputs
-{
-	uint8_t buttons;
-	uint8_t wheel;
-	uint8_t gas;
-	uint8_t brake;
-};
-
 struct text_layer_record
 {
 	uint16_t cell;
@@ -4678,6 +4675,7 @@ _Static_assert(offsetof(struct object_area, object_lists) == 0x200, "object_list
 _Static_assert(offsetof(struct object_area, objects) == 0x400, "objects at its place in struct object_area");
 _Static_assert(sizeof(struct race_progress) == 0x160, "struct race_progress has the size of the game's blocks");
 _Static_assert(sizeof(struct race) == 0x80, "struct race has the size of the game's blocks");
+_Static_assert(offsetof(struct race, link_inputs) == 0x2C, "link_inputs at its place in struct race");
 _Static_assert(offsetof(struct race, state) == 0x30, "state at its place in struct race");
 _Static_assert(sizeof(struct race_state) == 0x50, "struct race_state has the size of the game's blocks");
 _Static_assert(sizeof(struct eeprom_contents) == 0x80, "struct eeprom_contents has the size of the game's blocks");
@@ -5579,7 +5577,8 @@ union object_host
 	} aurora;
 	struct
 	{
-		const void *unused_0[0x6];
+		const void *unused_0[0x5];
+		struct object *choice;
 		const int16_t *palette_list;
 	} automatic_panel;
 	struct
@@ -5609,19 +5608,67 @@ union object_host
 	} branch_arrow;
 	struct
 	{
+		const void *unused_0[0x5];
+		struct object *car_select;
+	} car_attendant;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *car_select;
+	} car_caption;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *car_select;
+	} car_gears_caption;
+	struct
+	{
 		const void *unused_0[0x6];
 		const int16_t *palette_list;
 	} car_name_letter;
 	struct
 	{
-		const void *unused_0[0xE];
+		const void *unused_0[0x5];
+		struct object *staff_credits_code;
+	} car_presentation;
+	struct
+	{
+		const void *unused_0[0x6];
+		struct object *title;
+		const void *unused_7[0x7];
 		const uint32_t *remark_list;
 	} car_radio;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *car_select;
+	} car_select_entries;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *entries;
+		struct object *top_flag;
+	} choice_flag;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *flag;
+	} choice_flag_number;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *prompt;
+	} coin_prompt_message;
 	struct
 	{
 		const void *unused_0[0x20];
 		const struct demo_caption_cue *timeline;
 	} demo_captions;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *car_ring;
+	} entry_countdown;
 	struct
 	{
 		const void *unused_0[0x6];
@@ -5640,7 +5687,9 @@ union object_host
 	} flashing_scenery;
 	struct
 	{
-		const void *unused_0[0x20];
+		const void *unused_0[0x5];
+		struct object *scene;
+		const void *unused_6[0x1A];
 		const uint16_t *script;
 		const uint16_t *step;
 	} goal_actor;
@@ -5656,7 +5705,8 @@ union object_host
 	} kangaroo;
 	struct
 	{
-		const void *unused_0[0x6];
+		const void *unused_0[0x5];
+		struct object *choice;
 		const int16_t *palette_list;
 	} manual_panel;
 	struct
@@ -5664,6 +5714,16 @@ union object_host
 		const void *unused_0[0x6];
 		const struct moving_scenery_record *record;
 	} moving_scenery;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *name_entry;
+	} name_entry_lcd;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *name_entry;
+	} name_entry_letter;
 	struct
 	{
 		const void *unused_0[0xE];
@@ -5679,19 +5739,44 @@ union object_host
 	} palette_fade;
 	struct
 	{
-		const void *unused_0[0x6];
+		const void *unused_0[0x5];
+		struct object *number;
+	} place_count;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *leader;
 		const struct traffic_record *record;
 		const void *unused_7[0x11];
 		const struct item_hit_box *hit_box;
 	} pulled_vehicle;
 	struct
 	{
-		const void *unused_0[0xA];
+		const void *unused_0[0x8];
+		struct tilemap_pages *page_word_address;
+		struct tilemap_banks *tile_bank_address;
 		const uint32_t *next_page_words;
 	} race_background;
 	struct
 	{
-		const void *unused_0[0x24];
+		const void *unused_0[0x5];
+		struct object *background;
+	} race_background_fade_watch;
+	struct
+	{
+		const void *unused_0[0x8];
+		struct tilemap_pages *page_word_address;
+	} race_background_lower_animation;
+	struct
+	{
+		const void *unused_0[0x8];
+		struct tilemap_pages *page_word_address;
+	} race_background_upper_animation;
+	struct
+	{
+		const void *unused_0[0x20];
+		struct race *record;
+		const void *unused_21[0x3];
 		union
 		{
 			const struct car_part_place *driver_places;
@@ -5731,6 +5816,21 @@ union object_host
 	} race_opening;
 	struct
 	{
+		const void *unused_0[0x5];
+		struct object *ranking;
+	} ranking_background;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *ranking;
+	} ranking_course_banner;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *ranking_record;
+	} ranking_record_character;
+	struct
+	{
 		const void *unused_0[0x6];
 		const struct road_crosser_record *record;
 	} road_crosser;
@@ -5748,14 +5848,61 @@ union object_host
 	} road_row;
 	struct
 	{
-		const void *unused_0[0xE];
+		const void *unused_0[0x5];
+		struct object *road;
+		const void *unused_6[0x8];
 		const uint8_t *data;
 	} road_tiles_change;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *route_map;
+	} route_map_car;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *leg;
+	} route_map_checkpoint;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *route_map;
+	} route_map_landmark;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *map;
+	} route_map_leg;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *leg;
+	} route_map_leg_car;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *route_map;
+	} route_map_sign;
 	struct
 	{
 		const void *unused_0[0x6];
 		const struct santa_sleigh_record *record;
 	} santa_sleigh;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *car_select;
+	} select_car_heading;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *car_select;
+	} select_instruction;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *indicator;
+	} shift_up_hint;
 	struct
 	{
 		const void *unused_0[0x6];
@@ -5774,7 +5921,13 @@ union object_host
 	} sounding_scenery;
 	struct
 	{
-		const void *unused_0[0x6];
+		const void *unused_0[0x5];
+		struct object *below;
+	} stacked_choice_flag;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *presentation;
 		const uint8_t *code_place;
 	} staff_credits_code;
 	struct
@@ -5818,6 +5971,16 @@ union object_host
 	} swooping_helicopter;
 	struct
 	{
+		const void *unused_0[0x5];
+		struct object *car;
+	} title_car_driver;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *car;
+	} title_car_passenger;
+	struct
+	{
 		const void *unused_0[0x20];
 		const uint16_t *palette_list;
 	} title_logo;
@@ -5828,12 +5991,18 @@ union object_host
 	} title_logo_copy;
 	struct
 	{
+		const void *unused_0[0x5];
+		struct object *car;
+	} title_rider;
+	struct
+	{
 		const void *unused_0[0x20];
 		const uint16_t *wave_times;
 	} title_screen;
 	struct
 	{
-		const void *unused_0[0x6];
+		const void *unused_0[0x5];
+		struct object *leader;
 		union
 		{
 			const struct traffic_line_record *line;
@@ -5844,7 +6013,8 @@ union object_host
 	} traffic;
 	struct
 	{
-		const void *unused_0[0x6];
+		const void *unused_0[0x5];
+		struct object *leader;
 		const struct traffic_record *record;
 		const void *unused_7[0x11];
 		const struct item_hit_box *hit_box;
@@ -5856,9 +6026,30 @@ union object_host
 	} traffic_spawner;
 	struct
 	{
-		const void *unused_0[0x6];
+		const void *unused_0[0x5];
+		struct object *car_select;
+	} transmission_choice;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *panel;
+	} transmission_label;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *car_select;
+	} turntable_car;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *car_select;
 		const struct turntable_scenery_item *item_list;
 	} turntable_scenery;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *car_select;
+	} waiting_banner;
 	struct
 	{
 		const void *unused_0[0x6];
@@ -5877,6 +6068,7 @@ union object_host
    (memory.ROM_FIELDS): host_of(car) is the car's, and the projection puts the addresses into its bytes */
 struct car_host
 {
+	struct object *object;
 	const struct torque_point *torque_curves;
 	const uint8_t *gear_ratios;
 	const struct car_handling *handling;
@@ -5898,7 +6090,14 @@ struct palette_upload_host
    (memory.ROM_FIELDS): host_of(screen) is the screen's, and the projection puts the addresses into its bytes */
 struct screen_host
 {
+	struct race *race_copy;
+	struct race *race;
+	struct race *last_record;
+	struct race *ahead_record;
+	struct race *behind_record;
+	struct view *shown_view;
 	const struct palette_fade_list *road_palette_fades;
+	struct race *host_record;
 	const uint8_t *unpack_source;
 	const uint8_t *dj_mouth_shapes;
 	const uint8_t *lcd_scroll_request;

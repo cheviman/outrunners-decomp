@@ -192,6 +192,38 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
                                "palette_upload.colour_record", "unpack_request.packed_data",
                                # (the state's variables: world->name)
                                "global.test_mode_prompt_text"))
+# the screens' links to the race record each shows (a race copy, 20FC00 or 20FC80), the cars' to their objects, and
+# the objects' to other objects (the one that started them, or one they follow) and to the background's page
+# words and tile banks, kept as pointers (not the fade watchers' fades: arrays of links the code walks by their bytes)
+memory.RAM_FIELDS = frozenset(("screen.race_copy", "screen.race", "screen.host_record", "screen.last_record",
+                                "screen.ahead_record", "screen.behind_record", "screen.shown_view", "car.object",
+                                "object.automatic_panel.choice", "object.car_attendant.car_select",
+                                "object.car_caption.car_select", "object.car_gears_caption.car_select",
+                                "object.car_presentation.staff_credits_code", "object.car_radio.title",
+                                "object.car_select_entries.car_select", "object.choice_flag.entries",
+                                "object.choice_flag.top_flag", "object.choice_flag_number.flag",
+                                "object.coin_prompt_message.prompt", "object.entry_countdown.car_ring",
+                                "object.goal_actor.scene", "object.manual_panel.choice",
+                                "object.name_entry_lcd.name_entry", "object.name_entry_letter.name_entry",
+                                "object.place_count.number", "object.pulled_vehicle.leader",
+                                "object.race_background.page_word_address",
+                                "object.race_background.tile_bank_address",
+                                "object.race_background_fade_watch.background",
+                                "object.race_background_lower_animation.page_word_address",
+                                "object.race_background_upper_animation.page_word_address", "object.race_car.record",
+                                "object.ranking_background.ranking", "object.ranking_course_banner.ranking",
+                                "object.ranking_record_character.ranking_record", "object.road_tiles_change.road",
+                                "object.route_map_car.route_map", "object.route_map_checkpoint.leg",
+                                "object.route_map_landmark.route_map", "object.route_map_leg.map",
+                                "object.route_map_leg_car.leg", "object.route_map_sign.route_map",
+                                "object.select_car_heading.car_select", "object.select_instruction.car_select",
+                                "object.shift_up_hint.indicator", "object.stacked_choice_flag.below",
+                                "object.staff_credits_code.presentation",
+                                "object.title_car_driver.car", "object.title_car_passenger.car",
+                                "object.title_rider.car", "object.traffic.leader", "object.traffic_follower.leader",
+                                "object.transmission_choice.car_select", "object.transmission_label.panel",
+                                "object.turntable_car.car_select", "object.turntable_scenery.car_select",
+                                "object.waiting_banner.car_select"))
 # the ROM fields that hold a number at other times, and the number's name: lcd_scroll is the text lcd_update scrolls
 # in (lcd_scroll_step 0-1), then the count of spaces still to shift in after it (2-3); test_mode_blink_address is
 # the prompt's text record on the prompt pages (test_mode_prompt_text), the cursor's cell of the text layer on the

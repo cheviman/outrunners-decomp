@@ -123,8 +123,8 @@ void player_car_build_hit_boxes(void)
 	struct race *racer_copy = NULL;
 	uint8_t *racer_list = NULL;
 
-	racer_list = pointer_to(screen->host_record + 0x20u);
-	racers_left = RACE(screen->host_record)->racer_count;
+	racer_list = &host_of(screen)->host_record->race_order;
+	racers_left = host_of(screen)->host_record->racer_count;
 	player = screen->player;
 	if ((screen->demo_flags & 0x100u) != 0u)
 		racers_left = 1u;
@@ -221,7 +221,7 @@ uint32_t road_row_hit_check(uint32_t next_hit_box, uint8_t hit_kind)
 	const struct item_hit_box *item_hit_box = NULL;
 	uint32_t object = 0;
 
-	if ((OBJECT(player_car->object)->flags & 8u) == 0u)
+	if ((host_of(player_car)->object->flags & 8u) == 0u)
 	{
 		item_position = (uint16_t)current_object->road_row.first_position;
 		next_hit_box = screen->own_hit_box + 6u;
@@ -264,9 +264,9 @@ uint32_t road_row_hit_check(uint32_t next_hit_box, uint8_t hit_kind)
 			along_distance -= car_along_start;
 			across_distance = (uint16_t)(item_across + item_hit_box->across_end - car_across_start);
 		} while ((int16_t)(((item_across + item_hit_box->across_start - car_across_end) ^ across_distance) & ((item_along - car_along_end) ^ along_distance)) >= 0);
-		object = player_car->object;
+		object = address_of(host_of(player_car)->object);
 		OBJECT(object)->flags |= 4u;
-		OBJECT(player_car->object)->player_car.hit_kind = hit_kind;
+		host_of(player_car)->object->player_car.hit_kind = hit_kind;
 		player_car->hit_along = (int16_t)along_distance >> 1;
 		player_car->hit_across = (int16_t)across_distance >> 1;
 	}
@@ -284,7 +284,7 @@ uint32_t road_row_pair_crash_check(uint32_t next_hit_box)
 	uint32_t object = 0;
 
 	hit_kind = 0u;
-	if ((OBJECT(player_car->object)->flags & 8u) == 0u)
+	if ((host_of(player_car)->object->flags & 8u) == 0u)
 	{
 		item_position = (uint16_t)current_object->road_row.first_position;
 		next_hit_box = screen->own_hit_box + 6u;
@@ -332,9 +332,9 @@ uint32_t road_row_pair_crash_check(uint32_t next_hit_box)
 			across_distance -= car_across_start;
 			item_along = (uint16_t)((item_along - car_along_end) ^ along_distance);
 		} while ((int16_t)((((mirrored_across_start - car_across_end) ^ (0u - item_across - car_across_start)) & item_along) | (((item_across - car_across_end) ^ across_distance) & item_along)) >= 0);
-		object = player_car->object;
+		object = address_of(host_of(player_car)->object);
 		OBJECT(object)->flags |= 4u;
-		OBJECT(player_car->object)->player_car.hit_kind = hit_kind;
+		host_of(player_car)->object->player_car.hit_kind = hit_kind;
 		player_car->hit_along = (int16_t)along_distance >> 1;
 		player_car->hit_across = (int16_t)across_distance >> 1;
 	}
@@ -355,7 +355,7 @@ void road_row_pair_crash_check_unflipped(void)
 	uint32_t object = 0;
 
 	hit_kind = 0u;
-	if ((OBJECT(player_car->object)->flags & 8u) == 0u)
+	if ((host_of(player_car)->object->flags & 8u) == 0u)
 	{
 		item_position = (uint16_t)current_object->road_row.first_position;
 		car_hit_box = pointer_to(screen->own_hit_box);
@@ -398,9 +398,9 @@ void road_row_pair_crash_check_unflipped(void)
 			across_distance = (uint16_t)(across_distance + item_hit_box->across_end - car_across_start);
 			item_along = (uint16_t)((item_along - car_along_end) ^ along_distance);
 		} while ((int16_t)((((mirrored_across_end - car_across_start) ^ (mirrored_across - car_across_end)) & item_along) | (((item_across - car_across_end) ^ across_distance) & item_along)) >= 0);
-		object = player_car->object;
+		object = address_of(host_of(player_car)->object);
 		OBJECT(object)->flags |= 4u;
-		OBJECT(player_car->object)->player_car.hit_kind = hit_kind;
+		host_of(player_car)->object->player_car.hit_kind = hit_kind;
 		player_car->hit_along = (int16_t)along_distance >> 1;
 		player_car->hit_across = (int16_t)across_distance >> 1;
 	}
@@ -416,7 +416,7 @@ void player_car_check_car_hits(void)
 	struct race *other_record = NULL;
 	uint32_t object = 0;
 
-	if ((OBJECT(player_car->object)->flags & 8u) != 0u)
+	if ((host_of(player_car)->object->flags & 8u) != 0u)
 		return;
 	other_hit_box = address_of(screen) + 0x510u;
 	car_hit_box = pointer_to(screen->own_hit_box);
@@ -477,10 +477,10 @@ void player_car_check_car_hits(void)
 		other_hit_box += 2u;
 		if ((int16_t)(other_across & ((other_along_start - car_along_end) ^ (other_along_end - car_along_start))) < 0)
 		{
-			object = player_car->object;
+			object = address_of(host_of(player_car)->object);
 			OBJECT(object)->flags |= 4u;
-			OBJECT(player_car->object)->player_car.hit_kind = 2u;
-			OBJECT(player_car->object)->player_car.hit_other = other_player;
+			host_of(player_car)->object->player_car.hit_kind = 2u;
+			host_of(player_car)->object->player_car.hit_other = other_player;
 		}
 		boxes_left--;
 		if (boxes_left == 0u)
@@ -503,7 +503,7 @@ uint32_t traffic_hit_check(void)
 	struct object *object = NULL;
 	uint16_t overlap_signs = 0;
 
-	if ((OBJECT(player_car->object)->flags & 8u) != 0u)
+	if ((host_of(player_car)->object->flags & 8u) != 0u)
 	{
 		negative = 0u;
 		return negative;
@@ -519,7 +519,7 @@ uint32_t traffic_hit_check(void)
 	negative = overlap_signs >> 15;
 	if ((int16_t)overlap_signs < 0)
 	{
-		object = pointer_to(player_car->object);
+		object = host_of(player_car)->object;
 		object->flags |= 4u;
 		object->player_car.hit_kind = 1u;
 		object->player_car.hit_other = address_of(current_object);

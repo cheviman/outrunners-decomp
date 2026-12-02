@@ -170,11 +170,11 @@ void title_car_drive(void)
 		current_object->depth_layer += title_car_record->depth_layer;
 		object = start_object();
 		object->handler = FUNCTION_title_car_passenger_update;
-		object->title_car_passenger.car = address_of(current_object);
+		host_of(object)->title_car_passenger.car = current_object;
 		object->title_car_passenger.model = model;
 		object = start_object();
 		object->handler = FUNCTION_title_car_driver_update;
-		object->title_car_driver.car = address_of(current_object);
+		host_of(object)->title_car_driver.car = current_object;
 		object->title_car_driver.model = model;
 		current_object->state++;
 		break;
@@ -216,7 +216,7 @@ void title_car_driver_update(void)
 		animation_start(animation);
 		current_object->state++;
 		current_object->draw_mode = 0xAu;
-		current_object->depth_layer = OBJECT(current_object->title_car_driver.car)->depth_layer;
+		current_object->depth_layer = host_of(current_object)->title_car_driver.car->depth_layer;
 		current_object->depth_layer++;
 		return;
 	case 1:
@@ -249,7 +249,7 @@ void title_car_passenger_update(void)
 	animation_start(animation);
 	current_object->state++;
 	current_object->draw_mode = 0xAu;
-	current_object->depth_layer = OBJECT(current_object->title_car_passenger.car)->depth_layer;
+	current_object->depth_layer = host_of(current_object)->title_car_passenger.car->depth_layer;
 	current_object->depth_layer++;
 }
 
@@ -263,8 +263,8 @@ void title_rider_draw(void)
 	y = current_object->title_rider.model;
 	current_object->width_scale = title_rider_scales[y];
 	current_object->height_scale = title_rider_scales[y];
-	current_object->x = OBJECT(current_object->title_rider.car)->x + current_object->title_rider.x_offset;
-	current_object->y = OBJECT(current_object->title_rider.car)->y + current_object->title_rider.y_offset - (OBJECT(current_object->title_rider.car)->title_car.frames & 1u);
+	current_object->x = host_of(current_object)->title_rider.car->x + current_object->title_rider.x_offset;
+	current_object->y = host_of(current_object)->title_rider.car->y + current_object->title_rider.y_offset - (host_of(current_object)->title_rider.car->title_car.frames & 1u);
 	draw_object(y);
 }
 

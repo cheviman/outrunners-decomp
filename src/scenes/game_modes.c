@@ -320,7 +320,7 @@ void game_mode_ranking(void)
 	object = start_object();
 	object->handler = FUNCTION_ranking_update;
 	screen->mode_timer = 0x10Eu;
-	RACE(screen->race)->game_over = 0u;
+	host_of(screen)->race->game_over = 0u;
 }
 
 /* Game mode 6, a game (check_game_start starts it at step 0) and the demo's race (game_mode_demo_race,
@@ -386,7 +386,7 @@ void game_mode_play(void)
 		screen->fade_kind = 0u;
 		screen->flags |= 1u;
 		screen->game_step++;
-		RACE(screen->race)->game_over = 0u;
+		host_of(screen)->race->game_over = 0u;
 		return;
 	case 1:
 		if ((screen->flags & 1u) == 0u)
@@ -426,7 +426,7 @@ void game_mode_play(void)
 		colour_block = car_select_palette;
 		queue_palette(colour_block);
 		screen->in_game = 0xFFu;
-		screen->host_record = race_copy_offsets[screen->host_player] + GAME_VARIABLES;
+		host_of(screen)->host_record = pointer_to(race_copy_offsets[screen->host_player] + GAME_VARIABLES);
 		screen->current_stage_level = 0u;
 		screen->first_stage = 0u;
 		screen->route_stage_level = 0u;
@@ -482,17 +482,17 @@ void game_mode_play(void)
 		screen->route_stage_level = stage;
 		screen->built_stage_level = 0u;
 		demo_record = address_of(screen) + 0x490u;
-		screen->host_record = demo_record;
+		host_of(screen)->host_record = pointer_to(demo_record);
 		SCREEN(demo_record - 0x490u)->demo_player_count = 1u;
 		SCREEN(demo_record - 0x490u)->demo_players = screen->player;
 		SCREEN(demo_record - 0x490u)->demo_stage = stage;
 		model = demo_race_choice->model;
 		player_car->model = model;
-		RACE(screen->race)->state.car_choice_and_model = (RACE(screen->race)->state.car_choice_and_model & 0xFFu) | ((model & 0xFFu) << 8u);
+		host_of(screen)->race->state.car_choice_and_model = (host_of(screen)->race->state.car_choice_and_model & 0xFFu) | ((model & 0xFFu) << 8u);
 		screen->game_step = 0x1Bu;
 		colour_block = title_palette;
 		queue_palette(colour_block);
-		if (RACE(screen->race_copy)->state.published != 0u)
+		if (host_of(screen)->race_copy->state.published != 0u)
 			return;
 		if (screen->index != 0u)
 			io_write8(IO_2_CNT, 0x84u);
@@ -505,7 +505,7 @@ void game_mode_play(void)
 		screen->game_step = 0x17u;
 		return;
 	case 27:
-		if (RACE(screen->race_copy)->state.published != 0u)
+		if (host_of(screen)->race_copy->state.published != 0u)
 			return;
 		if (screen->index != 0u)
 			io_write8(IO_2_CNT, 0x84u);
@@ -520,7 +520,7 @@ void game_mode_play(void)
 	case 5:
 		if ((screen->flags & 1u) != 0u)
 			return;
-		RACE(screen->race)->state.ready = 0u;
+		host_of(screen)->race->state.ready = 0u;
 		silence_and_clear_screen();
 		if (screen->index != 0u)
 			io_write8(IO_2_CNT, 0x84u);
@@ -533,7 +533,7 @@ void game_mode_play(void)
 		screen->game_step = 0x17u;
 		return;
 	case 23:
-		if (RACE(screen->race_copy)->state.published == 0u)
+		if (host_of(screen)->race_copy->state.published == 0u)
 			return;
 		screen->race_running = 0xFFu;
 		handler_list = race_objects;
@@ -597,7 +597,7 @@ void game_mode_play(void)
 		clear_objects();
 		return;
 	case 12:
-		if (RACE(screen->race_copy)->state.finished == 0u)
+		if (host_of(screen)->race_copy->state.finished == 0u)
 		{
 			reset_screen_sound();
 			song_title = meaning_of_the_light_title;
@@ -693,7 +693,7 @@ void game_mode_play(void)
 			bookkeeping_set16(bookkeeping_entry, (uint16_t)time_played);
 		}
 		stage_level = screen->current_stage_level;
-		if (RACE(screen->race_copy)->state.finished != 0u)
+		if (host_of(screen)->race_copy->state.finished != 0u)
 			stage_level = 6u;
 		bookkeeping_entry = BOOKKEEPING_HISTOGRAM_ADDRESS + stage_level * 2u;
 		bookkeeping_increment16(bookkeeping_entry);
@@ -710,7 +710,7 @@ void game_mode_play(void)
 		race_record_clear();
 		clear_objects();
 		screen->game_step = 0x1Cu;
-		RACE(screen->race)->game_over = 0xFFu;
+		host_of(screen)->race->game_over = 0xFFu;
 		lamp_place = pointer_to(GAME_VARIABLES + screen->index * 4u);
 		lamp_place->checkpoint = 0u;
 		lamp_place->checkpoint_blinks = 0u;

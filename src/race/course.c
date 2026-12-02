@@ -110,7 +110,7 @@ void player_car_extend_course(void)
 			host_of(player_car)->course_entry = entry->next;
 			continue;
 		case 2:
-			race = pointer_to(screen->race);
+			race = host_of(screen)->race;
 			player_car->forks_reached++;
 			race->state.stage_count++;
 			host_of(player_car)->course_entry = entry->next;
@@ -194,7 +194,7 @@ void player_car_build_segment(uint16_t ring_mask)
 				host_of(player_car)->course_entry = entry->next;
 				continue;
 			case 2:
-				race = pointer_to(screen->race);
+				race = host_of(screen)->race;
 				player_car->forks_reached++;
 				race->state.stage_count++;
 				host_of(player_car)->course_entry = entry->next;
@@ -304,8 +304,8 @@ void player_car_project_road(uint32_t *p_matrix_yx, uint32_t *p_matrix_yz)
 	uint16_t last_y = 0;
 	uint32_t copied_x_y = 0, copied_road_bytes = 0;
 
-	view_pitch = VIEW(screen->shown_view)->pitch;
-	view_yaw = VIEW(screen->shown_view)->yaw;
+	view_pitch = host_of(screen)->shown_view->pitch;
+	view_yaw = host_of(screen)->shown_view->yaw;
 	matrix_zy = sine_table[view_pitch];
 	matrix_zx = sine_table[view_yaw];
 	matrix_yy = cosine_table[view_pitch];
@@ -335,14 +335,14 @@ void player_car_project_road(uint32_t *p_matrix_yx, uint32_t *p_matrix_yz)
 	car->view_matrix_zx = matrix_zx;
 	car->view_matrix_zy = matrix_zy;
 	car->view_matrix_zz = matrix_zz;
-	to_view_x = 0u - VIEW(screen->shown_view)->x;
-	to_view_y = 0u - VIEW(screen->shown_view)->y;
-	to_view_z = 0u - VIEW(screen->shown_view)->z;
+	to_view_x = 0u - host_of(screen)->shown_view->x;
+	to_view_y = 0u - host_of(screen)->shown_view->y;
+	to_view_z = 0u - host_of(screen)->shown_view->z;
 	near_limit = screen->eye_distance;
 	near_limit = near_limit >> 1;
 	draw_distance = screen->draw_distance;
 	screen_top_y = (uint16_t)(0u - screen->sprite_origin_y);
-	ring_segment = pointer_to(address_of(screen) + 0x1FE0u + VIEW(screen->shown_view)->window_offset);
+	ring_segment = pointer_to(address_of(screen) + 0x1FE0u + host_of(screen)->shown_view->window_offset);
 	projected_segment = pointer_to(address_of(screen) + 0x2FF0u);
 	segments_left = draw_distance >> 7;
 	screen->crest_count = 0u;
