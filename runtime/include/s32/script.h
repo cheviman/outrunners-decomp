@@ -4,7 +4,7 @@
  *                 switches and memory pokes, applied when VBLANK starts in the frames a text script names
  *    Version:     0.1.0
  *    Created:     11-10-2026
- *    Modified:    11-11-2026
+ *    Modified:    02-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -23,6 +23,9 @@
  *                                      HALFWORD (ADDRESS or the one before), as a byte of the 16-bit value
  *                                      there, which a memory that keeps its values in its processor's order
  *                                      holds whole (the work RAM of the game in C)
+ *      reset                           the reset button: when this frame ends the V70 starts again from its
+ *                                      reset vector and the board's interrupts, timers and I/O chips from
+ *                                      their reset; the memories and the EEPROM keep what they hold
  *      end                             the run ends with this frame
  *    INPUT: coin1 coin2 start1 start2 service test service2 test2, and for players 1 and 2 shift_upN
  *           shift_downN musicN previousN nextN (the DJ/music, << and >> buttons)

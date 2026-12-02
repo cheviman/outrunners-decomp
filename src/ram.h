@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    01-12-2026
+ *    Modified:    02-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -6013,5 +6013,10 @@ struct unpack_request_host *unpack_request_host(const struct unpack_request *unp
 void host_set_unpack_request(struct unpack_request *unpack_request, const uint8_t *link);
 #define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host, struct race_car_rider *: race_car_rider_host, const struct race_car_rider *: race_car_rider_host, struct race_car_spray *: race_car_spray_host, const struct race_car_spray *: race_car_spray_host, struct car *: car_host, const struct car *: car_host, struct palette_upload *: palette_upload_host, const struct palette_upload *: palette_upload_host, struct screen *: screen_host, const struct screen *: screen_host, struct unpack_request *: unpack_request_host, const struct unpack_request *: unpack_request_host)(record)
 void host_sync_at(uint32_t address);
+
+uint16_t eeprom_contents_halfword(const struct eeprom_contents *record, const void *place);
+void eeprom_contents_set_halfword(struct eeprom_contents *record, const void *place, uint16_t value);
+uint8_t eeprom_contents_byte(const struct eeprom_contents *record, const void *place);
+uint16_t crc16_eeprom_contents(const struct eeprom_contents *record, const void *data, uint32_t byte_count);
 
 #endif

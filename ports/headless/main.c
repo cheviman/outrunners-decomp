@@ -5,7 +5,7 @@
  *                 format tools/core/system32/reference/s32ref uses
  *    Version:     0.1.0
  *    Created:     11-10-2026
- *    Modified:    13-11-2026
+ *    Modified:    02-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -60,6 +60,7 @@ static FILE *hashes;
 static s32_script *script;
 static uint64_t dump_frame = UINT64_MAX;
 static const char *dump_dir;
+static const char *eeprom_path;    /* --eeprom: the EEPROM's words when the run ends */
 static FILE *video_hashes;
 static uint64_t video_dumps[MAX_VIDEO_DUMPS];
 static int video_dump_count;
@@ -152,6 +153,16 @@ static void write_file(const char *name, const void *data, size_t size)
 	fclose(output);
 }
 
+/* The EEPROM's 64 words, each low byte first on any processor */
+static void eeprom_bytes(uint8_t *eeprom)
+{
+	for (int word = 0; word < S32_EEPROM_WORDS; word++)
+	{
+		eeprom[word * 2] = (uint8_t)s32_board.eeprom.data[word];
+		eeprom[word * 2 + 1] = (uint8_t)(s32_board.eeprom.data[word] >> 8);
+	}
+}
+
 static void dump_state(void)
 {
 	uint8_t eeprom[S32_EEPROM_WORDS * 2];
@@ -163,11 +174,7 @@ static void dump_state(void)
 	write_file("mixer.bin", s32_board.mixer, sizeof(s32_board.mixer));
 	write_file("shared_ram.bin", s32_order_v70(s32_board.shared_ram), sizeof(s32_board.shared_ram));
 	write_file("comm_ram.bin", s32_board.comm_ram, sizeof(s32_board.comm_ram));
-	for (int word = 0; word < S32_EEPROM_WORDS; word++)    /* (each word low byte first, on any processor) */
-	{
-		eeprom[word * 2] = (uint8_t)s32_board.eeprom.data[word];
-		eeprom[word * 2 + 1] = (uint8_t)(s32_board.eeprom.data[word] >> 8);
-	}
+	eeprom_bytes(eeprom);
 	write_file("eeprom.bin", eeprom, sizeof(eeprom));
 }
 
@@ -259,7 +266,7 @@ static void on_frame_done(void)
 			snprintf(path, sizeof(path), "%s/frame_%" PRIu64 ".bmp", video_dir, video_dumps[index]);
 			write_bmp(path);
 		}
-	if (program_frames() >= frames_wanted)
+	if (program_frames() >= frames_wanted || s32_board.reset_wanted)
 		program_stop();
 }
 
@@ -315,6 +322,8 @@ int main(int argc, char **argv)
 		}
 		else if (strcmp(argv[index], "--hashes") == 0 && index + 1 < argc)
 			hashes_path = argv[++index];
+		else if (strcmp(argv[index], "--eeprom") == 0 && index + 1 < argc)
+			eeprom_path = argv[++index];
 		else if (strcmp(argv[index], "--script") == 0 && index + 1 < argc)
 			script_path = argv[++index];
 		else if (strcmp(argv[index], "--dump-frame") == 0 && index + 1 < argc)
@@ -440,6 +449,14 @@ int main(int argc, char **argv)
 	program_frame_done = on_frame_done;
 
 	program_run();
+	while (s32_board.reset_wanted && program_frames() < frames_wanted)
+	{
+		/* a script's reset: the program starts again from its reset vector, with the memories as they are */
+		s32_board.reset_wanted = false;
+		program_reset_cpu();
+		s32_reset();
+		program_run();
+	}
 
 	if (hashes)
 		fclose(hashes);
@@ -452,6 +469,17 @@ int main(int argc, char **argv)
 	if (tile_census)
 		fclose(tile_census);
 	free(census_seen);
+	if (eeprom_path)
+	{
+		uint8_t eeprom[S32_EEPROM_WORDS * 2];
+		FILE *output = fopen(eeprom_path, "wb");
+
+		eeprom_bytes(eeprom);
+		if (!output || fwrite(eeprom, 1, sizeof(eeprom), output) != sizeof(eeprom))
+			fprintf(stderr, "%s: cannot be written\n", eeprom_path);
+		if (output)
+			fclose(output);
+	}
 	if (memory_census_path)
 	{
 #ifdef S32_MEMORY_CENSUS

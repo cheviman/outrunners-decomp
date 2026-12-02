@@ -126,6 +126,14 @@ memory.HOST_VARIABLES = frozenset(("waiting_task_stack", "vblanks_since_start", 
                                    "sound_test_number_b", "test_mode_sound_queue_write", "test_mode_sound_queue_read",
                                    "test_mode_sound_queue", "test_mode_privilege_mode"))
 memory.HOST_SYNCED = frozenset(("test_mode_memory_test_words", "unrolled_copy"))
+# (the settings, read from and written to the EEPROM by halfwords in the V70's order, and their checksums)
+memory.V70_ORDER_WALKS = {"eeprom_contents": ("game->eeprom", {"eeprom_read_settings": "settings",
+                                                               "eeprom_write_settings": "settings"})}
+memory.V70_ORDER_FORMS = {"crc16": ("eeprom_contents", "data", "byte_count", ("load_settings", "eeprom_write_settings"))}
+# (the clears of the game's variables, 20E000-20FFFF, at the boot and after the test mode: the scenarios that leave
+# the test mode or reset the board show them)
+memory.HOST_SYNCED_WALKS = {"boot": ("clear_address = &game->waiting_task_frame",),
+                            "second_task": ("clear_address = &game->waiting_task_frame",)}
 memory.CODE_FIELDS = frozenset(("object.handler", "test_mode_routine"))
 # the objects' and the cars' fields that hold an address in the program ROM, typed pointers in their host part
 # (host_of(object)->family.member, host_of(car)->member); the clears of their bytes after which the C makes them

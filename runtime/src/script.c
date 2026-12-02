@@ -3,7 +3,7 @@
  *    Description: scripted controls for test runs (format in s32/script.h)
  *    Version:     0.1.0
  *    Created:     11-10-2026
- *    Modified:    11-11-2026
+ *    Modified:    02-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -28,6 +28,7 @@ enum
 	ACTION_ANALOG,
 	ACTION_DIP,
 	ACTION_POKE,
+	ACTION_RESET,
 	ACTION_END
 };
 
@@ -238,6 +239,16 @@ static bool parse_event(const char *line, uint64_t previous, script_event *event
 		event->halfword = fields == 5 ? (uint32_t)halfword : ~0u;
 		return true;
 	}
+	if (strcmp(words[1], "reset") == 0)
+	{
+		event->action = ACTION_RESET;
+		if (fields != 2)
+		{
+			snprintf(error, error_size, "expected 'reset' with no arguments");
+			return false;
+		}
+		return true;
+	}
 	if (strcmp(words[1], "end") == 0)
 	{
 		event->action = ACTION_END;
@@ -383,6 +394,9 @@ static void run_event(s32_script *script, const script_event *event, uint64_t fr
 			}
 			else
 				s32_write8(event->address, event->value);
+			break;
+		case ACTION_RESET:
+			s32_board.reset_wanted = true;
 			break;
 	}
 }

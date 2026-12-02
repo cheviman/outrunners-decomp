@@ -1,0 +1,45 @@
+# The settings saved, the board reset and the settings loaded again: in the test mode the GAME ASSIGNMENTS
+# page raises the game difficulty, its EXIT marks the settings changed and the test mode's EXIT saves them to
+# the EEPROM; then the reset button, and the boot reads the EEPROM back. SERVICE held on the menu after it
+# shows the E2PROM WRITE COUNT the boot loaded, and the GAME ASSIGNMENTS page the difficulty
+300 press test
++60 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press test
++120 press service
++60 press test
++60 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press test
++120 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press test
++600 reset
++600 press test
++120 hold service
++120 release service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press service
++60 press test
++300 end

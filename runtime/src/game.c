@@ -5,7 +5,7 @@
  *                 moves and searches
  *    Version:     0.1.0
  *    Created:     11-10-2026
- *    Modified:    13-11-2026
+ *    Modified:    02-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -893,6 +893,13 @@ void program_reset(void)
 	s32_order_data = assets_places;
 #endif
 	world_clear();
+	program_reset_cpu();
+	frames = 0;
+	interrupts = 0;
+}
+
+void program_reset_cpu(void)
+{
 	world_ram_depth = 0;
 	interrupt_table = NULL;
 	for (int number = 0; number < PRIVILEGED; number++)
@@ -903,8 +910,6 @@ void program_reset(void)
 	privileged[15] = 0x0000f002;    /* PSW2 */
 	psw = PSW_IS;
 	irq_line = false;
-	frames = 0;
-	interrupts = 0;
 	swap_pending = false;
 	waiting_task = NULL;
 }

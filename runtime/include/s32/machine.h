@@ -4,7 +4,7 @@
  *                 timers, I/O
  *    Version:     0.1.0
  *    Created:     11-10-2026
- *    Modified:    06-11-2026
+ *    Modified:    02-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -182,6 +182,8 @@ typedef struct s32_machine
 	bool frame_timing;                              /* see the top of this file */
 	uint64_t frame;                                 /* frame whose events come next */
 	int frame_phase;                                /* frame timing: 0 = VBLANK start next, 1 = its end, 2 = sprites */
+	bool reset_wanted;                              /* a script's 'reset': the runner resets the V70 and the board
+	                                                   when the frame ends (s32/script.h) */
 
 	uint8_t io_latch[2][8];                         /* the two 315-5296s' ports A-H */
 	uint8_t io_direction[2];

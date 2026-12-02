@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    01-12-2026
+ *    Modified:    02-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1666,5 +1666,286 @@ void world_unproject(void)
 	for (size_t index = 0; index < 0x10; index++)
 		world->test_mode_sound_queue[index] = game->test_mode_sound_queue[index];
 	world->test_mode_privilege_mode = game->test_mode_privilege_mode;
+}
+
+/* the halfword at 'offset' (even) of a struct settings as the V70 holds it, made of the fields there */
+static uint16_t settings_halfword_at(const struct settings *record, size_t offset)
+{
+	switch (offset)
+	{
+	case 0x0:
+		return record->checksum;
+	case 0x2:
+		return record->eeprom_write_count;
+	case 0x4:
+		return record->flip_screen | record->advertise_sound << 8u;
+	case 0x6:
+		return record->pad_06[0] | record->pad_06[1] << 8u;
+	case 0x8:
+		return record->coins_per_credit | record->first_chute_multiplier << 8u;
+	case 0xA:
+		return record->second_chute_multiplier | record->bonus_adder << 8u;
+	case 0xC:
+		return record->coin_setting | record->free_play << 8u;
+	case 0xE:
+		return record->pad_0E[0] | record->pad_0E[1] << 8u;
+	case 0x10:
+		return record->pad_0E[2] | record->pad_0E[3] << 8u;
+	case 0x12:
+		return record->pad_0E[4] | record->pad_0E[5] << 8u;
+	case 0x14:
+		return record->pad_0E[6] | record->pad_0E[7] << 8u;
+	case 0x16:
+		return record->pad_0E[8] | record->pad_0E[9] << 8u;
+	case 0x18:
+		return record->stand_alone | record->link_master << 8u;
+	case 0x1A:
+		return record->cabinet_id | record->isdn_mode << 8u;
+	case 0x1C:
+		return record->steering_wheel_reaction | record->pad_1D[0] << 8u;
+	case 0x1E:
+		return record->pad_1D[1] | record->pad_1D[2] << 8u;
+	case 0x20:
+		return record->pad_1D[3] | record->pad_1D[4] << 8u;
+	case 0x22:
+		return record->pad_1D[5] | record->pad_1D[6] << 8u;
+	case 0x24:
+		return record->pad_1D[7] | record->pad_1D[8] << 8u;
+	case 0x26:
+		return record->pad_1D[9] | record->pad_1D[10] << 8u;
+	case 0x28:
+		return record->game_difficulty | record->pad_29[0] << 8u;
+	case 0x2A:
+		return (record->time_difficulty[0] & 0xFFu) | (record->time_difficulty[1] & 0xFFu) << 8u;
+	case 0x2C:
+		return (record->time_difficulty[2] & 0xFFu) | (record->time_difficulty[3] & 0xFFu) << 8u;
+	case 0x2E:
+		return (record->time_difficulty[4] & 0xFFu) | (record->time_difficulty[5] & 0xFFu) << 8u;
+	case 0x30:
+		return record->volume_ranges | record->pad_31[0] << 8u;
+	case 0x32:
+		return record->pad_31[1] | record->pad_31[2] << 8u;
+	case 0x34:
+		return record->pad_31[3] | record->pad_31[4] << 8u;
+	case 0x36:
+		return record->pad_31[5] | record->pad_31[6] << 8u;
+	case 0x38:
+		return record->pad_31[7] | record->pad_31[8] << 8u;
+	case 0x3A:
+		return record->pad_31[9] | record->pad_31[10] << 8u;
+	}
+	host_outside((const uint8_t *)record + offset);
+}
+
+/* the store of a halfword at 'offset' (even) of a struct settings, as the V70 holds it, into the fields there */
+static void settings_set_halfword_at(struct settings *record, size_t offset, uint16_t value)
+{
+	switch (offset)
+	{
+	case 0x0:
+		record->checksum = value;
+		return;
+	case 0x2:
+		record->eeprom_write_count = value;
+		return;
+	case 0x4:
+		record->flip_screen = value & 0xFFu;
+		record->advertise_sound = value >> 8u;
+		return;
+	case 0x6:
+		record->pad_06[0] = value & 0xFFu;
+		record->pad_06[1] = value >> 8u;
+		return;
+	case 0x8:
+		record->coins_per_credit = value & 0xFFu;
+		record->first_chute_multiplier = value >> 8u;
+		return;
+	case 0xA:
+		record->second_chute_multiplier = value & 0xFFu;
+		record->bonus_adder = value >> 8u;
+		return;
+	case 0xC:
+		record->coin_setting = value & 0xFFu;
+		record->free_play = value >> 8u;
+		return;
+	case 0xE:
+		record->pad_0E[0] = value & 0xFFu;
+		record->pad_0E[1] = value >> 8u;
+		return;
+	case 0x10:
+		record->pad_0E[2] = value & 0xFFu;
+		record->pad_0E[3] = value >> 8u;
+		return;
+	case 0x12:
+		record->pad_0E[4] = value & 0xFFu;
+		record->pad_0E[5] = value >> 8u;
+		return;
+	case 0x14:
+		record->pad_0E[6] = value & 0xFFu;
+		record->pad_0E[7] = value >> 8u;
+		return;
+	case 0x16:
+		record->pad_0E[8] = value & 0xFFu;
+		record->pad_0E[9] = value >> 8u;
+		return;
+	case 0x18:
+		record->stand_alone = value & 0xFFu;
+		record->link_master = value >> 8u;
+		return;
+	case 0x1A:
+		record->cabinet_id = value & 0xFFu;
+		record->isdn_mode = value >> 8u;
+		return;
+	case 0x1C:
+		record->steering_wheel_reaction = value & 0xFFu;
+		record->pad_1D[0] = value >> 8u;
+		return;
+	case 0x1E:
+		record->pad_1D[1] = value & 0xFFu;
+		record->pad_1D[2] = value >> 8u;
+		return;
+	case 0x20:
+		record->pad_1D[3] = value & 0xFFu;
+		record->pad_1D[4] = value >> 8u;
+		return;
+	case 0x22:
+		record->pad_1D[5] = value & 0xFFu;
+		record->pad_1D[6] = value >> 8u;
+		return;
+	case 0x24:
+		record->pad_1D[7] = value & 0xFFu;
+		record->pad_1D[8] = value >> 8u;
+		return;
+	case 0x26:
+		record->pad_1D[9] = value & 0xFFu;
+		record->pad_1D[10] = value >> 8u;
+		return;
+	case 0x28:
+		record->game_difficulty = value & 0xFFu;
+		record->pad_29[0] = value >> 8u;
+		return;
+	case 0x2A:
+		record->time_difficulty[0] = value & 0xFFu;
+		record->time_difficulty[1] = value >> 8u;
+		return;
+	case 0x2C:
+		record->time_difficulty[2] = value & 0xFFu;
+		record->time_difficulty[3] = value >> 8u;
+		return;
+	case 0x2E:
+		record->time_difficulty[4] = value & 0xFFu;
+		record->time_difficulty[5] = value >> 8u;
+		return;
+	case 0x30:
+		record->volume_ranges = value & 0xFFu;
+		record->pad_31[0] = value >> 8u;
+		return;
+	case 0x32:
+		record->pad_31[1] = value & 0xFFu;
+		record->pad_31[2] = value >> 8u;
+		return;
+	case 0x34:
+		record->pad_31[3] = value & 0xFFu;
+		record->pad_31[4] = value >> 8u;
+		return;
+	case 0x36:
+		record->pad_31[5] = value & 0xFFu;
+		record->pad_31[6] = value >> 8u;
+		return;
+	case 0x38:
+		record->pad_31[7] = value & 0xFFu;
+		record->pad_31[8] = value >> 8u;
+		return;
+	case 0x3A:
+		record->pad_31[9] = value & 0xFFu;
+		record->pad_31[10] = value >> 8u;
+		return;
+	}
+	host_outside((const uint8_t *)record + offset);
+}
+
+/* the halfword at 'offset' (even) of a struct eeprom_contents as the V70 holds it, made of the fields there */
+static uint16_t eeprom_contents_halfword_at(const struct eeprom_contents *record, size_t offset)
+{
+	if (offset >= 0x8u && offset < 0x44u)
+		return settings_halfword_at(&record->settings, offset - 0x8u);
+	if (offset >= 0x44u && offset < 0x80u)
+		return settings_halfword_at(&record->backup_settings, offset - 0x44u);
+	switch (offset)
+	{
+	case 0x0:
+		return record->magic & 0xFFFFu;
+	case 0x2:
+		return record->magic >> 16u;
+	case 0x4:
+		return record->signature;
+	case 0x6:
+		return record->pad_06[0] | record->pad_06[1] << 8u;
+	}
+	host_outside((const uint8_t *)record + offset);
+}
+
+/* the store of a halfword at 'offset' (even) of a struct eeprom_contents, as the V70 holds it, into the fields there */
+static void eeprom_contents_set_halfword_at(struct eeprom_contents *record, size_t offset, uint16_t value)
+{
+	if (offset >= 0x8u && offset < 0x44u)
+	{
+		settings_set_halfword_at(&record->settings, offset - 0x8u, value);
+		return;
+	}
+	if (offset >= 0x44u && offset < 0x80u)
+	{
+		settings_set_halfword_at(&record->backup_settings, offset - 0x44u, value);
+		return;
+	}
+	switch (offset)
+	{
+	case 0x0:
+		record->magic = (record->magic & 0xFFFF0000u) | value;
+		return;
+	case 0x2:
+		record->magic = (record->magic & 0xFFFFu) | value * 0x10000u;
+		return;
+	case 0x4:
+		record->signature = value;
+		return;
+	case 0x6:
+		record->pad_06[0] = value & 0xFFu;
+		record->pad_06[1] = value >> 8u;
+		return;
+	}
+	host_outside((const uint8_t *)record + offset);
+}
+
+/* the halfword at 'place' in a struct eeprom_contents as the V70 holds it (the program moves the structure by
+   halfwords by its address: memory.V70_ORDER_WALKS), made of the fields there: on a little-endian processor
+   the host's own halfword there */
+uint16_t eeprom_contents_halfword(const struct eeprom_contents *record, const void *place)
+{
+	const size_t offset = (size_t)((const uint8_t *)place - (const uint8_t *)record);
+
+	if (offset >= sizeof *record || offset % 2u != 0u)
+		host_outside(place);
+	return eeprom_contents_halfword_at(record, offset);
+}
+
+/* the store of a halfword at 'place' in a struct eeprom_contents, as the V70 holds it, into the fields there */
+void eeprom_contents_set_halfword(struct eeprom_contents *record, const void *place, uint16_t value)
+{
+	const size_t offset = (size_t)((const uint8_t *)place - (const uint8_t *)record);
+
+	if (offset >= sizeof *record || offset % 2u != 0u)
+		host_outside(place);
+	eeprom_contents_set_halfword_at(record, offset, value);
+}
+
+/* the byte at 'place' in a struct eeprom_contents as the V70 holds it */
+uint8_t eeprom_contents_byte(const struct eeprom_contents *record, const void *place)
+{
+	const size_t offset = (size_t)((const uint8_t *)place - (const uint8_t *)record);
+
+	if (offset >= sizeof *record)
+		host_outside(place);
+	return eeprom_contents_halfword_at(record, offset - offset % 2u) >> offset % 2u * 8u;
 }
 

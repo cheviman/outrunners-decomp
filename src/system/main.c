@@ -3,7 +3,7 @@
  *    Description: the machine's main program: the boot and its checks, the second task, the frame wait, the start of a game, a screen and the board, the reset
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    01-12-2026
+ *    Modified:    02-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -120,6 +120,7 @@ void boot(void)
 	fill_high = 0u;
 	block_count = 0x100u;
 	clear_address = &game->waiting_task_frame;
+	world_ram_begin();
 	do
 	{
 		clear_address[0] = fill;
@@ -136,6 +137,7 @@ void boot(void)
 		clear_address += 2;
 		block_count--;
 	} while (block_count != 0u);
+	world_ram_end();
 	copy_table(WORK_RAM + 0x1FF84u, second_task_start_frame, 0x1Fu);
 	player_car = &game->screen_2.car;
 	game->waiting_task_frame = 0x21FF84u;
@@ -187,6 +189,18 @@ uint16_t crc16(const void *data, uint32_t byte_count)
 	} while (bit_count != 0u);
 	crc = crc >> 16;
 	return crc;
+}
+
+/* crc16 over a struct eeprom_contents (the state's 'record'): its bytes as the V70 holds them
+   (eeprom_contents_byte), the same as the host's on a little-endian processor */
+uint16_t crc16_eeprom_contents(const struct eeprom_contents *record, const void *data, uint32_t byte_count)
+{
+	uint8_t image[sizeof *record];
+	const uint8_t *place = data;
+
+	for (uint32_t index = 0u; index < byte_count; index++)
+		image[index] = eeprom_contents_byte(record, place + index);
+	return crc16(image, byte_count);
 }
 
 /* Returns the crc16 of the program's 48-byte signature text at 00010C (OUTRUNNERS EUROPA and its build
@@ -322,6 +336,7 @@ void second_task(uint32_t entry_point)
 		fill_high = 0u;
 		block_count = 0x100u;
 		clear_address = &game->waiting_task_frame;
+		world_ram_begin();
 		do
 		{
 			clear_address[0] = fill;
@@ -338,6 +353,7 @@ void second_task(uint32_t entry_point)
 			clear_address += 2;
 			block_count--;
 		} while (block_count != 0u);
+		world_ram_end();
 		copy_table(WORK_RAM + 0x1FF84u, second_task_start_frame, 0x1Fu);
 		player_car = &game->screen_2.car;
 		game->waiting_task_frame = 0x21FF84u;
