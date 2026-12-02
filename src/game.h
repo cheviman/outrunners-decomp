@@ -324,7 +324,7 @@ struct object *start_object_list(const uint32_t *handler_list);
 uint32_t random_number(void);
 
 /* engine/sprites.c: drawing an object: its draw modes, its sprites from its animation's frame, the rows of sprites along the road */
-uint16_t draw_object(uint32_t routine_then_layer);
+uint16_t draw_object(uint32_t leftover_then_layer);
 void draw_object_between_segments(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint32_t *p_left_caller);
 void draw_object_from_road_edge(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint32_t *p_left_caller);
 void draw_object_from_road_edge_unshifted(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint32_t *p_left_caller);
@@ -341,11 +341,11 @@ void draw_object_one_piece(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint3
 uint32_t draw_object_entry(uint32_t sprite_entry);
 uint32_t draw_object_command(uint32_t sprite_entry);
 void draw_object_smoothed(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint32_t *p_last_frame, uint32_t *p_last_size_step);
-uint32_t animation_advance(uint32_t leftover);
+void animation_advance(void);
 void animation_start(uint32_t animation);
 void finish_sprite_list(void);
-void road_row_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_step_height);
-void road_row_pair_draw(uint32_t rom_offset_and_palette, uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_step_height);
+void road_row_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_step_height);
+void road_row_pair_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_step_height);
 
 /* objects/backgrounds.c: the backgrounds: their layers and animations, the palette cycles, the sunset, the backdrops */
 void race_background_update(void);
@@ -490,10 +490,10 @@ uint32_t vector_angle(uint32_t x, uint32_t y, uint32_t from_x, uint32_t from_y);
 void vector_angles(uint32_t z, uint32_t from_x, uint32_t from_y, uint32_t from_z, uint32_t *p_x, uint32_t *p_y);
 void player_car_build_hit_boxes(void);
 uint32_t player_car_write_hit_box(uint16_t segment, uint32_t model, uint32_t hit_box, uint32_t racer_copy, uint16_t segment_fraction, uint16_t road_x);
-void fork_sign_hit_check(uint32_t *p_along_distance, uint32_t *p_next_hit_box);
-void road_row_crash_check(uint32_t *p_along_distance, uint32_t *p_next_hit_box);
-void road_row_hit_check(uint8_t hit_kind, uint32_t *p_along_distance, uint32_t *p_next_hit_box);
-void road_row_pair_crash_check(uint32_t *p_along_distance, uint32_t *p_next_hit_box);
+uint32_t fork_sign_hit_check(uint32_t next_hit_box);
+uint32_t road_row_crash_check(uint32_t next_hit_box);
+uint32_t road_row_hit_check(uint32_t next_hit_box, uint8_t hit_kind);
+uint32_t road_row_pair_crash_check(uint32_t next_hit_box);
 void road_row_pair_crash_check_unflipped(void);
 void player_car_check_car_hits(void);
 uint32_t traffic_hit_check(void);
@@ -811,7 +811,7 @@ void bookkeeping_set8(uint32_t counter, uint8_t amount);
 uint32_t bookkeeping_clear_credits(void);
 void bookkeeping_check(void);
 uint16_t bookkeeping_reset(uint32_t checksum);
-uint16_t bookkeeping_copy(uint32_t checksum, uint32_t source, uint32_t destination);
+uint16_t bookkeeping_copy(uint32_t checksum, const uint16_t *source, uint32_t destination);
 uint16_t bookkeeping_update_checksum(uint16_t checksum);
 void bookkeeping_check_block(void);
 uint16_t bookkeeping_checksum(uint32_t checksum, uint32_t block);
@@ -863,7 +863,7 @@ void lcd_race_info_paused(void);
 
 /* system/main.c: the machine's main program: the boot and its checks, the second task, the frame wait, the start of a game, a screen and the board, the reset */
 void boot(void);
-uint16_t crc16(uint32_t bytes, uint32_t byte_count);
+uint16_t crc16(const void *data, uint32_t byte_count);
 uint16_t signature_checksum(void);
 void second_task(uint32_t entry_point);
 void second_task_frames(void);

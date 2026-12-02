@@ -105,7 +105,7 @@ memory.ZERO_BLOCK = (0x100800, 0x100C00)
 # the coin sounds, the tile banks, and the seats' bookkeeping bytes, read as the halfword the backup keeps) live in
 # struct world in the host's memory. The work RAM keeps their places, where world_project puts them for the state's
 # hash each frame, and where they are while code reaches memory by its address (the memory test of the work RAM in
-# place, with the interrupts off; crc16; unrolled_copy; the runtime's string moves: world_ram_begin and world_ram_end)
+# place, with the interrupts off; unrolled_copy; the runtime's string moves: world_ram_begin and world_ram_end)
 memory.HOST = "world"
 memory.HOST_VARIABLES = frozenset(("waiting_task_stack", "vblanks_since_start", "debug_timer_rounds",
                                    "sprite_list_buffers", "sprite_lists_set_up", "single_task", "game_frame_count",
@@ -125,7 +125,7 @@ memory.HOST_VARIABLES = frozenset(("waiting_task_stack", "vblanks_since_start", 
                                    "test_mode_buttons_released", "test_mode_blink_timer", "sound_test_number_a",
                                    "sound_test_number_b", "test_mode_sound_queue_write", "test_mode_sound_queue_read",
                                    "test_mode_sound_queue", "test_mode_privilege_mode"))
-memory.HOST_SYNCED = frozenset(("test_mode_memory_test_words", "crc16", "unrolled_copy"))
+memory.HOST_SYNCED = frozenset(("test_mode_memory_test_words", "unrolled_copy"))
 memory.CODE_FIELDS = frozenset(("object.handler", "test_mode_routine"))
 # the objects' and the cars' fields that hold an address in the program ROM, typed pointers in their host part
 # (host_of(object)->family.member, host_of(car)->member); the clears of their bytes after which the C makes them
@@ -287,6 +287,20 @@ memory.CONTEXT_PARAMETERS = {"network_check_blink_text": (20, 26)}
 # (the pages of the road's page set, then the page table's bytes, at the start of the change and at its end)
 memory.SCRATCH_WALKS = {"road_tiles_change_update": (12, 26, ((0x17209, 0x1723C), (0x17288, 0x1729C),
                                                               (0x17330, 0x17363), (0x173AF, 0x173C3)))}
+# (crc16 goes over the settings, all of them in game->eeprom, which has none of the C's own variables, and over
+# the program's signature)
+memory.ANY_PARAMETERS = {("crc16", 10): "data"}
+# (bookkeeping_copy's source: the defaults, or the bookkeeping or its backup, in the RAM the sound program shares)
+memory.BOARD_KIN = {"bookkeeping_words": "bookkeeping_halfwords"}
+memory.ROM_PARAM_KINDS |= {"bookkeeping_words", "checked_bytes"}
+# (the draw mode's routine, which draw_object hands back with the sprite list full, and the one of the courses'
+# last command, which init_screen leaves in R0: R26 is none of their own)
+memory.JUMP_INDEXES = {"draw_object": (0xEAEE, 26), "init_screen": (0x13D88, 26)}
+# (a road row's places of the frame before, in the ring, or the blank places: its register is no part of the V70)
+memory.TABLE_PLACES = {"road_row_draw": (0xF61E, 0xF7DD, 28, 33, "sprite_words"),
+                       "road_row_pair_draw": (0xF96C, 0xFB1B, 28, 33, "sprite_words")}
+# (the objects' own texts, and a fade's own list)
+memory.STATE_PLACES = True
 memory.ROM_FIELD_SYNCS = frozenset((("reserve_object_slot", "set_halfwords"), ("start_object", "slot"),
                                     ("clear_race_state", "set_halfwords")))
 # (what start_object hands out, with the bytes earlier starts left, when all the slots are taken: it is on no list, so
@@ -386,7 +400,6 @@ MEMORY_ROUTINES = {
     "test_mode_memory_test_words": "the memory test: writes and reads back every word of a memory it is given",
     "test_mode_memory_test_nibbles": "the memory test: every halfword of a memory it is given, a nibble at a time",
     "test_mode_memory_test_bytes": "the memory test: every byte of a memory it is given",
-    "crc16": "a checksum of the bytes at any address it is given",
     "unrolled_copy": "copies any number of bytes from any address to any other",
     "boot": "writes the register values at 0000A4 to E00000 and E80000, which this board does not map",
 }

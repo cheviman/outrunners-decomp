@@ -128,7 +128,7 @@ void take_interrupts(void)
 }
 
 /* The work RAM holds the variables struct world keeps while code reaches memory by its address (the memory
-   test, a checksum, a copy, the string moves): world_ram_begin puts them there, world_ram_end takes back
+   test, a copy, the string moves): world_ram_begin puts them there, world_ram_end takes back
    what that code left, and a frame that ends in between hashes them as it left them */
 static unsigned world_ram_depth;
 

@@ -994,7 +994,7 @@ void backdrop_flashing_update(void)
 	if (screen->background_changing == 0u)
 		scroll_x = scroll_x >> 2;
 	current_object->x = 0u - (((scroll_x - current_object->backdrop_flashing.panorama_x) & 0x3FFu) - 0x2A0u);
-	animation_advance(0u);
+	animation_advance();
 	other_palette = current_object->backdrop_flashing.other_palette;
 	minus_y = current_object->palette;
 	current_object->palette = other_palette;
@@ -1059,7 +1059,7 @@ void backdrop_translucent_update(void)
 	if (screen->background_changing == 0u)
 		scroll_x = scroll_x >> 2;
 	current_object->x = 0u - (((scroll_x - current_object->backdrop_translucent.panorama_x) & 0x3FFu) - 0x2A0u);
-	animation_advance(0u);
+	animation_advance();
 	current_object->backdrop_translucent.frame_count++;
 	switch (current_object->state)
 	{

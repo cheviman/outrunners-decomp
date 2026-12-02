@@ -672,5 +672,5 @@ void palette_fade_step(void)
 		difference_place++;
 	}
 	upload = address_of(current_object) + 0x28u;
-	queue_palette_list(rom_pointer(upload));
+	queue_palette_list(pointer_to(upload));
 }

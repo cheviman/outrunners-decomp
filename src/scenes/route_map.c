@@ -809,7 +809,7 @@ void route_map_sign_update(void)
 		current_object->y = OBJECT(current_object->route_map_sign.route_map)->y;
 		current_object->x += current_object->route_map_sign.x_offset;
 		current_object->y += current_object->route_map_sign.y_offset;
-		animation_advance(0u);
+		animation_advance();
 		draw_object(sign_kind);
 		return;
 	case 1:
@@ -822,7 +822,7 @@ void route_map_sign_update(void)
 		current_object->y = OBJECT(current_object->route_map_sign.route_map)->y;
 		current_object->x += current_object->route_map_sign.x_offset;
 		current_object->y += current_object->route_map_sign.y_offset;
-		animation_advance(0u);
+		animation_advance();
 		draw_object(sign_kind);
 		return;
 	case 2:
@@ -896,7 +896,7 @@ void route_map_landmark_update(void)
 				return;
 		}
 		map_depth_from_y();
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	}
@@ -1243,7 +1243,7 @@ void route_map_checkpoint_show(void)
 		current_object->state++;
 		return;
 	case 1:
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	case 2:

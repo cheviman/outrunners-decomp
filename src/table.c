@@ -587,6 +587,7 @@ const uint32_t entry_invitation_objects[4] =
 const void *boot_e00000_bytes_data;
 const void *boot_e80000_bytes_data;
 const void *boot_interrupt_control_bytes_data;
+const void *signature_text_data;
 const void *default_settings_data;
 const void *seat_credits_addresses_data;
 const void *game_mode_jumps_data;
@@ -895,6 +896,7 @@ const void *screen_view_defaults_data;
 const void *model_view_pitch_bases_data;
 const void *sprite_ram_start_entries_data;
 const void *last_colour_tables_data;
+const void *bookkeeping_defaults_data;
 const void *seat1_first_chute_entry_data;
 const void *seat1_second_chute_entry_data;
 const void *seat2_first_chute_entry_data;
@@ -1244,6 +1246,7 @@ const game_table game_tables[] =
 	{ "boot_e00000_bytes", 0x0000A4u, &boot_e00000_bytes_data },
 	{ "boot_e80000_bytes", 0x0000B4u, &boot_e80000_bytes_data },
 	{ "boot_interrupt_control_bytes", 0x0000B8u, &boot_interrupt_control_bytes_data },
+	{ "signature_text", 0x00010Cu, &signature_text_data },
 	{ "default_settings", 0x0004C0u, &default_settings_data },
 	{ "seat_credits_addresses", 0x0008C4u, &seat_credits_addresses_data },
 	{ "game_mode_jumps", 0x0008CCu, &game_mode_jumps_data },
@@ -1552,6 +1555,7 @@ const game_table game_tables[] =
 	{ "model_view_pitch_bases", 0x010BD2u, &model_view_pitch_bases_data },
 	{ "sprite_ram_start_entries", 0x010BF4u, &sprite_ram_start_entries_data },
 	{ "last_colour_tables", 0x010C44u, &last_colour_tables_data },
+	{ "bookkeeping_defaults", 0x011458u, &bookkeeping_defaults_data },
 	{ "seat1_first_chute_entry", 0x0114D4u, &seat1_first_chute_entry_data },
 	{ "seat1_second_chute_entry", 0x011504u, &seat1_second_chute_entry_data },
 	{ "seat2_first_chute_entry", 0x011534u, &seat2_first_chute_entry_data },
@@ -1896,7 +1900,7 @@ const game_table game_tables[] =
 	{ "kanji_font", 0x1CF000u, &kanji_font_data },
 };
 
-const size_t game_table_count = 653;
+const size_t game_table_count = 655;
 
 /* those of them that hold links into the program's data, which the loader makes arrays of
    pointers of (memory.ROM_LINK_TABLES) */

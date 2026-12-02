@@ -192,11 +192,11 @@ void car_presentation_update(void)
 		animation = attract_car_picture_animations[screen->attract_car];
 		current_object->palette = 0x275u;
 		animation_start(animation);
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		break;
 	case 1:
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		palette_index = current_object->car_presentation.palette_step;
 		colour_list = car_presentation_palette_cycle[palette_index];
@@ -612,7 +612,7 @@ void demo_caption_update(void)
 			current_object->flags = 0u;
 			return;
 		}
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	}
@@ -628,6 +628,6 @@ void demo_caption_update(void)
 	current_object->depth_layer = picture->depth_layer;
 	current_object->demo_caption.frames_left = picture->frames_left;
 	current_object->state++;
-	animation_advance(0u);
+	animation_advance();
 	draw_object(0u);
 }

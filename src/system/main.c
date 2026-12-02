@@ -153,9 +153,9 @@ void boot(void)
    register that starts at DEBDEB00, each byte entering its low byte, with eight more shifts after the
    last. Used for the EEPROM's settings (load_settings, eeprom_write_settings) and the program's
    signature (signature_checksum). */
-uint16_t crc16(uint32_t bytes, uint32_t byte_count)
+uint16_t crc16(const void *data, uint32_t byte_count)
 {
-	world_ram_begin();
+	const uint8_t *bytes = data;
 	uint32_t carry = 0;
 	uint32_t bit_count = 0, crc = 0, polynomial = 0;
 
@@ -163,7 +163,7 @@ uint16_t crc16(uint32_t bytes, uint32_t byte_count)
 	crc = 0xDEBDEB00u;
 	do
 	{
-		crc = (crc & ~0xFFu) | mem_read8(bytes);
+		crc = (crc & ~0xFFu) | bytes[0];
 		bit_count = 8u;
 		bytes++;
 		do
@@ -186,7 +186,6 @@ uint16_t crc16(uint32_t bytes, uint32_t byte_count)
 		bit_count--;
 	} while (bit_count != 0u);
 	crc = crc >> 16;
-	world_ram_end();
 	return crc;
 }
 
@@ -195,11 +194,12 @@ uint16_t crc16(uint32_t bytes, uint32_t byte_count)
    (load_settings). */
 uint16_t signature_checksum(void)
 {
-	uint32_t signature_length = 0, signature_text = 0;
+	uint32_t signature_length = 0;
+	const uint8_t *text = NULL;
 
-	signature_text = signature_text_ADDRESS;
+	text = signature_text;
 	signature_length = 0x30u;
-	return crc16(signature_text, signature_length);
+	return crc16(text, signature_length);
 }
 
 /* The two tasks' frame loops, one function in the C: second_task(0) is the second task (from 0006B0),

@@ -188,22 +188,22 @@ uint32_t player_car_write_hit_box(uint16_t segment, uint32_t model, uint32_t hit
 
 /* road_row_hit_check with kind 3 (R27): a car that hits a fork sign is slowed for 15 frames, as off the
    road (car slowed_frames), instead of crashing. */
-void fork_sign_hit_check(uint32_t *p_along_distance, uint32_t *p_next_hit_box)
+uint32_t fork_sign_hit_check(uint32_t next_hit_box)
 {
 	uint8_t hit_kind = 0;
 
 	hit_kind = 3u;
-	road_row_hit_check(hit_kind, p_along_distance, p_next_hit_box);
+	return road_row_hit_check(next_hit_box, hit_kind);
 }
 
 /* road_row_hit_check with kind 0 (R27): hitting an item crashes the car. Used by scenery,
    animated_scenery and flashing_scenery (and 012FBC). */
-void road_row_crash_check(uint32_t *p_along_distance, uint32_t *p_next_hit_box)
+uint32_t road_row_crash_check(uint32_t next_hit_box)
 {
 	uint8_t hit_kind = 0;
 
 	hit_kind = 0u;
-	road_row_hit_check(hit_kind, p_along_distance, p_next_hit_box);
+	return road_row_hit_check(next_hit_box, hit_kind);
 }
 
 /* Whether the screen's car hits an item of the row, unless the car's object has flags bit 3 set: the
@@ -214,11 +214,9 @@ void road_row_crash_check(uint32_t *p_along_distance, uint32_t *p_next_hit_box)
    overlaps: the car's object gets flags bit 2 and byte 6E = R27, the kind of hit (0 a crash, 3 slowed),
    and the car's hit_along and hit_across half the distances from the car's box to the item's (along,
    across). */
-void road_row_hit_check(uint8_t hit_kind, uint32_t *p_along_distance, uint32_t *p_next_hit_box)
+uint32_t road_row_hit_check(uint32_t next_hit_box, uint8_t hit_kind)
 {
-	uint32_t along_distance = *p_along_distance;
-	uint32_t next_hit_box = *p_next_hit_box;
-	uint16_t across_distance = 0, car_across_end = 0, car_across_start = 0, car_along_end = 0, car_along_start = 0, car_last_segment = 0, first_segment = 0, item_across = 0, item_along = 0, spacing = 0;
+	uint16_t across_distance = 0, along_distance = 0, car_across_end = 0, car_across_start = 0, car_along_end = 0, car_along_start = 0, car_last_segment = 0, first_segment = 0, item_across = 0, item_along = 0, spacing = 0;
 	uint32_t item_position = 0, segment_offset = 0;
 	const struct item_hit_box *item_hit_box = NULL;
 	uint32_t object = 0;
@@ -239,56 +237,48 @@ void road_row_hit_check(uint8_t hit_kind, uint32_t *p_along_distance, uint32_t *
 		next_hit_box += 2u;
 		car_across_end = CAR_HIT_BOX(next_hit_box - 0x10u)->across_end;
 		next_hit_box += 2u;
-		if ((int16_t)((first_segment - current_object->road_row.end_position) ^ (car_last_segment - item_position)) < 0)
+		if ((int16_t)((first_segment - current_object->road_row.end_position) ^ (car_last_segment - item_position)) >= 0)
+			return next_hit_box;
+		spacing = (uint8_t)current_object->road_row.spacing;
+		if (item_position < first_segment)
 		{
-			spacing = (uint8_t)current_object->road_row.spacing;
-			if (item_position < first_segment)
+			do
 			{
-				do
-				{
-					item_position = (uint16_t)(item_position + spacing);
-				} while (item_position < first_segment);
-			}
-			while (item_position < car_last_segment)
-			{
-				segment_offset = item_position;
-				item_along = (uint16_t)(item_position - first_segment);
 				item_position = (uint16_t)(item_position + spacing);
-				segment_offset = (uint16_t)(segment_offset << 4);
-				segment_offset = segment_offset & 0x7FFu;
-				item_hit_box = host_of(current_object)->road_row.hit_box;
-				item_across = (uint16_t)((uint32_t)current_object->side * ROAD_SEGMENT(address_of(screen) + 0x2000u + segment_offset * 2u)->half_width + current_object->x_offset);
-				item_along = (uint16_t)(((uint32_t)item_along << 7) + current_object->position_fraction);
-				along_distance = item_along;
-				item_along += item_hit_box->along_start;
-				along_distance = (uint16_t)(along_distance + item_hit_box->along_end);
-				along_distance = (uint16_t)(along_distance - car_along_start);
-				across_distance = (uint16_t)(item_across + item_hit_box->across_end - car_across_start);
-				if ((int16_t)(((item_across + item_hit_box->across_start - car_across_end) ^ across_distance) & ((item_along - car_along_end) ^ along_distance)) < 0)
-				{
-					object = player_car->object;
-					OBJECT(object)->flags |= 4u;
-					OBJECT(player_car->object)->player_car.hit_kind = hit_kind;
-					along_distance = (uint16_t)((int16_t)along_distance >> 1);
-					player_car->hit_along = along_distance;
-					player_car->hit_across = (int16_t)across_distance >> 1;
-					break;
-				}
-			}
+			} while (item_position < first_segment);
 		}
+		do
+		{
+			if (car_last_segment <= item_position)
+				return next_hit_box;
+			segment_offset = item_position;
+			item_along = (uint16_t)(item_position - first_segment);
+			item_position = (uint16_t)(item_position + spacing);
+			segment_offset = (uint16_t)(segment_offset << 4);
+			item_hit_box = host_of(current_object)->road_row.hit_box;
+			item_across = (uint16_t)((uint32_t)current_object->side * ROAD_SEGMENT(address_of(screen) + 0x2000u + (segment_offset & 0x7FFu) * 2u)->half_width + current_object->x_offset);
+			item_along = (uint16_t)(((uint32_t)item_along << 7) + current_object->position_fraction);
+			along_distance = (uint16_t)item_along;
+			item_along += item_hit_box->along_start;
+			along_distance += item_hit_box->along_end;
+			along_distance -= car_along_start;
+			across_distance = (uint16_t)(item_across + item_hit_box->across_end - car_across_start);
+		} while ((int16_t)(((item_across + item_hit_box->across_start - car_across_end) ^ across_distance) & ((item_along - car_along_end) ^ along_distance)) >= 0);
+		object = player_car->object;
+		OBJECT(object)->flags |= 4u;
+		OBJECT(player_car->object)->player_car.hit_kind = hit_kind;
+		player_car->hit_along = (int16_t)along_distance >> 1;
+		player_car->hit_across = (int16_t)across_distance >> 1;
 	}
-	*p_along_distance = along_distance;
-	*p_next_hit_box = next_hit_box;
+	return next_hit_box;
 }
 
 /* road_row_hit_check for the rows drawn in mirrored pairs, with kind 0 (a crash): each item's hit box is
    tested as it is and mirrored across the road's centre. Used by scenery_pair and animated_scenery_pair. */
-void road_row_pair_crash_check(uint32_t *p_along_distance, uint32_t *p_next_hit_box)
+uint32_t road_row_pair_crash_check(uint32_t next_hit_box)
 {
-	uint32_t along_distance = *p_along_distance;
-	uint32_t next_hit_box = *p_next_hit_box;
 	uint8_t hit_kind = 0;
-	uint16_t across_distance = 0, car_across_end = 0, car_across_start = 0, car_along_end = 0, car_along_start = 0, car_last_segment = 0, first_segment = 0, item_across = 0, item_along = 0, mirrored_across_start = 0, spacing = 0;
+	uint16_t across_distance = 0, along_distance = 0, car_across_end = 0, car_across_start = 0, car_along_end = 0, car_along_start = 0, car_last_segment = 0, first_segment = 0, item_across = 0, item_along = 0, mirrored_across_start = 0, spacing = 0;
 	uint32_t item_position = 0, segment_offset = 0;
 	const struct item_hit_box *item_hit_box = NULL;
 	uint32_t object = 0;
@@ -310,51 +300,45 @@ void road_row_pair_crash_check(uint32_t *p_along_distance, uint32_t *p_next_hit_
 		next_hit_box += 2u;
 		car_across_end = CAR_HIT_BOX(next_hit_box - 0x10u)->across_end;
 		next_hit_box += 2u;
-		if ((int16_t)((first_segment - current_object->road_row.end_position) ^ (car_last_segment - item_position)) < 0)
+		if ((int16_t)((first_segment - current_object->road_row.end_position) ^ (car_last_segment - item_position)) >= 0)
+			return next_hit_box;
+		spacing = (uint8_t)current_object->road_row.spacing;
+		if (item_position < first_segment)
 		{
-			spacing = (uint8_t)current_object->road_row.spacing;
-			if (item_position < first_segment)
+			do
 			{
-				do
-				{
-					item_position = (uint16_t)(item_position + spacing);
-				} while (item_position < first_segment);
-			}
-			while (item_position < car_last_segment)
-			{
-				segment_offset = item_position;
-				item_along = (uint16_t)(item_position - first_segment);
 				item_position = (uint16_t)(item_position + spacing);
-				segment_offset = (uint16_t)(segment_offset << 4);
-				segment_offset = segment_offset & 0x7FFu;
-				item_hit_box = host_of(current_object)->road_row.hit_box;
-				item_across = (uint16_t)((uint32_t)current_object->side * ROAD_SEGMENT(address_of(screen) + 0x2000u + segment_offset * 2u)->half_width + current_object->x_offset);
-				item_along = (uint16_t)(((uint32_t)item_along << 7) + current_object->position_fraction);
-				along_distance = item_along;
-				across_distance = (uint16_t)item_across;
-				item_along += item_hit_box->along_start;
-				along_distance = (uint16_t)(along_distance + item_hit_box->along_end);
-				item_across += item_hit_box->across_start;
-				across_distance += item_hit_box->across_end;
-				mirrored_across_start = (uint16_t)(0u - across_distance);
-				along_distance = (uint16_t)(along_distance - car_along_start);
-				across_distance -= car_across_start;
-				item_along = (uint16_t)((item_along - car_along_end) ^ along_distance);
-				if ((int16_t)((((mirrored_across_start - car_across_end) ^ (0u - item_across - car_across_start)) & item_along) | (((item_across - car_across_end) ^ across_distance) & item_along)) < 0)
-				{
-					object = player_car->object;
-					OBJECT(object)->flags |= 4u;
-					OBJECT(player_car->object)->player_car.hit_kind = hit_kind;
-					along_distance = (uint16_t)((int16_t)along_distance >> 1);
-					player_car->hit_along = along_distance;
-					player_car->hit_across = (int16_t)across_distance >> 1;
-					break;
-				}
-			}
+			} while (item_position < first_segment);
 		}
+		do
+		{
+			if (car_last_segment <= item_position)
+				return next_hit_box;
+			segment_offset = item_position;
+			item_along = (uint16_t)(item_position - first_segment);
+			item_position = (uint16_t)(item_position + spacing);
+			segment_offset = (uint16_t)(segment_offset << 4);
+			item_hit_box = host_of(current_object)->road_row.hit_box;
+			item_across = (uint16_t)((uint32_t)current_object->side * ROAD_SEGMENT(address_of(screen) + 0x2000u + (segment_offset & 0x7FFu) * 2u)->half_width + current_object->x_offset);
+			item_along = (uint16_t)(((uint32_t)item_along << 7) + current_object->position_fraction);
+			along_distance = (uint16_t)item_along;
+			across_distance = (uint16_t)item_across;
+			item_along += item_hit_box->along_start;
+			along_distance += item_hit_box->along_end;
+			item_across += item_hit_box->across_start;
+			across_distance += item_hit_box->across_end;
+			mirrored_across_start = (uint16_t)(0u - across_distance);
+			along_distance -= car_along_start;
+			across_distance -= car_across_start;
+			item_along = (uint16_t)((item_along - car_along_end) ^ along_distance);
+		} while ((int16_t)((((mirrored_across_start - car_across_end) ^ (0u - item_across - car_across_start)) & item_along) | (((item_across - car_across_end) ^ across_distance) & item_along)) >= 0);
+		object = player_car->object;
+		OBJECT(object)->flags |= 4u;
+		OBJECT(player_car->object)->player_car.hit_kind = hit_kind;
+		player_car->hit_along = (int16_t)along_distance >> 1;
+		player_car->hit_across = (int16_t)across_distance >> 1;
 	}
-	*p_along_distance = along_distance;
-	*p_next_hit_box = next_hit_box;
+	return next_hit_box;
 }
 
 /* Unused (called only by unused_0129D0, an unused handler that goes on into road_row_pair_draw's code):

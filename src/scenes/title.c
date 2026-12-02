@@ -376,7 +376,7 @@ void title_logo_update(void)
 		{
 			current_object->state++;
 			current_object->palette = 0x269u;
-			animation_advance(0u);
+			animation_advance();
 			draw_object(0u);
 			return;
 		}
@@ -392,7 +392,7 @@ void title_logo_update(void)
 			current_object->frame_time = 2u;
 			current_object->frame_countdown = 2;
 		}
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	}
@@ -596,7 +596,7 @@ void title_logo_stripe_update(void)
 			current_object->frame_time = 2u;
 			current_object->frame_countdown = 2;
 		}
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	}
@@ -658,7 +658,7 @@ void title_board_palms_update(void)
 			current_object->frame_time = 3u;
 			current_object->frame_countdown = 6;
 		}
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	}
@@ -712,7 +712,7 @@ void title_seagull_fly(void)
 			current_object->title_seagull.centre_x = current_object->x;
 			current_object->title_seagull.centre_y = current_object->y;
 			current_object->state++;
-			animation_advance(0u);
+			animation_advance();
 			draw_object(angle);
 			return;
 		}
@@ -720,7 +720,7 @@ void title_seagull_fly(void)
 		current_object->height_scale += 8u;
 		current_object->x--;
 		current_object->y -= 5u;
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	case 1:
@@ -735,7 +735,7 @@ void title_seagull_fly(void)
 			current_object->title_seagull.centre_x = current_object->x;
 			current_object->title_seagull.centre_y = current_object->y;
 			current_object->state++;
-			animation_advance(0u);
+			animation_advance();
 			draw_object(angle);
 			return;
 		}
@@ -743,7 +743,7 @@ void title_seagull_fly(void)
 		current_object->height_scale += 8u;
 		current_object->x--;
 		current_object->y -= 5u;
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	case 2:
@@ -758,7 +758,7 @@ void title_seagull_fly(void)
 		y_wave = (uint16_t)((int16_t)sine_table[(uint32_t)current_object->title_seagull.y_angle] >> 12);
 		current_object->x += (int16_t)sine_table[current_object->title_seagull.x_angle & 0xFFFu] >> 9;
 		current_object->y += y_wave;
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	}

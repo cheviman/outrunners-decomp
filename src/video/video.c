@@ -20,12 +20,11 @@
 uint32_t init_screen(void)
 {
 	uint16_t course_length = 0, section_length = 0;
-	uint32_t command_routine = 0, courses_left = 0, index = 0, length = 0;
+	uint32_t courses_left = 0, index = 0, length = 0;
 	const struct course_entry *entry = NULL;
 	const struct course_entry *const *stage_course = NULL;
 	const struct screen_hardware *screen_hardware = NULL;
 	uint16_t *length_place = NULL;
-	uint32_t command = 0;
 
 	index = address_of(screen) >> 16;
 	index = index & 1u;
@@ -59,9 +58,7 @@ uint32_t init_screen(void)
 				course_length += length;
 				continue;
 			}
-			command = (uint16_t)~length;
-			command_routine = course_length_command_jumps[command];
-			switch (command)
+			switch ((uint16_t)~length)
 			{
 			case 0:
 			case 2:
@@ -75,11 +72,11 @@ uint32_t init_screen(void)
 			break;
 		}
 		length_place[0] = course_length;
-		courses_left--;
 		length_place++;
+		courses_left--;
 	} while (courses_left != 0u);
 	length_place[0] = 0x14Au;
-	return command_routine;
+	return length;
 }
 
 /* Clears the screen's work RAM at boot: E000 bytes from 8000 below its block (the objects and their

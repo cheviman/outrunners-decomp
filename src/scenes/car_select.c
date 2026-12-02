@@ -703,7 +703,7 @@ void car_attendant_run(void)
 				down = 0x6Cu;
 				point_depth = ((int32_t)(point_depth * radius) >> 14) + 0x140u;
 				turntable_draw(across, down, point_depth);
-				animation_advance(0u);
+				animation_advance();
 				return;
 			}
 			if ((int16_t)target_side < (int16_t)attendant_angle)
@@ -731,7 +731,7 @@ void car_attendant_run(void)
 				down = 0x6Cu;
 				point_depth = ((int32_t)(point_depth * radius) >> 14) + 0x140u;
 				turntable_draw(across, down, point_depth);
-				animation_advance(0u);
+				animation_advance();
 				return;
 			}
 			animation_start(animation);
@@ -746,7 +746,7 @@ void car_attendant_run(void)
 			down = 0x6Cu;
 			point_depth = ((int32_t)(point_depth * radius) >> 14) + 0x140u;
 			turntable_draw(across, down, point_depth);
-			animation_advance(0u);
+			animation_advance();
 			return;
 		case 4:
 			attendant_angle = current_object->car_attendant.angle;
@@ -760,7 +760,7 @@ void car_attendant_run(void)
 			down = 0x6Cu;
 			point_depth = ((int32_t)(point_depth * radius) >> 14) + 0x140u;
 			turntable_draw(across, down, point_depth);
-			animation_advance(0u);
+			animation_advance();
 			return;
 		}
 		break;
@@ -775,7 +775,7 @@ void car_attendant_run(void)
 	down = 0x6Cu;
 	point_depth = ((int32_t)(point_depth * radius) >> 14) + 0x140u;
 	turntable_draw(across, down, point_depth);
-	animation_advance(0u);
+	animation_advance();
 }
 
 /* One of the eight cars on the car select's turntable (car: its model and its place, car << 9), by
@@ -897,7 +897,7 @@ void turntable_scenery_show(void)
 		saved_place[0] = leftover & ~0xDFu;
 		saved_place++;
 	}
-	animation_advance(0u);
+	animation_advance();
 }
 
 /* Starts the eight letters of WELCOME! (itself the first), then welcome_letter_show. */
@@ -1077,7 +1077,7 @@ void select_instruction_show(void)
 		if (OBJECT(current_object->select_instruction.car_select)->car_select.car_chosen == 0u)
 		{
 			draw_object(0u);
-			animation_advance(0u);
+			animation_advance();
 			return;
 		}
 		current_object->select_instruction.timer = 0x10u;
@@ -1087,7 +1087,7 @@ void select_instruction_show(void)
 		if (OBJECT(current_object->select_instruction.car_select)->car_select.car_chosen == 0u)
 		{
 			draw_object(0u);
-			animation_advance(0u);
+			animation_advance();
 			return;
 		}
 		current_object->select_instruction.timer = 0x10u;
@@ -1098,7 +1098,7 @@ void select_instruction_show(void)
 		if (timer != 1u)
 		{
 			draw_object(0u);
-			animation_advance(0u);
+			animation_advance();
 			return;
 		}
 		current_object->state++;
@@ -1108,7 +1108,7 @@ void select_instruction_show(void)
 			return;
 		}
 		draw_object(0u);
-		animation_advance(0u);
+		animation_advance();
 		return;
 	case 2:
 		break;
@@ -1119,7 +1119,7 @@ void select_instruction_show(void)
 			return;
 		}
 		draw_object(0u);
-		animation_advance(0u);
+		animation_advance();
 		return;
 	}
 	current_object->y -= 2u;
@@ -1128,7 +1128,7 @@ void select_instruction_show(void)
 	if (timer != 1u)
 	{
 		draw_object(0u);
-		animation_advance(0u);
+		animation_advance();
 		return;
 	}
 	current_object->state++;
@@ -1138,7 +1138,7 @@ void select_instruction_show(void)
 		return;
 	}
 	draw_object(0u);
-	animation_advance(0u);
+	animation_advance();
 }
 
 /* The transmission choice of the car select: the AUTOMATIC and MANUAL panels (on the second tile layer,
@@ -2234,7 +2234,7 @@ void entry_car_ring_start(void)
 void entry_car_ring_draw(void)
 {
 	uint32_t carry = 0;
-	uint32_t animation = 0, copy_count = 0, ignored = 0, ring_angle = 0, ring_car = 0, ring_x = 0, ring_y = 0;
+	uint32_t animation = 0, copy_count = 0, ring_angle = 0, ring_car = 0, ring_x = 0, ring_y = 0;
 	const struct animation_palette *look = NULL;
 	uint8_t copies = 0;
 
@@ -2273,8 +2273,8 @@ void entry_car_ring_draw(void)
 		copies = current_object->entry_car_ring.copies;
 		current_object->entry_car_ring.copies = copies - 1u;
 	} while (copies != 1u);
-	animation_advance(0u);
-	animation_advance(ignored);
+	animation_advance();
+	animation_advance();
 }
 
 /* Sends cars up the road behind the entry countdown (entry_traffic_car), by state: 0 one chance in 16
@@ -2316,7 +2316,7 @@ void entry_traffic_run(void)
 void entry_traffic_car_drive(void)
 {
 	uint8_t pass_sound = 0, tyre_noise = 0;
-	uint32_t animation = 0, ignored = 0, mirrored_x = 0, path_size = 0, path_step = 0, random_swapped = 0, traffic_car = 0;
+	uint32_t animation = 0, mirrored_x = 0, path_size = 0, path_step = 0, random_swapped = 0, traffic_car = 0;
 	const struct animation_palette *look = NULL;
 	const struct traffic_path_step *traffic_path_step = NULL;
 	uint8_t spin_chance = 0;
@@ -2327,11 +2327,11 @@ void entry_traffic_car_drive(void)
 	case 3:
 		if (current_object->entry_traffic_car.spin_delay == 0u)
 		{
-			animation_advance(0u);
-			animation_advance(ignored);
-			animation_advance(ignored);
-			animation_advance(ignored);
-			animation_advance(ignored);
+			animation_advance();
+			animation_advance();
+			animation_advance();
+			animation_advance();
+			animation_advance();
 			tyre_noise = 4u;
 			set_tyre_noise(tyre_noise);
 		}
@@ -2341,11 +2341,11 @@ void entry_traffic_car_drive(void)
 			current_object->entry_traffic_car.spin_delay = spin_delay - 1u;
 			if (spin_delay == 1u)
 			{
-				animation_advance(0u);
-				animation_advance(ignored);
-				animation_advance(ignored);
-				animation_advance(ignored);
-				animation_advance(ignored);
+				animation_advance();
+				animation_advance();
+				animation_advance();
+				animation_advance();
+				animation_advance();
 				tyre_noise = 4u;
 				set_tyre_noise(tyre_noise);
 			}
@@ -2371,11 +2371,11 @@ void entry_traffic_car_drive(void)
 	case 4:
 		if (current_object->entry_traffic_car.spin_delay == 0u)
 		{
-			animation_advance(0u);
-			animation_advance(ignored);
-			animation_advance(ignored);
-			animation_advance(ignored);
-			animation_advance(ignored);
+			animation_advance();
+			animation_advance();
+			animation_advance();
+			animation_advance();
+			animation_advance();
 			pass_sound = 4u;
 			set_tyre_noise(pass_sound);
 		}
@@ -2385,11 +2385,11 @@ void entry_traffic_car_drive(void)
 			current_object->entry_traffic_car.spin_delay = spin_delay_2 - 1u;
 			if (spin_delay_2 == 1u)
 			{
-				animation_advance(0u);
-				animation_advance(ignored);
-				animation_advance(ignored);
-				animation_advance(ignored);
-				animation_advance(ignored);
+				animation_advance();
+				animation_advance();
+				animation_advance();
+				animation_advance();
+				animation_advance();
 				pass_sound = 4u;
 				set_tyre_noise(pass_sound);
 			}

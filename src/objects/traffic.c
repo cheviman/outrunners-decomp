@@ -583,7 +583,7 @@ void traffic_figure_update(void)
 				traffic_start_hit_sound();
 		}
 		draw_object(position);
-		animation_advance(0u);
+		animation_advance();
 		return;
 	}
 }

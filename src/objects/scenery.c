@@ -182,7 +182,7 @@ void crest_clip_update(void)
    without a hit box) road_row_draw only. Ends when road_row_draw finds the whole row behind the view. */
 void scenery_update(void)
 {
-	uint32_t along_distance = 0, next_hit_box = 0;
+	uint32_t next_hit_box = 0;
 
 	switch (current_object->state)
 	{
@@ -190,11 +190,11 @@ void scenery_update(void)
 		road_row_start();
 		return;
 	case 1:
-		road_row_crash_check(&along_distance, &next_hit_box);
-		road_row_draw(along_distance, next_hit_box, &r12, &r14);
+		next_hit_box = road_row_crash_check(0u);
+		road_row_draw(next_hit_box, &r12, &r14);
 		return;
 	case 2:
-		road_row_draw(0u, 0u, &r12, &r14);
+		road_row_draw(0u, &r12, &r14);
 		return;
 	}
 }
@@ -241,7 +241,7 @@ void road_row_start(void)
 void flashing_scenery_update(void)
 {
 	uint16_t position = 0, row_length = 0;
-	uint32_t along_distance = 0, animation = 0, element = 0, next_hit_box = 0;
+	uint32_t animation = 0, element = 0, next_hit_box = 0;
 	const unaligned_int16 *palettes = NULL;
 	const struct flashing_scenery_record *record = NULL;
 
@@ -270,7 +270,7 @@ void flashing_scenery_update(void)
 		current_object->flashing_scenery.end_position = position + row_length;
 		return;
 	case 1:
-		road_row_crash_check(&along_distance, &next_hit_box);
+		next_hit_box = road_row_crash_check(0u);
 		palettes = host_of(current_object)->flashing_scenery.palette_cycle;
 		element = palettes[0];
 		palettes++;
@@ -282,7 +282,7 @@ void flashing_scenery_update(void)
 		}
 		current_object->palette = element;
 		host_of(current_object)->flashing_scenery.palette_cycle = palettes;
-		road_row_draw(along_distance, next_hit_box, &r12, &r14);
+		road_row_draw(next_hit_box, &r12, &r14);
 		return;
 	case 2:
 		palettes = host_of(current_object)->flashing_scenery.palette_cycle;
@@ -296,7 +296,7 @@ void flashing_scenery_update(void)
 		}
 		current_object->palette = element;
 		host_of(current_object)->flashing_scenery.palette_cycle = palettes;
-		road_row_draw(along_distance, next_hit_box, &r12, &r14);
+		road_row_draw(next_hit_box, &r12, &r14);
 		return;
 	}
 }
@@ -306,7 +306,7 @@ void flashing_scenery_update(void)
    hit box) road_row_pair_draw only. */
 void scenery_pair_update(void)
 {
-	uint32_t along_distance = 0, next_hit_box = 0;
+	uint32_t next_hit_box = 0;
 
 	switch (current_object->state)
 	{
@@ -314,12 +314,12 @@ void scenery_pair_update(void)
 		road_row_start();
 		return;
 	case 1:
-		road_row_pair_crash_check(&along_distance, &next_hit_box);
+		next_hit_box = road_row_pair_crash_check(0u);
 		break;
 	case 2:
 		break;
 	}
-	road_row_pair_draw(along_distance, next_hit_box, &r12, &r14);
+	road_row_pair_draw(next_hit_box, &r12, &r14);
 }
 
 /* Animated scenery high over the road, drawn from the middle of the screen instead of the road's centre
@@ -328,8 +328,6 @@ void scenery_pair_update(void)
    records have no hit box); 1 and 2 animation_advance and road_row_draw. */
 void overhead_scenery_update(void)
 {
-	uint32_t animation_order = 0;
-
 	switch (current_object->state)
 	{
 	case 0:
@@ -338,8 +336,8 @@ void overhead_scenery_update(void)
 		return;
 	case 1:
 	case 2:
-		animation_order = animation_advance(0u);
-		road_row_draw(animation_order, 0u, &r12, &r14);
+		animation_advance();
+		road_row_draw(0u, &r12, &r14);
 		return;
 	}
 }
@@ -385,7 +383,7 @@ void aurora_update(void)
 		aurora_count_down();
 		if ((current_object->aurora.countdown & 1u) == 0u)
 			return;
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	case 2:
@@ -394,7 +392,7 @@ void aurora_update(void)
 	aurora_count_down();
 	if ((current_object->aurora.countdown & 1u) == 0u)
 		return;
-	animation_advance(0u);
+	animation_advance();
 	draw_object(0u);
 }
 
@@ -439,7 +437,7 @@ void aurora_next_animation(void)
    road_row_draw; 2 road_row_draw only. A car that hits one is slowed, not crashed. */
 void fork_sign_update(void)
 {
-	uint32_t along_distance = 0, next_hit_box = 0;
+	uint32_t next_hit_box = 0;
 
 	switch (current_object->state)
 	{
@@ -447,11 +445,11 @@ void fork_sign_update(void)
 		road_row_start();
 		return;
 	case 2:
-		road_row_draw(0u, 0u, &r12, &r14);
+		road_row_draw(0u, &r12, &r14);
 		return;
 	case 1:
-		fork_sign_hit_check(&along_distance, &next_hit_box);
-		road_row_draw(along_distance, next_hit_box, &r12, &r14);
+		next_hit_box = fork_sign_hit_check(0u);
+		road_row_draw(next_hit_box, &r12, &r14);
 		return;
 	}
 }
@@ -460,7 +458,7 @@ void fork_sign_update(void)
    state: 0 road_row_start_copy; 1 road_row_crash_check; 1 and 2 animation_advance and road_row_draw. */
 void animated_scenery_update(void)
 {
-	uint32_t along_distance = 0, next_hit_box = 0;
+	uint32_t next_hit_box = 0;
 
 	switch (current_object->state)
 	{
@@ -468,13 +466,13 @@ void animated_scenery_update(void)
 		road_row_start_copy();
 		return;
 	case 1:
-		road_row_crash_check(&along_distance, &next_hit_box);
+		next_hit_box = road_row_crash_check(0u);
 		break;
 	case 2:
 		break;
 	}
-	along_distance = animation_advance(along_distance);
-	road_row_draw(along_distance, next_hit_box, &r12, &r14);
+	animation_advance();
+	road_row_draw(next_hit_box, &r12, &r14);
 }
 
 /* The same code as road_row_start, at another address: the first step of animated_scenery and
@@ -512,7 +510,7 @@ void road_row_start_copy(void)
    road_row_pair_crash_check; 1 and 2 animation_advance and road_row_pair_draw. */
 void animated_scenery_pair_update(void)
 {
-	uint32_t along_distance = 0, next_hit_box = 0;
+	uint32_t next_hit_box = 0;
 
 	switch (current_object->state)
 	{
@@ -520,13 +518,13 @@ void animated_scenery_pair_update(void)
 		road_row_start_copy();
 		return;
 	case 1:
-		road_row_pair_crash_check(&along_distance, &next_hit_box);
+		next_hit_box = road_row_pair_crash_check(0u);
 		break;
 	case 2:
 		break;
 	}
-	along_distance = animation_advance(along_distance);
-	road_row_pair_draw(along_distance, next_hit_box, &r12, &r14);
+	animation_advance();
+	road_row_pair_draw(next_hit_box, &r12, &r14);
 }
 
 /* What walks across the road as the car comes near (the camels of the desert stages). By state: 0 reads
@@ -591,7 +589,7 @@ void road_crosser_update(void)
 			current_object->position++;
 			if ((int16_t)(0u - current_object->road_crosser.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 			{
-				animation_advance(0u);
+				animation_advance();
 				draw_object(0u);
 				if (current_object->road_crosser.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->road_crosser.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
 					return;
@@ -615,7 +613,7 @@ void road_crosser_update(void)
 			current_object->position++;
 			if ((int16_t)(0u - current_object->road_crosser.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 			{
-				animation_advance(0u);
+				animation_advance();
 				draw_object(0u);
 				if (current_object->road_crosser.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->road_crosser.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
 					return;
@@ -631,7 +629,7 @@ void road_crosser_update(void)
 			current_object->position++;
 			if ((int16_t)(0u - current_object->road_crosser.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 			{
-				animation_advance(0u);
+				animation_advance();
 				draw_object(0u);
 				if (current_object->road_crosser.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->road_crosser.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
 					return;
@@ -707,7 +705,7 @@ void kangaroo_update(void)
 			if ((int16_t)(0u - current_object->kangaroo.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 			{
 				current_object->position_fraction = position_fraction;
-				animation_advance(0u);
+				animation_advance();
 				draw_object(position_fraction);
 				if (current_object->kangaroo.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->kangaroo.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
 					return;
@@ -717,7 +715,7 @@ void kangaroo_update(void)
 			return;
 		}
 		current_object->position_fraction = position_fraction;
-		animation_advance(0u);
+		animation_advance();
 		draw_object(position_fraction);
 		if (current_object->kangaroo.screen_x < FROM_MIDDLE(PAST_LEFT(0x50)) || current_object->kangaroo.screen_x > FROM_MIDDLE(PAST_RIGHT(0x90)))
 		{
@@ -750,7 +748,7 @@ void kangaroo_update(void)
 			if ((int16_t)(0u - current_object->kangaroo.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 			{
 				current_object->position_fraction = position_fraction;
-				animation_advance(0u);
+				animation_advance();
 				draw_object(position_fraction);
 				if (current_object->kangaroo.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->kangaroo.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
 					return;
@@ -760,7 +758,7 @@ void kangaroo_update(void)
 			return;
 		}
 		current_object->position_fraction = position_fraction;
-		animation_advance(0u);
+		animation_advance();
 		draw_object(position_fraction);
 		if (current_object->kangaroo.screen_x < FROM_MIDDLE(PAST_LEFT(0x50)) || current_object->kangaroo.screen_x > FROM_MIDDLE(PAST_RIGHT(0x90)))
 		{
@@ -785,7 +783,7 @@ void kangaroo_update(void)
 			if ((int16_t)(0u - current_object->kangaroo.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 			{
 				current_object->position_fraction = position_fraction;
-				animation_advance(0u);
+				animation_advance();
 				draw_object(position_fraction);
 				if (current_object->kangaroo.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->kangaroo.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
 					return;
@@ -795,7 +793,7 @@ void kangaroo_update(void)
 			return;
 		}
 		current_object->position_fraction = position_fraction;
-		animation_advance(0u);
+		animation_advance();
 		draw_object(position_fraction);
 		if (current_object->kangaroo.screen_x < FROM_MIDDLE(PAST_LEFT(0x50)) || current_object->kangaroo.screen_x > FROM_MIDDLE(PAST_RIGHT(0x90)))
 		{
@@ -857,7 +855,7 @@ void moving_scenery_update(void)
 			current_object->position += current_object->moving_scenery.road_speed;
 			if ((int16_t)(0u - current_object->moving_scenery.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 			{
-				animation_advance(0u);
+				animation_advance();
 				draw_object(0u);
 				if (current_object->moving_scenery.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->moving_scenery.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
 					return;
@@ -874,7 +872,7 @@ void moving_scenery_update(void)
 			current_object->position += current_object->moving_scenery.road_speed;
 			if ((int16_t)(0u - current_object->moving_scenery.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 			{
-				animation_advance(0u);
+				animation_advance();
 				draw_object(0u);
 				if (current_object->moving_scenery.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->moving_scenery.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
 					return;
@@ -947,7 +945,7 @@ void swooping_helicopter_update(void)
 			current_object->position += current_object->swooping_helicopter.road_speed;
 			if ((int16_t)(0u - current_object->swooping_helicopter.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 			{
-				animation_advance(0u);
+				animation_advance();
 				draw_object(0u);
 				if (current_object->swooping_helicopter.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->swooping_helicopter.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
 					return;
@@ -968,7 +966,7 @@ void swooping_helicopter_update(void)
 		current_object->position += current_object->swooping_helicopter.road_speed;
 		if ((int16_t)(0u - current_object->swooping_helicopter.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 		{
-			animation_advance(0u);
+			animation_advance();
 			draw_object(0u);
 			if (current_object->swooping_helicopter.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->swooping_helicopter.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
 				return;
@@ -988,7 +986,7 @@ void swooping_helicopter_update(void)
 		current_object->position += current_object->swooping_helicopter.road_speed;
 		if ((int16_t)(0u - current_object->swooping_helicopter.draw_distance + current_object->position) < (int16_t)player_car->window_segment)
 		{
-			animation_advance(0u);
+			animation_advance();
 			draw_object(0u);
 			if (current_object->swooping_helicopter.screen_x >= FROM_MIDDLE(PAST_LEFT(0x50)) && current_object->swooping_helicopter.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x90)))
 				return;
@@ -1009,7 +1007,7 @@ void swooping_helicopter_update(void)
 void start_gate_update(void)
 {
 	uint16_t position = 0, row_length = 0;
-	uint32_t animation = 0, ignored = 0, ignored_2 = 0, seconds_left = 0;
+	uint32_t animation = 0, seconds_left = 0;
 	const struct start_gate_record *start_gate_record = NULL;
 
 	switch (current_object->state)
@@ -1037,7 +1035,7 @@ void start_gate_update(void)
 		current_object->start_gate.end_position = position + row_length;
 		return;
 	case 1:
-		road_row_crash_check(&ignored, &ignored_2);
+		road_row_crash_check(0u);
 		draw_object(0u);
 		return;
 	case 2:
@@ -1095,7 +1093,7 @@ void start_flagman_update(void)
 			current_object->flags_high = 0u;
 			return;
 		}
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	case 2:
@@ -1105,7 +1103,7 @@ void start_flagman_update(void)
 			current_object->flags_high = 0u;
 			return;
 		}
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	}
@@ -1155,7 +1153,7 @@ void flagman_update(void)
 			current_object->flags_high = 0u;
 			return;
 		}
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	case 2:
@@ -1165,7 +1163,7 @@ void flagman_update(void)
 			current_object->flags_high = 0u;
 			return;
 		}
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	}
@@ -1204,7 +1202,7 @@ void start_balloon_update(void)
 			current_object->flags = 0u;
 			return;
 		}
-		animation_advance(0u);
+		animation_advance();
 		rise_speed = (uint16_t)(current_object->start_balloon.rise_speed + 1u);
 		current_object->start_balloon.rise_speed = rise_speed;
 		current_object->y_offset -= rise_speed >> 1;
@@ -1217,7 +1215,7 @@ void start_balloon_update(void)
 			current_object->flags = 0u;
 			return;
 		}
-		animation_advance(0u);
+		animation_advance();
 		rise_speed = (uint16_t)(current_object->start_balloon.rise_speed + 1u);
 		current_object->start_balloon.rise_speed = rise_speed;
 		current_object->y_offset -= rise_speed >> 1;
@@ -1377,7 +1375,7 @@ void west_east_panel_update(void)
 void santa_sleigh_update(void)
 {
 	uint16_t draw_distance = 0, position = 0;
-	uint32_t animation = 0, ignored = 0, sound = 0;
+	uint32_t animation = 0, sound = 0;
 	const struct santa_sleigh_record *santa_sleigh_record = NULL;
 	uint8_t sound_countdown = 0, sound_countdown_2 = 0;
 
@@ -1421,7 +1419,7 @@ void santa_sleigh_update(void)
 			request_sound((uint8_t)sound);
 		}
 		current_object->x_offset += current_object->santa_sleigh.x_speed;
-		animation_advance(0u);
+		animation_advance();
 		if (current_object->santa_sleigh.screen_x >= FROM_MIDDLE(PAST_LEFT(0x10)))
 		{
 			draw_object(sound);
@@ -1438,7 +1436,7 @@ void santa_sleigh_update(void)
 			request_sound((uint8_t)sound);
 		}
 		current_object->x_offset -= current_object->santa_sleigh.x_speed;
-		animation_advance(ignored);
+		animation_advance();
 		if (current_object->santa_sleigh.screen_x > FROM_MIDDLE(PAST_RIGHT(0x50)))
 		{
 			current_object->state = 2u;
@@ -1456,7 +1454,7 @@ void santa_sleigh_update(void)
 			request_sound((uint8_t)sound);
 		}
 		current_object->x_offset -= current_object->santa_sleigh.x_speed;
-		animation_advance(ignored);
+		animation_advance();
 		if (current_object->santa_sleigh.screen_x > FROM_MIDDLE(PAST_RIGHT(0x50)))
 		{
 			current_object->state = 2u;
@@ -1477,7 +1475,7 @@ void santa_sleigh_update(void)
 void goal_parade_rightward_update(void)
 {
 	uint16_t draw_distance = 0, position = 0;
-	uint32_t animation = 0, ignored = 0;
+	uint32_t animation = 0;
 	const struct goal_parade_record *goal_parade_record = NULL;
 
 	switch (current_object->state)
@@ -1507,7 +1505,7 @@ void goal_parade_rightward_update(void)
 			return;
 		current_object->state++;
 		current_object->x_offset += current_object->goal_parade.x_speed;
-		animation_advance(0u);
+		animation_advance();
 		if (current_object->goal_parade.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x10)))
 		{
 			draw_object(0u);
@@ -1516,7 +1514,7 @@ void goal_parade_rightward_update(void)
 		current_object->state++;
 		current_object->flags &= 0xBFu;
 		current_object->x_offset -= current_object->goal_parade.x_speed;
-		animation_advance(ignored);
+		animation_advance();
 		if (current_object->goal_parade.screen_x < FROM_MIDDLE(PAST_LEFT(0x50)))
 		{
 			current_object->state--;
@@ -1526,7 +1524,7 @@ void goal_parade_rightward_update(void)
 		return;
 	case 2:
 		current_object->x_offset += current_object->goal_parade.x_speed;
-		animation_advance(0u);
+		animation_advance();
 		if (current_object->goal_parade.screen_x <= FROM_MIDDLE(PAST_RIGHT(0x10)))
 		{
 			draw_object(0u);
@@ -1535,7 +1533,7 @@ void goal_parade_rightward_update(void)
 		current_object->state++;
 		current_object->flags &= 0xBFu;
 		current_object->x_offset -= current_object->goal_parade.x_speed;
-		animation_advance(ignored);
+		animation_advance();
 		if (current_object->goal_parade.screen_x < FROM_MIDDLE(PAST_LEFT(0x50)))
 		{
 			current_object->state--;
@@ -1545,7 +1543,7 @@ void goal_parade_rightward_update(void)
 		return;
 	case 3:
 		current_object->x_offset -= current_object->goal_parade.x_speed;
-		animation_advance(ignored);
+		animation_advance();
 		if (current_object->goal_parade.screen_x < FROM_MIDDLE(PAST_LEFT(0x50)))
 		{
 			current_object->state--;
@@ -1566,7 +1564,7 @@ void sounding_scenery_update(void)
 {
 	uint8_t sound = 0;
 	uint16_t position = 0, row_length = 0;
-	uint32_t animation = 0, animation_order = 0;
+	uint32_t animation = 0;
 	const struct sounding_scenery_record *sounding_scenery_record = NULL;
 	uint8_t sound_countdown = 0;
 
@@ -1604,12 +1602,12 @@ void sounding_scenery_update(void)
 			sound = (uint8_t)current_object->sounding_scenery.sound;
 			request_sound(sound);
 		}
-		animation_order = animation_advance(0u);
-		road_row_draw(animation_order, 0u, &r12, &r14);
+		animation_advance();
+		road_row_draw(0u, &r12, &r14);
 		return;
 	case 3:
-		animation_order = animation_advance(0u);
-		road_row_draw(animation_order, 0u, &r12, &r14);
+		animation_advance();
+		road_row_draw(0u, &r12, &r14);
 		return;
 	}
 }
@@ -1621,7 +1619,7 @@ void sounding_scenery_update(void)
 void goal_parade_leftward_update(void)
 {
 	uint16_t draw_distance = 0, position = 0;
-	uint32_t animation = 0, ignored = 0;
+	uint32_t animation = 0;
 	const struct goal_parade_record *goal_parade_record = NULL;
 
 	switch (current_object->state)
@@ -1651,7 +1649,7 @@ void goal_parade_leftward_update(void)
 			return;
 		current_object->state++;
 		current_object->x_offset += current_object->goal_parade.x_speed;
-		animation_advance(0u);
+		animation_advance();
 		if (current_object->goal_parade.screen_x >= FROM_MIDDLE(PAST_LEFT(0x10)))
 		{
 			draw_object(0u);
@@ -1660,7 +1658,7 @@ void goal_parade_leftward_update(void)
 		current_object->state++;
 		current_object->flags |= 0x40u;
 		current_object->x_offset -= current_object->goal_parade.x_speed;
-		animation_advance(ignored);
+		animation_advance();
 		if (current_object->goal_parade.screen_x > FROM_MIDDLE(PAST_RIGHT(0x50)))
 		{
 			current_object->state--;
@@ -1670,7 +1668,7 @@ void goal_parade_leftward_update(void)
 		return;
 	case 2:
 		current_object->x_offset += current_object->goal_parade.x_speed;
-		animation_advance(0u);
+		animation_advance();
 		if (current_object->goal_parade.screen_x >= FROM_MIDDLE(PAST_LEFT(0x10)))
 		{
 			draw_object(0u);
@@ -1679,7 +1677,7 @@ void goal_parade_leftward_update(void)
 		current_object->state++;
 		current_object->flags |= 0x40u;
 		current_object->x_offset -= current_object->goal_parade.x_speed;
-		animation_advance(ignored);
+		animation_advance();
 		if (current_object->goal_parade.screen_x > FROM_MIDDLE(PAST_RIGHT(0x50)))
 		{
 			current_object->state--;
@@ -1689,7 +1687,7 @@ void goal_parade_leftward_update(void)
 		return;
 	case 3:
 		current_object->x_offset -= current_object->goal_parade.x_speed;
-		animation_advance(ignored);
+		animation_advance();
 		if (current_object->goal_parade.screen_x > FROM_MIDDLE(PAST_RIGHT(0x50)))
 		{
 			current_object->state--;
@@ -1742,7 +1740,7 @@ void goal_parade_dragon_update(void)
 				random_bits = 0x44u;
 				request_sound((uint8_t)random_bits);
 			}
-			animation_advance(0u);
+			animation_advance();
 			draw_object(random_bits);
 			return;
 		}
@@ -1757,7 +1755,7 @@ void goal_parade_dragon_update(void)
 				random_bits = 0x44u;
 				request_sound((uint8_t)random_bits);
 			}
-			animation_advance(0u);
+			animation_advance();
 			draw_object(random_bits);
 			return;
 		}
@@ -1769,7 +1767,7 @@ void goal_parade_dragon_update(void)
 			random_bits = 0x44u;
 			request_sound((uint8_t)random_bits);
 		}
-		animation_advance(0u);
+		animation_advance();
 		draw_object(random_bits);
 		return;
 	case 2:
@@ -1782,7 +1780,7 @@ void goal_parade_dragon_update(void)
 				random_bits = 0x44u;
 				request_sound((uint8_t)random_bits);
 			}
-			animation_advance(0u);
+			animation_advance();
 			draw_object(random_bits);
 			return;
 		}
@@ -1797,7 +1795,7 @@ void goal_parade_dragon_update(void)
 				random_bits = 0x44u;
 				request_sound((uint8_t)random_bits);
 			}
-			animation_advance(0u);
+			animation_advance();
 			draw_object(random_bits);
 			return;
 		}
@@ -1809,7 +1807,7 @@ void goal_parade_dragon_update(void)
 			random_bits = 0x44u;
 			request_sound((uint8_t)random_bits);
 		}
-		animation_advance(0u);
+		animation_advance();
 		draw_object(random_bits);
 		return;
 	case 3:
@@ -1825,7 +1823,7 @@ void goal_parade_dragon_update(void)
 			random_bits = 0x44u;
 			request_sound((uint8_t)random_bits);
 		}
-		animation_advance(0u);
+		animation_advance();
 		draw_object(random_bits);
 		return;
 	}

@@ -202,7 +202,7 @@ void coin_prompt_message_update(void)
 		current_object->flags = 0u;
 		return;
 	}
-	animation_advance(0u);
+	animation_advance();
 	frames_3 = current_object->coin_prompt_message.frames;
 	current_object->coin_prompt_message.frames = frames_3 - 1u;
 	if (frames_3 != 1u)
@@ -262,7 +262,7 @@ void ignition_key_prompt_update(void)
 			current_object->flags = 0u;
 			return;
 		}
-		animation_advance(0u);
+		animation_advance();
 		draw_object(0u);
 		return;
 	}
@@ -278,7 +278,7 @@ void ignition_key_prompt_update(void)
 	current_object->depth_layer = piece->depth_layer;
 	current_object->ignition_key_prompt.frames_left = piece->frames_left;
 	current_object->state++;
-	animation_advance(0u);
+	animation_advance();
 	draw_object(0u);
 }
 

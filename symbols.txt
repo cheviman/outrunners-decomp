@@ -1764,7 +1764,8 @@ local player_car_project_road 010150 t1 projected
 # starts with a 1
 unread player_car_project_road R27
 unread player_car_project_road R28
-100000  table  blank_sprite_places  u32           # road_row_draw (00F8E6 "mov.w 100000, R26", 4 times into the next sprite places), road_row_pair_draw (00FC97); 00F61E "movea.b 100000, R28" when nothing was drawn the frame before: 16-byte places 00000000 F800F800 ..., this one's first word 0
+elements blank_place_words u16   # blank_sprite_places' halfwords, and those of a road row's sprite places of the frame before, read together
+100000  table  blank_sprite_places  blank_place_words   # road_row_draw (00F8E6 "mov.w 100000, R26", 4 times into the next sprite places), road_row_pair_draw (00FC97); 00F61E and 00F96C "movea.b 100000, R28" when nothing was drawn the frame before (memory.TABLE_PLACES): 128 places of 16 bytes, each 00000000 F800F800 twice. A row has 96 items at most (draw_distances' largest, 3000, >> 7)
 # The road rows' sizes: by the record's size_table (object 45), a list of the size step and of the shift by the scale >> 5
 elements road_row_size_steps u8
 elements road_row_size_steps_pointer u32 road_row_size_steps
@@ -3621,7 +3622,7 @@ comment show_title_on_credit A credit on the screen R12 during the attract mode 
 comment init_coins Sets up the coins: chute_entry_offset 14 (the two chutes shared: the second's coins counted as the first's, on its meter) when not on free play and both chutes give the same units (first_chute_multiplier = second_chute_multiplier), else 0; the seats' credits back from the bookkeeping (701F74-701F7A, bytes); and the low four bits of I/O chip 1's port F, inverted, into second_io_chip_port_f (nothing reads it).
 comment bookkeeping_checksum Returns the checksum of the 3E halfwords at R2 (the bookkeeping or its backup): from 1, each halfword XORed in, then a shift right by one, with 8810 XORed in when the bit shifted out was 1.
 comment bookkeeping_update_checksum Writes the checksum of the bookkeeping (701F02-701F7D in the shared sound RAM) into 701F00, after a change to it; returns it.
-comment bookkeeping_copy Copies 3E halfwords from R2 over R3 (the bookkeeping and its backup at 701F7E, either way, or the defaults), then bookkeeping_update_checksum.
+comment bookkeeping_copy Copies the 3E halfwords at R2 (the bookkeeping's, its backup's at 701F7E or the defaults) over R3, then bookkeeping_update_checksum.
 comment bookkeeping_check Checks the bookkeeping at boot: when the block (701F02) matches the checksum (701F00), copies it over the backup (701F7E); else when the backup matches, the backup over the block; else resets both (bookkeeping_reset).
 comment bookkeeping_reset Resets the bookkeeping: the defaults at 011458 into the block (701F02), then the block into its backup (701F7E), with the checksum.
 comment bookkeeping_increment16 Adds one to the 16-bit bookkeeping counter at R7 (and its backup's, 7C on) unless it is at FFFF, with the checksum: the coins by chute (insert_coin), the games by seat and the races' results (game_mode_play).
@@ -4629,12 +4630,13 @@ local boot 000543,00057A,0005A4 R1 fill_high
 local boot 00054D,000554,000557,00055A,00055D,00057D,00058B,00058E,000591,000594,0005AE,0005B5,0005B8,0005BB,0005BE R10 clear_address cleared_ram_words
 local boot 000546,000560,000584,000597,0005A7,0005C1 R2 block_count  # 32 bytes a block (four mov.d)
 local boot 000066 s100004 psw_image                                  # push #0, then retis takes it as the PSW
-param crc16 R10 bytes
+elements checked_bytes u8      # whatever crc16 goes over, a byte at a time (its signature takes any pointer: memory.ANY_PARAMETERS)
+param crc16 R10 bytes checked_bytes
 param crc16 R11 byte_count
 local crc16 0000C4 R2 polynomial
 local crc16 0000CB,0000D2,0000D8,0000DD,0000EB,0000F0,0000F7 R0 crc
 local crc16 0000D5,0000E0,0000E8,0000F3 R1 bit_count
-local signature_checksum 0000FC R10 signature_text
+local signature_checksum 0000FC R10 text checked_bytes
 local signature_checksum 000103 R11 signature_length
 param load_settings R0 checksum                                      # passed on to bookkeeping_reset, whose checksum it becomes
 local load_settings 000158,000177,00018E,0001C4,0001D8,0001FA,00020E,000253,000265,0002A6,0002BA R0 new_checksum
@@ -5917,7 +5919,11 @@ local link_send_records 00E8F8 t1 board_error         # "test.b 80000C": the lin
 # draw_object and its draw modes: the object's sprites go into the screen's sprite list at sprite_entry (the next
 # free 16-byte entry past sprite_list_last); the road modes take the object's segment from the road's projected
 # list (screen + 3000: 16 bytes a segment out from the window: scale, width, x, y, depth layer)
-param draw_object R0 routine_then_layer               # 00EAEE "mov.w EB44[PC](R0), R0": the draw mode's routine (draw_object_mode_jumps), 00EB03 "movz.hw 3C[R20], R0": the depth layer; one variable with what the handler had in R0 (handed back as it is when nothing is drawn) and what the draw mode leaves there, as draw_object hands it back (no caller reads it)
+param draw_object R0 leftover_then_layer              # what the handler had in R0, handed back as it is when nothing is drawn; what the draw mode leaves there where the object is off the screen; 00EB03 "movz.hw 3C[R20], R0": the depth layer. Only turntable_scenery_show reads what comes back, through turntable_draw
+# (with the sprite list full, what comes back is the draw mode's routine in the original, 00EAEE "mov.w
+# EB44[PC](R0), R0", and what came in in the C: memory.JUMP_INDEXES. turntable_scenery_show never finds the
+# list full: what can be drawn before it in a frame of the car select is far less than its 639 entries)
+local draw_object 00EAEA R26 draw_mode                # in R0 in the original
 local draw_object 00EAF3 R10 sprite_entry sprite_words   # "movea.b 10[C0[R25]], R10": the entry past sprite_list_last; the draw mode hands back the one past its sprites
 local draw_object 00EB07 R11 depth_list depth_list               # screen + 5000 + depth_layer * 4: the layer's list (its newest group, its oldest)
 local draw_object 00EB1C R2 layer_head                # "movz.hw [R11], R2": the jump to the layer's newest group (0: none)
@@ -6070,9 +6076,6 @@ local draw_object_smoothed 00F234 R26 size_step_offset
 local draw_object_smoothed 00F24C R26 sprite_rom_offset
 local draw_object_smoothed 00F26D R9 piece_height_bits
 local draw_object_smoothed 00F29A R9 piece_width_bits
-param animation_advance R7 leftover                   # what the handler had in R7, handed back as it is unless an order runs (then its routine's address)
-local animation_advance 00F344 R7 order_routine       # "mov.w F34C[PC](R7), R7": animation_order_jumps
-local animation_advance 00F344 t0 order               # "neg.w 4[R8](R9), R7": 0 - the frame's entry
 # finish_sprite_list: the depth lists chained into the screen's sprite list
 local finish_sprite_list 00F396 R9 switch_index       # (screen index * 2 + buffer) * 2 + list: by it sprite_list_switches
 local finish_sprite_list 00F3B0 R10 chain_tail sprite_words   # the list's start entry, then each layer's oldest group: where the next jump goes
@@ -6092,7 +6095,13 @@ local finish_sprite_list 00F462 t2 new_head_6
 local finish_sprite_list 00F47E t2 new_head_7
 local finish_sprite_list 00F49A t2 new_head_8
 # road_row_draw, road_row_pair_draw: a row of items along the road
-param road_row_draw R7 rom_offset_and_palette         # sprite words 6 and 7 of the item's size (set before the first item: size_step FF)
+# They set R7 (00F798, 00FAC7; R15 too) for each item of another size step than the one before,
+# and start with size step FF (00F6C4, 00FA12 "not.b #0, 43[R20]"), which the lists of size steps never hold
+# (road_row_size_step_lists: 0 to 4). So nothing reads what their callers have there: the hit checks' distance
+# and animation_advance's routine (nor, the same way, R15: the hit checks' place in the car's box)
+unread road_row_draw R7
+unread road_row_pair_draw R7
+local road_row_draw 00F798,00F7AB R7 rom_offset_and_palette   # sprite words 6 and 7 of the item's size
 param road_row_draw R15 piece_width
 local road_row_draw 00F5C8,00F5FC R0 item_position    # first_position, moved up into the view
 local road_row_draw 00F6A7,00F6AA,00F6AF,00F795 R0 attributes_and_size   # sprite words 0 and 1
@@ -6121,7 +6130,7 @@ local road_row_draw 00F81A,00F835,00F852,00F869 R26 previous_word   # the item's
 local road_row_draw 00F8E6 R26 blank_place
 local road_row_draw 00F619 t3 items_in_view
 local road_row_draw 00F639 t2 previous_first_position
-param road_row_pair_draw R7 rom_offset_and_palette
+local road_row_pair_draw 00FAC7,00FADA R7 rom_offset_and_palette
 param road_row_pair_draw R15 piece_width
 local road_row_pair_draw 00F911 R30 mirror_bits       # 43: the attribute bits toggled for the mirrored sprite
 local road_row_pair_draw 00F916,00F94A R0 item_position
@@ -6214,7 +6223,7 @@ local init_screen 013D63 R11 length_place stage_length_list   # screen + 700: st
 local init_screen 013D68 R9 courses_left
 local init_screen 013D75 R8 course_length
 local init_screen 013D72 R0 section_length
-local init_screen 013D88 R0 command_routine           # course_length_command_jumps
+local init_screen 013D85 R26 command                  # in R0 in the original, then the command's routine (course_length_command_jumps), which it leaves there: in the C R0 keeps the entry's first halfword (memory.JUMP_INDEXES). bookkeeping_checksum, where that goes, uses none of it
 local init_screen 013D88 t0 command                   # ~ the section's first halfword
 local clear_screen_ram 010688 R10 block
 local clear_screen_ram 01068D R0 blocks_left
@@ -6393,6 +6402,7 @@ local unrolled_copy 010AB0 t4 second_word_64
 # road's objects and scenery (batch L4: unpack to fork_branch_draw), and the ROM places they use as numbers.
 # Places in the ROM
 011458  data  bookkeeping_defaults          # bookkeeping_reset 0113E5 "movea.b 11458[PC], R2": the 3E halfwords bookkeeping_copy copies over the block (701F02) when it resets: zeros but SHORTEST GAME TIME (FFFF)
+011458  table bookkeeping_defaults bookkeeping_words
 0114D4  table  seat1_first_chute_entry  coin_chute       # update_coins 011149 "movea.b 114D4[PC], R19" (insert_coin's R19): switch bit 2, seat1_coin_sounds, then twice (alone, shared: chute_entry_offset 0 or 14) the credits (seat1_credits), the meter's pulses owed (20E082), the bookkeeping counter (701F06), the coin units (20E611) and the byte for C00074 (11)
 011504  table  seat1_second_chute_entry  coin_chute      # update_coins 011153: switch bit 3; alone 20E085, 701F08, 20E612, 10; shared as seat1_first_chute_entry's
 011534  table  seat2_first_chute_entry  coin_chute       # update_coins 011164: switch bit 4, seat2_coin_sounds; seat2_credits, 20E088, 701F0A, 20E611, 11 (both ways)
@@ -6501,16 +6511,17 @@ local bookkeeping_check 0113F6,01140A R2 source
 local bookkeeping_check 0113C0 R3 stored_checksum
 local bookkeeping_check 0113FD,011403 R3 destination
 param bookkeeping_reset R0 checksum                        # (L1 names what load_settings passes on as it too)
-local bookkeeping_reset 0113E5,0113F6 R2 source
+local bookkeeping_reset 0113E5 R2 defaults bookkeeping_words
+local bookkeeping_reset 0113F6 R2 source
 local bookkeeping_reset 0113EC,0113FD R3 destination
 param bookkeeping_copy R0 checksum
-param bookkeeping_copy R2 source
+param bookkeeping_copy R2 source bookkeeping_words
 param bookkeeping_copy R3 destination
 param bookkeeping_update_checksum R0 checksum
 local bookkeeping_update_checksum 011418 R2 block
 local bookkeeping_check_block 011431,01143B R0 checksum
 local bookkeeping_check_block 01142A R2 block
-param bookkeeping_checksum R0 checksum                     # only its high half goes on, under the sum
+param bookkeeping_checksum R0 checksum                     # only its high half goes on, under the sum, and nothing reads it there
 param bookkeeping_checksum R2 block bookkeeping_halfwords
 local bookkeeping_checksum 01143E,011445,011448,01144E R0 sum
 local bookkeeping_checksum 011441,011453 R1 halfwords_left
@@ -6714,11 +6725,9 @@ local player_car_write_hit_box 0122BC,0122CA,0122D0 R19 box_size
 local player_car_write_hit_box 0122CA t1 along_start
 local player_car_write_hit_box 0122D0 t1 along_end
 local player_car_write_hit_box 0122D6 t1 across_start
-param fork_sign_hit_check R7 along_distance               # road_row_hit_check's
 param fork_sign_hit_check R15 next_hit_box
-param road_row_crash_check R7 along_distance
 param road_row_crash_check R15 next_hit_box
-param road_row_hit_check R7 along_distance                 # from the car's box to the item's (half of it into car hit_along on a hit); road_row_draw, which gets it next, does not read it
+local road_row_hit_check 012369,012372,01237B,01239C R7 along_distance   # from the car's box to the item's (half of it into car hit_along on a hit)
 # road_row_hit_check's and road_row_pair_crash_check's R15 (the place after the car's hit box, own_hit_box + 12) keep
 # their register name: with every value of the function named, decompile.py's fewer_write_backs takes the joined
 # exits instead (its guard counts the rN names), and the C's structure changes
@@ -6734,7 +6743,7 @@ local road_row_hit_check 012342,012365,01236F R6 item_along
 local road_row_hit_check 01233F,01234F,012352 R7 segment_offset   # the item's segment record in the screen's ring at 2000, / 2
 local road_row_hit_check 012361 R8 item_across
 local road_row_hit_check 012381 R9 across_distance
-param road_row_pair_crash_check R7 along_distance
+local road_row_pair_crash_check 012431,01243A,012449,012479 R7 along_distance
 local road_row_pair_crash_check 0123BA,0123F6,01240D R0 item_position
 local road_row_pair_crash_check 0123CC R13 car_last_segment
 local road_row_pair_crash_check 0123C2,0123C9,0123CC,0123CF,0123D2,0123D5,0123D8 R15 car_hit_box
@@ -6787,15 +6796,11 @@ local road_object_stream_read 012736 R1 command_routine
 param road_object_stream_start_object R0 position
 local crest_clip_update 012845 R0 depth_layer
 local crest_clip_update 01285F,012866 R0 clip_bottom
-local scenery_update 0128FA,entry R7 along_distance
 local scenery_update 0128FA,entry R15 next_hit_box
 local road_row_start 0128EC R1 row_length
 local flashing_scenery_update 012978 R1 row_length
-local flashing_scenery_update 012986,entry R7 along_distance
 local flashing_scenery_update 012986,entry R15 next_hit_box
-local scenery_pair_update 0129C4,entry R7 along_distance
 local scenery_pair_update 0129C4,entry R15 next_hit_box
-local overhead_scenery_update 012A14,entry R7 animation_order   # what animation_advance hands back in R7: what it was given (0), or its order's routine at the animation's end; road_row_draw does not read it
 local aurora_update 012A24 R0 routine                     # the state's routine (aurora_state_jumps)
 local aurora_update 012A8F R0 countdown
 local aurora_update 012A93,012A9E R0 odd_countdown
@@ -6803,10 +6808,8 @@ local aurora_update 012A93 t2 odd
 local aurora_next_animation 012ABC R9 animation
 local fork_sign_update 012AE8,entry R7 along_distance
 local fork_sign_update 012AE8,entry R15 next_hit_box
-local animated_scenery_update 012B72,012B78,entry R7 along_distance
 local animated_scenery_update 012B72,entry R15 next_hit_box
 local road_row_start_copy 012B64 R1 row_length
-local animated_scenery_pair_update 012B9C,012BA2,entry R7 along_distance
 local animated_scenery_pair_update 012B9C,entry R15 next_hit_box
 local road_crosser_update 012BB2,012C52,012C8C R0 routine   # the state's routine, then what draw_object hands back (its drawing routine)
 local road_crosser_update 012C2D R1 draw_distance
@@ -6833,7 +6836,6 @@ local santa_sleigh_update 0133C6 R1 draw_distance
 local goal_parade_rightward_update 013453,013518 R0 routine
 local goal_parade_rightward_update 0134C1 R1 draw_distance
 local sounding_scenery_update 01359A R1 row_length
-local sounding_scenery_update 0135C0,entry R7 animation_order
 local goal_parade_leftward_update 0135D0,013694 R0 routine
 local goal_parade_leftward_update 01363D R1 draw_distance
 local goal_parade_dragon_update 01374A R0 random_bits
@@ -7953,6 +7955,7 @@ param road_row_pair_crash_check R15 next_hit_box
 # ======== data below 0x10000 the code uses by its address ========
 # (each a value the C used as a number: an instruction names it, absolute or PC-relative)
 00010C  data  signature_text                # the program's 48-byte signature, "Miyu Tsukamoto O..." (signature_checksum 0000FC: its crc16)
+00010C  table signature_text  checked_bytes
 0004C0  data  default_settings              # "S32A" and the defaults load_settings copies over the settings (40 halfwords to settings_magic) when they are bad
 000C98  data  second_task_start_frame       # the interrupt frame the second task starts from: boot and second_task copy 3E halfwords of it to 21FF84 (PC 0006B0, PSW 00040000)
 000F70  data  isdn_connection_objects       # game mode 8's list for start_object_list: the count (1), then isdn_connection_object_handlers
@@ -8392,12 +8395,14 @@ param draw_object_smoothed R12 last_frame
 param draw_object_smoothed R14 last_size_step
 local road_row_draw 00F625,00F8CD,00F8D7 R27 sprite_place
 local road_row_draw 00F8F0,00F8F6,00F8FC R27 sprite_place sprite_place_words   # the blank places after the last item, a word at a time
-local road_row_draw 00F61E,00F635,00F644,00F647,00F8D2,00F8DA R28 previous_sprites sprite_words   # the sprite list (in the sprite RAM, or the one being put together in the work RAM), or 100000 in the program ROM when there is none to step from (board() reads those as the bus does)
+local road_row_draw 00F61E,00F635,00F644,00F647,00F8D2,00F8DA R28 previous_sprites sprite_words   # where the sprite places of the frame before are in the work RAM, or the bytes into blank_sprite_places, from 0, when nothing was drawn then (memory.TABLE_PLACES)
+local road_row_draw 00F7DD r33 previous_words blank_place_words   # the item's place of the frame before, or the blank one
 param road_row_draw R12 last_piece
 param road_row_draw R14 step_height
 local road_row_pair_draw 00F973,00FC7E,00FC88 R27 sprite_place
 local road_row_pair_draw 00FCA1,00FCA7,00FCAD R27 sprite_place sprite_place_words
-local road_row_pair_draw 00F96C,00F983,00F992,00F995,00FC83,00FC8B R28 previous_sprites sprite_words
+local road_row_pair_draw 00F96C,00F983,00F992,00F995,00FC83,00FC8B R28 previous_sprites sprite_words   # where the sprite places of the frame before are in the work RAM, or the bytes into blank_sprite_places, from 0, when nothing was drawn then (memory.TABLE_PLACES)
+local road_row_pair_draw 00FB1B r33 previous_words blank_place_words   # the item's place of the frame before, or the blank one
 param road_row_pair_draw R12 last_piece
 param road_row_pair_draw R14 step_height
 local player_car_project_road 01015F,0101A1,0101CE,0101DC,0101FB R27 segment_y
@@ -8704,6 +8709,7 @@ struct bookkeeping_count8 7D board    # an 8-bit one (bookkeeping_increment8, bo
 field bookkeeping_count8 00 value u8
 field bookkeeping_count8 7C backup u8
 elements bookkeeping_halfwords u16 board      # the bookkeeping's 3E halfwords (701F02) or its backup's (701F7E), which bookkeeping_checksum sums ("xor.h [R2+], R0")
+elements bookkeeping_words u16   # the defaults' 3E halfwords, or the bookkeeping's or its backup's (BOOKKEEPING_HALFWORDS), which bookkeeping_copy copies (memory.BOARD_KIN)
 elements seat_sound_counts u8 ram             # a seat's pending coin or service sounds (seat1_coin_sounds-seat2_service_sounds: coin_chute coin_sounds, add_service_credit R11)
 elements chute_unit_settings u8 ram           # a chute's coin units in the settings (first_chute_multiplier, second_chute_multiplier: coin_chute_variant coin_units)
 # The analog inputs (read_switches_and_analog, link_send_seat_inputs)

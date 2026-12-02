@@ -472,7 +472,7 @@ void bookkeeping_check(void)
 	{
 		source = SOUND_RAM + 0x1F02u;
 		destination = SOUND_RAM + 0x1F7Eu;
-		bookkeeping_copy(checksum, source, destination);
+		bookkeeping_copy(checksum, BOOKKEEPING_HALFWORDS(source), destination);
 		return;
 	}
 	block = SOUND_RAM + 0x1F7Eu;
@@ -481,7 +481,7 @@ void bookkeeping_check(void)
 	{
 		destination = SOUND_RAM + 0x1F02u;
 		source = SOUND_RAM + 0x1F7Eu;
-		bookkeeping_copy(checksum, source, destination);
+		bookkeeping_copy(checksum, BOOKKEEPING_HALFWORDS(source), destination);
 		return;
 	}
 	bookkeeping_reset(checksum);
@@ -492,20 +492,21 @@ void bookkeeping_check(void)
 uint16_t bookkeeping_reset(uint32_t checksum)
 {
 	uint32_t destination = 0, source = 0;
+	const uint16_t *defaults = NULL;
 
-	source = bookkeeping_defaults_ADDRESS;
+	defaults = bookkeeping_defaults;
 	destination = SOUND_RAM + 0x1F02u;
-	bookkeeping_copy(checksum, source, destination);
+	bookkeeping_copy(checksum, defaults, destination);
 	source = SOUND_RAM + 0x1F02u;
 	destination = SOUND_RAM + 0x1F7Eu;
-	return bookkeeping_copy(checksum, source, destination);
+	return bookkeeping_copy(checksum, BOOKKEEPING_HALFWORDS(source), destination);
 }
 
-/* Copies 3E halfwords from R2 over R3 (the bookkeeping and its backup at 701F7E, either way, or the
-   defaults), then bookkeeping_update_checksum. */
-uint16_t bookkeeping_copy(uint32_t checksum, uint32_t source, uint32_t destination)
+/* Copies the 3E halfwords at R2 (the bookkeeping's, its backup's at 701F7E or the defaults) over R3,
+   then bookkeeping_update_checksum. */
+uint16_t bookkeeping_copy(uint32_t checksum, const uint16_t *source, uint32_t destination)
 {
-	move_halfwords(destination, source, 0x3Eu);
+	copy_table(destination, source, 0x3Eu);
 	return bookkeeping_update_checksum((uint16_t)checksum);
 }
 

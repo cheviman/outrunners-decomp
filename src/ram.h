@@ -980,8 +980,6 @@ extern const void *ic36_checksum_data;
 #define ic36_checksum (*(const uint16_t *)ic36_checksum_data)
 extern const void *ic39_checksum_data;
 #define ic39_checksum (*(const uint16_t *)ic39_checksum_data)
-extern const void *blank_sprite_places_data;
-#define blank_sprite_places (*(const uint32_t *)blank_sprite_places_data)
 extern const void *sine_table_data;
 #define sine_table ((const int16_t *)sine_table_data)
 extern const void *cosine_table_data;
@@ -1167,8 +1165,6 @@ extern const void *kanji_font_data;
 #define SOUND_PROGRAM_HOLD BOARD8(SOUND_PROGRAM_HOLD_ADDRESS)
 
 /* data in the program ROM symbols.txt labels */
-#define signature_text_ADDRESS 0x00010Cu
-#define bookkeeping_defaults_ADDRESS 0x011458u
 
 /* numbers the code uses, by name (symbols.txt constant lines) */
 #define TIME_DIGITS 0x3u
@@ -4845,6 +4841,7 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define ITEM_HIT_BOX(address) ((const struct item_hit_box *)data_at(address))
 #define COURSE_POINTER(address) ((const uint32_t *)data_at(address))
 #define ROAD_PROJECTION_PATTERN(address) ((const uint8_t *)data_at(address))
+#define BLANK_PLACE_WORDS(address) ((const uint16_t *)data_at(address))
 #define ROAD_ROW_SIZE_STEPS(address) ((const uint8_t *)data_at(address))
 #define ROAD_ROW_SIZE_STEPS_POINTER(address) ((const uint32_t *)data_at(address))
 #define ROAD_ROW_SIZE_SHIFTS(address) ((const int8_t *)data_at(address))
@@ -4903,6 +4900,7 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define TIME_DIGIT_STEP(address) ((const struct time_digit_step *)data_at(address))
 #define SCREEN_SOUND_PAGE(address) ((struct screen_sound_page *)board(address))
 #define PALETTE_UPLOAD(address) ((struct palette_upload *)ram(address))
+#define CHECKED_BYTES(address) ((const uint8_t *)data_at(address))
 #define BOARD_CAR_IMAGES(address) ((uint32_t *)ram(address))
 #define ROAD_SEGMENT(address) ((struct road_segment *)ram(address))
 #define VIEW(address) ((struct view *)ram(address))
@@ -4993,6 +4991,7 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define BOOKKEEPING_COUNT32(address) ((struct bookkeeping_count32 *)board(address))
 #define BOOKKEEPING_COUNT8(address) ((struct bookkeeping_count8 *)board(address))
 #define BOOKKEEPING_HALFWORDS(address) ((uint16_t *)board(address))
+#define BOOKKEEPING_WORDS(address) ((const uint16_t *)data_at(address))
 #define SEAT_SOUND_COUNTS(address) ((uint8_t *)ram(address))
 #define CHUTE_UNIT_SETTINGS(address) ((uint8_t *)ram(address))
 #define ANALOG_VALUES(address) ((uint8_t *)ram(address))
@@ -5010,6 +5009,8 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define BITMAP_LAYER_WORDS(address) ((uint16_t *)board(address))
 
 /* the program ROM's tables of records, by name: name[i].field */
+extern const void *signature_text_data;
+#define signature_text ((const uint8_t *)(signature_text_data))
 extern const void *bar_picture_bars_data;
 #define bar_picture_bars ((const struct bar_picture_bar *)(bar_picture_bars_data))
 extern const void *attract_lamp_steps_data;
@@ -5144,6 +5145,8 @@ extern const void *screen_hardware_records_data;
 #define screen_hardware_records ((const struct screen_hardware *const *)screen_hardware_records_data)
 extern const void *screen_view_defaults_data;
 #define screen_view_defaults ((const struct screen_view_default *)(screen_view_defaults_data))
+extern const void *bookkeeping_defaults_data;
+#define bookkeeping_defaults ((const uint16_t *)(bookkeeping_defaults_data))
 extern const void *seat1_first_chute_entry_data;
 #define seat1_first_chute_entry ((const struct coin_chute *)(seat1_first_chute_entry_data))
 extern const void *seat1_second_chute_entry_data;
@@ -5312,6 +5315,8 @@ extern const void *fork_branch_piece_animation_data;
 #define fork_branch_piece_animation ((const struct sprite_animation *const *)fork_branch_piece_animation_data)
 extern const void *stage_courses_data;
 #define stage_courses ((const struct course_entry *const *)stage_courses_data)
+extern const void *blank_sprite_places_data;
+#define blank_sprite_places ((const uint16_t *)(blank_sprite_places_data))
 extern const void *sprite_size_steps_data;
 #define sprite_size_steps ((const struct sprite_size_step *)(sprite_size_steps_data))
 extern const void *entry_countdown_palette_fades_data;

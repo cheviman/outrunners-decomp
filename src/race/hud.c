@@ -421,7 +421,7 @@ void lap_timer_update(void)
 		if (split_frames != 1u)
 		{
 			text = address_of(current_object) + 0x80u;
-			draw_text(rom_pointer(text));
+			draw_text(pointer_to(text));
 			draw_object(lap_time);
 			return;
 		}
@@ -453,7 +453,7 @@ void lap_timer_update(void)
 			if (split_frames != 1u)
 			{
 				text = address_of(current_object) + 0x80u;
-				draw_text(rom_pointer(text));
+				draw_text(pointer_to(text));
 				draw_object(lap_time);
 				return;
 			}
@@ -462,12 +462,12 @@ void lap_timer_update(void)
 		}
 		lap_time = player_car->race_time / 0xAu - player_car->checkpoint_time;
 		time_to_text(lap_time, time_text);
-		draw_text(rom_pointer(text));
+		draw_text(pointer_to(text));
 		draw_object(lap_time);
 		return;
 	case 3:
 		text = address_of(current_object) + 0x80u;
-		draw_text(rom_pointer(text));
+		draw_text(pointer_to(text));
 		draw_object(lap_time);
 		return;
 	}
@@ -960,7 +960,7 @@ void goal_update(void)
 		text = total_time_text;
 		draw_text(text);
 		time_text = address_of(current_object) + 0x80u;
-		draw_text(rom_pointer(time_text));
+		draw_text(pointer_to(time_text));
 		return;
 	case 5:
 		result_timer = current_object->goal.timer;
@@ -970,7 +970,7 @@ void goal_update(void)
 			text = total_time_text;
 			draw_text(text);
 			time_text = address_of(current_object) + 0x80u;
-			draw_text(rom_pointer(time_text));
+			draw_text(pointer_to(time_text));
 			return;
 		}
 		current_object->flags = 0u;
@@ -984,7 +984,7 @@ void goal_update(void)
 		text = total_time_text;
 		draw_text(text);
 		time_text = address_of(current_object) + 0x80u;
-		draw_text(rom_pointer(time_text));
+		draw_text(pointer_to(time_text));
 		return;
 	}
 	song_title = dream_flying_song_title;
@@ -1010,7 +1010,7 @@ void goal_update(void)
 	text = total_time_text;
 	draw_text(text);
 	time_text = address_of(current_object) + 0x80u;
-	draw_text(rom_pointer(time_text));
+	draw_text(pointer_to(time_text));
 }
 
 /* With two players, the result at the end of the race: the screen's place in big letters (animation 2F8:

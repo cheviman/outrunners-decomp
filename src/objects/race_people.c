@@ -56,7 +56,7 @@ void race_car_occupant_update(void)
 	object->race_car.spray_1_frame = 0u;
 	if (object->race_car.special_body == 0u)
 	{
-		animation_advance(0u);
+		animation_advance();
 		if (current_object->frame_time == 0u)
 		{
 			object = pointer_to(LINKED(address_of(screen), current_object->race_car_occupant.car));
@@ -76,7 +76,7 @@ void race_car_occupant_update(void)
 	if (object->race_car.rival != 0u)
 		current_object->y = ((int32_t)(RACE(object->race_car.record)->state.bounce_height * scale) >> 8) + object->y + screen->sprite_origin_y;
 	draw_object(scale);
-	animation_advance(0u);
+	animation_advance();
 	if (current_object->frame_time == 0u)
 	{
 		object = pointer_to(LINKED(address_of(screen), current_object->race_car_occupant.car));
@@ -145,7 +145,7 @@ void rider_gesture_update(void)
 		zero = rider_gesture_check_view(object);
 		if (zero)
 		{
-			animation_advance(0u);
+			animation_advance();
 			if (current_object->frame_time == 0u)
 			{
 				object = pointer_to(LINKED(address_of(screen), current_object->rider_gesture.car));
@@ -164,7 +164,7 @@ void rider_gesture_update(void)
 		current_object->height_scale = scale;
 		rider_gesture_place(scale, object);
 		draw_object(scale);
-		animation_advance(0u);
+		animation_advance();
 		if (current_object->frame_time == 0u)
 		{
 			object = pointer_to(LINKED(address_of(screen), current_object->rider_gesture.car));
@@ -620,7 +620,7 @@ void goal_actor_run(void)
 	uint32_t carry = 0;
 	uint8_t frame_time = 0;
 	uint16_t step_flags = 0;
-	uint32_t animation = 0, ignored = 0, step_value = 0;
+	uint32_t animation = 0, step_value = 0;
 	const uint16_t *script = NULL, *script_word = NULL;
 	const uint16_t *next_step = NULL, *step_end = NULL;
 	uint16_t wait_count = 0, repeat_count = 0;
@@ -667,7 +667,7 @@ void goal_actor_run(void)
 		carry = (uint16_t)(step_flags * 2u) < step_flags;
 		step_flags = (uint16_t)(step_flags * 2u);
 		if (carry)
-			animation_advance(ignored);
+			animation_advance();
 		carry = (uint16_t)(step_flags * 2u) < step_flags;
 		step_flags = (uint16_t)(step_flags * 2u);
 		if (carry)

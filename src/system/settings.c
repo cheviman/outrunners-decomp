@@ -35,7 +35,7 @@ void load_settings(uint32_t checksum)
 		game->eeprom.signature = new_checksum;
 		settings = pointer_to(address_of(&game->eeprom.settings.eeprom_write_count));
 		settings_length = 0x3Au;
-		new_checksum = crc16(address_of(settings), settings_length);
+		new_checksum = crc16(settings, settings_length);
 		game->eeprom.settings.checksum = new_checksum;
 		game->eeprom.backup_settings.checksum = new_checksum;
 		eeprom_write_settings();
@@ -49,7 +49,7 @@ void load_settings(uint32_t checksum)
 		game->eeprom.signature = new_checksum;
 		settings = pointer_to(address_of(&game->eeprom.settings.eeprom_write_count));
 		settings_length = 0x3Au;
-		new_checksum = crc16(address_of(settings), settings_length);
+		new_checksum = crc16(settings, settings_length);
 		game->eeprom.settings.checksum = new_checksum;
 		game->eeprom.backup_settings.checksum = new_checksum;
 		eeprom_write_settings();
@@ -62,7 +62,7 @@ void load_settings(uint32_t checksum)
 		bookkeeping_reset(new_checksum);
 		settings = pointer_to(address_of(&game->eeprom.settings.eeprom_write_count));
 		settings_length = 0x3Au;
-		new_checksum = crc16(address_of(settings), settings_length);
+		new_checksum = crc16(settings, settings_length);
 		settings = &game->eeprom.settings;
 		if (game->eeprom.settings.checksum == new_checksum)
 		{
@@ -74,7 +74,7 @@ void load_settings(uint32_t checksum)
 			game->eeprom.signature = new_checksum;
 			settings = pointer_to(address_of(&game->eeprom.settings.eeprom_write_count));
 			settings_length = 0x3Au;
-			new_checksum = crc16(address_of(settings), settings_length);
+			new_checksum = crc16(settings, settings_length);
 			game->eeprom.settings.checksum = new_checksum;
 			game->eeprom.backup_settings.checksum = new_checksum;
 			eeprom_write_settings();
@@ -82,7 +82,7 @@ void load_settings(uint32_t checksum)
 		}
 		settings = pointer_to(address_of(&game->eeprom.backup_settings.eeprom_write_count));
 		settings_length = 0x3Au;
-		checksum = crc16(address_of(settings), settings_length);
+		checksum = crc16(settings, settings_length);
 		settings = &game->eeprom.backup_settings;
 		if (game->eeprom.backup_settings.checksum != checksum)
 		{
@@ -92,7 +92,7 @@ void load_settings(uint32_t checksum)
 			game->eeprom.signature = new_checksum;
 			settings = pointer_to(address_of(&game->eeprom.settings.eeprom_write_count));
 			settings_length = 0x3Au;
-			new_checksum = crc16(address_of(settings), settings_length);
+			new_checksum = crc16(settings, settings_length);
 			game->eeprom.settings.checksum = new_checksum;
 			game->eeprom.backup_settings.checksum = new_checksum;
 			eeprom_write_settings();
@@ -106,7 +106,7 @@ void load_settings(uint32_t checksum)
 		game->eeprom.signature = new_checksum;
 		settings = pointer_to(address_of(&game->eeprom.settings.eeprom_write_count));
 		settings_length = 0x3Au;
-		new_checksum = crc16(address_of(settings), settings_length);
+		new_checksum = crc16(settings, settings_length);
 		game->eeprom.settings.checksum = new_checksum;
 		game->eeprom.backup_settings.checksum = new_checksum;
 		eeprom_write_settings();
@@ -114,12 +114,12 @@ void load_settings(uint32_t checksum)
 	}
 	settings = pointer_to(address_of(&game->eeprom.settings.eeprom_write_count));
 	settings_length = 0x3Au;
-	new_checksum = crc16(address_of(settings), settings_length);
+	new_checksum = crc16(settings, settings_length);
 	if (game->eeprom.settings.checksum != new_checksum)
 	{
 		settings = pointer_to(address_of(&game->eeprom.backup_settings.eeprom_write_count));
 		settings_length = 0x3Au;
-		checksum = crc16(address_of(settings), settings_length);
+		checksum = crc16(settings, settings_length);
 		if (game->eeprom.backup_settings.checksum == checksum)
 		{
 			game->eeprom.settings = game->eeprom.backup_settings;
@@ -132,7 +132,7 @@ void load_settings(uint32_t checksum)
 		game->eeprom.signature = new_checksum;
 		settings = pointer_to(address_of(&game->eeprom.settings.eeprom_write_count));
 		settings_length = 0x3Au;
-		new_checksum = crc16(address_of(settings), settings_length);
+		new_checksum = crc16(settings, settings_length);
 		game->eeprom.settings.checksum = new_checksum;
 		game->eeprom.backup_settings.checksum = new_checksum;
 		eeprom_write_settings();
@@ -140,7 +140,7 @@ void load_settings(uint32_t checksum)
 	}
 	settings = pointer_to(address_of(&game->eeprom.backup_settings.eeprom_write_count));
 	settings_length = 0x3Au;
-	new_checksum = crc16(address_of(settings), settings_length);
+	new_checksum = crc16(settings, settings_length);
 	if (game->eeprom.settings.checksum != new_checksum || game->eeprom.backup_settings.checksum != new_checksum)
 	{
 		game->eeprom.backup_settings = game->eeprom.settings;
@@ -253,7 +253,7 @@ void eeprom_write_settings(void)
 
 	settings = &game->eeprom.settings.eeprom_write_count;
 	settings_length = 0x3Au;
-	checksum = crc16(address_of(settings), settings_length);
+	checksum = crc16(settings, settings_length);
 	game->eeprom.settings.checksum = checksum;
 	game->eeprom.backup_settings = game->eeprom.settings;
 	command = 0x30u;

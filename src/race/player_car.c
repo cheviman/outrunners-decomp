@@ -295,7 +295,7 @@ void player_car_update(void)
 					player_car_extend_course();
 					player_car_project_road(&r12, &r14);
 					player_car_engine_sound();
-					animation_advance(0u);
+					animation_advance();
 					return;
 				}
 				current_object->player_car.step++;
@@ -317,7 +317,7 @@ void player_car_update(void)
 					player_car_extend_course();
 					player_car_project_road(&r12, &r14);
 					player_car_engine_sound();
-					animation_advance(0u);
+					animation_advance();
 					return;
 				}
 				current_object->player_car.step++;
@@ -331,7 +331,7 @@ void player_car_update(void)
 				player_car_extend_course();
 				player_car_project_road(&r12, &r14);
 				player_car_engine_sound();
-				animation_advance(0u);
+				animation_advance();
 				return;
 			case 5:
 				current_object->player_car.gas = 0u;
@@ -346,7 +346,7 @@ void player_car_update(void)
 				player_car_extend_course();
 				player_car_project_road(&r12, &r14);
 				player_car_engine_sound();
-				animation_advance(0u);
+				animation_advance();
 				return;
 			}
 			break;
@@ -846,7 +846,7 @@ void player_car_animate(void)
 	model_then_animation = player_car->model;
 	if ((current_object->flags & 4u) != 0u)
 	{
-		animation_advance(0u);
+		animation_advance();
 		return;
 	}
 	if (player_car->skidding != 0u)
@@ -875,7 +875,7 @@ void player_car_animate(void)
 			current_object->frame_countdown = frame_time;
 			current_object->frame = 0u;
 		}
-		animation_advance(0u);
+		animation_advance();
 		return;
 	}
 	if (current_object->player_car.acceleration <= 0 || player_car->wheel_slip == 0u)
@@ -894,7 +894,7 @@ void player_car_animate(void)
 		current_object->frame_countdown = frame_time;
 		current_object->frame = 0u;
 	}
-	animation_advance(0u);
+	animation_advance();
 }
 
 /* The car's body as it steers: the model's animation (player_car_steer_animations) in the row of the
