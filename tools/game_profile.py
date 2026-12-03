@@ -367,6 +367,10 @@ memory.STATE_RINGS = {("screen", "sprite_places"): "proved", ("screen", "road_se
 memory.STATE_BELOW = True
 # the addresses of the state's places a constant on from a pointer the C keeps, by their names
 memory.STATE_KEPT_PLACES = True
+# the pointers that walk their records on past their record's end (the time digits)
+memory.STATE_WALK_RECORDS = True
+# (the next digit's record, kept on the stack across draw_object)
+memory.STATE_SLOTS = frozenset((("time_digits_draw", "time_digit"),))
 # (the pointers moved by bytes that are whole records)
 memory.ROM_BYTE_COUNTS = {("route_map_update", "background_setup"): "proved",
                           ("stage_result_line_draw", "stage_result_place_text"): "proved",

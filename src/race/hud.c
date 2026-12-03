@@ -699,38 +699,38 @@ void time_digits_draw(uint32_t digits)
 	uint32_t negative = 0;
 	uint8_t digit = 0, shown_digit = 0;
 	uint16_t flip_width = 0;
-	uint32_t digit_record = 0, digits_left = 0, remaining_digits = 0;
-	uint32_t saved_digits = 0, saved_digit_record = 0, saved_digits_left = 0;
+	uint32_t digits_left = 0, remaining_digits = 0;
+	struct time_digit *digit_record = NULL;
+	struct time_digit *saved_digit_record = NULL;
+	uint32_t saved_digits = 0, saved_digits_left = 0;
 	uint8_t flip = 0;
 	uint16_t closing_width = 0;
 
 	current_object->x = current_object->time_digits.units_x;
-	digit_record = address_of(&current_object->list_data);
+	digit_record = &current_object->time_digits.digits[0];
 	digits_left = 3u;
 	for (;;)
 	{
 		digit = digits & 0xFu;
-		flip = TIME_DIGIT(digit_record)->flip;
+		flip = digit_record->flip;
 		negative = flip >> 7;
+		shown_digit = digit_record->digit;
+		flip_width = digit_record->width;
 		digit_record++;
-		shown_digit = TIME_DIGIT(digit_record - 0x1u)->digit;
-		digit_record++;
-		flip_width = TIME_DIGIT(digit_record - 0x2u)->width;
-		digit_record += 6u;
 		remaining_digits = digits;
 		if (flip != 0u)
 		{
 			if (negative == 0u)
 			{
-				remaining_digits = TIME_DIGIT(digit_record - 0x8u)->remaining;
+				remaining_digits = digit_record[-1].remaining;
 				closing_width = flip_width;
 				flip_width = (uint16_t)(closing_width - 0x40u);
-				TIME_DIGIT(digit_record - 0x8u)->width = flip_width;
+				digit_record[-1].width = flip_width;
 				if (closing_width == 0x40u)
 				{
-					TIME_DIGIT(digit_record - 0x8u)->flip = -1;
-					TIME_DIGIT(digit_record - 0x8u)->digit = digit;
-					TIME_DIGIT(digit_record - 0x8u)->remaining = digits;
+					digit_record[-1].flip = -1;
+					digit_record[-1].digit = digit;
+					digit_record[-1].remaining = digits;
 					digits = digits >> 4;
 					current_object->x -= 0x12u;
 					digits_left--;
@@ -742,23 +742,23 @@ void time_digits_draw(uint32_t digits)
 			else
 			{
 				flip_width += 0x40u;
-				TIME_DIGIT(digit_record - 0x8u)->width = flip_width;
+				digit_record[-1].width = flip_width;
 				if ((uint8_t)flip_width == 0u)
-					TIME_DIGIT(digit_record - 0x8u)->flip = 0;
+					digit_record[-1].flip = 0;
 			}
 		}
 		else if (shown_digit != digit)
 		{
-			TIME_DIGIT(digit_record - 0x8u)->flip = 1;
-			remaining_digits = TIME_DIGIT(digit_record - 0x8u)->remaining;
+			digit_record[-1].flip = 1;
+			remaining_digits = digit_record[-1].remaining;
 			closing_width = flip_width;
 			flip_width = (uint16_t)(closing_width - 0x40u);
-			TIME_DIGIT(digit_record - 0x8u)->width = flip_width;
+			digit_record[-1].width = flip_width;
 			if (closing_width == 0x40u)
 			{
-				TIME_DIGIT(digit_record - 0x8u)->flip = -1;
-				TIME_DIGIT(digit_record - 0x8u)->digit = digit;
-				TIME_DIGIT(digit_record - 0x8u)->remaining = digits;
+				digit_record[-1].flip = -1;
+				digit_record[-1].digit = digit;
+				digit_record[-1].remaining = digits;
 				digits = digits >> 4;
 				current_object->x -= 0x12u;
 				digits_left--;
