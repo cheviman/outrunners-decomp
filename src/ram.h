@@ -474,10 +474,6 @@ extern const void *lap_timer_checkpoint_states_data;
 #define lap_timer_checkpoint_states ((const uint8_t *)lap_timer_checkpoint_states_data)
 extern const void *entry_invitation_step_jumps_data;
 #define entry_invitation_step_jumps ((const uint32_t *)entry_invitation_step_jumps_data)
-extern const void *race_copy_offsets_data;
-#define race_copy_offsets ((const uint32_t *)race_copy_offsets_data)
-extern const void *race_copy_player_offsets_data;
-#define race_copy_player_offsets ((const uint32_t *)race_copy_player_offsets_data)
 extern const void *check_dualport_ram_characters_data;
 #define check_dualport_ram_characters ((const uint8_t *)check_dualport_ram_characters_data)
 extern const void *link_board_ic_texts_data;
@@ -6154,6 +6150,7 @@ struct screen_host
 	struct view *shown_view;
 	const struct palette_fade_list *road_palette_fades;
 	struct race *host_record;
+	struct car_hit_box *own_hit_box;
 	const uint8_t *unpack_source;
 	const uint8_t *dj_mouth_shapes;
 	const uint8_t *lcd_scroll_request;

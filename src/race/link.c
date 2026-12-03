@@ -442,8 +442,8 @@ void network_check_result(uint32_t machine)
 	game->races[1].player = second_player;
 	game->screen_1.player = machine;
 	game->screen_2.player = second_player;
-	host_of(&game->screen_1)->race_copy = pointer_to(race_copy_offsets[machine] + GAME_VARIABLES);
-	host_of(&game->screen_2)->race_copy = pointer_to(race_copy_offsets[second_player] + GAME_VARIABLES);
+	host_of(&game->screen_1)->race_copy = &game->race_copies[machine];
+	host_of(&game->screen_2)->race_copy = &game->race_copies[second_player];
 	race = &game->races[0];
 	host_of(&game->screen_1)->race = &game->races[0];
 	host_of(&game->screen_2)->race = &game->races[1];
@@ -1298,7 +1298,7 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 			racers_left = host_racer_count;
 			do
 			{
-				checked_race = pointer_to(race_copy_offsets[order_entry[0]] + GAME_VARIABLES);
+				checked_race = &game->race_copies[order_entry[0]];
 				racers_left--;
 				order_entry++;
 			} while ((racers_left != 0u) & (checked_race->state.pass_seen == host_pass_count));
@@ -1310,7 +1310,7 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 				do
 				{
 					racer = order_entry[0];
-					passing_race = pointer_to(race_copy_offsets[racer] + GAME_VARIABLES);
+					passing_race = &game->race_copies[racer];
 					racers_left--;
 					order_entry++;
 				} while ((racers_left != 0u) & (counted_stages->progress.counted_stages[(int32_t)racer] == passing_race->state.stage_count));
@@ -1351,14 +1351,14 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 			if ((int8_t)racer_total > 1)
 			{
 				ahead_player = RACE(sort_place - 0x20u)->race_order[0];
-				ahead_race = pointer_to(race_copy_offsets[ahead_player] + GAME_VARIABLES);
+				ahead_race = &game->race_copies[ahead_player];
 				sort_place++;
 				if (screen->race_started != 0u)
 				{
 					do
 					{
 						next_player = RACE_ORDER_PLAYERS(sort_place)[0];
-						race_3 = pointer_to(race_copy_offsets[next_player] + GAME_VARIABLES);
+						race_3 = &game->race_copies[next_player];
 						sort_place++;
 						if (ahead_race->state.finished != 0u)
 						{
@@ -1390,7 +1390,7 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 		order_place++;
 		racer = RACE(order_place - 0x20u)->race_order[0];
 		player = screen->player;
-		racer_copy = race_copy_offsets[racer] + GAME_VARIABLES;
+		racer_copy = address_of(&game->race_copies[racer]);
 		screen->progress.leader_window_segment = RACE(racer_copy)->state.window_segment;
 		screen->progress.leader_stage = RACE(racer_copy)->state.stage;
 		order_place++;
@@ -1426,7 +1426,7 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 			{
 				screen->progress.forks_decided++;
 				screen->progress.route_branches[(int32_t)pass_checkpoint] = pass_branch;
-				fork_index = RACE(GAME_VARIABLES + race_copy_offsets[pass_player])->state.stage;
+				fork_index = game->race_copies[pass_player].state.stage;
 				fork_index = (uint8_t)(fork_index * 2u);
 				screen->progress.route_stages[(int32_t)pass_checkpoint] = fork_next_stages[(uint8_t)(fork_index + pass_branch)];
 			}
@@ -1545,7 +1545,7 @@ uint32_t players_not_ready(void)
 	race++;
 	do
 	{
-		ready = RACE(RACE_COPY_1 + race_copy_player_offsets[RACE_ORDER_PLAYERS(race)[0]])->state.ready;
+		ready = game->race_copies[RACE_ORDER_PLAYERS(race)[0]].state.ready;
 		zero = ready == 0u;
 		racers_left--;
 		race++;

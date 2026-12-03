@@ -248,7 +248,7 @@ void eeprom_write_settings(void)
 {
 	uint8_t command = 0;
 	uint16_t checksum = 0, eeprom_word = 0;
-	uint32_t lines = 0, lines_port = 0, settings_length = 0, word_count = 0;
+	uint32_t eeprom_port = 0, ignored = 0, lines = 0, lines_port = 0, settings_length = 0, word_count = 0;
 	const uint16_t *settings = NULL;
 
 	settings = &game->eeprom.settings.eeprom_write_count;
@@ -257,17 +257,17 @@ void eeprom_write_settings(void)
 	game->eeprom.settings.checksum = checksum;
 	game->eeprom.backup_settings = game->eeprom.settings;
 	command = 0x30u;
-	eeprom_begin(&lines, &r12, &lines_port);
+	eeprom_begin(&lines, &ignored, &lines_port);
 	eeprom_send_command((uint8_t)lines, command, lines_port);
 	settings = pointer_to(address_of(&game->eeprom));
 	command = 0x40u;
 	word_count = 0x40u;
-	eeprom_begin(&lines, &r12, &lines_port);
+	eeprom_begin(&lines, &eeprom_port, &lines_port);
 	do
 	{
 		eeprom_word = eeprom_contents_halfword(&game->eeprom, settings);
 		settings++;
-		lines = eeprom_write_word(eeprom_word, (uint8_t)lines, command, r12, lines_port);
+		lines = eeprom_write_word(eeprom_word, (uint8_t)lines, command, eeprom_port, lines_port);
 		command++;
 		word_count--;
 	} while (word_count != 0u);

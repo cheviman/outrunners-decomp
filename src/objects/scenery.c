@@ -182,19 +182,17 @@ void crest_clip_update(void)
    without a hit box) road_row_draw only. Ends when road_row_draw finds the whole row behind the view. */
 void scenery_update(void)
 {
-	uint32_t next_hit_box = 0;
-
 	switch (current_object->state)
 	{
 	case 0:
 		road_row_start();
 		return;
 	case 1:
-		next_hit_box = road_row_crash_check(0u);
-		road_row_draw(next_hit_box, &r12, &r14);
+		road_row_crash_check();
+		road_row_draw(&r12, &r14);
 		return;
 	case 2:
-		road_row_draw(0u, &r12, &r14);
+		road_row_draw(&r12, &r14);
 		return;
 	}
 }
@@ -241,7 +239,7 @@ void road_row_start(void)
 void flashing_scenery_update(void)
 {
 	uint16_t position = 0, row_length = 0;
-	uint32_t animation = 0, element = 0, next_hit_box = 0;
+	uint32_t animation = 0, element = 0;
 	const unaligned_int16 *palettes = NULL;
 	const struct flashing_scenery_record *record = NULL;
 
@@ -270,7 +268,7 @@ void flashing_scenery_update(void)
 		current_object->flashing_scenery.end_position = position + row_length;
 		return;
 	case 1:
-		next_hit_box = road_row_crash_check(0u);
+		road_row_crash_check();
 		palettes = host_of(current_object)->flashing_scenery.palette_cycle;
 		element = palettes[0];
 		palettes++;
@@ -282,7 +280,7 @@ void flashing_scenery_update(void)
 		}
 		current_object->palette = element;
 		host_of(current_object)->flashing_scenery.palette_cycle = palettes;
-		road_row_draw(next_hit_box, &r12, &r14);
+		road_row_draw(&r12, &r14);
 		return;
 	case 2:
 		palettes = host_of(current_object)->flashing_scenery.palette_cycle;
@@ -296,7 +294,7 @@ void flashing_scenery_update(void)
 		}
 		current_object->palette = element;
 		host_of(current_object)->flashing_scenery.palette_cycle = palettes;
-		road_row_draw(next_hit_box, &r12, &r14);
+		road_row_draw(&r12, &r14);
 		return;
 	}
 }
@@ -306,20 +304,18 @@ void flashing_scenery_update(void)
    hit box) road_row_pair_draw only. */
 void scenery_pair_update(void)
 {
-	uint32_t next_hit_box = 0;
-
 	switch (current_object->state)
 	{
 	case 0:
 		road_row_start();
 		return;
 	case 1:
-		next_hit_box = road_row_pair_crash_check(0u);
+		road_row_pair_crash_check();
 		break;
 	case 2:
 		break;
 	}
-	road_row_pair_draw(next_hit_box, &r12, &r14);
+	road_row_pair_draw(&r12, &r14);
 }
 
 /* Animated scenery high over the road, drawn from the middle of the screen instead of the road's centre
@@ -337,7 +333,7 @@ void overhead_scenery_update(void)
 	case 1:
 	case 2:
 		animation_advance();
-		road_row_draw(0u, &r12, &r14);
+		road_row_draw(&r12, &r14);
 		return;
 	}
 }
@@ -437,19 +433,17 @@ void aurora_next_animation(void)
    road_row_draw; 2 road_row_draw only. A car that hits one is slowed, not crashed. */
 void fork_sign_update(void)
 {
-	uint32_t next_hit_box = 0;
-
 	switch (current_object->state)
 	{
 	case 0:
 		road_row_start();
 		return;
 	case 2:
-		road_row_draw(0u, &r12, &r14);
+		road_row_draw(&r12, &r14);
 		return;
 	case 1:
-		next_hit_box = fork_sign_hit_check(0u);
-		road_row_draw(next_hit_box, &r12, &r14);
+		fork_sign_hit_check();
+		road_row_draw(&r12, &r14);
 		return;
 	}
 }
@@ -458,21 +452,19 @@ void fork_sign_update(void)
    state: 0 road_row_start_copy; 1 road_row_crash_check; 1 and 2 animation_advance and road_row_draw. */
 void animated_scenery_update(void)
 {
-	uint32_t next_hit_box = 0;
-
 	switch (current_object->state)
 	{
 	case 0:
 		road_row_start_copy();
 		return;
 	case 1:
-		next_hit_box = road_row_crash_check(0u);
+		road_row_crash_check();
 		break;
 	case 2:
 		break;
 	}
 	animation_advance();
-	road_row_draw(next_hit_box, &r12, &r14);
+	road_row_draw(&r12, &r14);
 }
 
 /* The same code as road_row_start, at another address: the first step of animated_scenery and
@@ -510,21 +502,19 @@ void road_row_start_copy(void)
    road_row_pair_crash_check; 1 and 2 animation_advance and road_row_pair_draw. */
 void animated_scenery_pair_update(void)
 {
-	uint32_t next_hit_box = 0;
-
 	switch (current_object->state)
 	{
 	case 0:
 		road_row_start_copy();
 		return;
 	case 1:
-		next_hit_box = road_row_pair_crash_check(0u);
+		road_row_pair_crash_check();
 		break;
 	case 2:
 		break;
 	}
 	animation_advance();
-	road_row_pair_draw(next_hit_box, &r12, &r14);
+	road_row_pair_draw(&r12, &r14);
 }
 
 /* What walks across the road as the car comes near (the camels of the desert stages). By state: 0 reads
@@ -1035,7 +1025,7 @@ void start_gate_update(void)
 		current_object->start_gate.end_position = position + row_length;
 		return;
 	case 1:
-		road_row_crash_check(0u);
+		road_row_crash_check();
 		draw_object(0u);
 		return;
 	case 2:
@@ -1603,11 +1593,11 @@ void sounding_scenery_update(void)
 			request_sound(sound);
 		}
 		animation_advance();
-		road_row_draw(0u, &r12, &r14);
+		road_row_draw(&r12, &r14);
 		return;
 	case 3:
 		animation_advance();
-		road_row_draw(0u, &r12, &r14);
+		road_row_draw(&r12, &r14);
 		return;
 	}
 }

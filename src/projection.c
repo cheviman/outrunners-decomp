@@ -2177,6 +2177,7 @@ static void screen_project(struct screen *record, const struct screen_host *host
 	record->shown_view = ram_link_address(host->shown_view, record->shown_view);
 	record->road_palette_fades = rom_link_address(host->road_palette_fades, record->road_palette_fades, 0u);
 	record->host_record = ram_link_address(host->host_record, record->host_record);
+	record->own_hit_box = ram_link_address(host->own_hit_box, record->own_hit_box);
 	record->unpack_source = rom_link_address(host->unpack_source, record->unpack_source, 0u);
 	record->dj_mouth_shapes = rom_link_address(host->dj_mouth_shapes, record->dj_mouth_shapes, 0u);
 	record->lcd_scroll_request = rom_link_address(host->lcd_scroll_request, record->lcd_scroll_request, 0u);
@@ -2196,6 +2197,7 @@ static void screen_unproject(const struct screen *record, struct screen_host *ho
 	host->shown_view = ram_link(record->shown_view);
 	host->road_palette_fades = rom_view_link(ROM_RECORD_palette_fade_list, record->road_palette_fades, 0u);
 	host->host_record = ram_link(record->host_record);
+	host->own_hit_box = ram_link(record->own_hit_box);
 	host->unpack_source = rom_link(record->unpack_source, 0u);
 	host->dj_mouth_shapes = rom_link(record->dj_mouth_shapes, 0u);
 	host->lcd_scroll_request = rom_link(record->lcd_scroll_request, 0u);

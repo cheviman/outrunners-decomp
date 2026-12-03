@@ -273,7 +273,7 @@ void test_mode_menu_toggle_continue(void)
 void test_mode_memory_test(void)
 {
 	uint8_t blank_result = 0, chip_result = 0;
-	uint32_t cell_value = 0, failures = 0, memory_start = 0, odd_check = 0, rom_check = 0;
+	uint32_t cell_value = 0, failures = 0, ignored = 0, memory_start = 0, odd_check = 0, rom_check = 0;
 	uint8_t video_lane_0_failures = 0, video_lane_1_failures = 0, sprite_lane_0_failures = 0, sprite_lane_1_failures = 0;
 	uint16_t low_rom_check = 0, high_rom_check = 0, video_lane_2_failures = 0, sprite_lane_2_failures = 0, sprite_lane_3_failures = 0, work_byte_1_failures = 0;
 	uint32_t work_byte_2_failures = 0, work_byte_3_failures = 0;
@@ -286,7 +286,7 @@ void test_mode_memory_test(void)
 	memset(game->memory_test_results, blank_result, sizeof game->memory_test_results);
 	game->memory_test_results[0] = 1u;
 	game->memory_test_results[1] = 1u;
-	test_mode_memory_test_draw(&cell_value, &r12);
+	test_mode_memory_test_draw(&cell_value, &ignored);
 	memory_start = 0u;
 	rom_check = LOW_ROM_TESTED_BYTES;
 	test_mode_memory_test_checksum(memory_start, &rom_check, &odd_check);
@@ -303,7 +303,7 @@ void test_mode_memory_test(void)
 	current_object = pointer_to(address_of(&current_object->flags_high));
 	game->memory_test_results[2] = 1u;
 	game->memory_test_results[3] = 1u;
-	test_mode_memory_test_draw(&rom_check, &r12);
+	test_mode_memory_test_draw(&rom_check, &ignored);
 	memory_start = 0x100000u;
 	rom_check = HIGH_ROM_TESTED_BYTES;
 	test_mode_memory_test_checksum(memory_start, &rom_check, &odd_check);
@@ -322,7 +322,7 @@ void test_mode_memory_test(void)
 	game->memory_test_results[5] = 1u;
 	game->memory_test_results[6] = 1u;
 	game->memory_test_results[7] = 1u;
-	test_mode_memory_test_draw(&rom_check, &r12);
+	test_mode_memory_test_draw(&rom_check, &ignored);
 	memory_start = 0x300000u;
 	failures = 0x20000u;
 	failures = test_mode_memory_test_nibbles(failures, memory_start);
@@ -354,7 +354,7 @@ void test_mode_memory_test(void)
 	game->memory_test_results[9] = 1u;
 	game->memory_test_results[10] = 1u;
 	game->memory_test_results[11] = 1u;
-	test_mode_memory_test_draw(&cell_value, &r12);
+	test_mode_memory_test_draw(&cell_value, &ignored);
 	memory_start = 0x400000u;
 	failures = 0x20000u;
 	failures = test_mode_memory_test_nibbles(failures, memory_start);
@@ -384,7 +384,7 @@ void test_mode_memory_test(void)
 	init_sprite_lists();
 	game->memory_test_results[12] = 1u;
 	game->memory_test_results[13] = 1u;
-	test_mode_memory_test_draw(&failures, &r12);
+	test_mode_memory_test_draw(&failures, &ignored);
 	memory_start = 0x600000u;
 	failures = 0x4000u;
 	failures = test_mode_memory_test_halfwords(failures, memory_start);
@@ -401,7 +401,7 @@ void test_mode_memory_test(void)
 	cell_value = test_mode_set_up_colours();
 	game->memory_test_results[14] = 1u;
 	game->memory_test_results[15] = 1u;
-	test_mode_memory_test_draw(&cell_value, &r12);
+	test_mode_memory_test_draw(&cell_value, &ignored);
 	memory_start = PALETTE_RAM + 0x4000u;
 	failures = 0x4000u;
 	failures = test_mode_memory_test_halfwords(failures, memory_start);
@@ -418,7 +418,7 @@ void test_mode_memory_test(void)
 	cell_value = test_mode_set_up_colours();
 	game->memory_test_results[16] = 1u;
 	game->memory_test_results[17] = 1u;
-	test_mode_memory_test_draw(&cell_value, &r12);
+	test_mode_memory_test_draw(&cell_value, &ignored);
 	memory_start = 0x680000u;
 	failures = 0x4000u;
 	failures = test_mode_memory_test_halfwords(failures, memory_start);
@@ -435,7 +435,7 @@ void test_mode_memory_test(void)
 	cell_value = test_mode_set_up_colours();
 	game->memory_test_results[18] = 1u;
 	game->memory_test_results[19] = 1u;
-	test_mode_memory_test_draw(&cell_value, &r12);
+	test_mode_memory_test_draw(&cell_value, &ignored);
 	memory_start = 0x684000u;
 	failures = 0x4000u;
 	failures = test_mode_memory_test_halfwords(failures, memory_start);
@@ -454,7 +454,7 @@ void test_mode_memory_test(void)
 	game->memory_test_results[21] = 1u;
 	game->memory_test_results[22] = 1u;
 	game->memory_test_results[23] = 1u;
-	test_mode_memory_test_draw(&cell_value, &r12);
+	test_mode_memory_test_draw(&cell_value, &ignored);
 	move_halfwords(SPRITE_RAM, WORK_RAM, 0x10000u);
 	memory_start = 0x200000u;
 	failures = 0x20000u;
@@ -486,7 +486,7 @@ void test_mode_memory_test(void)
 	current_object = pointer_to(address_of(&current_object->flags_high));
 	init_sprite_lists();
 	game->memory_test_results[24] = 1u;
-	test_mode_memory_test_draw(&failures, &r12);
+	test_mode_memory_test_draw(&failures, &ignored);
 	move_halfwords(SPRITE_RAM, SOUND_RAM, 0x1000u);
 	memory_start = 0x700000u;
 	failures = 0x1FFFu;

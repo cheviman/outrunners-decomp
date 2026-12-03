@@ -31,7 +31,7 @@ void race_cars_start(void)
 		player = RACE_ORDER_PLAYERS(race)[0];
 		object->handler = FUNCTION_race_car_draw;
 		object->race_car.player = player;
-		record = pointer_to(race_copy_offsets[player] + GAME_VARIABLES);
+		record = &game->race_copies[player];
 		host_of(object)->race_car.record = record;
 		model = (uint8_t)(record->state.car_choice_and_model >> 8u);
 		object->race_car.model = model;
@@ -108,7 +108,7 @@ void race_car_draw(void)
 {
 	uint8_t hard_acceleration_frame = 0, wheel_effect_sides = 0;
 	uint16_t crash_text_y = 0, element = 0, far_segment = 0, other_spray = 0, segment = 0, sprite_x = 0, sprite_y = 0, window_segment = 0, x_offset = 0, y_offset = 0;
-	uint32_t animation = 0, blink_counter = 0, body_animation = 0, body_attributes = 0, depth = 0, depth_layer = 0, ignored = 0, palette = 0, relative_y = 0, scale = 0, screen_x = 0, screen_y = 0, second_rider_frame = 0, spray = 0, sprite_entry = 0, view = 0, view_offset = 0, x_term = 0, y_term = 0;
+	uint32_t animation = 0, blink_counter = 0, body_animation = 0, body_attributes = 0, depth = 0, depth_layer = 0, frame = 0, ignored = 0, ignored_2 = 0, last_piece = 0, palette = 0, relative_y = 0, scale = 0, screen_x = 0, screen_y = 0, second_rider_frame = 0, spray = 0, sprite_entry = 0, view = 0, view_offset = 0, x_term = 0, y_term = 0;
 	struct car *car = NULL;
 	const struct car_part_place *rider_places = NULL;
 	struct race *race = NULL;
@@ -283,7 +283,7 @@ void race_car_draw(void)
 			hard_acceleration_frame = current_object->race_car.hard_acceleration_frame;
 			if (hard_acceleration_frame != 0u || race->state.hard_acceleration != 0u)
 			{
-				r14 = hard_acceleration_frame;
+				frame = hard_acceleration_frame;
 				hard_acceleration_frame++;
 				if (hard_acceleration_frame >= 5u)
 					hard_acceleration_frame = 0u;
@@ -292,7 +292,7 @@ void race_car_draw(void)
 				palette = 0x58u;
 				sprite_x = (uint16_t)screen_x;
 				sprite_y = (uint16_t)screen_y;
-				race_car_put_frame(scale, palette, sprite_x, sprite_y, &ignored, &sprite_entry, &r12, &palette_words, &r14);
+				race_car_put_frame(scale, palette, sprite_x, sprite_y, &ignored, &sprite_entry, &r12, &palette_words, &frame);
 				race_car_put_sprite(scale, palette_words, sprite_x, sprite_y, &ignored, &sprite_entry, &r12, &palette_words, &r14);
 			}
 		}
@@ -341,10 +341,10 @@ void race_car_draw(void)
 			return;
 		}
 		element = sprite_palettes[current_object->race_car.tag_palette][0];
-		r12 = 0x1Bu;
+		last_piece = 0x1Bu;
 		sprite_x = (uint16_t)(screen_x - 3u);
 		sprite_y = (uint16_t)((uint16_t)screen_y - ((0x30u * scale) >> 8));
-		race_car_put_flat_sprite(element, sprite_x, sprite_y, &sprite_entry, &r12, &r14);
+		race_car_put_flat_sprite(element, sprite_x, sprite_y, &sprite_entry, &last_piece, &ignored_2);
 		r12 = current_object->race_car.tag_animation;
 		sprite_y -= 0x16u;
 		sprite_x += 0x15u;
@@ -394,10 +394,10 @@ void race_car_draw(void)
 		return;
 	}
 	element = sprite_palettes[current_object->race_car.tag_palette][0];
-	r12 = 0x1Bu;
+	last_piece = 0x1Bu;
 	sprite_x = (uint16_t)(screen_x - 3u);
 	sprite_y = (uint16_t)((uint16_t)screen_y - ((0x30u * scale) >> 8));
-	race_car_put_flat_sprite(element, sprite_x, sprite_y, &sprite_entry, &r12, &r14);
+	race_car_put_flat_sprite(element, sprite_x, sprite_y, &sprite_entry, &last_piece, &ignored_2);
 	r12 = current_object->race_car.tag_animation;
 	sprite_y -= 0x16u;
 	sprite_x += 0x15u;

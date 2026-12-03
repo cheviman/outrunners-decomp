@@ -344,8 +344,8 @@ void draw_object_smoothed(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint32
 void animation_advance(void);
 void animation_start(uint32_t animation);
 void finish_sprite_list(void);
-void road_row_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_step_height);
-void road_row_pair_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_step_height);
+void road_row_draw(uint32_t *p_last_piece, uint32_t *p_step_height);
+void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height);
 
 /* objects/backgrounds.c: the backgrounds: their layers and animations, the palette cycles, the sunset, the backdrops */
 void race_background_update(void);
@@ -490,10 +490,10 @@ uint32_t vector_angle(uint32_t x, uint32_t y, uint32_t from_x, uint32_t from_y);
 void vector_angles(uint32_t z, uint32_t from_x, uint32_t from_y, uint32_t from_z, uint32_t *p_x, uint32_t *p_y);
 void player_car_build_hit_boxes(void);
 struct car_hit_box *player_car_write_hit_box(uint16_t segment, uint32_t model, struct car_hit_box *hit_box, uint32_t racer_copy, uint16_t segment_fraction, uint16_t road_x);
-uint32_t fork_sign_hit_check(uint32_t next_hit_box);
-uint32_t road_row_crash_check(uint32_t next_hit_box);
-uint32_t road_row_hit_check(uint32_t next_hit_box, uint8_t hit_kind);
-uint32_t road_row_pair_crash_check(uint32_t next_hit_box);
+void fork_sign_hit_check(void);
+void road_row_crash_check(void);
+void road_row_hit_check(uint8_t hit_kind);
+void road_row_pair_crash_check(void);
 void road_row_pair_crash_check_unflipped(void);
 void player_car_check_car_hits(void);
 uint32_t traffic_hit_check(void);

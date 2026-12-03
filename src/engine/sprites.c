@@ -925,10 +925,10 @@ void finish_sprite_list(void)
    previous_sprites) and the depth list of its road segment (screen + 5000). Sets flags bit 5 and keeps
    where its sprites went in previous_sprites. Used by scenery, fork_sign, animated_scenery,
    flashing_scenery and overhead_scenery (and 01351E). */
-void road_row_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_step_height)
+void road_row_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 {
 	uint16_t places_mask = 0, previous_word = 0, sprite_width = 0, view_end = 0, x = 0, y = 0;
-	uint32_t attributes_and_size = 0, blank_place = 0, first_position = 0, item_count = 0, item_position = 0, items_left = 0, layer_head = 0, palette_word = 0, positions_moved = 0, previous_sprites = 0, projected_step = 0, ring_step = 0, rom_offset_and_palette = 0, size = 0, size_index = 0, size_step = 0, size_table = 0, spacing = 0, sprite_entry = 0, sprite_then_height_bits = 0, window_then_width_bits = 0;
+	uint32_t attributes_and_size = 0, blank_place = 0, first_position = 0, item_count = 0, item_position = 0, items_left = 0, layer_head = 0, palette_word = 0, piece_width = 0, positions_moved = 0, previous_sprites = 0, projected_step = 0, ring_step = 0, rom_offset_and_palette = 0, size = 0, size_index = 0, size_step = 0, size_table = 0, spacing = 0, sprite_entry = 0, sprite_then_height_bits = 0, window_then_width_bits = 0;
 	const uint16_t *previous_words = NULL;
 	struct depth_list *depth_list = NULL;
 	struct projected_segment *projected_segment = NULL;
@@ -1150,10 +1150,10 @@ void road_row_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_ste
    of the road's centre, the second with sprite attribute bits 43 toggled (bit 6 flips it, bits 0-1 swap
    its X alignment); there is no off-screen test and no screen_centered. Used by scenery_pair and
    animated_scenery_pair. */
-void road_row_pair_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_step_height)
+void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 {
 	uint16_t halfway_word = 0, mirror_bits = 0, offset_x = 0, places_mask = 0, sprite_width = 0, view_end = 0, y = 0;
-	uint32_t attributes_and_size = 0, blank_place = 0, first_position = 0, item_count = 0, item_position = 0, items_left = 0, layer_head = 0, pair_x = 0, palette_word = 0, positions_moved = 0, previous_sprites = 0, projected_step = 0, ring_step = 0, rom_offset_and_palette = 0, size = 0, size_index = 0, size_step = 0, size_table = 0, spacing = 0, sprite_entry = 0, sprite_then_height_bits = 0, window_then_width_bits = 0;
+	uint32_t attributes_and_size = 0, blank_place = 0, first_position = 0, item_count = 0, item_position = 0, items_left = 0, layer_head = 0, pair_x = 0, palette_word = 0, piece_width = 0, positions_moved = 0, previous_sprites = 0, projected_step = 0, ring_step = 0, rom_offset_and_palette = 0, size = 0, size_index = 0, size_step = 0, size_table = 0, spacing = 0, sprite_entry = 0, sprite_then_height_bits = 0, window_then_width_bits = 0;
 	const uint16_t *previous_words = NULL;
 	struct depth_list *depth_list = NULL;
 	struct projected_segment *projected_segment = NULL;

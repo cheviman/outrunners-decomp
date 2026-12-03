@@ -372,6 +372,9 @@ memory.STATE_WALK_RECORDS = True
 # the parameters that walk their records and come in past their start (the hit box at its record field, the link
 # event and the LCD text of a screen): pointers to the record, which the callers give
 memory.STATE_ENTRY_OFFSETS = True
+# R12 and R14's values that a call hands back or takes in C, in the functions where they are the global variables:
+# locals, when nothing else in their webs goes to another function (player_car_drive's next segment)
+memory.SCRATCH_HANDED = True
 # (the next digit's record, kept on the stack across draw_object)
 memory.STATE_SLOTS = frozenset((("time_digits_draw", "time_digit"),))
 # (the pointers moved by bytes that are whole records)
@@ -555,3 +558,21 @@ SOUND_NOTES = {
     "tables": ["/* data in the program ROM the code reads */"],
     "hardware": ["/* the banked page of the sound ROM and the MultiPCM (read and written through the bus) */"],
 }
+
+# The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
+# from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches
+# the record by the player's number, &game->race_copies[player]. The players are the profile's word: 0-7, two for each
+# of the link's four machines (network_check_result: (machine - 1) * 2 and + 1, the machine's number the link board's,
+# 1-4, or 1 alone), and the race orders, the screens' host_player and the hit cars hold those numbers; the original,
+# given a player past 8, would read past the table into the next one's values
+memory.STATE_OFFSET_TABLES = {"race_copy_offsets": "data", "race_copy_player_offsets": "data"}
+# (and the race copy a hit box is built from, by its racer's player, a byte; and the one of the player a car has hit,
+# hit_other, which a hit of kind 2 sets to the hit box's player, player_car_check_car_hits: the profile's word)
+memory.STATE_SHIFTED_NUMBERS = {("player_car_build_hit_boxes", "race_copies"): "proved",
+                                ("player_car_update", "race_copies"): "data"}
+# The cars' hit boxes: the screen's car's own (screen + 500, a box of car_hit_boxes) is a link the C keeps
+memory.RAM_FIELDS |= frozenset(("screen.own_hit_box",))
+# and the count of the race's boxes, which the code reaches with the pointer it walks them with (counted_places.py)
+memory.STATE_COUNTS = frozenset(("screen.hit_box_count",))
+# and the boxes' pointer, which player_car_write_hit_box hands back at the next box
+memory.STATE_WALK_HANDBACKS = True

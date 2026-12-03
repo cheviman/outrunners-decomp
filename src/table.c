@@ -853,8 +853,6 @@ const void *stand_alone_machine_text_data;
 const void *master_machine_text_data;
 const void *slave_machine_text_data;
 const void *isdn_machine_text_data;
-const void *race_copy_offsets_data;
-const void *race_copy_player_offsets_data;
 const void *network_check_master_text_data;
 const void *network_check_slave_text_data;
 const void *network_check_isdn_text_data;
@@ -1512,8 +1510,6 @@ const game_table game_tables[] =
 	{ "master_machine_text", 0x00E00Cu, &master_machine_text_data },
 	{ "slave_machine_text", 0x00E034u, &slave_machine_text_data },
 	{ "isdn_machine_text", 0x00E055u, &isdn_machine_text_data },
-	{ "race_copy_offsets", 0x00E0A0u, &race_copy_offsets_data },
-	{ "race_copy_player_offsets", 0x00E0C4u, &race_copy_player_offsets_data },
 	{ "network_check_master_text", 0x00E10Cu, &network_check_master_text_data },
 	{ "network_check_slave_text", 0x00E128u, &network_check_slave_text_data },
 	{ "network_check_isdn_text", 0x00E143u, &network_check_isdn_text_data },
@@ -1900,7 +1896,7 @@ const game_table game_tables[] =
 	{ "kanji_font", 0x1CF000u, &kanji_font_data },
 };
 
-const size_t game_table_count = 655;
+const size_t game_table_count = 653;
 
 /* those of them that hold links into the program's data, which the loader makes arrays of
    pointers of (memory.ROM_LINK_TABLES) */

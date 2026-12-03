@@ -49,8 +49,11 @@ comment reset The V70's reset vector, at the top of the program's address space:
 # Globals of the C (decompiler/signatures.py CONTEXT); each task has its own copy, which the runtime swaps
 # with it. R12 and R14 are shared too, as scratch registers whose last value the next function may read
 # (a handler what the one before it left: race_cars_start the page in R12's high half, the road rows' and
-# the scenery's drawing the height of the last size step in R14), and keep their register names. R26, R27
-# and R28 are not: every function sets them before it reads them (tools/game_profile.py)
+# the scenery's drawing the height of the last size step in R14), and keep their register names. In a function
+# that leaves them to the next, a value that goes nowhere else (one a call hands back for the next call, or that
+# nothing reads) is a local of its own (memory.SCRATCH_HANDED: player_car_move's next_segment); the global is what
+# carries a value from one function to another the C does not pass it to. R26, R27 and R28 are not: every
+# function sets them before it reads them (tools/game_profile.py)
 register R20  current_object     # the object the object loop (011CC0) runs: set before it calls the handler at field 4
 register R23  player_car         # the screen's car: the object at 1000[R25] (209000 or 219000)
 register R25  screen             # the block of the screen the task runs: 208000 for screen 1 (the second task), 218000 for screen 2 (the boot task)
@@ -646,7 +649,7 @@ comment road_crosser_update What walks across the road as the car comes near (th
 comment moving_scenery_update Scenery that travels across the view once the car comes near (helicopters, the roller coaster train, birds, fish over the tunnel, a tanker truck on a bridge). By state: 0 reads the record (animation, palette, flags, draw_mode, scale_shift, side, x_offset, y_offset, trigger_distance + 16, x_speed, y_speed, road_speed), trigger_position = position - trigger_distance; 1 not drawn until the view (race_copy window_segment) passes trigger_position; 1 and 2: while the car (car window_segment) has not reached it, each frame x_offset += x_speed, y_offset += y_speed, position += road_speed, and while within draw_distance of the car animation_advance and draw_object; it ends when the car reaches it, it gets beyond draw_distance or its screen_x leaves -F0..130.
 comment road_row_start Sets up a row of identical sprites along the road from its record (record): animation (animation_start), palette, flags bits to set (bit 6 mirrors the sprites), size_table, scale_shift, side, x_offset, y_offset, spacing, count and the hit box (hit_box points at it; none when its first 32 bits are 0); first_position = position, end_position = position + spacing * (count - 1) + 1. Goes on to the next state, or the one after it (no hit check) without a hit box. Used by scenery, scenery_pair, fork_sign and overhead_scenery.
 comment road_row_start_copy The same code as road_row_start, at another address: the first step of animated_scenery and animated_scenery_pair.
-comment road_row_hit_check Whether the screen's car hits an item of the row, unless the car's object has flags bit 3 set: the car's box (the entry screen->own_hit_box points at: its segments at +6 and +8, along the road +A..+C in 128ths of a segment from its first, across +E..+10) against each item's hit_box (along from (item - the car's first segment) * 128 + position_fraction, across from the road's width * side + x_offset), for the items from first_position to end_position within the car's segments. On the first that overlaps: the car's object gets flags bit 2 and byte 6E = R27, the kind of hit (0 a crash, 3 slowed), and the car's hit_along and hit_across half the distances from the car's box to the item's (along, across).
+comment road_row_hit_check Whether the screen's car hits an item of the row, unless the car's object has flags bit 3 set: the car's box (the one the screen's own_hit_box points at: its segments at +6 and +8, along the road +A..+C in 128ths of a segment from its first, across +E..+10) against each item's hit_box (along from (item - the car's first segment) * 128 + position_fraction, across from the road's width * side + x_offset), for the items from first_position to end_position within the car's segments. On the first that overlaps: the car's object gets flags bit 2 and byte 6E = R27, the kind of hit (0 a crash, 3 slowed), and the car's hit_along and hit_across half the distances from the car's box to the item's (along, across).
 comment road_row_crash_check road_row_hit_check with kind 0 (R27): hitting an item crashes the car. Used by scenery, animated_scenery and flashing_scenery (and 012FBC).
 comment road_row_pair_crash_check road_row_hit_check for the rows drawn in mirrored pairs, with kind 0 (a crash): each item's hit box is tested as it is and mirrored across the road's centre. Used by scenery_pair and animated_scenery_pair.
 comment road_row_draw Draws the row's items in view: ends the object once end_position is not past the view's start (race_copy window_segment); nothing while first_position is beyond the draw distance (screen->draw_distance >> 7 segments); moves first_position up to the first item in view; for each item (spacing apart, to the draw distance) where the road has a scale: x = (the road's width * side + x_offset) * scale >> 12 plus the road's screen x unless screen_centered, y = y_offset * scale >> 12 plus the road's screen y; off the screen (x beyond -1E0..1E0, y beyond -160..80) it is skipped, else the scale shifted by scale_shift picks the size (size_table: a size step and a shift) and a sprite of the animation's frame with its palette (flags bits 6-7 flip it) goes into the screen's sprite list (sprite_list_last; the copy at +3000 is the halfway point from the item's sprite of the frame before, previous_sprites) and the depth list of its road segment (screen + 5000). Sets flags bit 5 and keeps where its sprites went in previous_sprites. Used by scenery, fork_sign, animated_scenery, flashing_scenery and overhead_scenery (and 01351E).
@@ -1159,7 +1162,7 @@ comment traffic_car_start Sets up a traffic car from its record (the address of 
 comment traffic_car_draw Moves and draws a traffic car: keeps the position_fraction; ends it (taking it off the count, screen traffic_count) when traffic_out_of_view; plays passing_sound whenever the screen's car (race_copy segment) passes it or it passes the car (passed); while it is within the draw distance ahead of the view (race_copy window_segment) picks its frame by the angle the player sees it from: a column (4-1B) from the difference between the road's direction (+0 of the road's segment record) at the car and at it, plus a quarter of its screen_x, and a row (0-3, 20 frames apart) from the difference in height (+2) and the car's pitch (car view_pitch), shaken for 20 frames after a hit (shake, traffic_shake_frame_offsets); traffic_hit_check, and on a hit traffic_start_hit_sound and shake = 1; draw_object.
 comment traffic_start_hit_sound When the traffic object has a hit_sound, starts an object (013D15) that plays it 15 frames later.
 comment traffic_out_of_view Whether road position R0 is outside every stretch of road the race's players see (zero set: the traffic there is removed): the stretches traffic_spawner writes at F84 of the screen (a count, then each stretch's top and bottom).
-comment traffic_hit_check Whether the screen's car hits this traffic object (negative set), unless the car's object has flags bit 3 set: the car's box (the entry screen->own_hit_box points at) against the object's hit_box (along the road from (position - the car's first segment) * 128 + position_fraction, across from the road's width * side + x_offset). On a hit the car's object gets flags bit 2, byte 6E = 1 (the kind of hit: a single object) and 68 = this object, whose speed and weight the crash (007DBD) reads.
+comment traffic_hit_check Whether the screen's car hits this traffic object (negative set), unless the car's object has flags bit 3 set: the car's box (the one the screen's own_hit_box points at) against the object's hit_box (along the road from (position - the car's first segment) * 128 + position_fraction, across from the road's width * side + x_offset). On a hit the car's object gets flags bit 2, byte 6E = 1 (the kind of hit: a single object) and 68 = this object, whose speed and weight the crash (007DBD) reads.
 comment traffic_car_update A traffic car, drawn from the angle the player sees it at. By state: 0 traffic_car_start; 1 moves along the road by speed (128ths of a segment a frame, position_fraction carrying into position), then traffic_car_draw; once the screen's car has reached the goal (car at_goal) it ends when it is 8 segments behind the view.
 comment traffic_car_start_convoy The first vehicle of a convoy (the only one: stage 25, animation 35C followed by eight 35D): its record starts with the distance between them and the records of those that follow, closed by 0; starts each (handler 013AB7: traffic_car_update, kept live as long as the one before it is, which ends it) that distance behind the one before, keeping the one before in its field 14, with the same stop_distance, counted in screen traffic_count; then becomes a traffic_car with its own record, after the list (the C's array has NULL, then that record).
 comment traffic_stopping_car_update A traffic car that slows to a stop: as traffic_car_update, but at each segment it counts stop_distance down and, once it has run out (stopping), its speed drops by one a segment to 0. The cars of stages 2 and 12, and what the traffic_figure teams pull (013AD8 runs it).
@@ -5189,7 +5192,7 @@ local player_car_update 007DC9 R11 car_segment_record road_segment   # the car's
 local player_car_update 007DFD,007E19 R1 other_x
 local player_car_update 007E00,007E1D R2 own_slide
 local player_car_update 007E03,007E21 R3 other_slide
-local player_car_update 007E08 R10 other_record   # the other car's player (hit_other), then its race_copy record (007E0F, typed in the M5 block)
+local player_car_update 007E08 R10 other_player   # the other car's player (hit_other); its race_copy record by it is other_record (007E0F, typed in the M5 block)
 local player_car_update 007DA3,007DA7,007EBF R8 hit_side
 local player_car_update 007EFA R0 crash_hit_sound
 local player_car_update 007F04,007F0C R9 crash_animation
@@ -5458,6 +5461,7 @@ param race_car_draw_behind R12 last_piece
 param race_car_draw_behind R14 last_size_step
 local race_car_draw_behind 009BAE,009BBA R12 animation   # the car's animation, which race_car_put_frame draws from
 local race_car_draw_behind 009BB6,009BBA R14 frame
+local race_car_draw 009A07,009A29 R14 frame   # the acceleration smoke's frame for race_car_put_frame, which hands back its last size step
 local race_car_draw 0099B7 R12 gestures_shown
 local race_car_draw 0099BC t3 second_rider_gesture
 param race_car_draw_spray R4 view_offset
@@ -6085,7 +6089,6 @@ local finish_sprite_list 00F49A t2 new_head_8
 unread road_row_draw R7
 unread road_row_pair_draw R7
 local road_row_draw 00F798,00F7AB R7 rom_offset_and_palette   # sprite words 6 and 7 of the item's size
-param road_row_draw R15 piece_width
 local road_row_draw 00F5C8,00F5FC R0 item_position    # first_position, moved up into the view
 local road_row_draw 00F6A7,00F6AA,00F6AF,00F795 R0 attributes_and_size   # sprite words 0 and 1
 local road_row_draw 00F5CC,00F606,00F611,00F614,00F617,00F619 R1 item_count   # end_position (at most view_end), then the items to it
@@ -6114,7 +6117,6 @@ local road_row_draw 00F8E6 R26 blank_place
 local road_row_draw 00F619 t3 items_in_view
 local road_row_draw 00F639 t2 previous_first_position
 local road_row_pair_draw 00FAC7,00FADA R7 rom_offset_and_palette
-param road_row_pair_draw R15 piece_width
 local road_row_pair_draw 00F911 R30 mirror_bits       # 43: the attribute bits toggled for the mirrored sprite
 local road_row_pair_draw 00F916,00F94A R0 item_position
 local road_row_pair_draw 00F9F5,00F9F8,00F9FD,00FAC4,00FB00,00FB0C R0 attributes_and_size
@@ -6708,12 +6710,7 @@ local player_car_write_hit_box 0122BC,0122CA,0122D0 R19 box_size
 local player_car_write_hit_box 0122CA t1 along_start
 local player_car_write_hit_box 0122D0 t1 along_end
 local player_car_write_hit_box 0122D6 t1 across_start
-param fork_sign_hit_check R15 next_hit_box
-param road_row_crash_check R15 next_hit_box
 local road_row_hit_check 012369,012372,01237B,01239C R7 along_distance   # from the car's box to the item's (half of it into car hit_along on a hit)
-# road_row_hit_check's and road_row_pair_crash_check's R15 (the place after the car's hit box, own_hit_box + 12) keep
-# their register name: with every value of the function named, decompile.py's fewer_write_backs takes the joined
-# exits instead (its guard counts the rN names), and the C's structure changes
 local road_row_hit_check 0122F3,01232F,012345 R0 item_position
 local road_row_hit_check 012305 R13 car_last_segment
 local road_row_hit_check 0122FB,012302,012305,012308,01230B,01230E,012311 R15 car_hit_box
@@ -6779,21 +6776,15 @@ local road_object_stream_read 012736 R1 command_routine
 param road_object_stream_start_object R0 position
 local crest_clip_update 012845 R0 depth_layer
 local crest_clip_update 01285F,012866 R0 clip_bottom
-local scenery_update 0128FA,entry R15 next_hit_box
 local road_row_start 0128EC R1 row_length
 local flashing_scenery_update 012978 R1 row_length
-local flashing_scenery_update 012986,entry R15 next_hit_box
-local scenery_pair_update 0129C4,entry R15 next_hit_box
 local aurora_update 012A24 R0 routine                     # the state's routine (aurora_state_jumps)
 local aurora_update 012A8F R0 countdown
 local aurora_update 012A93,012A9E R0 odd_countdown
 local aurora_update 012A93 t2 odd
 local aurora_next_animation 012ABC R9 animation
 local fork_sign_update 012AE8,entry R7 along_distance
-local fork_sign_update 012AE8,entry R15 next_hit_box
-local animated_scenery_update 012B72,entry R15 next_hit_box
 local road_row_start_copy 012B64 R1 row_length
-local animated_scenery_pair_update 012B9C,entry R15 next_hit_box
 local road_crosser_update 012BB2,012C52,012C8C R0 routine   # the state's routine, then what draw_object hands back (its drawing routine)
 local road_crosser_update 012C2D R1 draw_distance
 local kangaroo_update 012CAE,012D40 R0 routine
@@ -7932,8 +7923,6 @@ local test_mode_set_up_colours 01EF73 r26 background_colour  # 733 in every colo
 local test_mode_clear_text 01F182 r26 blank_cell        # the whole text layer cleared
 local test_mode_menu_run 01F0B9 t1 blink_cell           # the cursor-blink tail the test mode's pages share: the cell that blinks (test_mode_blink_address)
 local test_mode_menu_run 01F0B9 t3 cursor_character
-param road_row_hit_check R15 next_hit_box
-param road_row_pair_crash_check R15 next_hit_box
 
 # ======== data below 0x10000 the code uses by its address ========
 # (each a value the C used as a number: an instruction names it, absolute or PC-relative)
@@ -8765,7 +8754,7 @@ field bookkeeping_block 22 shortest_play u16     # SHORTEST (BOOKKEEPING_SHORTES
 local test_mode_bookkeeping_draw_totals 01E740 R20 current_object bookkeeping_block   # "movea.b 701F00, R20"
 # The coins: the port D outputs a coin meter's bit is in (update_coins passes them in R12) and the seats' credits
 # in the bookkeeping (write_bookkeeping_credits writes four halfwords from R12)
-local update_coins 011190,0111A0,0111B6,0111C6 R12 r12 port_output_bits   # "movea.b 92[R24], R12", "movea.b 93[R24], R12": port_d_outputs for seat 1's meters, port_d_outputs[1] for seat 2's (pulse_coin_meter "or.b R0, [R12]", "and.b R0, [R12]")
+local update_coins 011190,0111A0,0111B6,0111C6 R12 meter_bits port_output_bits   # "movea.b 92[R24], R12", "movea.b 93[R24], R12": port_d_outputs for seat 1's meters, port_d_outputs[1] for seat 2's (pulse_coin_meter "or.b R0, [R12]", "and.b R0, [R12]")
 local pulse_coin_meter 0111FF,01120C R12 meter_bits bookkeeping_halfwords   # 701F74 (BOOKKEEPING_SEAT_1_CREDITS) and 701FF0 in the backup: write_bookkeeping_credits "mov.h A0[R24], [R12+]" 011213-011225
 param pulse_coin_meter R12 meter_bits
 local init_screen 013D6F,013D7E R12 entry course_entry   # the road's first entry (stage_courses, "mov.w [R10+], R12"), then the one that follows: "add.w #6, R12" 013D7E, 2 back where it was a stage's 4 bytes (013DB1), where a jump goes on ("mov.w [-R12], R12" 013DAC); nothing reads it at a fork or the goal
@@ -8820,6 +8809,8 @@ local player_car_place_view 00A696 R12 view_segment road_segment   # after the v
 local player_car_place_view 00A724 R12 far_segment road_segment   # twelve segments on
 local player_car_place_view 00A754 R12 far_segment road_segment   # twelve segments on from the next
 param player_car_place_view R12 view_segment
+local player_car_update 00733E,00734F R12 next_segment   # what player_car_drive hands back, for player_car_place_view
+local player_car_move 0070F5 R12 next_segment
 # The race car's object in R12 (race_cars_start 0096B8 "mov.h R21, R12": the page from before, the low half the car's
 # object), which its riders and their gestures keep as their car, and whose player they take (009719, 00973D "mov.b 9[R12], B[R21]")
 local race_cars_start 0096B8 R12 r12 object.race_car
@@ -9008,3 +8999,11 @@ constant turntable_draw 168 PAST_RIGHT(0x28)
 # the coin prompt's little car (x from the left edge) is put in at the right edge; it is taken away once its x is
 # negative, a compare with 0 that keeps its number (a constant line would name every 0 of the function)
 constant coin_prompt_car_drive 140 PAST_RIGHT(0)
+# The cars' hit boxes, where the road's rows and the traffic read the screen's car's own (own_hit_box): the row
+# drawers never read the R15 their callers leave (road_row_draw, road_row_pair_draw: piece_width is set with the
+# size step, which starts at FF, before it is read; the lines above, R7), so the hit checks hand nothing back in it
+unread road_row_draw R15
+unread road_row_pair_draw R15
+local road_row_draw 00F7A1 R15 piece_width          # the size step's width ("movz.hw [R4+], R15")
+local road_row_pair_draw 00FAD0 R15 piece_width
+local player_car_build_hit_boxes 012298 R11 hit_box car_hit_box+2   # the screen's car's own box, from its record ("movea.b 5B0[R25], R11": player_car_hit_box + 2)

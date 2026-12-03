@@ -25,7 +25,7 @@
    race_to_goal.txt, frames 7659-8325). */
 void road_surface_update(void)
 {
-	uint32_t event = 0, fraction_shift = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, ignored_7 = 0, max_depth = 0, near_scroll = 0, previous_depth = 0, previous_line = 0, previous_x = 0, rounding = 0, stripe_count = 0;
+	uint32_t event = 0, fraction_shift = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, ignored_7 = 0, ignored_8 = 0, max_depth = 0, near_scroll = 0, previous_depth = 0, previous_line = 0, previous_x = 0, rounding = 0, stripe_count = 0;
 	struct object *object = NULL;
 	const struct palette_fade_list *road_palette_fades = NULL;
 	uint8_t first_flag = 0, first_tiles_flag = 0, second_tiles_flag = 0;
@@ -50,7 +50,7 @@ void road_surface_update(void)
 		}
 		break;
 	case 2:
-		road_surface_lines(&previous_line, &previous_x, &previous_depth, &r12, &stripe_count, &r14, &fraction_shift, &rounding, &max_depth);
+		road_surface_lines(&previous_line, &previous_x, &previous_depth, &ignored_8, &stripe_count, &r14, &fraction_shift, &rounding, &max_depth);
 		road_surface_halfway_lines(previous_line, previous_x, previous_depth, stripe_count, (uint8_t)fraction_shift, rounding, (uint16_t)max_depth, &r12, &r14);
 		if (current_object->road_surface.segment_page_set == 0u)
 		{
@@ -60,7 +60,7 @@ void road_surface_update(void)
 		}
 		break;
 	case 3:
-		road_surface_lines(&previous_line, &previous_x, &previous_depth, &r12, &stripe_count, &r14, &fraction_shift, &rounding, &max_depth);
+		road_surface_lines(&previous_line, &previous_x, &previous_depth, &ignored_8, &stripe_count, &r14, &fraction_shift, &rounding, &max_depth);
 		road_surface_halfway_lines(previous_line, previous_x, previous_depth, stripe_count, (uint8_t)fraction_shift, rounding, (uint16_t)max_depth, &r12, &r14);
 		if (current_object->road_surface.segment_page_set != 0u)
 		{

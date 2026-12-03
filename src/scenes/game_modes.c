@@ -391,7 +391,7 @@ void game_mode_play(void)
 	case 1:
 		if ((screen->flags & 1u) == 0u)
 		{
-			race = race_copy_offsets[screen->host_player] + 0x20E01Fu;
+			race = address_of(&game->race_copies[screen->host_player].racer_count);
 			racers_left = RACE(race - 0x1Fu)->racer_count;
 			race++;
 			if (racers_left == 0u)
@@ -426,7 +426,7 @@ void game_mode_play(void)
 		colour_block = car_select_palette;
 		queue_palette(colour_block);
 		screen->in_game = 0xFFu;
-		host_of(screen)->host_record = pointer_to(race_copy_offsets[screen->host_player] + GAME_VARIABLES);
+		host_of(screen)->host_record = &game->race_copies[screen->host_player];
 		screen->current_stage_level = 0u;
 		screen->first_stage = 0u;
 		screen->route_stage_level = 0u;

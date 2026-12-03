@@ -43,7 +43,7 @@ void update_coins(void)
 {
 	uint8_t meter_bit = 0, pressed_switches = 0, released_switches = 0, sound = 0;
 	uint16_t credits_given = 0;
-	uint32_t counter = 0, seat_credits = 0, service_sounds = 0;
+	uint32_t counter = 0, meter_bits = 0, seat_credits = 0, service_sounds = 0;
 	const struct coin_chute *chute_entry = NULL;
 	struct coin_meter *coin_meter = NULL;
 	uint32_t saved_screen = 0;
@@ -124,19 +124,19 @@ void update_coins(void)
 	{
 		coin_meter = &game->coin_meters[1];
 		meter_bit = 1u;
-		r12 = port_d_outputs_ADDRESS;
-		pulse_coin_meter(meter_bit, coin_meter, r12);
+		meter_bits = port_d_outputs_ADDRESS;
+		pulse_coin_meter(meter_bit, coin_meter, meter_bits);
 	}
 	coin_meter = &game->coin_meters[0];
 	meter_bit = 0u;
-	r12 = port_d_outputs_ADDRESS;
-	pulse_coin_meter(meter_bit, coin_meter, r12);
+	meter_bits = port_d_outputs_ADDRESS;
+	pulse_coin_meter(meter_bit, coin_meter, meter_bits);
 	if (world->chute_entry_offset == 0u)
 	{
 		coin_meter = &game->coin_meters[3];
 		meter_bit = 1u;
-		r12 = port_d_outputs_ADDRESS + 0x1u;
-		pulse_coin_meter(meter_bit, coin_meter, r12);
+		meter_bits = port_d_outputs_ADDRESS + 0x1u;
+		pulse_coin_meter(meter_bit, coin_meter, meter_bits);
 	}
 	coin_meter = &game->coin_meters[2];
 	meter_bit = 0u;
