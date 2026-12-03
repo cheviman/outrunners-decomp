@@ -150,7 +150,7 @@ void crest_clip_update(void)
 	case 0:
 		current_object->state++;
 		current_object->draw_mode = 6u;
-		current_object->crest_clip.clip_entry = address_of(current_object) + 0x80u;
+		current_object->crest_clip.clip_entry = address_of(&current_object->list_data);
 		current_object->crest_clip.clip_command = 0x7000u;
 		current_object->crest_clip.clip_bottom = 0xDFu;
 		current_object->crest_clip.clip_left = 0u;
@@ -1882,7 +1882,7 @@ void fork_branch_draw(void)
 		current_object->flags_high = 0u;
 		return;
 	}
-	view_record = pointer_to(address_of(screen) + 0x2FF0u);
+	view_record = pointer_to(address_of(&screen->road_segments[127].width));
 	do
 	{
 		view_record = view_record + 1;

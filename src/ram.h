@@ -3451,9 +3451,9 @@ struct object_list
 
 struct object_area
 {
-	uint32_t list;
+	uint32_t frame_list;
 	uint32_t list_first;
-	uint32_t next_list;
+	uint32_t next_frame_list;
 	uint32_t list_end;
 	uint8_t slots[0x7C];
 	uint8_t pad_8C[0x74];
@@ -5525,6 +5525,16 @@ _Static_assert(offsetof(struct game, isdn_races) == 0x1E000, "isdn_races at its 
 _Static_assert(offsetof(struct game, stacks) == 0x1F000, "stacks at its place in the work RAM");
 extern struct game *game;
 
+/* the struct object_area below a struct screen of the state's, 0x8000 bytes below it */
+static inline struct object_area *object_area_of(const struct screen *screen)
+{
+	if (screen == &game->screen_1)
+		return &game->object_area_1;
+	if (screen == &game->screen_2)
+		return &game->object_area_2;
+	board_outside(address_of(screen));
+}
+
 /* the host part of a struct race_car_rider, a view of race_car's ROM fields at its driver and passenger
    (memory.ROM_VIEWS): host_of(race_car_rider) is its object's at its place */
 struct race_car_rider_host
@@ -6115,6 +6125,14 @@ struct car_host
 	const struct roadside_surface *surface_entry_2;
 };
 
+/* a struct object_area's fields that hold an address in the program ROM, as the pointers the C keeps
+   (memory.ROM_FIELDS): host_of(object_area) is the object_area's, and the projection puts the addresses into its bytes */
+struct object_area_host
+{
+	struct object_list *frame_list;
+	struct object_list *next_frame_list;
+};
+
 /* a struct palette_upload's fields that hold an address in the program ROM, as the pointers the C keeps
    (memory.ROM_FIELDS): host_of(palette_upload) is the palette_upload's, and the projection puts the addresses into its bytes */
 struct palette_upload_host
@@ -6222,6 +6240,8 @@ struct world
 	union object_host object_area_2_objects[0x7C];
 	struct car_host screen_1_car;
 	struct car_host screen_2_car;
+	struct object_area_host object_area_1;
+	struct object_area_host object_area_2;
 	struct palette_upload_host screen_1_palette_uploads[0x7F];
 	struct palette_upload_host screen_2_palette_uploads[0x7F];
 	struct screen_host screen_1;
@@ -6242,13 +6262,15 @@ struct race_car_rider_host *race_car_rider_host(const struct race_car_rider *rac
 struct race_car_spray_host *race_car_spray_host(const struct race_car_spray *race_car_spray);
 struct car_host *car_host(const struct car *car);
 void car_sync(const struct car *car);
+struct object_area_host *object_area_host(const struct object_area *object_area);
+void object_area_sync(const struct object_area *object_area);
 struct palette_upload_host *palette_upload_host(const struct palette_upload *palette_upload);
 void host_set_palette_upload(struct palette_upload *palette_upload, const void *link, uint32_t bits);
 struct screen_host *screen_host(const struct screen *screen);
 void screen_sync(const struct screen *screen);
 struct unpack_request_host *unpack_request_host(const struct unpack_request *unpack_request);
 void host_set_unpack_request(struct unpack_request *unpack_request, const uint8_t *link);
-#define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host, struct race_car_rider *: race_car_rider_host, const struct race_car_rider *: race_car_rider_host, struct race_car_spray *: race_car_spray_host, const struct race_car_spray *: race_car_spray_host, struct car *: car_host, const struct car *: car_host, struct palette_upload *: palette_upload_host, const struct palette_upload *: palette_upload_host, struct screen *: screen_host, const struct screen *: screen_host, struct unpack_request *: unpack_request_host, const struct unpack_request *: unpack_request_host)(record)
+#define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host, struct race_car_rider *: race_car_rider_host, const struct race_car_rider *: race_car_rider_host, struct race_car_spray *: race_car_spray_host, const struct race_car_spray *: race_car_spray_host, struct car *: car_host, const struct car *: car_host, struct object_area *: object_area_host, const struct object_area *: object_area_host, struct palette_upload *: palette_upload_host, const struct palette_upload *: palette_upload_host, struct screen *: screen_host, const struct screen *: screen_host, struct unpack_request *: unpack_request_host, const struct unpack_request *: unpack_request_host)(record)
 void host_sync_at(uint32_t address);
 
 uint16_t eeprom_contents_halfword(const struct eeprom_contents *record, const void *place);

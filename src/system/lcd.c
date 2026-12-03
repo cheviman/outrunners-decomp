@@ -430,7 +430,7 @@ void lcd_update(void)
 	uint8_t dj_mouth_frames = 0, lcd_scroll_frames = 0, lcd_scroll_frames_2 = 0;
 	uint32_t lcd_text_0_halfword = 0, lcd_text_0_halfword_2 = 0, lcd_text_0_halfword_3 = 0;
 
-	text_place = address_of(screen) + 0xF10u;
+	text_place = address_of(&screen->lcd_text[0]);
 	if (screen->dj_face == 0u)
 		scroll_width = 0xFu;
 	else
@@ -649,7 +649,7 @@ void lcd_race_info_update(void)
 		{
 			countdown_frames = 0u;
 			divux_pair(0x1Eu, &countdown, &countdown_frames);
-			copy_table(address_of(screen) + 0xF12u, lcd_countdown_bars[(countdown_frames + 2u) / 5u], 0xEu);
+			copy_table(address_of(&screen->lcd_text[2]), lcd_countdown_bars[(countdown_frames + 2u) / 5u], 0xEu);
 			screen->lcd_text[9] = countdown + 0x31u;
 			return;
 		}
@@ -697,13 +697,13 @@ void lcd_race_info_update(void)
 		switch (current_object->lcd_race_info.page_step)
 		{
 		case 0:
-			copy_table(address_of(screen) + 0xF12u, lcd_speed_label, 0xEu);
+			copy_table(address_of(&screen->lcd_text[2]), lcd_speed_label, 0xEu);
 			current_object->lcd_race_info.page_step++;
 			break;
 		case 1:
 			break;
 		}
-		text_place = address_of(screen) + 0xF1Cu;
+		text_place = address_of(&screen->lcd_text[12]);
 		shown_speed = screen->shown_speed;
 		lcd_race_info_write_number(shown_speed, text_place);
 		return;
@@ -711,13 +711,13 @@ void lcd_race_info_update(void)
 		switch (current_object->lcd_race_info.page_step)
 		{
 		case 0:
-			copy_table(address_of(screen) + 0xF12u, lcd_maximum_label, 0xEu);
+			copy_table(address_of(&screen->lcd_text[2]), lcd_maximum_label, 0xEu);
 			current_object->lcd_race_info.page_step++;
 			break;
 		case 1:
 			break;
 		}
-		text_place = address_of(screen) + 0xF1Cu;
+		text_place = address_of(&screen->lcd_text[12]);
 		maximum_speed = (uint16_t)screen->maximum_speed;
 		lcd_race_info_write_number(maximum_speed, text_place);
 		return;
@@ -742,25 +742,25 @@ void lcd_race_info_update(void)
 			switch (current_object->lcd_race_info.page_step)
 			{
 			case 0:
-				copy_table(address_of(screen) + 0xF12u, lcd_speed_label, 0xEu);
+				copy_table(address_of(&screen->lcd_text[2]), lcd_speed_label, 0xEu);
 				current_object->lcd_race_info.page_step++;
 				break;
 			case 1:
 				break;
 			}
-			text_place = address_of(screen) + 0xF1Cu;
+			text_place = address_of(&screen->lcd_text[12]);
 			shown_speed = screen->shown_speed;
 			lcd_race_info_write_number(shown_speed, text_place);
 			return;
 		}
-		copy_table(address_of(screen) + 0xF12u, lcd_order_label, 0xEu);
+		copy_table(address_of(&screen->lcd_text[2]), lcd_order_label, 0xEu);
 		current_object->lcd_race_info.frames = 0u;
 		current_object->lcd_race_info.page_step++;
 		break;
 	case 1:
 		break;
 	}
-	text_place = address_of(screen) + 0xF18u;
+	text_place = address_of(&screen->lcd_text[8]);
 	order_list = pointer_to(current_object->lcd_race_info.order_list);
 	racers_left = current_object->lcd_race_info.racer_count;
 	do
@@ -781,7 +781,7 @@ void lcd_race_info_update(void)
 /* Writes the Time page's label on the LCD, then the time (lcd_race_info_time). */
 void lcd_race_info_time_page(void)
 {
-	copy_table(address_of(screen) + 0xF12u, lcd_time_label, 0xEu);
+	copy_table(address_of(&screen->lcd_text[2]), lcd_time_label, 0xEu);
 	current_object->lcd_race_info.page_step++;
 	lcd_race_info_time();
 }
@@ -816,7 +816,7 @@ void lcd_race_info_time(void)
 /* Writes the Ave. page's label on the LCD, then the average speed (lcd_race_info_average). */
 void lcd_race_info_average_page(void)
 {
-	copy_table(address_of(screen) + 0xF12u, lcd_average_label, 0xEu);
+	copy_table(address_of(&screen->lcd_text[2]), lcd_average_label, 0xEu);
 	current_object->lcd_race_info.page_step++;
 	lcd_race_info_average();
 }
@@ -827,7 +827,7 @@ void lcd_race_info_average(void)
 {
 	uint32_t speed_samples = 0, speed_sum = 0, text_place = 0;
 
-	text_place = address_of(screen) + 0xF1Cu;
+	text_place = address_of(&screen->lcd_text[12]);
 	speed_sum = screen->speed_sum;
 	speed_samples = screen->speed_samples;
 	if (speed_samples == 0u)
@@ -890,7 +890,7 @@ void lcd_race_info_finish(void)
 	switch (current_object->state)
 	{
 	case 0:
-		copy_table(address_of(screen) + 0xF12u, lcd_finish_label, 0xEu);
+		copy_table(address_of(&screen->lcd_text[2]), lcd_finish_label, 0xEu);
 		current_object->state++;
 		if (host_of(screen)->lcd_scroll == NULL && screen->lcd_scroll_spaces == 0u)
 			return;

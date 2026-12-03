@@ -110,7 +110,7 @@ void draw_object_between_segments(uint32_t *p_leftover, uint32_t *p_sprite_entry
 		if (scale != 0u)
 		{
 			projected_offset = (uint16_t)(projected_offset + 0x10u);
-			r12 = address_of(screen) + 0x3000u + projected_offset;
+			r12 = address_of(&screen->projected_segments[0]) + projected_offset;
 			next_scale = (int16_t)PROJECTED_SEGMENT(r12)->scale;
 			if (next_scale != 0u)
 			{
@@ -159,14 +159,14 @@ void draw_object_from_road_edge(uint32_t *p_leftover, uint32_t *p_sprite_entry, 
 		if (scale != 0u)
 		{
 			projected_offset = (uint16_t)(projected_offset + 0x10u);
-			r12 = address_of(screen) + 0x3000u + projected_offset;
+			r12 = address_of(&screen->projected_segments[0]) + projected_offset;
 			next_scale = (int16_t)PROJECTED_SEGMENT(r12)->scale;
 			if (next_scale != 0u)
 			{
 				ring_offset = (uint16_t)(ring_offset << 5);
 				position_fraction = current_object->position_fraction;
 				near_weight = (uint16_t)(0x80u - position_fraction);
-				x = current_object->x_offset + (uint32_t)ROAD_SEGMENT(address_of(screen) + 0x2000u + (ring_offset & 0xFFFu))->half_width * current_object->side;
+				x = current_object->x_offset + (uint32_t)ROAD_SEGMENT(address_of(&screen->road_segments[0]) + (ring_offset & 0xFFFu))->half_width * current_object->side;
 				x = (int32_t)((int16_t)(((int32_t)(x * scale) >> 12) + projected_segment->x) * near_weight + (int16_t)(((int32_t)(x * next_scale) >> 12) + PROJECTED_SEGMENT(r12)->x) * position_fraction) >> 7;
 				y = (uint16_t)((int32_t)((int16_t)projected_segment->y * near_weight + (int16_t)PROJECTED_SEGMENT(r12)->y * position_fraction) >> 7);
 				scale = (scale * near_weight + next_scale * position_fraction) >> 7;
@@ -201,14 +201,14 @@ void draw_object_from_road_edge_unshifted(uint32_t *p_leftover, uint32_t *p_spri
 		if (scale != 0u)
 		{
 			projected_offset = (uint16_t)(projected_offset + 0x10u);
-			r12 = address_of(screen) + 0x3000u + projected_offset;
+			r12 = address_of(&screen->projected_segments[0]) + projected_offset;
 			next_scale = (int16_t)PROJECTED_SEGMENT(r12)->scale;
 			if (next_scale != 0u)
 			{
 				ring_offset = (uint16_t)(ring_offset << 5);
 				position_fraction = current_object->position_fraction;
 				near_weight = (uint16_t)(0x80u - position_fraction);
-				x = current_object->x_offset + (uint32_t)ROAD_SEGMENT(address_of(screen) + 0x2000u + (ring_offset & 0xFFFu))->half_width * current_object->side;
+				x = current_object->x_offset + (uint32_t)ROAD_SEGMENT(address_of(&screen->road_segments[0]) + (ring_offset & 0xFFFu))->half_width * current_object->side;
 				x = (int32_t)((int16_t)(((int32_t)(x * scale) >> 12) + projected_segment->x) * near_weight + (int16_t)(((int32_t)(x * next_scale) >> 12) + PROJECTED_SEGMENT(r12)->x) * position_fraction) >> 7;
 				y = (uint16_t)((int32_t)((int16_t)projected_segment->y * near_weight + (int16_t)PROJECTED_SEGMENT(r12)->y * position_fraction) >> 7);
 				scale = (int32_t)(scale * near_weight + next_scale * position_fraction) >> 11;
@@ -244,14 +244,14 @@ void draw_object_from_road_edge_doubled(uint32_t *p_leftover, uint32_t *p_sprite
 		if (scale != 0u)
 		{
 			projected_offset = (uint16_t)(projected_offset + 0x10u);
-			r12 = address_of(screen) + 0x3000u + projected_offset;
+			r12 = address_of(&screen->projected_segments[0]) + projected_offset;
 			next_scale = (int16_t)PROJECTED_SEGMENT(r12)->scale;
 			if (next_scale != 0u)
 			{
 				ring_offset = (uint16_t)(ring_offset << 5);
 				position_fraction = current_object->position_fraction;
 				near_weight = (uint16_t)(0x80u - position_fraction);
-				x = current_object->x_offset + (uint32_t)ROAD_SEGMENT(address_of(screen) + 0x2000u + (ring_offset & 0xFFFu))->half_width * current_object->side;
+				x = current_object->x_offset + (uint32_t)ROAD_SEGMENT(address_of(&screen->road_segments[0]) + (ring_offset & 0xFFFu))->half_width * current_object->side;
 				x = (int32_t)((int16_t)(((int32_t)(x * scale) >> 12) + projected_segment->x) * near_weight + (int16_t)(((int32_t)(x * next_scale) >> 12) + PROJECTED_SEGMENT(r12)->x) * position_fraction) >> 7;
 				y = (uint16_t)((int32_t)((int16_t)projected_segment->y * near_weight + (int16_t)PROJECTED_SEGMENT(r12)->y * position_fraction) >> 7);
 				scale = (int32_t)(scale * near_weight + next_scale * position_fraction) >> 10;

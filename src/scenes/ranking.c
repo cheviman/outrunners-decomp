@@ -319,7 +319,7 @@ void ranking_record_start(void)
 	struct object *object = NULL;
 	uint8_t second_initial = 0;
 
-	text_place = address_of(current_object) + 0x80u;
+	text_place = address_of(&current_object->list_data);
 	record_offset = current_object->ranking_record.course;
 	record_offset = (uint8_t)(record_offset * 6u);
 	initial_place = pointer_to(course_records_ADDRESS + 0x1u + record_offset);

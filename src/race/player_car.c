@@ -282,7 +282,7 @@ void player_car_update(void)
 				set_tyre_noise(tyre_noise);
 				if (player_car->speed != 0u)
 				{
-					segment_record = PAGE_ADD(address_of(screen) + 0x2000u, player_car->segment_offset);
+					segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset);
 					player_car_drive(&segment_record, &r12, &road_x, &segment_fraction, &segment_length);
 					player_car->wheel_effect_1 = 2u;
 					player_car->wheel_effect_2 = 2u;
@@ -308,7 +308,7 @@ void player_car_update(void)
 				current_object->player_car.timer = timer_4 - 1u;
 				if (timer_4 != 1u)
 				{
-					segment_record = PAGE_ADD(address_of(screen) + 0x2000u, player_car->segment_offset);
+					segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset);
 					player_car_drive(&segment_record, &r12, &road_x, &segment_fraction, &segment_length);
 					player_car_place_view(pointer_to(segment_record), r12, road_x, segment_fraction, segment_length);
 					player_car_move_view();
@@ -322,7 +322,7 @@ void player_car_update(void)
 				}
 				current_object->player_car.step++;
 				screen->flags |= 0x10u;
-				segment_record = PAGE_ADD(address_of(screen) + 0x2000u, player_car->segment_offset);
+				segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset);
 				player_car_drive(&segment_record, &r12, &road_x, &segment_fraction, &segment_length);
 				player_car_place_view(pointer_to(segment_record), r12, road_x, segment_fraction, segment_length);
 				player_car_move_view();
@@ -337,7 +337,7 @@ void player_car_update(void)
 				current_object->player_car.gas = 0u;
 				current_object->player_car.brake = 0x80u;
 				current_object->player_car.wheel = 0x80u;
-				segment_record = PAGE_ADD(address_of(screen) + 0x2000u, player_car->segment_offset);
+				segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset);
 				player_car_drive(&segment_record, &r12, &road_x, &segment_fraction, &segment_length);
 				player_car_place_view(pointer_to(segment_record), r12, road_x, segment_fraction, segment_length);
 				player_car_move_view();
@@ -416,7 +416,7 @@ void player_car_update(void)
 		return;
 	case 1:
 		hit_object = pointer_to(LINKED(address_of(screen), current_object->player_car.hit_other));
-		car_segment_record = pointer_to(PAGE_ADD(address_of(screen) + 0x2000u, player_car->segment_offset));
+		car_segment_record = pointer_to(PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset));
 		own_speed = current_object->player_car.speed;
 		impact = (uint32_t)(uint16_t)hit_object->traffic.speed << 8;
 		other_weight = hit_object->traffic.weight;
@@ -483,7 +483,7 @@ void player_car_move(void)
 {
 	uint32_t road_x = 0, segment_fraction = 0, segment_length = 0, segment_record = 0;
 
-	segment_record = PAGE_ADD(address_of(screen) + 0x2000u, player_car->segment_offset);
+	segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset);
 	player_car_drive(&segment_record, &r12, &road_x, &segment_fraction, &segment_length);
 	player_car_place_view(pointer_to(segment_record), r12, road_x, segment_fraction, segment_length);
 	if (current_object->state == 5u)
@@ -808,7 +808,7 @@ void player_car_place_on_road(void)
 
 	player_car->segment_fraction = 0u;
 	player_car->road_x = (uint16_t)current_object->player_car.world_x;
-	segment_record = PAGE_ADD(address_of(screen) + 0x2000u, player_car->segment_offset);
+	segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset);
 	road_x = (uint16_t)player_car->road_x;
 	segment_length = 0x80u;
 	segment_fraction = player_car->segment_fraction;

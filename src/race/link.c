@@ -463,7 +463,7 @@ void network_check_result(uint32_t machine)
 		race->master_time_difficulty[3] = game->eeprom.settings.time_difficulty[3];
 		race->master_time_difficulty[4] = game->eeprom.settings.time_difficulty[4];
 		race->master_time_difficulty[5] = game->eeprom.settings.time_difficulty[5];
-		move_halfwords(address_of(race) + 0x30u, BOOKKEEPING_COURSE_RECORDS_ADDRESS, 0x1Eu);
+		move_halfwords(address_of(&race->state), BOOKKEEPING_COURSE_RECORDS_ADDRESS, 0x1Eu);
 	}
 	clear_text_layer();
 	text = network_check_text;
@@ -1092,7 +1092,7 @@ uint32_t race_entries_update(uint32_t entry_place)
 		record_size = 0x80u;
 		entry_serial = race->entry_serial;
 		other_race = race_2;
-		entry_place = address_of(screen) + 0x300u;
+		entry_place = address_of(&screen->accepted_players[0]);
 		entry_frames = race->entry_frames;
 		do
 		{
@@ -1241,7 +1241,7 @@ uint32_t race_entries_update(uint32_t entry_place)
 	}
 	if (screen->entry_accepted != 0u && screen->is_host != 0u)
 	{
-		entry_place = address_of(race) + 0x1Fu;
+		entry_place = address_of(&race->racer_count);
 		RACE(entry_place - 0x1Fu)->racer_count = entrant_list->entrant_count;
 		entry_place++;
 		entrants_2 = (entrant_list->entrants[4] | ((uint32_t)entrant_list->entrants[5] << 8u) | ((uint32_t)entrant_list->entrants[6] << 16u) | ((uint32_t)entrant_list->entrants[7] << 24u));
@@ -1343,7 +1343,7 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 				if (race->state.time_left != 0u)
 					race->state.time_left--;
 			}
-			sort_place = address_of(race) + 0x1Fu;
+			sort_place = address_of(&race->racer_count);
 			racer_count = RACE(sort_place - 0x1Fu)->racer_count;
 			racer_total = racer_count;
 			comparisons_left = (uint8_t)(racer_total - 1u);
@@ -1384,7 +1384,7 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 				}
 			}
 		}
-		order_place = address_of(race_2) + 0x1Fu;
+		order_place = address_of(&race_2->racer_count);
 		racers_left = RACE(order_place - 0x1Fu)->racer_count;
 		place = 0u;
 		order_place++;

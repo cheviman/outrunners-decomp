@@ -598,7 +598,7 @@ void name_entry_lcd_update(void)
 	case 0:
 		clear_lcd();
 		screen->dj_face = 0xFFu;
-		move_bytes(address_of(screen) + 0xF13u, address_of(host_of(current_object)->name_entry_lcd.name_entry) + 0xAAu, 7u);
+		move_bytes(address_of(&screen->lcd_text[3]), address_of(host_of(current_object)->name_entry_lcd.name_entry) + 0xAAu, 7u);
 		current_object->state++;
 		break;
 	case 1:

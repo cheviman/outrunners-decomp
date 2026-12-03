@@ -50,11 +50,11 @@ void race_cars_start(void)
 		host_of(object)->race_car.passenger_places = rider_places + 1;
 		host_of(object)->race_car.spray_2_animations = race_car_spray_2_animations;
 		host_of(object)->race_car.spray_2_places = rider_places + 2;
-		object->race_car.spray_2_effect = address_of(record) + 0x52u;
+		object->race_car.spray_2_effect = address_of(&record->state.wheel_effect_2);
 		object->race_car.spray_2_side = 2u;
 		host_of(object)->race_car.spray_1_animations = race_car_spray_1_animations;
 		host_of(object)->race_car.spray_1_places = rider_places + 3;
-		object->race_car.spray_1_effect = address_of(record) + 0x51u;
+		object->race_car.spray_1_effect = address_of(&record->state.wheel_effect_1);
 		object->race_car.spray_1_side = 1u;
 		car_number = record->car_number;
 		object->race_car.tag_animation = race_car_tag_animations[car_number];

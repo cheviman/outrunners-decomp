@@ -197,6 +197,7 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
 # words, tile banks and tilemap registers, kept as pointers (not the fade watchers' fades: arrays of links the code walks by their bytes)
 memory.RAM_FIELDS = frozenset(("screen.race_copy", "screen.race", "screen.host_record", "screen.last_record",
                                 "screen.next_sprite_place",
+                                "object_area.frame_list", "object_area.next_frame_list",
                                 "screen.ahead_record", "screen.behind_record", "screen.shown_view", "car.object",
                                 "object.automatic_panel.choice", "object.car_attendant.car_select",
                                 "object.car_caption.car_select", "object.car_gears_caption.car_select",
@@ -351,7 +352,8 @@ memory.STATE_BYTE_COUNTS = {("draw_object", "depth_list"): "proved",
                             ("road_row_pair_draw", "projected_segment"): "proved",
                             ("road_row_pair_draw", "depth_list"): "proved",
                             ("fork_branch_draw", "depth_list"): "proved",
-                            ("race_car_draw_link", "depth_list"): "proved"}
+                            ("race_car_draw_link", "depth_list"): "proved",
+                            ("start_object", "object"): "proved"}
 # a pointer to a record of the state's that a definition leaves at one of its fields (load_settings' settings at
 # eeprom_write_count, the bytes the crc goes over) keeps its record, and the field's address where the code reads it
 memory.STATE_INTERIOR_SETS = True
@@ -361,6 +363,10 @@ memory.STATE_INTERIOR_SETS = True
 # (and the screen's ring of road segments, screen + 2000 and & AFFF: the course's segments around the car, each move a
 # step on of less than the ring, 80 segments, before the mask brings it back)
 memory.STATE_RINGS = {("screen", "sprite_places"): "proved", ("screen", "road_segments"): "proved"}
+# the screen's object area, 8000 bytes below it (pointers.BELOW): object_area_of(screen)
+memory.STATE_BELOW = True
+# the addresses of the state's places a constant on from a pointer the C keeps, by their names
+memory.STATE_KEPT_PLACES = True
 # (the pointers moved by bytes that are whole records)
 memory.ROM_BYTE_COUNTS = {("route_map_update", "background_setup"): "proved",
                           ("stage_result_line_draw", "stage_result_place_text"): "proved",

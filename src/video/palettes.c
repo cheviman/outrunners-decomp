@@ -430,7 +430,7 @@ struct object *start_palette_fade(uint8_t blocks, uint8_t period, const uint16_t
 	object = start_object();
 	object->handler = FUNCTION_palette_fade_prepare;
 	object->palette_fade.upload_length = 8u;
-	object->palette_fade.upload_colours = address_of(object) + 0x34u;
+	object->palette_fade.upload_colours = address_of(&object->width_scale);
 	object->palette_fade.palette_offset = palette_offset;
 	object->palette_fade.blocks = blocks;
 	phase = remainder_u8(screen->palette_fades_started, period);
@@ -439,7 +439,7 @@ struct object *start_palette_fade(uint8_t blocks, uint8_t period, const uint16_t
 	object->palette_fade.period = period;
 	host_of(object)->palette_fade.from = from;
 	host_of(object)->palette_fade.to = to;
-	object->palette_fade.colour_place = address_of(object) + 0x34u;
+	object->palette_fade.colour_place = address_of(&object->width_scale);
 	object->palette_fade.difference_place = address_of(object) + 0x54u;
 	object->palette_fade.colours_left = 0x10u;
 	return object;
@@ -671,6 +671,6 @@ void palette_fade_step(void)
 		}
 		difference_place++;
 	}
-	upload = address_of(current_object) + 0x28u;
+	upload = address_of(&current_object->position_fraction);
 	queue_palette_list(pointer_to(upload));
 }

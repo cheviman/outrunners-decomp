@@ -296,11 +296,11 @@ void test_mode_memory_test(void)
 		rom_check = (rom_check & ~0xFFu) | 3u;
 	game->memory_test_results[0] = rom_check;
 	rom_check = (rom_check & ~0xFFu) | 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if (ic40_checksum != odd_check)
 		rom_check = (rom_check & ~0xFFu) | 3u;
 	game->memory_test_results[1] = rom_check;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	game->memory_test_results[2] = 1u;
 	game->memory_test_results[3] = 1u;
 	test_mode_memory_test_draw(&rom_check, &r12);
@@ -313,11 +313,11 @@ void test_mode_memory_test(void)
 		rom_check = (rom_check & ~0xFFu) | 3u;
 	game->memory_test_results[2] = rom_check;
 	rom_check = (rom_check & ~0xFFu) | 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if (ic39_checksum != odd_check)
 		rom_check = (rom_check & ~0xFFu) | 3u;
 	game->memory_test_results[3] = rom_check;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	game->memory_test_results[4] = 1u;
 	game->memory_test_results[5] = 1u;
 	game->memory_test_results[6] = 1u;
@@ -333,22 +333,22 @@ void test_mode_memory_test(void)
 	game->memory_test_results[4] = chip_result;
 	video_lane_1_failures = failures & 0xF0u;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if (video_lane_1_failures != 0u)
 		chip_result = 3u;
 	game->memory_test_results[5] = chip_result;
 	video_lane_2_failures = failures & 0xF00u;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if (video_lane_2_failures != 0u)
 		chip_result = 3u;
 	game->memory_test_results[6] = chip_result;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if ((failures & ~0xFFFu) != 0u)
 		chip_result = 3u;
 	game->memory_test_results[7] = chip_result;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	cell_value = init_video();
 	game->memory_test_results[8] = 1u;
 	game->memory_test_results[9] = 1u;
@@ -365,22 +365,22 @@ void test_mode_memory_test(void)
 	game->memory_test_results[8] = chip_result;
 	sprite_lane_1_failures = failures & 0xF0u;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if (sprite_lane_1_failures != 0u)
 		chip_result = 3u;
 	game->memory_test_results[9] = chip_result;
 	sprite_lane_2_failures = failures & 0xF00u;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if (sprite_lane_2_failures != 0u)
 		chip_result = 3u;
 	game->memory_test_results[10] = chip_result;
 	sprite_lane_3_failures = failures & ~0xFFFu;
 	failures = sprite_lane_3_failures;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	game->memory_test_results[11] = chip_result;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	init_sprite_lists();
 	game->memory_test_results[12] = 1u;
 	game->memory_test_results[13] = 1u;
@@ -393,11 +393,11 @@ void test_mode_memory_test(void)
 		chip_result = 3u;
 	game->memory_test_results[12] = chip_result;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if ((failures & ~0xFFu) != 0u)
 		chip_result = 3u;
 	game->memory_test_results[13] = chip_result;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	cell_value = test_mode_set_up_colours();
 	game->memory_test_results[14] = 1u;
 	game->memory_test_results[15] = 1u;
@@ -410,11 +410,11 @@ void test_mode_memory_test(void)
 		chip_result = 3u;
 	game->memory_test_results[14] = chip_result;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if ((failures & ~0xFFu) != 0u)
 		chip_result = 3u;
 	game->memory_test_results[15] = chip_result;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	cell_value = test_mode_set_up_colours();
 	game->memory_test_results[16] = 1u;
 	game->memory_test_results[17] = 1u;
@@ -427,11 +427,11 @@ void test_mode_memory_test(void)
 		chip_result = 3u;
 	game->memory_test_results[16] = chip_result;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if ((failures & ~0xFFu) != 0u)
 		chip_result = 3u;
 	game->memory_test_results[17] = chip_result;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	cell_value = test_mode_set_up_colours();
 	game->memory_test_results[18] = 1u;
 	game->memory_test_results[19] = 1u;
@@ -444,11 +444,11 @@ void test_mode_memory_test(void)
 		chip_result = 3u;
 	game->memory_test_results[18] = chip_result;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if ((failures & ~0xFFu) != 0u)
 		chip_result = 3u;
 	game->memory_test_results[19] = chip_result;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	cell_value = test_mode_set_up_colours();
 	game->memory_test_results[20] = 1u;
 	game->memory_test_results[21] = 1u;
@@ -466,24 +466,24 @@ void test_mode_memory_test(void)
 	game->memory_test_results[20] = chip_result;
 	work_byte_1_failures = failures & 0xFF00u;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if (work_byte_1_failures != 0u)
 		chip_result = 3u;
 	game->memory_test_results[21] = chip_result;
 	work_byte_2_failures = failures & 0xFF0000u;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if (work_byte_2_failures != 0u)
 		chip_result = 3u;
 	game->memory_test_results[22] = chip_result;
 	work_byte_3_failures = failures & ~0xFFFFFFu;
 	failures = work_byte_3_failures;
 	chip_result = 2u;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	if (work_byte_3_failures != 0u)
 		chip_result = 3u;
 	game->memory_test_results[23] = chip_result;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	init_sprite_lists();
 	game->memory_test_results[24] = 1u;
 	test_mode_memory_test_draw(&failures, &r12);
@@ -496,7 +496,7 @@ void test_mode_memory_test(void)
 	if ((uint8_t)failures != 0u)
 		chip_result = 3u;
 	game->memory_test_results[24] = chip_result;
-	current_object = pointer_to(address_of(current_object) + 1u);
+	current_object = pointer_to(address_of(&current_object->flags_high));
 	init_sprite_lists();
 	test_mode_memory_test_draw(&failures, &r12);
 	SOUND_PROGRAM_HOLD = 0u;
@@ -2079,7 +2079,7 @@ void test_mode_game_assignments_draw(uint32_t *p_character, uint32_t *p_difficul
 	grey = 0x60u;
 	test_mode_colour_line(grey, cell);
 	row_cell = TEXT_CELL(28, 10);
-	difficulty_seconds = address_of(current_object) + 0x32u;
+	difficulty_seconds = address_of(&current_object->y);
 	stages_left = 6u;
 	do
 	{
@@ -3069,7 +3069,7 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 	bar_scale = 0u;
 	if (largest_count != 0u)
 		bar_scale = divide_u32(0x50000000u, largest_count);
-	drawn_counts = address_of(current_object) + 0x24u;
+	drawn_counts = address_of(&current_object->y_offset);
 	cell = TEXT_CELL(13, 5);
 	stages_left = 7u;
 	do
@@ -3099,7 +3099,7 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 		cell += 0x80u;
 	} while (stages_left != 0u);
 	row_cell = TEXT_CELL(19, 14);
-	record = address_of(current_object) + 0x32u;
+	record = address_of(&current_object->y);
 	records_left = 0xAu;
 	do
 	{

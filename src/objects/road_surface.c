@@ -120,7 +120,7 @@ void road_surface_update(void)
 		object = start_object();
 		object->road_tiles_change.table_half = 1u;
 		host_of(object)->road_tiles_change.road = current_object;
-		object->road_tiles_change.flag = address_of(current_object) + 0xBu;
+		object->road_tiles_change.flag = address_of(&current_object->car_colour);
 		host_of(object)->road_tiles_change.data = road_tiles_change_second_data;
 		object->handler = FUNCTION_road_tiles_change_update;
 		return;
@@ -132,7 +132,7 @@ void road_surface_update(void)
 		object = start_object();
 		object->road_tiles_change.table_half = 1u;
 		host_of(object)->road_tiles_change.road = current_object;
-		object->road_tiles_change.flag = address_of(current_object) + 0xBu;
+		object->road_tiles_change.flag = address_of(&current_object->car_colour);
 		host_of(object)->road_tiles_change.data = road_tiles_change_second_data;
 		object->handler = FUNCTION_road_tiles_change_update;
 		return;
@@ -183,7 +183,7 @@ void road_surface_start(void)
 	current_object->road_surface.last_segment = 0u;
 	current_object->road_surface.first_tiles_flag = 0u;
 	current_object->road_surface.second_tiles_flag = 0u;
-	copy_table(address_of(current_object) + 0x18u, road_surface_page_words, 0x3Cu);
+	copy_table(address_of(&current_object->parameter), road_surface_page_words, 0x3Cu);
 	palettes = stage_road_palettes[screen->first_stage];
 	host_of(screen)->road_palette_fades = palettes->road_fades;
 	palette_list = palettes->palettes;
@@ -812,7 +812,7 @@ void road_surface_start_tiles_change(void)
 	object = start_object();
 	object->road_tiles_change.table_half = 0u;
 	host_of(object)->road_tiles_change.road = current_object;
-	object->road_tiles_change.flag = address_of(current_object) + 0xAu;
+	object->road_tiles_change.flag = address_of(&current_object->car);
 	host_of(object)->road_tiles_change.data = road_tiles_change_first_data;
 	object->handler = FUNCTION_road_tiles_change_update;
 }

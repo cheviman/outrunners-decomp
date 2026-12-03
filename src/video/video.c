@@ -85,7 +85,7 @@ void clear_screen_ram(void)
 {
 	uint32_t block = 0, block_halfwords = 0, blocks_left = 0;
 
-	block = address_of(screen) - 0x8000u;
+	block = address_of(object_area_of(screen));
 	blocks_left = 0x38u;
 	block_halfwords = 0x200u;
 	do
@@ -274,8 +274,8 @@ void init_mixer(void)
 
 	mixer = screen->mixer;
 	copy_table_backward(mixer, mixer_register_defaults, 0x28u);
-	copy_table(address_of(screen) + 0x160u, mixer_register_defaults, 0x28u);
-	copy_table(address_of(screen) + 0x1B0u, mixer_register_defaults, 0x28u);
+	copy_table(address_of(&screen->mixer_values), mixer_register_defaults, 0x28u);
+	copy_table(address_of(&screen->mixer_defaults), mixer_register_defaults, 0x28u);
 	hidden_layer_pair = &hidden_layer_pairs[screen->index];
 	first_layer = hidden_layer_pair->first_layer;
 	second_layer = hidden_layer_pair->second_layer;

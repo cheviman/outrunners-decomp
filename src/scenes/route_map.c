@@ -945,7 +945,7 @@ void stage_result_line_draw(void)
 		current_object->flags_high = 0u;
 		return;
 	}
-	current_object->stage_result_line.place_address = address_of(screen) + 0x320u + player;
+	current_object->stage_result_line.place_address = address_of(&screen->places[0]) + player;
 	stage_result_text = &stage_result_labels[(int32_t)current_object->stage_result_line.stage];
 	attribute = stage_result_text->attribute;
 	text_place = (0x40u + (current_object->stage_result_line.stage << 4)) << 16;

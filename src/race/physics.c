@@ -360,7 +360,7 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 		player_car->segment = segment_then_offset;
 		segment_then_offset = (segment_then_offset * 0x20u) & 0xFFFu;
 		player_car->segment_offset = segment_then_offset;
-		segment_record = PAGE_ADD(address_of(screen) + 0x2000u, segment_then_offset);
+		segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), segment_then_offset);
 		next_segment = (segment_record + 0x20u) & ~0x5000u;
 		segment_length = ROAD_SEGMENT(segment_record)->heading;
 		segment_length = (uint16_t)(segment_length - ROAD_SEGMENT(next_segment)->heading);

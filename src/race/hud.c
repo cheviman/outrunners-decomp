@@ -420,7 +420,7 @@ void lap_timer_update(void)
 		current_object->lap_timer.split_frames = split_frames - 1u;
 		if (split_frames != 1u)
 		{
-			text = address_of(current_object) + 0x80u;
+			text = address_of(&current_object->list_data);
 			draw_text(pointer_to(text));
 			draw_object(lap_time);
 			return;
@@ -430,7 +430,7 @@ void lap_timer_update(void)
 	case 1:
 		for (;;)
 		{
-			text = address_of(current_object) + 0x80u;
+			text = address_of(&current_object->list_data);
 			time_text = text + 6u;
 			player = screen->player;
 			checkpoints = screen->progress.checkpoints_passed[(int32_t)player];
@@ -452,7 +452,7 @@ void lap_timer_update(void)
 			current_object->lap_timer.split_frames = split_frames - 1u;
 			if (split_frames != 1u)
 			{
-				text = address_of(current_object) + 0x80u;
+				text = address_of(&current_object->list_data);
 				draw_text(pointer_to(text));
 				draw_object(lap_time);
 				return;
@@ -466,7 +466,7 @@ void lap_timer_update(void)
 		draw_object(lap_time);
 		return;
 	case 3:
-		text = address_of(current_object) + 0x80u;
+		text = address_of(&current_object->list_data);
 		draw_text(pointer_to(text));
 		draw_object(lap_time);
 		return;
@@ -705,7 +705,7 @@ void time_digits_draw(uint32_t digits)
 	uint16_t closing_width = 0;
 
 	current_object->x = current_object->time_digits.units_x;
-	digit_record = address_of(current_object) + 0x80u;
+	digit_record = address_of(&current_object->list_data);
 	digits_left = 3u;
 	for (;;)
 	{
@@ -914,7 +914,7 @@ void goal_update(void)
 		current_object->palette = 0x4Cu;
 		current_object->x = 0xA0u;
 		current_object->y = 0x90u;
-		object = address_of(current_object) + 0x80u;
+		object = address_of(&current_object->list_data);
 		OBJECT(object - 0x80u)->goal.text_x = 0xB0u;
 		object += 2u;
 		OBJECT(object - 0x82u)->goal.text_y = 0x30u;
@@ -959,7 +959,7 @@ void goal_update(void)
 		draw_object(sound_code);
 		text = total_time_text;
 		draw_text(text);
-		time_text = address_of(current_object) + 0x80u;
+		time_text = address_of(&current_object->list_data);
 		draw_text(pointer_to(time_text));
 		return;
 	case 5:
@@ -969,7 +969,7 @@ void goal_update(void)
 		{
 			text = total_time_text;
 			draw_text(text);
-			time_text = address_of(current_object) + 0x80u;
+			time_text = address_of(&current_object->list_data);
 			draw_text(pointer_to(time_text));
 			return;
 		}
@@ -983,7 +983,7 @@ void goal_update(void)
 		draw_object(sound_code);
 		text = total_time_text;
 		draw_text(text);
-		time_text = address_of(current_object) + 0x80u;
+		time_text = address_of(&current_object->list_data);
 		draw_text(pointer_to(time_text));
 		return;
 	}
@@ -1009,7 +1009,7 @@ void goal_update(void)
 	draw_object(sound_code);
 	text = total_time_text;
 	draw_text(text);
-	time_text = address_of(current_object) + 0x80u;
+	time_text = address_of(&current_object->list_data);
 	draw_text(pointer_to(time_text));
 }
 
@@ -1223,7 +1223,7 @@ void checkpoint_board_update(void)
 			race++;
 			racers_left--;
 		} while (racers_left != 0u);
-		checkpoint_count = pointer_to(address_of(screen) + 0x480u + screen->player);
+		checkpoint_count = pointer_to(address_of(&screen->progress.checkpoints_passed[0]) + screen->player);
 		current_object->checkpoint_board.checkpoints_seen = checkpoint_count[0];
 		current_object->checkpoint_board.checkpoint_count = address_of(checkpoint_count);
 		current_object->checkpoint_board.rows_shown = 0u;
@@ -1243,7 +1243,7 @@ void checkpoint_board_update(void)
 	checkpoint = current_object->checkpoint_board.checkpoint;
 	current_object->checkpoint_board.row = 0u;
 	current_object->checkpoint_board.rows_left = screen->progress.checkpoint_passes[(int32_t)checkpoint];
-	current_object->checkpoint_board.passing_order = address_of(screen) + 0x390u + checkpoint * 2u * 4u;
+	current_object->checkpoint_board.passing_order = address_of(&screen->progress.checkpoint_order[0]) + checkpoint * 2u * 4u;
 	do
 	{
 		row_player = CHECKPOINT_PASS(current_object->checkpoint_board.passing_order)->player;
@@ -1404,7 +1404,7 @@ void checkpoint_board_draw_row(uint32_t player)
 	place = &checkpoint_board_car_places[current_object->checkpoint_board.row];
 	current_object->x = place->x + current_object->checkpoint_board.row_offsets[(int32_t)player];
 	current_object->y = place->y;
-	car_sprite = pointer_to(address_of(current_object) + 0x80u + player * 4u);
+	car_sprite = pointer_to(address_of(&current_object->list_data) + player * 4u);
 	animation = (uint16_t)car_sprite[0];
 	current_object->palette = (uint16_t)(car_sprite[0] >> 16u);
 	current_object->depth_layer = 0x19Du;

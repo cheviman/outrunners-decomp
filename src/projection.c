@@ -2135,6 +2135,36 @@ void car_sync(const struct car *car)
 	car_unproject(car, car_host(car));
 }
 
+/* a struct object_area's ROM fields into its bytes: the addresses the original holds there */
+static void object_area_project(struct object_area *record, const struct object_area_host *host)
+{
+	record->frame_list = ram_link_address(host->frame_list, record->frame_list);
+	record->next_frame_list = ram_link_address(host->next_frame_list, record->next_frame_list);
+}
+
+/* and back: the pointers from its bytes */
+static void object_area_unproject(const struct object_area *record, struct object_area_host *host)
+{
+	host->frame_list = ram_link(record->frame_list);
+	host->next_frame_list = ram_link(record->next_frame_list);
+}
+
+/* the host part of a struct object_area of the state's (host_of): its struct object_area_host in struct world, by its place */
+struct object_area_host *object_area_host(const struct object_area *object_area)
+{
+	if (object_area == &game->object_area_1)
+		return &world->object_area_1;
+	if (object_area == &game->object_area_2)
+		return &world->object_area_2;
+	host_outside(object_area);
+}
+
+/* a struct object_area's host part made again from its bytes, after a clear of them (memory.ROM_FIELD_SYNCS) */
+void object_area_sync(const struct object_area *object_area)
+{
+	object_area_unproject(object_area, object_area_host(object_area));
+}
+
 /* a struct screen's ROM fields into its bytes: the addresses the original holds there */
 static void screen_project(struct screen *record, const struct screen_host *host)
 {
@@ -2202,6 +2232,16 @@ void host_sync_at(uint32_t address)
 	if (place == &game->screen_2.car)
 	{
 		car_unproject(&game->screen_2.car, &world->screen_2_car);
+		return;
+	}
+	if (place == &game->object_area_1)
+	{
+		object_area_unproject(&game->object_area_1, &world->object_area_1);
+		return;
+	}
+	if (place == &game->object_area_2)
+	{
+		object_area_unproject(&game->object_area_2, &world->object_area_2);
 		return;
 	}
 	if (place == &game->screen_1)
@@ -2307,6 +2347,8 @@ void world_project(void)
 		object_project(&game->object_area_2.objects[index], &world->object_area_2_objects[index]);
 	car_project(&game->screen_1.car, &world->screen_1_car);
 	car_project(&game->screen_2.car, &world->screen_2_car);
+	object_area_project(&game->object_area_1, &world->object_area_1);
+	object_area_project(&game->object_area_2, &world->object_area_2);
 	screen_project(&game->screen_1, &world->screen_1);
 	screen_project(&game->screen_2, &world->screen_2);
 	if (world->test_mode_prompt_text != NULL)
@@ -2344,6 +2386,8 @@ void world_unproject(void)
 		unpack_request_unproject(&game->screen_2.unpack_queue[index], &world->screen_2_unpack_queue[index]);
 	car_unproject(&game->screen_1.car, &world->screen_1_car);
 	car_unproject(&game->screen_2.car, &world->screen_2_car);
+	object_area_unproject(&game->object_area_1, &world->object_area_1);
+	object_area_unproject(&game->object_area_2, &world->object_area_2);
 	screen_unproject(&game->screen_1, &world->screen_1);
 	screen_unproject(&game->screen_2, &world->screen_2);
 	world->test_mode_prompt_text = rom_link(game->test_mode_prompt_text, 0u);

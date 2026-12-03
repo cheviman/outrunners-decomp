@@ -287,10 +287,10 @@ void traffic_car_draw(uint16_t position_fraction)
 	window_segment = race->state.window_segment;
 	if ((int16_t)position < (int16_t)window_segment || (int16_t)window_segment <= (int16_t)seen_from)
 		return;
-	car_segment_record = pointer_to(address_of(screen) + 0x2000u + player_car->segment_offset);
+	car_segment_record = pointer_to(address_of(&screen->road_segments[0]) + player_car->segment_offset);
 	frame = car_segment_record->heading;
 	height_difference = car_segment_record->pitch;
-	segment_record = pointer_to(address_of(screen) + 0x2000u + (((uint32_t)(uint16_t)current_object->position << 5) & 0xFFFu));
+	segment_record = pointer_to(address_of(&screen->road_segments[0]) + (((uint32_t)(uint16_t)current_object->position << 5) & 0xFFFu));
 	object_height = segment_record->pitch;
 	frame = (uint16_t)((int16_t)((frame << 4) - ((uint32_t)segment_record->heading << 4)) >> 6);
 	screen_x_quarter = (uint16_t)((int16_t)current_object->traffic.screen_x >> 2);
@@ -630,7 +630,7 @@ uint32_t traffic_out_of_view(uint16_t position)
 	uint32_t stretch = 0, stretches_left = 0;
 	uint16_t stretch_top = 0, stretch_bottom = 0;
 
-	stretch = address_of(screen) + 0xF84u;
+	stretch = address_of(&screen->visible_stretch_count);
 	stretches_left = SCREEN(stretch - 0xF84u)->visible_stretch_count;
 	stretch += 2u;
 	do
