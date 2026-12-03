@@ -1245,11 +1245,14 @@ uint32_t race_entries_update(uint32_t entry_place)
 		RACE(entry_place - 0x1Fu)->racer_count = entrant_list->entrant_count;
 		entry_place++;
 		entrants_2 = (entrant_list->entrants[4] | ((uint32_t)entrant_list->entrants[5] << 8u) | ((uint32_t)entrant_list->entrants[6] << 16u) | ((uint32_t)entrant_list->entrants[7] << 24u));
-		RACE(entry_place - 0x20u)->race_order = entrant_list->entrants[0];
-		RACE(entry_place - 0x20u)->race_order_1 = entrant_list->entrants[1];
-		RACE(entry_place - 0x20u)->race_order_2 = entrant_list->entrants[2];
-		RACE(entry_place - 0x20u)->race_order_3 = entrant_list->entrants[3];
-		RACE(entry_place - 0x20u)->race_order_4_7 = entrants_2;
+		RACE(entry_place - 0x20u)->race_order[0] = entrant_list->entrants[0];
+		RACE(entry_place - 0x20u)->race_order[1] = entrant_list->entrants[1];
+		RACE(entry_place - 0x20u)->race_order[2] = entrant_list->entrants[2];
+		RACE(entry_place - 0x20u)->race_order[3] = entrant_list->entrants[3];
+		RACE(entry_place - 0x20u)->race_order[4] = (uint8_t)entrants_2;
+		RACE(entry_place - 0x20u)->race_order[5] = (uint8_t)(entrants_2 >> 8u);
+		RACE(entry_place - 0x20u)->race_order[6] = (uint8_t)(entrants_2 >> 16u);
+		RACE(entry_place - 0x20u)->race_order[7] = (uint8_t)(entrants_2 >> 24u);
 		entry_place += 8u;
 	}
 	return entry_place;
@@ -1291,7 +1294,7 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 			host_order = race_2;
 			host_racer_count = host_order->racer_count;
 			host_pass_count = race->state.pass_count;
-			order_entry = &host_order->race_order;
+			order_entry = &host_order->race_order[0];
 			racers_left = host_racer_count;
 			do
 			{
@@ -1301,7 +1304,7 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 			} while ((racers_left != 0u) & (checked_race->state.pass_seen == host_pass_count));
 			if (checked_race->state.pass_seen == host_pass_count)
 			{
-				order_entry = &host_order->race_order;
+				order_entry = &host_order->race_order[0];
 				counted_stages = screen;
 				racers_left = host_racer_count;
 				do
@@ -1347,7 +1350,7 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 			sort_place++;
 			if ((int8_t)racer_total > 1)
 			{
-				ahead_player = RACE(sort_place - 0x20u)->race_order;
+				ahead_player = RACE(sort_place - 0x20u)->race_order[0];
 				ahead_race = pointer_to(race_copy_offsets[ahead_player] + GAME_VARIABLES);
 				sort_place++;
 				if (screen->race_started != 0u)
@@ -1385,7 +1388,7 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 		racers_left = RACE(order_place - 0x1Fu)->racer_count;
 		place = 0u;
 		order_place++;
-		racer = RACE(order_place - 0x20u)->race_order;
+		racer = RACE(order_place - 0x20u)->race_order[0];
 		player = screen->player;
 		racer_copy = race_copy_offsets[racer] + GAME_VARIABLES;
 		screen->progress.leader_window_segment = RACE(racer_copy)->state.window_segment;
@@ -1871,21 +1874,21 @@ void link_send_records(void)
 			board_records -= 2u;
 			io_write16(board_records, race->game_over);
 			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->race_order_4_7 >> 24u));
+			io_write16(board_records, race->race_order[7]);
 			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->race_order_4_7 >> 16u));
+			io_write16(board_records, race->race_order[6]);
 			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->race_order_4_7 >> 8u));
+			io_write16(board_records, race->race_order[5]);
 			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->race_order_4_7);
+			io_write16(board_records, race->race_order[4]);
 			board_records -= 2u;
-			io_write16(board_records, race->race_order_3);
+			io_write16(board_records, race->race_order[3]);
 			board_records -= 2u;
-			io_write16(board_records, race->race_order_2);
+			io_write16(board_records, race->race_order[2]);
 			board_records -= 2u;
-			io_write16(board_records, race->race_order_1);
+			io_write16(board_records, race->race_order[1]);
 			board_records -= 2u;
-			io_write16(board_records, race->race_order);
+			io_write16(board_records, race->race_order[0]);
 			board_records -= 2u;
 			io_write16(board_records, race->racer_count);
 			board_records -= 2u;

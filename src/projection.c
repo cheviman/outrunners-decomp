@@ -2143,6 +2143,7 @@ static void screen_project(struct screen *record, const struct screen_host *host
 	record->last_record = ram_link_address(host->last_record, record->last_record);
 	record->ahead_record = ram_link_address(host->ahead_record, record->ahead_record);
 	record->behind_record = ram_link_address(host->behind_record, record->behind_record);
+	record->next_sprite_place = ram_link_address(host->next_sprite_place, record->next_sprite_place);
 	record->shown_view = ram_link_address(host->shown_view, record->shown_view);
 	record->road_palette_fades = rom_link_address(host->road_palette_fades, record->road_palette_fades, 0u);
 	record->host_record = ram_link_address(host->host_record, record->host_record);
@@ -2161,6 +2162,7 @@ static void screen_unproject(const struct screen *record, struct screen_host *ho
 	host->last_record = ram_link(record->last_record);
 	host->ahead_record = ram_link(record->ahead_record);
 	host->behind_record = ram_link(record->behind_record);
+	host->next_sprite_place = ram_link(record->next_sprite_place);
 	host->shown_view = ram_link(record->shown_view);
 	host->road_palette_fades = rom_view_link(ROM_RECORD_palette_fade_list, record->road_palette_fades, 0u);
 	host->host_record = ram_link(record->host_record);

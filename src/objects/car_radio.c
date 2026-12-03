@@ -427,7 +427,7 @@ void car_radio_dj_leader(void)
 {
 	uint8_t message = 0;
 
-	message = (uint8_t)(world->car_numbers[host_of(screen)->host_record->race_order] + 0x11u);
+	message = (uint8_t)(world->car_numbers[host_of(screen)->host_record->race_order[0]] + 0x11u);
 	start_dj_message(message);
 }
 

@@ -130,6 +130,7 @@ member screen 600 views view[8]
 member screen 1000 car car
 member screen 2000 road_segments road_segment[80]
 member screen 3000 projected_segments projected_segment[80]
+member screen 4000 sprite_places sprite_place[100]    # the ring of sprite places (next_sprite_place), & EFFF
 member screen 5000 depth_layers depth_list[1A0]
 member object_area 100 spare_object object
 member object_area 200 object_lists object_list[2]
@@ -3500,7 +3501,7 @@ field race 1C entry_serial_seen u8
 field race 1D entry_serial u8
 field race 1E entrant u8
 field race 1F racer_count u8
-field race 20 race_order u8
+field race 20 race_order u8[8]
 field race_state 30 stage_count u8
 field race_state 31 pass_seen u8
 field race_state 32 stage u8
@@ -4422,10 +4423,6 @@ field race 08 master_coin_setting u8
 field race 09 master_free_play u8
 field race 0A master_game_difficulty u8
 field race 14 record_name_rest u16
-field race 21 race_order_1 u8
-field race 22 race_order_2 u8
-field race 23 race_order_3 u8
-field race 24 race_order_4_7 u32
 field race 29 players_this_side u8
 field race 2A players_other_side u8
 field race 2B link_status u8
@@ -4479,18 +4476,7 @@ comment title_rider_draw Draws a rider of a title car (title_car_driver, title_c
 scoped object turntable 1C size u16
 scoped object step_palette 18 palette_list u32 object_palette_steps
 scoped object time_digits 20 units_x u16
-scoped object time_digits 80 units_flip s8
-scoped object time_digits 81 units_digit u8
-scoped object time_digits 82 units_width u16
-scoped object time_digits 84 units_remaining u32
-scoped object time_digits 88 tens_flip s8
-scoped object time_digits 89 tens_digit u8
-scoped object time_digits 8A tens_width u16
-scoped object time_digits 8C tens_remaining u32
-scoped object time_digits 90 hundreds_flip s8
-scoped object time_digits 91 hundreds_digit u8
-scoped object time_digits 92 hundreds_width u16
-scoped object time_digits 94 hundreds_remaining u32
+scoped object time_digits 80 digits time_digit[3]   # the units, the tens and the hundreds
 scoped object race_car 84 body_attributes u16
 scoped object race_car 8C first_body_piece u16
 scoped object race_car 8E first_body_animation u16
@@ -8386,18 +8372,18 @@ local race_car_draw 0099D7,0099E9,0099F3 R27 spray
 local race_car_draw 0099DC,0099E9 R28 other_spray
 local network_check_toggle_memory_text 00D732,00D741 R27 next_cell text_layer_cells
 local draw_object_smoothed 00F160,00F1C3,00F1C6,00F1C9,00F1CF R27 sprite_place
-local draw_object_smoothed 00F15C,00F189,00F18C,00F21C,00F308 R28 previous_place
+local draw_object_smoothed 00F15C R28 previous_place sprite_place   # the object's sprite place of the frame before, read a halfword at a time (00F189 "movz.hw [R28+], R7")
+local draw_object_smoothed 00F189,00F18C R28 previous_place
+local draw_object_smoothed 00F21C,00F308 R28 pieces_left   # the frame's pieces still to draw (its piece_count on)
 local draw_object_smoothed 00F227,00F2FF R27 entry_word     # the halfword that goes into the sprite entry and its copy: the piece's attributes, then the palette
 param draw_object_smoothed R12 last_frame
 param draw_object_smoothed R14 last_size_step
 local road_row_draw 00F625,00F8CD,00F8D7 R27 sprite_place
-local road_row_draw 00F8F0,00F8F6,00F8FC R27 sprite_place sprite_place_words   # the blank places after the last item, a word at a time
 local road_row_draw 00F61E,00F635,00F644,00F647,00F8D2,00F8DA R28 previous_sprites sprite_words   # where the sprite places of the frame before are in the work RAM, or the bytes into blank_sprite_places, from 0, when nothing was drawn then (memory.TABLE_PLACES)
 local road_row_draw 00F7DD r33 previous_words blank_place_words   # the item's place of the frame before, or the blank one
 param road_row_draw R12 last_piece
 param road_row_draw R14 step_height
 local road_row_pair_draw 00F973,00FC7E,00FC88 R27 sprite_place
-local road_row_pair_draw 00FCA1,00FCA7,00FCAD R27 sprite_place sprite_place_words
 local road_row_pair_draw 00F96C,00F983,00F992,00F995,00FC83,00FC8B R28 previous_sprites sprite_words   # where the sprite places of the frame before are in the work RAM, or the bytes into blank_sprite_places, from 0, when nothing was drawn then (memory.TABLE_PLACES)
 local road_row_pair_draw 00FB1B r33 previous_words blank_place_words   # the item's place of the frame before, or the blank one
 param road_row_pair_draw R12 last_piece
@@ -8529,10 +8515,7 @@ field sprite_place 04 y u16
 field sprite_place 06 x u16
 field sprite_place 08 rom_offset u16      # the road rows: the graphics' offset (word 6): the halfway copy is drawn only when it is the same sprite as last frame's
 field sprite_place 0A mirror_x u16        # road_row_pair_draw: the mirrored item's x (its second sprite)
-# The same places a word at a time, as the road rows blank the four after their last item (00F8ED-00F8FF,
-# 00FC9E-00FCB0 "mov.w R26, [R27+]; and.h R21, R27": moved within the ring's page, which the record's type does not
-# follow)
-elements sprite_place_words u16 ram
+field sprite_place 0C spare u32           # nothing reads it: the blank after a road row's last item clears it with the rest (00F8FC, 00FCAD)
 # A frame of an animation (sprite_animation frames): its piece count, then its pieces (sprite_piece, 8 bytes each),
 # a halfword at a time: fork_branch_sprite reads its first piece's attributes and sprite straight from the frame
 # (014072 "mov.h 2[R26], R27", 014076 "movz.hw 4[R26], R26")

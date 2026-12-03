@@ -239,8 +239,8 @@ void init_sprite_lists(void)
 	copy_table(SPRITE_RAM, sprite_ram_start_entries, 0x28u);
 	game->screen_1.sprite_list_last = SPRITE_LIST_1_A_ADDRESS;
 	game->screen_2.sprite_list_last = SPRITE_LIST_2_A_ADDRESS;
-	game->screen_1.next_sprite_place = 0x20C000u;
-	game->screen_2.next_sprite_place = 0x21C000u;
+	host_of(&game->screen_1)->next_sprite_place = &game->screen_1.sprite_places[0];
+	host_of(&game->screen_2)->next_sprite_place = &game->screen_2.sprite_places[0];
 	SPRITE_LIST_1_A = 0xFFFFu;
 	SPRITE_LIST_1_A_HALFWAY = 0xFFFFu;
 	SPRITE_LIST_1_B = 0xFFFFu;

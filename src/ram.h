@@ -1229,6 +1229,14 @@ extern const void *kanji_font_data;
 
 /* the game's structures in work RAM */
 #pragma pack(push, 1)
+struct time_digit
+{
+	int8_t flip;
+	uint8_t digit;
+	uint16_t width;
+	uint32_t remaining;
+};
+
 struct object
 {
 	uint8_t flags;
@@ -2699,18 +2707,7 @@ struct object
 			uint8_t pad_02[0x1E];
 			uint16_t units_x;
 			uint8_t pad_22[0x5E];
-			int8_t units_flip;
-			uint8_t units_digit;
-			uint16_t units_width;
-			uint32_t units_remaining;
-			int8_t tens_flip;
-			uint8_t tens_digit;
-			uint16_t tens_width;
-			uint32_t tens_remaining;
-			int8_t hundreds_flip;
-			uint8_t hundreds_digit;
-			uint16_t hundreds_width;
-			uint32_t hundreds_remaining;
+			struct time_digit digits[0x3];
 		} time_digits;
 		struct
 		{
@@ -3172,6 +3169,17 @@ struct projected_segment
 	uint8_t pad_0E[0x2];
 };
 
+struct sprite_place
+{
+	uint16_t height;
+	uint16_t width;
+	uint16_t y;
+	uint16_t x;
+	uint16_t rom_offset;
+	uint16_t mirror_x;
+	uint32_t spare;
+};
+
 struct depth_list
 {
 	uint16_t head;
@@ -3406,7 +3414,8 @@ struct screen
 	uint8_t pad_1F50[0xB0];
 	struct road_segment road_segments[0x80];
 	struct projected_segment projected_segments[0x80];
-	uint8_t pad_3800[0x1800];
+	uint8_t pad_3800[0x800];
+	struct sprite_place sprite_places[0x100];
 	union
 	{
 		struct depth_list depth_layers[0x1A0];
@@ -3530,11 +3539,7 @@ struct race
 	uint8_t entry_serial;
 	uint8_t entrant;
 	uint8_t racer_count;
-	uint8_t race_order;
-	uint8_t race_order_1;
-	uint8_t race_order_2;
-	uint8_t race_order_3;
-	uint32_t race_order_4_7;
+	uint8_t race_order[0x8];
 	uint8_t game_over;
 	uint8_t players_this_side;
 	uint8_t players_other_side;
@@ -4170,17 +4175,6 @@ struct checkpoint_pass
 	uint8_t player;
 };
 
-struct sprite_place
-{
-	uint16_t height;
-	uint16_t width;
-	uint16_t y;
-	uint16_t x;
-	uint16_t rom_offset;
-	uint16_t mirror_x;
-	uint8_t pad_0C[0x4];
-};
-
 struct tilemap_pages
 {
 	uint16_t upper_pages;
@@ -4246,14 +4240,6 @@ struct bookkeeping_count8
 	uint8_t value;
 	uint8_t pad_01[0x7B];
 	uint8_t backup;
-};
-
-struct time_digit
-{
-	int8_t flip;
-	uint8_t digit;
-	uint16_t width;
-	uint32_t remaining;
 };
 
 struct backed_up_setting
@@ -4673,6 +4659,7 @@ _Static_assert(offsetof(struct screen, unpack_queue) == 0xC00, "unpack_queue at 
 _Static_assert(offsetof(struct screen, car) == 0x1000, "car at its place in struct screen");
 _Static_assert(offsetof(struct screen, road_segments) == 0x2000, "road_segments at its place in struct screen");
 _Static_assert(offsetof(struct screen, projected_segments) == 0x3000, "projected_segments at its place in struct screen");
+_Static_assert(offsetof(struct screen, sprite_places) == 0x4000, "sprite_places at its place in struct screen");
 _Static_assert(offsetof(struct screen, depth_layers) == 0x5000, "depth_layers at its place in struct screen");
 _Static_assert(sizeof(struct object_area) == 0x8000, "struct object_area has the size of the game's blocks");
 _Static_assert(offsetof(struct object_area, spare_object) == 0x100, "spare_object at its place in struct object_area");
@@ -4941,7 +4928,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define PORT_OUTPUT_BITS(address) ((uint8_t *)ram(address))
 #define VBLANK_COUNT(address) ((uint8_t *)ram(address))
 #define SPRITE_PLACE(address) ((struct sprite_place *)ram(address))
-#define SPRITE_PLACE_WORDS(address) ((uint16_t *)ram(address))
 #define OBJECT_LINKS(address) ((uint16_t *)ram(address))
 #define TILEMAP_PAGES(address) ((struct tilemap_pages *)ram(address))
 #define TILEMAP_BANKS(address) ((struct tilemap_banks *)ram(address))
@@ -6146,6 +6132,7 @@ struct screen_host
 	struct race *last_record;
 	struct race *ahead_record;
 	struct race *behind_record;
+	struct sprite_place *next_sprite_place;
 	struct view *shown_view;
 	const struct palette_fade_list *road_palette_fades;
 	struct race *host_record;

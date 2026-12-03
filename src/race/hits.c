@@ -123,7 +123,7 @@ void player_car_build_hit_boxes(void)
 	struct race *racer_copy = NULL;
 	uint8_t *racer_list = NULL;
 
-	racer_list = &host_of(screen)->host_record->race_order;
+	racer_list = &host_of(screen)->host_record->race_order[0];
 	racers_left = host_of(screen)->host_record->racer_count;
 	player = screen->player;
 	if ((screen->demo_flags & 0x100u) != 0u)

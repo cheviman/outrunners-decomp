@@ -196,6 +196,7 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
 # the objects' to other objects (the one that started them, or one they follow) and to the background's page
 # words, tile banks and tilemap registers, kept as pointers (not the fade watchers' fades: arrays of links the code walks by their bytes)
 memory.RAM_FIELDS = frozenset(("screen.race_copy", "screen.race", "screen.host_record", "screen.last_record",
+                                "screen.next_sprite_place",
                                 "screen.ahead_record", "screen.behind_record", "screen.shown_view", "car.object",
                                 "object.automatic_panel.choice", "object.car_attendant.car_select",
                                 "object.car_caption.car_select", "object.car_gears_caption.car_select",
@@ -351,6 +352,15 @@ memory.STATE_BYTE_COUNTS = {("draw_object", "depth_list"): "proved",
                             ("road_row_pair_draw", "depth_list"): "proved",
                             ("fork_branch_draw", "depth_list"): "proved",
                             ("race_car_draw_link", "depth_list"): "proved"}
+# a pointer to a record of the state's that a definition leaves at one of its fields (load_settings' settings at
+# eeprom_write_count, the bytes the crc goes over) keeps its record, and the field's address where the code reads it
+memory.STATE_INTERIOR_SETS = True
+# the screen's ring of sprite places: every pointer into it the code keeps is into the current screen's (the screen's
+# next_sprite_place, set up at its own ring by init_sprite_lists, and moved only by the masks of draw_object_smoothed
+# and the road rows, & EFFF, which keep it in its 64 KB page and its 4 KB ring)
+# (and the screen's ring of road segments, screen + 2000 and & AFFF: the course's segments around the car, each move a
+# step on of less than the ring, 80 segments, before the mask brings it back)
+memory.STATE_RINGS = {("screen", "sprite_places"): "proved", ("screen", "road_segments"): "proved"}
 # (the pointers moved by bytes that are whole records)
 memory.ROM_BYTE_COUNTS = {("route_map_update", "background_setup"): "proved",
                           ("stage_result_line_draw", "stage_result_place_text"): "proved",
