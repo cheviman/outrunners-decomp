@@ -626,6 +626,7 @@ void palette_cycle_update(void)
 void sunset_fade_start(void)
 {
 	uint8_t blocks = 0, period = 0;
+	uint16_t palette_offset = 0;
 	uint32_t fade_object = 0, fades_left = 0;
 	uint32_t *fade_slot = NULL;
 	const uint16_t *from = NULL, *to = NULL;
@@ -677,11 +678,11 @@ void sunset_fade_start(void)
 	{
 		from = fade->from;
 		to = fade->to;
-		r12 = (r12 & ~0xFFFFu) | fade->palette_offset;
+		palette_offset = fade->palette_offset;
 		blocks = fade->blocks;
 		period = fade->period;
 		fade++;
-		fade_object = address_of(start_palette_fade(blocks, period, from, to, (uint16_t)r12));
+		fade_object = address_of(start_palette_fade(blocks, period, from, to, palette_offset));
 		fade_slot[0] = fade_object;
 		fades_left--;
 		fade_slot++;

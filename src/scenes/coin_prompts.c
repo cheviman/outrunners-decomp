@@ -290,7 +290,7 @@ void ignition_key_prompt_update(void)
    and C8), each drawn with credit_display_digit. */
 void credit_display_update(void)
 {
-	uint8_t coin_units = 0, coin_units_shown = 0, credits = 0, units = 0;
+	uint8_t coin_units = 0, coin_units_shown = 0, credits = 0, tens = 0, units = 0;
 	const struct sprite_text_record *text = NULL;
 	uint32_t credits_kept = 0, coin_units_kept = 0;
 
@@ -338,18 +338,18 @@ void credit_display_update(void)
 	draw_text(text);
 	coin_units_shown = (uint8_t)coin_units_kept;
 	units = (uint8_t)credits_kept;
-	r12 &= ~0xFFu;
+	tens = 0u;
 	current_object->y = 0xCFu;
 	current_object->depth_layer = 0x19Eu;
 	while ((int8_t)units >= 0xA)
 	{
 		units -= 0xAu;
-		r12 = (r12 & ~0xFFu) | (uint8_t)(r12 + 1u);
+		tens = (uint8_t)(tens + 1u);
 	}
-	if ((uint8_t)r12 != 0u)
+	if ((uint8_t)tens != 0u)
 	{
 		current_object->credit_display.digit_kind = 0u;
-		current_object->credit_display.digit = credit_digit_characters[(uint8_t)r12];
+		current_object->credit_display.digit = credit_digit_characters[(uint8_t)tens];
 		current_object->x = 0xACu;
 		credit_display_digit();
 	}

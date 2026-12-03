@@ -542,7 +542,13 @@ memory.ROM_LINK_TABLES |= frozenset(("entry_countdown_lcd_texts", "lcd_countdown
 # its projection pattern to skip every segment, but segment_projection_pattern starts with a 1)
 signatures.CONTEXT = (12, 14, 20, 23, 25, 32)
 signatures.INITIAL = {32: 0x21F400}
+# R12's high half and all of R14 are what the boundary functions, the interrupts and the code after a call through a
+# slot read of what ran before them: proved, the least masks that hold (context_masks.py)
 signatures.SCRATCH_CONTEXT = {12: 0xFFFF0000, 14: 0xFFFFFFFF}
+memory.SCRATCH_MASKS_PROVED = True
+# R12's low half written apart from its high half (a palette offset, a tens count, the first segment of a hit box):
+# locals of their own, the high half the global's as it was
+memory.SCRATCH_LOW_PARTS = True
 signatures.CONSTANT = {24: 0x20E000}
 constants.GLOBALS_BASE = 24
 constants.GLOBALS_VALUE = 0x20E000

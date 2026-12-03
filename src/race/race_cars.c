@@ -106,7 +106,7 @@ void race_cars_start(void)
    race_car_start_ending. */
 void race_car_draw(void)
 {
-	uint8_t hard_acceleration_frame = 0, wheel_effect_sides = 0;
+	uint8_t gestures_shown = 0, hard_acceleration_frame = 0, wheel_effect_sides = 0;
 	uint16_t crash_text_y = 0, element = 0, far_segment = 0, other_spray = 0, segment = 0, sprite_x = 0, sprite_y = 0, window_segment = 0, x_offset = 0, y_offset = 0;
 	uint32_t animation = 0, blink_counter = 0, body_animation = 0, body_attributes = 0, depth = 0, depth_layer = 0, frame = 0, ignored = 0, ignored_2 = 0, last_piece = 0, palette = 0, relative_y = 0, scale = 0, screen_x = 0, screen_y = 0, second_rider_frame = 0, spray = 0, sprite_entry = 0, view = 0, view_offset = 0, x_term = 0, y_term = 0;
 	struct car *car = NULL;
@@ -251,16 +251,16 @@ void race_car_draw(void)
 			view_offset = (uint16_t)(view << 4);
 			y_offset = (uint16_t)piece->y_offset;
 			x_offset = (uint16_t)piece->x_offset;
-			r12 = (r12 & ~0xFFu) | current_object->race_car.gesture_shown;
-			if ((r12 & first_rider->gesture_mask) == 0u)
+			gestures_shown = current_object->race_car.gesture_shown;
+			if ((gestures_shown & first_rider->gesture_mask) == 0u)
 			{
 				rider_places = host_of(first_rider)->seat_places;
 				palette = first_rider->palette;
 				r12 = first_rider->animation + view;
 				sprite_entry = race_car_draw_part(view_offset, x_offset, y_offset, scale, sprite_entry, rider_places, palette, (uint16_t)screen_x, (uint16_t)screen_y);
 			}
-			r12 = (r12 & ~0xFFu) | current_object->race_car.gesture_shown;
-			if ((r12 & second_rider->gesture_mask) == 0u)
+			gestures_shown = current_object->race_car.gesture_shown;
+			if ((gestures_shown & second_rider->gesture_mask) == 0u)
 			{
 				r14 = second_rider_frame;
 				rider_places = host_of(second_rider)->seat_places;

@@ -49,10 +49,13 @@ comment reset The V70's reset vector, at the top of the program's address space:
 # Globals of the C (decompiler/signatures.py CONTEXT); each task has its own copy, which the runtime swaps
 # with it. R12 and R14 are shared too, as scratch registers whose last value the next function may read
 # (a handler what the one before it left: race_cars_start the page in R12's high half, the road rows' and
-# the scenery's drawing the height of the last size step in R14), and keep their register names. In a function
-# that leaves them to the next, a value that goes nowhere else (one a call hands back for the next call, or that
-# nothing reads) is a local of its own (memory.SCRATCH_HANDED: player_car_move's next_segment); the global is what
-# carries a value from one function to another the C does not pass it to. R26, R27 and R28 are not: every
+# the scenery's drawing the height of the last size step in R14), and keep their register names. What the next
+# function, an interrupt or the code after a call through a slot reads of them is R12's high half and all of R14:
+# proved, the least masks that hold (memory.SCRATCH_MASKS_PROVED). In a function that leaves them to the next, a
+# value that goes nowhere else (one a call hands back for the next call, or that nothing reads) is a local of its
+# own (memory.SCRATCH_HANDED: player_car_move's next_segment), and so is R12's low half written apart from its high
+# half (memory.SCRATCH_LOW_PARTS: credit_display_update's tens); the global is what carries a value from one
+# function to another the C does not pass it to. R26, R27 and R28 are not: every
 # function sets them before it reads them (tools/game_profile.py)
 register R20  current_object     # the object the object loop (011CC0) runs: set before it calls the handler at field 4
 register R23  player_car         # the screen's car: the object at 1000[R25] (209000 or 219000)
@@ -5462,7 +5465,7 @@ param race_car_draw_behind R14 last_size_step
 local race_car_draw_behind 009BAE,009BBA R12 animation   # the car's animation, which race_car_put_frame draws from
 local race_car_draw_behind 009BB6,009BBA R14 frame
 local race_car_draw 009A07,009A29 R14 frame   # the acceleration smoke's frame for race_car_put_frame, which hands back its last size step
-local race_car_draw 0099B7 R12 gestures_shown
+local race_car_draw 00999A,0099B7 R12 gestures_shown   # each rider's: the car's gestures shown, against the rider's mask
 local race_car_draw 0099BC t3 second_rider_gesture
 param race_car_draw_spray R4 view_offset
 param race_car_draw_spray R5 x_offset
@@ -6738,6 +6741,7 @@ local road_row_pair_crash_check 012429,01243D R8 item_across
 local road_row_pair_crash_check 012434,012440,01244F R9 across_distance
 local road_row_pair_crash_check 01246A t3 overlap_signs   # negative when the boxes overlap
 local road_row_pair_crash_check_unflipped 012497,0124D3,0124EA R0 item_position
+local road_row_pair_crash_check_unflipped 0124A6 R12 car_first_segment
 local road_row_pair_crash_check_unflipped 0124A9 R13 car_last_segment
 local road_row_pair_crash_check_unflipped 01249F,0124A6,0124A9,0124AC,0124AF R15 car_hit_box
 local road_row_pair_crash_check_unflipped 0124AC R16 car_along_start
@@ -7280,7 +7284,8 @@ param coin_prompt_start_key_prompt R2 first_piece
 local ignition_key_prompt_update 01A8E6,01A950 R0 state_routine
 local ignition_key_prompt_update 01A901,01A93F R0 piece_offset
 local credit_display_update 01AA54,01AA60 R10 credits
-local credit_display_update 01AA91,01AAAF R10 units   # the credits' units digit (the tens counted in R12)
+local credit_display_update 01AA91,01AAAF R10 units   # the credits' units digit (the tens counted in tens)
+local credit_display_update 01AA99,01AAB2 R12 tens   # the credits' tens digit
 local credit_display_update 01AA59,01AA65 R11 coin_units
 local credit_display_update 01AA8F R11 coin_units_shown
 local credit_display_update 01AA34,01AA6F,01AA78 R19 text

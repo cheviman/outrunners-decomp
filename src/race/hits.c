@@ -329,7 +329,7 @@ void road_row_pair_crash_check(void)
 void road_row_pair_crash_check_unflipped(void)
 {
 	uint8_t hit_kind = 0;
-	uint16_t across_distance = 0, along_distance = 0, car_across_end = 0, car_across_start = 0, car_along_end = 0, car_along_start = 0, car_last_segment = 0, item_across = 0, item_along = 0, mirrored_across = 0, mirrored_across_end = 0, spacing = 0;
+	uint16_t across_distance = 0, along_distance = 0, car_across_end = 0, car_across_start = 0, car_along_end = 0, car_along_start = 0, car_first_segment = 0, car_last_segment = 0, item_across = 0, item_along = 0, mirrored_across = 0, mirrored_across_end = 0, spacing = 0;
 	uint32_t item_position = 0, segment_offset = 0;
 	struct car_hit_box *car_hit_box = NULL;
 	const struct item_hit_box *item_hit_box = NULL;
@@ -340,28 +340,28 @@ void road_row_pair_crash_check_unflipped(void)
 	{
 		item_position = (uint16_t)current_object->road_row.first_position;
 		car_hit_box = host_of(screen)->own_hit_box;
-		r12 = (r12 & ~0xFFFFu) | car_hit_box->first_segment;
+		car_first_segment = car_hit_box->first_segment;
 		car_last_segment = car_hit_box->last_segment;
 		car_along_start = car_hit_box->along_start;
 		car_along_end = car_hit_box->along_end;
 		car_across_start = car_hit_box->across_start;
 		car_across_end = car_hit_box->across_end;
-		if ((int16_t)((r12 - current_object->road_row.end_position) ^ (car_last_segment - item_position)) >= 0)
+		if ((int16_t)((car_first_segment - current_object->road_row.end_position) ^ (car_last_segment - item_position)) >= 0)
 			return;
 		spacing = (uint8_t)current_object->road_row.spacing;
-		if (item_position < (uint16_t)r12)
+		if (item_position < (uint16_t)car_first_segment)
 		{
 			do
 			{
 				item_position = (uint16_t)(item_position + spacing);
-			} while (item_position < (uint16_t)r12);
+			} while (item_position < (uint16_t)car_first_segment);
 		}
 		do
 		{
 			if (car_last_segment <= item_position)
 				return;
 			segment_offset = item_position;
-			item_along = (uint16_t)(item_position - r12);
+			item_along = (uint16_t)(item_position - car_first_segment);
 			item_position = (uint16_t)(item_position + spacing);
 			segment_offset = (uint16_t)(segment_offset << 4);
 			item_hit_box = host_of(current_object)->road_row.hit_box;
