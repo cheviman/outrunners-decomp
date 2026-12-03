@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    02-12-2026
+ *    Modified:    03-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -3543,6 +3543,12 @@ struct race
 	struct race_state state;
 };
 
+struct volume_range
+{
+	uint8_t low;
+	uint8_t high;
+};
+
 struct settings
 {
 	uint16_t checksum;
@@ -3566,8 +3572,7 @@ struct settings
 	uint8_t game_difficulty;
 	uint8_t pad_29[0x1];
 	int8_t time_difficulty[0x6];
-	uint8_t volume_ranges;
-	uint8_t pad_31[0xB];
+	struct volume_range volume_ranges[0x6];
 };
 
 struct eeprom_contents
@@ -4133,12 +4138,6 @@ struct palette_block_list
 	struct palette_block_entry entries[];
 };
 
-struct volume_range
-{
-	uint8_t low;
-	uint8_t high;
-};
-
 struct turntable_scenery_item
 {
 	uint16_t angle;
@@ -4688,6 +4687,7 @@ _Static_assert(sizeof(struct eeprom_contents) == 0x80, "struct eeprom_contents h
 _Static_assert(offsetof(struct eeprom_contents, settings) == 0x8, "settings at its place in struct eeprom_contents");
 _Static_assert(offsetof(struct eeprom_contents, backup_settings) == 0x44, "backup_settings at its place in struct eeprom_contents");
 _Static_assert(sizeof(struct settings) == 0x3C, "struct settings has the size of the game's blocks");
+_Static_assert(offsetof(struct settings, volume_ranges) == 0x30, "volume_ranges at its place in struct settings");
 _Static_assert(sizeof(struct object_list) == 0x100, "struct object_list has the size of the game's blocks");
 _Static_assert(sizeof(struct object_list_block) == 0x8, "struct object_list_block has the size of the game's blocks");
 _Static_assert(sizeof(struct road_row_record) == 0x18, "struct road_row_record has the size of the program ROM's records");

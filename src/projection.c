@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    02-12-2026
+ *    Modified:    03-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -2415,9 +2415,45 @@ void world_unproject(void)
 	world->test_mode_privilege_mode = game->test_mode_privilege_mode;
 }
 
+/* the halfword at 'offset' (even) of a struct volume_range as the V70 holds it, made of the fields there */
+static uint16_t volume_range_halfword_at(const struct volume_range *record, size_t offset)
+{
+	switch (offset)
+	{
+	case 0x0:
+		return record->low | record->high << 8u;
+	}
+	host_outside((const uint8_t *)record + offset);
+}
+
+/* the store of a halfword at 'offset' (even) of a struct volume_range, as the V70 holds it, into the fields there */
+static void volume_range_set_halfword_at(struct volume_range *record, size_t offset, uint16_t value)
+{
+	switch (offset)
+	{
+	case 0x0:
+		record->low = value & 0xFFu;
+		record->high = value >> 8u;
+		return;
+	}
+	host_outside((const uint8_t *)record + offset);
+}
+
 /* the halfword at 'offset' (even) of a struct settings as the V70 holds it, made of the fields there */
 static uint16_t settings_halfword_at(const struct settings *record, size_t offset)
 {
+	if (offset >= 0x30u && offset < 0x32u)
+		return volume_range_halfword_at(&record->volume_ranges[0], offset - 0x30u);
+	if (offset >= 0x32u && offset < 0x34u)
+		return volume_range_halfword_at(&record->volume_ranges[1], offset - 0x32u);
+	if (offset >= 0x34u && offset < 0x36u)
+		return volume_range_halfword_at(&record->volume_ranges[2], offset - 0x34u);
+	if (offset >= 0x36u && offset < 0x38u)
+		return volume_range_halfword_at(&record->volume_ranges[3], offset - 0x36u);
+	if (offset >= 0x38u && offset < 0x3Au)
+		return volume_range_halfword_at(&record->volume_ranges[4], offset - 0x38u);
+	if (offset >= 0x3Au && offset < 0x3Cu)
+		return volume_range_halfword_at(&record->volume_ranges[5], offset - 0x3Au);
 	switch (offset)
 	{
 	case 0x0:
@@ -2468,18 +2504,6 @@ static uint16_t settings_halfword_at(const struct settings *record, size_t offse
 		return (record->time_difficulty[2] & 0xFFu) | (record->time_difficulty[3] & 0xFFu) << 8u;
 	case 0x2E:
 		return (record->time_difficulty[4] & 0xFFu) | (record->time_difficulty[5] & 0xFFu) << 8u;
-	case 0x30:
-		return record->volume_ranges | record->pad_31[0] << 8u;
-	case 0x32:
-		return record->pad_31[1] | record->pad_31[2] << 8u;
-	case 0x34:
-		return record->pad_31[3] | record->pad_31[4] << 8u;
-	case 0x36:
-		return record->pad_31[5] | record->pad_31[6] << 8u;
-	case 0x38:
-		return record->pad_31[7] | record->pad_31[8] << 8u;
-	case 0x3A:
-		return record->pad_31[9] | record->pad_31[10] << 8u;
 	}
 	host_outside((const uint8_t *)record + offset);
 }
@@ -2487,6 +2511,36 @@ static uint16_t settings_halfword_at(const struct settings *record, size_t offse
 /* the store of a halfword at 'offset' (even) of a struct settings, as the V70 holds it, into the fields there */
 static void settings_set_halfword_at(struct settings *record, size_t offset, uint16_t value)
 {
+	if (offset >= 0x30u && offset < 0x32u)
+	{
+		volume_range_set_halfword_at(&record->volume_ranges[0], offset - 0x30u, value);
+		return;
+	}
+	if (offset >= 0x32u && offset < 0x34u)
+	{
+		volume_range_set_halfword_at(&record->volume_ranges[1], offset - 0x32u, value);
+		return;
+	}
+	if (offset >= 0x34u && offset < 0x36u)
+	{
+		volume_range_set_halfword_at(&record->volume_ranges[2], offset - 0x34u, value);
+		return;
+	}
+	if (offset >= 0x36u && offset < 0x38u)
+	{
+		volume_range_set_halfword_at(&record->volume_ranges[3], offset - 0x36u, value);
+		return;
+	}
+	if (offset >= 0x38u && offset < 0x3Au)
+	{
+		volume_range_set_halfword_at(&record->volume_ranges[4], offset - 0x38u, value);
+		return;
+	}
+	if (offset >= 0x3Au && offset < 0x3Cu)
+	{
+		volume_range_set_halfword_at(&record->volume_ranges[5], offset - 0x3Au, value);
+		return;
+	}
 	switch (offset)
 	{
 	case 0x0:
@@ -2582,30 +2636,6 @@ static void settings_set_halfword_at(struct settings *record, size_t offset, uin
 	case 0x2E:
 		record->time_difficulty[4] = value & 0xFFu;
 		record->time_difficulty[5] = value >> 8u;
-		return;
-	case 0x30:
-		record->volume_ranges = value & 0xFFu;
-		record->pad_31[0] = value >> 8u;
-		return;
-	case 0x32:
-		record->pad_31[1] = value & 0xFFu;
-		record->pad_31[2] = value >> 8u;
-		return;
-	case 0x34:
-		record->pad_31[3] = value & 0xFFu;
-		record->pad_31[4] = value >> 8u;
-		return;
-	case 0x36:
-		record->pad_31[5] = value & 0xFFu;
-		record->pad_31[6] = value >> 8u;
-		return;
-	case 0x38:
-		record->pad_31[7] = value & 0xFFu;
-		record->pad_31[8] = value >> 8u;
-		return;
-	case 0x3A:
-		record->pad_31[9] = value & 0xFFu;
-		record->pad_31[10] = value >> 8u;
 		return;
 	}
 	host_outside((const uint8_t *)record + offset);

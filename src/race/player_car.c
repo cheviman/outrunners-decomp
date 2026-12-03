@@ -3,7 +3,7 @@
  *    Description: the screen's car each frame: its place, the view, the rivals' warning, the crash physics
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    02-12-2026
+ *    Modified:    03-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -671,9 +671,9 @@ struct view *player_car_publish(void)
 		view_ring_slot = view_ring_slot & 7u;
 		screen->view_ring_slot = view_ring_slot;
 		race->state.view_slot = view_ring_slot;
-		view = pointer_to(address_of(screen) + 0x600u + (uint16_t)(view_ring_slot << 5));
+		view = &screen->views[(uint16_t)(view_ring_slot << 5) / 0x20u];
 		view_slot = race_copy->state.view_slot;
-		shown_view = pointer_to(address_of(screen) + 0x600u + (uint16_t)(view_slot << 5));
+		shown_view = &screen->views[(uint16_t)(view_slot << 5) / 0x20u];
 		host_of(screen)->shown_view = shown_view;
 	}
 	else
@@ -743,7 +743,7 @@ struct view *clear_published_car(void)
 	view_ring_slot = view_ring_slot & 7u;
 	screen->view_ring_slot = view_ring_slot;
 	race->state.view_slot = view_ring_slot;
-	view = pointer_to(address_of(screen) + 0x600u + (uint16_t)(view_ring_slot << 5));
+	view = &screen->views[(uint16_t)(view_ring_slot << 5) / 0x20u];
 	host_of(screen)->shown_view = view;
 	player_car->view_x = 0;
 	view->x = 0u;

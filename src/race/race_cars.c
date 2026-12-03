@@ -3,7 +3,7 @@
  *    Description: the cars of the race drawn as the screen's view sees them: the body, the spray, the pieces
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    02-12-2026
+ *    Modified:    03-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -461,7 +461,7 @@ void race_car_draw_link(uint32_t depth_layer, uint32_t sprite_entry)
 	uint32_t group = 0, older_group = 0;
 	struct depth_list *depth_list = NULL;
 
-	depth_list = pointer_to(address_of(screen) + 0x5000u + depth_layer * 4u);
+	depth_list = &screen->depth_layers[depth_layer];
 	if (depth_list->head == 0u)
 		depth_list->tail = sprite_entry;
 	group = screen->sprite_list_last + 0x10u;

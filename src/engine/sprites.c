@@ -3,7 +3,7 @@
  *    Description: drawing an object: its draw modes, its sprites from its animation's frame, the rows of sprites along the road
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    02-12-2026
+ *    Modified:    03-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -70,7 +70,7 @@ uint16_t draw_object(uint32_t leftover_then_layer)
 	if (left_caller != 0u)
 		return leftover_then_layer;
 	leftover_then_layer = current_object->depth_layer;
-	depth_list = pointer_to(address_of(screen) + 0x5000u + leftover_then_layer * 4u);
+	depth_list = &screen->depth_layers[leftover_then_layer];
 	if (depth_list->head == 0u)
 		depth_list->tail = sprite_entry;
 	r12 = screen->sprite_list_last + 0x10u;
@@ -105,7 +105,7 @@ void draw_object_between_segments(uint32_t *p_leftover, uint32_t *p_sprite_entry
 	if ((int16_t)window_segment <= (int16_t)segment)
 	{
 		projected_offset = (uint16_t)(projected_offset * 0x10u);
-		projected_segment = pointer_to(address_of(screen) + 0x3000u + projected_offset);
+		projected_segment = &screen->projected_segments[projected_offset / 0x10u];
 		scale = projected_segment->scale;
 		if (scale != 0u)
 		{
@@ -154,7 +154,7 @@ void draw_object_from_road_edge(uint32_t *p_leftover, uint32_t *p_sprite_entry, 
 	if ((int16_t)window_segment <= (int16_t)segment)
 	{
 		projected_offset = (uint16_t)(projected_offset * 0x10u);
-		projected_segment = pointer_to(address_of(screen) + 0x3000u + projected_offset);
+		projected_segment = &screen->projected_segments[projected_offset / 0x10u];
 		scale = (int16_t)projected_segment->scale;
 		if (scale != 0u)
 		{
@@ -196,7 +196,7 @@ void draw_object_from_road_edge_unshifted(uint32_t *p_leftover, uint32_t *p_spri
 	if ((int16_t)window_segment <= (int16_t)segment)
 	{
 		projected_offset = (uint16_t)(projected_offset * 0x10u);
-		projected_segment = pointer_to(address_of(screen) + 0x3000u + projected_offset);
+		projected_segment = &screen->projected_segments[projected_offset / 0x10u];
 		scale = (int16_t)projected_segment->scale;
 		if (scale != 0u)
 		{
@@ -239,7 +239,7 @@ void draw_object_from_road_edge_doubled(uint32_t *p_leftover, uint32_t *p_sprite
 	if ((int16_t)window_segment <= (int16_t)segment)
 	{
 		projected_offset = (uint16_t)(projected_offset * 0x10u);
-		projected_segment = pointer_to(address_of(screen) + 0x3000u + projected_offset);
+		projected_segment = &screen->projected_segments[projected_offset / 0x10u];
 		scale = (int16_t)projected_segment->scale;
 		if (scale != 0u)
 		{
@@ -281,7 +281,7 @@ void draw_object_at_car_window_segment(uint32_t *p_leftover, uint32_t *p_sprite_
 	if ((int16_t)window_segment <= (int16_t)segment)
 	{
 		projected_offset = (uint16_t)(projected_offset * 0x10u);
-		projected_segment = pointer_to(address_of(screen) + 0x3000u + projected_offset);
+		projected_segment = &screen->projected_segments[projected_offset / 0x10u];
 		scale = projected_segment->scale;
 		if (scale != 0u)
 		{
@@ -313,7 +313,7 @@ void draw_object_at_segment(uint32_t *p_leftover, uint32_t *p_sprite_entry, uint
 	if ((int16_t)window_segment <= (int16_t)segment)
 	{
 		projected_offset = (uint16_t)(projected_offset * 0x10u);
-		projected_segment = pointer_to(address_of(screen) + 0x3000u + projected_offset);
+		projected_segment = &screen->projected_segments[projected_offset / 0x10u];
 		scale = projected_segment->scale;
 		if (scale != 0u)
 		{
@@ -344,7 +344,7 @@ void draw_object_at_car_window_segment_on_road(uint32_t *p_leftover, uint32_t *p
 	if ((int16_t)window_segment <= (int16_t)segment)
 	{
 		projected_offset = (uint16_t)(projected_offset * 0x10u);
-		projected_segment = pointer_to(address_of(screen) + 0x3000u + projected_offset);
+		projected_segment = &screen->projected_segments[projected_offset / 0x10u];
 		scale = projected_segment->scale;
 		if (scale != 0u)
 		{
@@ -988,8 +988,8 @@ void road_row_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_ste
 		}
 	}
 	current_object->road_row.previous_sprites = sprite_place;
-	ring_segment = pointer_to(address_of(screen) + 0x2000u + ((item_position << 5) & 0xFFFu));
-	projected_segment = pointer_to(address_of(screen) + 0x3000u + ((item_position - window_then_width_bits) << 4));
+	ring_segment = &screen->road_segments[((item_position << 5) & 0xFFFu) / 0x20u];
+	projected_segment = &screen->projected_segments[(item_position - window_then_width_bits)];
 	projected_step = spacing << 4;
 	ring_step = spacing << 5;
 	items_left = item_count;
@@ -1015,8 +1015,8 @@ void road_row_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_ste
 			{
 				SPRITE_PLACE(sprite_place)->y = 0xF800u;
 				SPRITE_PLACE(sprite_place)->x = 0xF800u;
-				ring_segment = pointer_to(address_of(ring_segment) + ring_step);
-				projected_segment = pointer_to(address_of(projected_segment) + projected_step);
+				ring_segment += ring_step / 0x20u;
+				projected_segment += projected_step / 0x10u;
 				ring_segment = pointer_to(LINKED(address_of(ring_segment), address_of(ring_segment) & 0xAFFFu));
 				sprite_place = LINKED(sprite_place, (uint16_t)(sprite_place + 0x10u));
 				previous_sprites = LINKED(previous_sprites, (uint16_t)(previous_sprites + 0x10u));
@@ -1108,7 +1108,7 @@ void road_row_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_ste
 			SPRITE_WORDS(sprite_entry + 0x3000u)[1] = (uint16_t)(rom_offset_and_palette >> 16u);
 			SPRITE_WORDS(sprite_entry)[0] = (uint16_t)rom_offset_and_palette;
 			SPRITE_WORDS(sprite_entry)[1] = (uint16_t)(rom_offset_and_palette >> 16u);
-			depth_list = pointer_to(address_of(screen) + 0x5000u + projected_segment->depth_layer * 4u);
+			depth_list = &screen->depth_layers[projected_segment->depth_layer];
 			sprite_entry += 4u;
 			if (depth_list->head == 0u)
 				depth_list->tail = sprite_entry;
@@ -1121,8 +1121,8 @@ void road_row_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *p_ste
 			screen->sprite_groups++;
 			sprite_entry += 0x10u;
 		}
-		ring_segment = pointer_to(address_of(ring_segment) + ring_step);
-		projected_segment = pointer_to(address_of(projected_segment) + projected_step);
+		ring_segment += ring_step / 0x20u;
+		projected_segment += projected_step / 0x10u;
 		ring_segment = pointer_to(LINKED(address_of(ring_segment), address_of(ring_segment) & 0xAFFFu));
 		sprite_place = LINKED(sprite_place, (uint16_t)(sprite_place + 0x10u));
 		previous_sprites = LINKED(previous_sprites, (uint16_t)(previous_sprites + 0x10u));
@@ -1217,8 +1217,8 @@ void road_row_pair_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *
 		}
 	}
 	current_object->road_row.previous_sprites = sprite_place;
-	ring_segment = pointer_to(address_of(screen) + 0x2000u + ((item_position << 5) & 0xFFFu));
-	projected_segment = pointer_to(address_of(screen) + 0x3000u + ((item_position - window_then_width_bits) << 4));
+	ring_segment = &screen->road_segments[((item_position << 5) & 0xFFFu) / 0x20u];
+	projected_segment = &screen->projected_segments[(item_position - window_then_width_bits)];
 	projected_step = spacing << 4;
 	ring_step = spacing << 5;
 	items_left = item_count;
@@ -1360,7 +1360,7 @@ void road_row_pair_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *
 			SPRITE_WORDS(sprite_entry)[0] = (uint16_t)rom_offset_and_palette;
 			SPRITE_WORDS(sprite_entry)[1] = (uint16_t)(rom_offset_and_palette >> 16u);
 			sprite_entry += 0x14u;
-			depth_list = pointer_to(address_of(screen) + 0x5000u + projected_segment->depth_layer * 4u);
+			depth_list = &screen->depth_layers[projected_segment->depth_layer];
 			if (depth_list->head == 0u)
 				depth_list->tail = sprite_entry;
 			layer_head = depth_list->head;
@@ -1372,8 +1372,8 @@ void road_row_pair_draw(uint32_t piece_width, uint32_t *p_last_piece, uint32_t *
 			screen->sprite_groups += 2u;
 			sprite_entry += 0x10u;
 		}
-		ring_segment = pointer_to(address_of(ring_segment) + ring_step);
-		projected_segment = pointer_to(address_of(projected_segment) + projected_step);
+		ring_segment += ring_step / 0x20u;
+		projected_segment += projected_step / 0x10u;
 		ring_segment = pointer_to(LINKED(address_of(ring_segment), address_of(ring_segment) & 0xAFFFu));
 		sprite_place = LINKED(sprite_place, (uint16_t)(sprite_place + 0x10u));
 		previous_sprites = LINKED(previous_sprites, (uint16_t)(previous_sprites + 0x10u));

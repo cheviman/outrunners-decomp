@@ -3,7 +3,7 @@
  *    Description: the test mode: its menu and pages (memory, volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    02-12-2026
+ *    Modified:    03-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1130,7 +1130,7 @@ void test_mode_volume_adjustment_select(uint32_t character)
 		text = volume_adjustment_controls_text;
 		test_mode_draw_texts(drawn_character, text);
 		test_mode_show_exit_prompt();
-		range = pointer_to(address_of(&game->eeprom.settings.volume_ranges));
+		range = &game->eeprom.settings.volume_ranges[0];
 		analog_input = &game->test_mode_analog_inputs;
 		controls_left = 6u;
 		do
@@ -1170,7 +1170,7 @@ void test_mode_volume_adjustment_adjust(void)
 	struct volume_range *range = NULL;
 
 	analog_input = &game->test_mode_analog_inputs;
-	range = pointer_to(address_of(&game->eeprom.settings.volume_ranges));
+	range = &game->eeprom.settings.volume_ranges[0];
 	controls_left = 6u;
 	do
 	{
@@ -1209,7 +1209,7 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 	test_mode_draw_texts(character, text);
 	cell = TEXT_CELL(0, 0);
 	bar_cells = volume_adjustment_bar_cells;
-	calibration = &game->eeprom.settings.volume_ranges;
+	calibration = &game->eeprom.settings.volume_ranges[0].low;
 	controls_left = 3u;
 	do
 	{
@@ -1345,7 +1345,7 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 	cell = TEXT_CELL(0, 0);
 	item = input_test_items;
 	analog_input = &game->test_mode_analog_inputs;
-	range = pointer_to(address_of(&game->eeprom.settings.volume_ranges));
+	range = &game->eeprom.settings.volume_ranges[0];
 	bar_cells = input_test_bar_cells;
 	controls_left = 6u;
 	do

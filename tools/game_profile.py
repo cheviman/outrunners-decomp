@@ -332,6 +332,25 @@ memory.SCRATCH_KEPT = frozenset((("unpack_list", 12), ("unpack_tile_pages", 12))
 # (what they go on with after a call)
 memory.ROM_SLOTS = frozenset((("car_select_run", "car_select_tilemap_setup"),
                               ("turntable_scenery_show", "turntable_scenery_item")))
+# (the screen's arrays reached by a count of bytes: &screen->projected_segments[projected_offset / 16u])
+memory.STATE_BYTE_COUNTS = {("draw_object", "depth_list"): "proved",
+                            ("player_car_publish", "view"): "proved",
+                            ("clear_published_car", "view"): "proved",
+                            ("draw_object_between_segments", "projected_segment"): "proved",
+                            ("draw_object_from_road_edge", "projected_segment"): "proved",
+                            ("draw_object_from_road_edge_unshifted", "projected_segment"): "proved",
+                            ("draw_object_from_road_edge_doubled", "projected_segment"): "proved",
+                            ("draw_object_at_car_window_segment", "projected_segment"): "proved",
+                            ("draw_object_at_segment", "projected_segment"): "proved",
+                            ("draw_object_at_car_window_segment_on_road", "projected_segment"): "proved",
+                            ("road_row_draw", "road_segment"): "proved",
+                            ("road_row_draw", "projected_segment"): "proved",
+                            ("road_row_draw", "depth_list"): "proved",
+                            ("road_row_pair_draw", "road_segment"): "proved",
+                            ("road_row_pair_draw", "projected_segment"): "proved",
+                            ("road_row_pair_draw", "depth_list"): "proved",
+                            ("fork_branch_draw", "depth_list"): "proved",
+                            ("race_car_draw_link", "depth_list"): "proved"}
 # (the pointers moved by bytes that are whole records)
 memory.ROM_BYTE_COUNTS = {("route_map_update", "background_setup"): "proved",
                           ("stage_result_line_draw", "stage_result_place_text"): "proved",

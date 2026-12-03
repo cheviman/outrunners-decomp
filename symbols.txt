@@ -104,7 +104,7 @@ field settings 1B isdn_mode u8
 field settings 1C steering_wheel_reaction u8
 field settings 28 game_difficulty u8
 field settings 2A time_difficulty s8[6]
-field settings 30 volume_ranges u8
+member settings 30 volume_ranges volume_range[6]
 # Below each screen's block (screen - 8000), its objects' area: this frame's list of objects and the next
 # frame's (each a count, then the low halves of the objects' addresses; the two, at 200 and 300, swap every
 # frame), the used slots (7C bytes at 10, FF used), a spare object at 100 and the 124 objects from 400
