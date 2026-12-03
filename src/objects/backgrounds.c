@@ -48,7 +48,7 @@ void race_background_update(void)
 	uint32_t view_turn_kept = 0;
 	uint8_t first_background = 0;
 	uint16_t signed_turn = 0, turn_back = 0, slope_scroll_y = 0;
-	uint32_t upper_pages_long = 0, mixer_address_0_long = 0, upper_pages_long_2 = 0, upper_pages_long_3 = 0, upper_pages_long_4 = 0, upper_pages_long_5 = 0, upper_pages_long_6 = 0;
+	uint32_t upper_pages_long = 0, mixer_address_long = 0, upper_pages_long_2 = 0, upper_pages_long_3 = 0, upper_pages_long_4 = 0, upper_pages_long_5 = 0, upper_pages_long_6 = 0;
 
 	switch (current_object->state)
 	{
@@ -56,20 +56,20 @@ void race_background_update(void)
 		index = screen->index;
 		current_object->race_background.page_half = index;
 		race_background_layer_setup = &race_background_layer_setups[(int32_t)index];
-		current_object->race_background.scroll_x_address = race_background_layer_setup->scroll_x_address;
-		current_object->race_background.scroll_y_address = race_background_layer_setup->scroll_y_address;
-		host_of(current_object)->race_background.tile_bank_address = pointer_to(race_background_layer_setup->tile_bank_address);
-		page_word_address = pointer_to(race_background_layer_setup->page_word_address);
+		host_of(current_object)->race_background.scroll_x_address = race_background_layer_setup->scroll_x_address;
+		host_of(current_object)->race_background.scroll_y_address = race_background_layer_setup->scroll_y_address;
+		host_of(current_object)->race_background.tile_bank_address = race_background_layer_setup->tile_bank_address;
+		page_word_address = race_background_layer_setup->page_word_address;
 		host_of(current_object)->race_background.page_word_address = page_word_address;
 		upper_pages_long = background_page_words[current_object->race_background.page_half * 8u];
 		page_word_address->upper_pages = (uint16_t)upper_pages_long;
 		page_word_address->lower_pages = (uint16_t)(upper_pages_long >> 16u);
-		mixer_address = pointer_to(race_background_layer_setup->mixer_address);
+		mixer_address = race_background_layer_setup->mixer_address;
 		mixer_bits = (mixer_address[0] | ((uint32_t)mixer_address[1] << 16u));
 		mixer_bits = mixer_bits & ~0xFu;
-		mixer_address_0_long = mixer_bits | 4u;
-		mixer_address[0] = (uint16_t)mixer_address_0_long;
-		mixer_address[1] = (uint16_t)(mixer_address_0_long >> 16u);
+		mixer_address_long = mixer_bits | 4u;
+		mixer_address[0] = (uint16_t)mixer_address_long;
+		mixer_address[1] = (uint16_t)(mixer_address_long >> 16u);
 		screen->flags |= 4u;
 		background_inverted = screen->first_stage;
 		if (background_inverted != 0u)
@@ -294,7 +294,7 @@ void race_background_update(void)
 	scroll_x = player_car->view_yaw;
 	if (screen->background_changing == 0u)
 		scroll_x = scroll_x >> 2;
-	VIDEO_REGISTER_WORDS(current_object->race_background.scroll_x_address)[0] = scroll_x - 0xA0u;
+	host_of(current_object)->race_background.scroll_x_address[0] = scroll_x - 0xA0u;
 	slope_scroll_y = ((int16_t)sine_table[(uint32_t)(int16_t)player_car->road_pitch] >> 6) + screen->horizon_line - 1u;
 	scroll_y = slope_scroll_y;
 	if ((int16_t)slope_scroll_y >= 0)
@@ -306,7 +306,7 @@ void race_background_update(void)
 	else
 		scroll_y = 0u;
 	screen->background_scroll_y = scroll_y;
-	VIDEO_REGISTER_WORDS(current_object->race_background.scroll_y_address)[0] = scroll_y;
+	host_of(current_object)->race_background.scroll_y_address[0] = scroll_y;
 }
 
 /* Loads the tiles of the background's lower animation (queue_tile_pages with
@@ -433,43 +433,43 @@ void set_up_background(const struct background_setup *background_setup)
 	struct tilemap_banks *tile_banks_address = NULL;
 	struct tilemap_pages *pages_address = NULL;
 	uint8_t tile_bank = 0, second_tile_bank = 0;
-	uint32_t pages = 0, second_pages = 0, mixer_address_0_long = 0, mixer_address_0_long_2 = 0;
+	uint32_t pages = 0, second_pages = 0, mixer_address_long = 0, mixer_address_long_2 = 0;
 
 	background_registers = background_register_lists[screen->index];
-	pages_address = pointer_to(background_registers->pages_address);
+	pages_address = background_registers->pages_address;
 	pages = background_setup->pages;
 	pages_address->upper_pages = (uint16_t)pages;
 	pages_address->lower_pages = (uint16_t)(pages >> 16u);
 	second_pages = background_setup->second_pages;
 	pages_address->second_upper_pages = (uint16_t)second_pages;
 	pages_address->second_lower_pages = (uint16_t)(second_pages >> 16u);
-	tile_banks_address = pointer_to(background_registers->tile_banks_address);
+	tile_banks_address = background_registers->tile_banks_address;
 	tile_bank = background_setup->tile_bank;
 	tile_banks_address->tile_bank = tile_bank;
 	second_tile_bank = background_setup->second_tile_bank;
 	tile_banks_address->second_tile_bank = second_tile_bank;
-	VIDEO_REGISTER_WORDS(background_registers->zoom_x_address)[0] = 0x200u;
-	VIDEO_REGISTER_WORDS(background_registers->zoom_y_address)[0] = 0x200u;
-	VIDEO_REGISTER_WORDS(background_registers->zoom_centre_x_address)[0] = 0u;
-	VIDEO_REGISTER_WORDS(background_registers->zoom_centre_y_address)[0] = 0u;
-	VIDEO_REGISTER_WORDS(background_registers->scroll_x_address)[0] = 0u;
-	VIDEO_REGISTER_WORDS(background_registers->scroll_y_address)[0] = 0u;
-	VIDEO_REGISTER_WORDS(background_registers->second_scroll_x_address)[0] = 0u;
-	VIDEO_REGISTER_WORDS(background_registers->second_scroll_y_address)[0] = 0u;
+	background_registers->zoom_x_address[0] = 0x200u;
+	background_registers->zoom_y_address[0] = 0x200u;
+	background_registers->zoom_centre_x_address[0] = 0u;
+	background_registers->zoom_centre_y_address[0] = 0u;
+	background_registers->scroll_x_address[0] = 0u;
+	background_registers->scroll_y_address[0] = 0u;
+	background_registers->second_scroll_x_address[0] = 0u;
+	background_registers->second_scroll_y_address[0] = 0u;
 	game->video_registers[2] &= background_registers->video_mask;
 	world->send_video_registers = 0xFFu;
-	mixer_address = pointer_to(background_registers->mixer_address);
+	mixer_address = background_registers->mixer_address;
 	mixer_bits = (mixer_address[0] | ((uint32_t)mixer_address[1] << 16u));
 	mixer_bits = mixer_bits & ~0xFu;
-	mixer_address_0_long = mixer_bits | background_setup->priority;
-	mixer_address[0] = (uint16_t)mixer_address_0_long;
-	mixer_address[1] = (uint16_t)(mixer_address_0_long >> 16u);
+	mixer_address_long = mixer_bits | background_setup->priority;
+	mixer_address[0] = (uint16_t)mixer_address_long;
+	mixer_address[1] = (uint16_t)(mixer_address_long >> 16u);
 	mixer_address += 2;
 	mixer_bits = (mixer_address[0] | ((uint32_t)mixer_address[1] << 16u));
 	mixer_bits = mixer_bits & ~0xFu;
-	mixer_address_0_long_2 = mixer_bits | background_setup->second_priority;
-	mixer_address[0] = (uint16_t)mixer_address_0_long_2;
-	mixer_address[1] = (uint16_t)(mixer_address_0_long_2 >> 16u);
+	mixer_address_long_2 = mixer_bits | background_setup->second_priority;
+	mixer_address[0] = (uint16_t)mixer_address_long_2;
+	mixer_address[1] = (uint16_t)(mixer_address_long_2 >> 16u);
 	screen->flags |= 4u;
 	tile_pages = background_setup->tile_pages;
 	queue_tile_pages(tile_pages);

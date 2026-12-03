@@ -3902,22 +3902,6 @@ struct stored_duration
 	uint16_t days;
 };
 
-struct background_registers
-{
-	uint32_t pages_address;
-	uint32_t tile_banks_address;
-	uint32_t zoom_x_address;
-	uint32_t zoom_y_address;
-	uint32_t zoom_centre_x_address;
-	uint32_t zoom_centre_y_address;
-	uint32_t scroll_x_address;
-	uint32_t scroll_y_address;
-	uint32_t second_scroll_x_address;
-	uint32_t second_scroll_y_address;
-	uint32_t video_mask;
-	uint32_t mixer_address;
-};
-
 struct bar_picture_bar
 {
 	uint32_t target;
@@ -3931,22 +3915,6 @@ struct course_record
 	uint16_t time;
 };
 
-struct ranking_background_registers
-{
-	uint32_t tile_bank_address;
-	uint32_t pages_address;
-	uint32_t scroll_x_address;
-	uint32_t scroll_y_address;
-	uint32_t zoom_x_address;
-	uint32_t zoom_y_address;
-	uint32_t zoom_center_x_address;
-	uint32_t zoom_center_y_address;
-	uint32_t cleared_scroll_x_address;
-	uint32_t cleared_scroll_y_address;
-	uint32_t second_scroll_x_address;
-	uint32_t second_scroll_y_address;
-};
-
 struct demo_race_choice
 {
 	uint8_t stage;
@@ -3957,26 +3925,6 @@ struct attract_lamp_step
 {
 	uint8_t checkpoint;
 	uint8_t leader;
-};
-
-struct route_map_registers
-{
-	uint32_t pages_address;
-	uint32_t scroll_x_address;
-	uint32_t scroll_y_address;
-	uint32_t zoom_x_address;
-	uint32_t zoom_y_address;
-	uint32_t zoom_center_x_address;
-	uint32_t zoom_center_y_address;
-	uint32_t register_scroll_x_address;
-	uint32_t register_scroll_y_address;
-	uint32_t tile_bank_address;
-	uint32_t second_pages_address;
-	uint32_t second_scroll_x_address;
-	uint32_t second_scroll_y_address;
-	uint32_t second_register_scroll_x_address;
-	uint32_t second_register_scroll_y_address;
-	uint32_t second_tile_bank_address;
 };
 
 struct route_map_leg_car_place
@@ -4015,40 +3963,6 @@ struct sound_cue
 {
 	uint8_t time;
 	uint8_t sound;
-};
-
-struct road_surface_layer_setup
-{
-	uint16_t video_mask;
-	uint16_t video_bits;
-	uint32_t scroll_x_address;
-	uint32_t scroll_y_address;
-	uint32_t tile_bank_address;
-	uint32_t page_register;
-	uint32_t mixer_address;
-	uint32_t line_scroll_table;
-	uint32_t line_select_table;
-};
-
-struct race_background_layer_setup
-{
-	uint32_t scroll_x_address;
-	uint32_t scroll_y_address;
-	uint32_t tile_bank_address;
-	uint32_t page_word_address;
-	uint32_t mixer_address;
-};
-
-struct title_screen_layer_setup
-{
-	uint32_t tile_bank_address;
-	uint32_t pages_address;
-	uint32_t scroll_x_address;
-	uint32_t scroll_y_address;
-	uint32_t second_tile_bank_address;
-	uint32_t second_pages_address;
-	uint32_t second_scroll_x_address;
-	uint32_t second_scroll_y_address;
 };
 
 struct title_car_record
@@ -4455,10 +4369,10 @@ struct dj_message
 
 struct car_select_tilemap_setup
 {
-	uint32_t scroll_x_address;
-	uint32_t scroll_y_address;
-	uint32_t second_scroll_x_address;
-	uint32_t second_scroll_y_address;
+	uint16_t *scroll_x_address;
+	uint16_t *scroll_y_address;
+	uint16_t *second_scroll_x_address;
+	uint16_t *second_scroll_y_address;
 	uint32_t rowscroll_address;
 	uint32_t rowselect_address;
 	const struct background_setup *background;
@@ -4557,6 +4471,22 @@ struct screen_view_default
 	uint16_t view_pitch_bases[0x8];
 };
 
+struct background_registers
+{
+	struct tilemap_pages *pages_address;
+	struct tilemap_banks *tile_banks_address;
+	uint16_t *zoom_x_address;
+	uint16_t *zoom_y_address;
+	uint16_t *zoom_centre_x_address;
+	uint16_t *zoom_centre_y_address;
+	uint16_t *scroll_x_address;
+	uint16_t *scroll_y_address;
+	uint16_t *second_scroll_x_address;
+	uint16_t *second_scroll_y_address;
+	uint32_t video_mask;
+	uint16_t *mixer_address;
+};
+
 struct background_setup
 {
 	uint32_t pages;
@@ -4569,6 +4499,64 @@ struct background_setup
 	const struct palette_block_list *palette_list;
 };
 
+struct ranking_background_registers
+{
+	uint8_t *tile_bank_address;
+	uint16_t *pages_address;
+	uint16_t *scroll_x_address;
+	uint16_t *scroll_y_address;
+	uint16_t *zoom_x_address;
+	uint16_t *zoom_y_address;
+	uint16_t *zoom_center_x_address;
+	uint16_t *zoom_center_y_address;
+	uint16_t *cleared_scroll_x_address;
+	uint16_t *cleared_scroll_y_address;
+	uint16_t *second_scroll_x_address;
+	uint16_t *second_scroll_y_address;
+};
+
+struct route_map_registers
+{
+	uint16_t *pages_address;
+	uint16_t *scroll_x_address;
+	uint16_t *scroll_y_address;
+	uint16_t *zoom_x_address;
+	uint16_t *zoom_y_address;
+	uint16_t *zoom_center_x_address;
+	uint16_t *zoom_center_y_address;
+	uint16_t *register_scroll_x_address;
+	uint16_t *register_scroll_y_address;
+	uint8_t *tile_bank_address;
+	uint16_t *second_pages_address;
+	uint16_t *second_scroll_x_address;
+	uint16_t *second_scroll_y_address;
+	uint16_t *second_register_scroll_x_address;
+	uint16_t *second_register_scroll_y_address;
+	uint8_t *second_tile_bank_address;
+};
+
+struct road_surface_layer_setup
+{
+	uint16_t video_mask;
+	uint16_t video_bits;
+	uint16_t *scroll_x_address;
+	uint16_t *scroll_y_address;
+	uint8_t *tile_bank_address;
+	uint16_t *page_register;
+	uint16_t *mixer_address;
+	uint32_t line_scroll_table;
+	uint32_t line_select_table;
+};
+
+struct race_background_layer_setup
+{
+	uint16_t *scroll_x_address;
+	uint16_t *scroll_y_address;
+	struct tilemap_banks *tile_bank_address;
+	struct tilemap_pages *page_word_address;
+	uint16_t *mixer_address;
+};
+
 struct radio_song
 {
 	const struct song_title_record *title;
@@ -4579,6 +4567,18 @@ struct song_title_record
 {
 	uint16_t x;
 	const uint8_t *text;
+};
+
+struct title_screen_layer_setup
+{
+	uint8_t *tile_bank_address;
+	uint16_t *pages_address;
+	uint16_t *scroll_x_address;
+	uint16_t *scroll_y_address;
+	uint8_t *second_tile_bank_address;
+	uint16_t *second_pages_address;
+	uint16_t *second_scroll_x_address;
+	uint16_t *second_scroll_y_address;
 };
 
 struct demo_caption_cue
@@ -4641,9 +4641,15 @@ enum rom_record_kind
 	ROM_RECORD_sprite_animation,
 	ROM_RECORD_course_entry,
 	ROM_RECORD_screen_view_default,
+	ROM_RECORD_background_registers,
 	ROM_RECORD_background_setup,
+	ROM_RECORD_ranking_background_registers,
+	ROM_RECORD_route_map_registers,
+	ROM_RECORD_road_surface_layer_setup,
+	ROM_RECORD_race_background_layer_setup,
 	ROM_RECORD_radio_song,
 	ROM_RECORD_song_title_record,
+	ROM_RECORD_title_screen_layer_setup,
 	ROM_RECORD_demo_caption_cue,
 	ROM_RECORD_packed_block_entry,
 	ROM_RECORD_remark_routines,
@@ -4718,21 +4724,15 @@ _Static_assert(sizeof(struct screen_hardware) == 0x10, "struct screen_hardware h
 _Static_assert(sizeof(struct hidden_layer_pair) == 0x2, "struct hidden_layer_pair has the size of the program ROM's records");
 _Static_assert(sizeof(struct screen_fade_start) == 0x4, "struct screen_fade_start has the size of the program ROM's records");
 _Static_assert(sizeof(struct stored_duration) == 0x5, "struct stored_duration has the size of the game's blocks");
-_Static_assert(sizeof(struct background_registers) == 0x30, "struct background_registers has the size of the program ROM's records");
 _Static_assert(sizeof(struct bar_picture_bar) == 0x8, "struct bar_picture_bar has the size of the program ROM's records");
 _Static_assert(sizeof(struct course_record) == 0x6, "struct course_record has the size of the program ROM's records");
-_Static_assert(sizeof(struct ranking_background_registers) == 0x30, "struct ranking_background_registers has the size of the program ROM's records");
 _Static_assert(sizeof(struct demo_race_choice) == 0x2, "struct demo_race_choice has the size of the program ROM's records");
 _Static_assert(sizeof(struct attract_lamp_step) == 0x2, "struct attract_lamp_step has the size of the program ROM's records");
-_Static_assert(sizeof(struct route_map_registers) == 0x40, "struct route_map_registers has the size of the program ROM's records");
 _Static_assert(sizeof(struct route_map_leg_car_place) == 0x8, "struct route_map_leg_car_place has the size of the program ROM's records");
 _Static_assert(sizeof(struct stage_result_text) == 0x9, "struct stage_result_text has the size of the program ROM's records");
 _Static_assert(sizeof(struct stage_result_place_text) == 0x6, "struct stage_result_place_text has the size of the program ROM's records");
 _Static_assert(sizeof(struct route_map_landmark_record) == 0x10, "struct route_map_landmark_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct sound_cue) == 0x2, "struct sound_cue has the size of the program ROM's records");
-_Static_assert(sizeof(struct road_surface_layer_setup) == 0x20, "struct road_surface_layer_setup has the size of the program ROM's records");
-_Static_assert(sizeof(struct race_background_layer_setup) == 0x14, "struct race_background_layer_setup has the size of the program ROM's records");
-_Static_assert(sizeof(struct title_screen_layer_setup) == 0x20, "struct title_screen_layer_setup has the size of the program ROM's records");
 _Static_assert(sizeof(struct title_car_record) == 0x10, "struct title_car_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct lcd_text_line) == 0x10, "struct lcd_text_line has the size of the program ROM's records");
 _Static_assert(sizeof(struct mixer_register_set) == 0x50, "struct mixer_register_set has the size of the game's blocks");
@@ -4855,28 +4855,22 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define INPUT_TEST_BYTES(address) ((const uint8_t *)data_at(address))
 #define TEST_MODE_TEXT_BYTES(address) ((const uint8_t *)data_at(address))
 #define STORED_DURATION(address) ((struct stored_duration *)ram(address))
-#define BACKGROUND_REGISTERS(address) ((const struct background_registers *)data_at(address))
 #define FIRST_ATTRACT_CARS(address) ((const uint8_t *)data_at(address))
 #define BAR_PICTURE_BAR(address) ((const struct bar_picture_bar *)data_at(address))
 #define STAFF_CREDITS_CODE_CONTROLS(address) ((const uint8_t *)data_at(address))
 #define CAR_NAME_LETTERS(address) ((const uint8_t *)data_at(address))
 #define COURSE_RECORD(address) ((const struct course_record *)data_at(address))
 #define REJECTED_NAMES(address) ((const uint32_t *)data_at(address))
-#define RANKING_BACKGROUND_REGISTERS(address) ((const struct ranking_background_registers *)data_at(address))
 #define DEMO_RACE_CHOICE(address) ((const struct demo_race_choice *)data_at(address))
 #define ATTRACT_LAMP_STEP(address) ((const struct attract_lamp_step *)data_at(address))
-#define ROUTE_MAP_REGISTERS(address) ((const struct route_map_registers *)data_at(address))
 #define ROUTE_MAP_LEG_CAR_PLACE(address) ((const struct route_map_leg_car_place *)data_at(address))
 #define STAGE_RESULT_TEXT(address) ((const struct stage_result_text *)data_at(address))
 #define STAGE_RESULT_PLACE_TEXT(address) ((const struct stage_result_place_text *)data_at(address))
 #define ROUTE_MAP_LANDMARK_RECORD(address) ((const struct route_map_landmark_record *)data_at(address))
 #define SOUND_CUE(address) ((const struct sound_cue *)data_at(address))
-#define ROAD_SURFACE_LAYER_SETUP(address) ((const struct road_surface_layer_setup *)data_at(address))
 #define ROAD_TILES_CHANGE_BYTES(address) ((const uint8_t *)data_at(address))
-#define RACE_BACKGROUND_LAYER_SETUP(address) ((const struct race_background_layer_setup *)data_at(address))
 #define BACKGROUND_PAGE_WORD_STEPS(address) ((const uint32_t *)data_at(address))
 #define PALETTE_COLOURS(address) ((const uint16_t *)data_at(address))
-#define TITLE_SCREEN_LAYER_SETUP(address) ((const struct title_screen_layer_setup *)data_at(address))
 #define TITLE_WAVE_FRAMES(address) ((const uint16_t *)data_at(address))
 #define TITLE_CAR_RECORD(address) ((const struct title_car_record *)data_at(address))
 #define LCD_TEXT_LINE(address) ((const struct lcd_text_line *)data_at(address))
@@ -5640,6 +5634,15 @@ union object_host
 	} car_radio;
 	struct
 	{
+		const void *unused_0[0x26];
+		uint16_t *scroll_x_address;
+		uint16_t *scroll_y_address;
+		const void *unused_28[0x2];
+		uint16_t *second_scroll_x_address;
+		uint16_t *second_scroll_y_address;
+	} car_select;
+	struct
+	{
 		const void *unused_0[0x5];
 		struct object *car_select;
 	} car_select_entries;
@@ -5752,7 +5755,9 @@ union object_host
 	} pulled_vehicle;
 	struct
 	{
-		const void *unused_0[0x8];
+		const void *unused_0[0x6];
+		uint16_t *scroll_x_address;
+		uint16_t *scroll_y_address;
 		struct tilemap_pages *page_word_address;
 		struct tilemap_banks *tile_bank_address;
 		const uint32_t *next_page_words;
@@ -5818,6 +5823,19 @@ union object_host
 	{
 		const void *unused_0[0x5];
 		struct object *ranking;
+		const void *unused_6[0x1A];
+		uint8_t *tile_bank_address;
+		uint16_t *pages_address;
+		uint16_t *scroll_x_address;
+		uint16_t *scroll_y_address;
+		uint16_t *zoom_x_address;
+		uint16_t *zoom_y_address;
+		uint16_t *zoom_center_x_address;
+		uint16_t *zoom_center_y_address;
+		uint16_t *cleared_scroll_x_address;
+		uint16_t *cleared_scroll_y_address;
+		uint16_t *second_scroll_x_address;
+		uint16_t *second_scroll_y_address;
 	} ranking_background;
 	struct
 	{
@@ -5848,11 +5866,36 @@ union object_host
 	} road_row;
 	struct
 	{
+		const void *unused_0[0x15];
+		uint16_t *page_register;
+	} road_surface;
+	struct
+	{
 		const void *unused_0[0x5];
 		struct object *road;
 		const void *unused_6[0x8];
 		const uint8_t *data;
 	} road_tiles_change;
+	struct
+	{
+		const void *unused_0[0x20];
+		uint16_t *pages_address;
+		uint16_t *scroll_x_address;
+		uint16_t *scroll_y_address;
+		uint16_t *zoom_x_address;
+		uint16_t *zoom_y_address;
+		uint16_t *zoom_center_x_address;
+		uint16_t *zoom_center_y_address;
+		uint16_t *register_scroll_x_address;
+		uint16_t *register_scroll_y_address;
+		uint8_t *tile_bank_address;
+		uint16_t *second_pages_address;
+		uint16_t *second_scroll_x_address;
+		uint16_t *second_scroll_y_address;
+		uint16_t *second_register_scroll_x_address;
+		uint16_t *second_register_scroll_y_address;
+		uint8_t *second_tile_bank_address;
+	} route_map;
 	struct
 	{
 		const void *unused_0[0x5];
@@ -5998,6 +6041,14 @@ union object_host
 	{
 		const void *unused_0[0x20];
 		const uint16_t *wave_times;
+		uint8_t *tile_bank_address;
+		uint16_t *pages_address;
+		uint16_t *scroll_x_address;
+		uint16_t *scroll_y_address;
+		uint8_t *second_tile_bank_address;
+		uint16_t *second_pages_address;
+		uint16_t *second_scroll_x_address;
+		uint16_t *second_scroll_y_address;
 	} title_screen;
 	struct
 	{

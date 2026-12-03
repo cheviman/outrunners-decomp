@@ -751,10 +751,10 @@ scoped object animation 42 frame_countdown s8
 # [R10+], R19": 006960, 006974) and the bits or-ed into video register 2 (0050F2 "or.h [R10+], 204[R24]":
 # E005, E00A)
 struct car_select_tilemap_setup 20 rom
-field car_select_tilemap_setup 00 scroll_x_address u32
-field car_select_tilemap_setup 04 scroll_y_address u32
-field car_select_tilemap_setup 08 second_scroll_x_address u32
-field car_select_tilemap_setup 0C second_scroll_y_address u32
+field car_select_tilemap_setup 00 scroll_x_address u32 video_register_words
+field car_select_tilemap_setup 04 scroll_y_address u32 video_register_words
+field car_select_tilemap_setup 08 second_scroll_x_address u32 video_register_words
+field car_select_tilemap_setup 0C second_scroll_y_address u32 video_register_words
 field car_select_tilemap_setup 10 rowscroll_address u32
 field car_select_tilemap_setup 14 rowselect_address u32
 field car_select_tilemap_setup 18 background u32 background_setup
@@ -2482,18 +2482,18 @@ elements rejected_names u32
 # "movea.w 2C44[PC](R0), R19" by index * C, then "mov.w [R19+], 80[R20]" to AC); census ROM 002C44-002CA3: 20E2B0 20E240
 # 20E292 20E296 20E250 20E252 20E230 20E232 20E292 20E296 20E2A2 20E2A6 for screen 1, 20E2B1 20E244 20E29A... for screen 2
 struct ranking_background_registers 30 rom
-field ranking_background_registers 00 tile_bank_address u32
-field ranking_background_registers 04 pages_address u32
-field ranking_background_registers 08 scroll_x_address u32
-field ranking_background_registers 0C scroll_y_address u32
-field ranking_background_registers 10 zoom_x_address u32
-field ranking_background_registers 14 zoom_y_address u32
-field ranking_background_registers 18 zoom_center_x_address u32
-field ranking_background_registers 1C zoom_center_y_address u32
-field ranking_background_registers 20 cleared_scroll_x_address u32
-field ranking_background_registers 24 cleared_scroll_y_address u32
-field ranking_background_registers 28 second_scroll_x_address u32
-field ranking_background_registers 2C second_scroll_y_address u32
+field ranking_background_registers 00 tile_bank_address u32 tile_bank_values
+field ranking_background_registers 04 pages_address u32 page_select
+field ranking_background_registers 08 scroll_x_address u32 video_register_words
+field ranking_background_registers 0C scroll_y_address u32 video_register_words
+field ranking_background_registers 10 zoom_x_address u32 video_register_words
+field ranking_background_registers 14 zoom_y_address u32 video_register_words
+field ranking_background_registers 18 zoom_center_x_address u32 video_register_words
+field ranking_background_registers 1C zoom_center_y_address u32 video_register_words
+field ranking_background_registers 20 cleared_scroll_x_address u32 video_register_words
+field ranking_background_registers 24 cleared_scroll_y_address u32 video_register_words
+field ranking_background_registers 28 second_scroll_x_address u32 video_register_words
+field ranking_background_registers 2C second_scroll_y_address u32 video_register_words
 002C44  table ranking_background_register_sets  ranking_background_registers
 003463  table game_start_c00074_bytes  u8            # game_mode_play 002F9E "mov.b 3463[PC](R1), C00074" by index (the car select's start); census ROM 003463-003464: 01 03
 003465  table game_end_c00074_bytes  u8              # game_mode_play 00338A "mov.b 3465[PC](R1), C00074" by index (the game's end); census ROM 003465-003466: 00 02
@@ -2515,22 +2515,22 @@ field attract_lamp_step 01 leader u8
 # 47E8[PC](R0), R19" by index * 10, then 0035A7 "mov.w [R19+], 80[R20]" ... to BC); census ROM 0047E8-004867: 20E240 20E292 20E296 20E250 20E252 20E230
 # 20E232 20E212 20E216 20E2B0 20E248 20E2A2 20E2A6 20E222 20E226 20E2B2 for screen 1, 20E244 20E29A... for screen 2
 struct route_map_registers 40 rom
-field route_map_registers 00 pages_address u32
-field route_map_registers 04 scroll_x_address u32
-field route_map_registers 08 scroll_y_address u32
-field route_map_registers 0C zoom_x_address u32
-field route_map_registers 10 zoom_y_address u32
-field route_map_registers 14 zoom_center_x_address u32
-field route_map_registers 18 zoom_center_y_address u32
-field route_map_registers 1C register_scroll_x_address u32
-field route_map_registers 20 register_scroll_y_address u32
-field route_map_registers 24 tile_bank_address u32
-field route_map_registers 28 second_pages_address u32
-field route_map_registers 2C second_scroll_x_address u32
-field route_map_registers 30 second_scroll_y_address u32
-field route_map_registers 34 second_register_scroll_x_address u32
-field route_map_registers 38 second_register_scroll_y_address u32
-field route_map_registers 3C second_tile_bank_address u32
+field route_map_registers 00 pages_address u32 page_select
+field route_map_registers 04 scroll_x_address u32 video_register_words
+field route_map_registers 08 scroll_y_address u32 video_register_words
+field route_map_registers 0C zoom_x_address u32 video_register_words
+field route_map_registers 10 zoom_y_address u32 video_register_words
+field route_map_registers 14 zoom_center_x_address u32 video_register_words
+field route_map_registers 18 zoom_center_y_address u32 video_register_words
+field route_map_registers 1C register_scroll_x_address u32 video_register_words
+field route_map_registers 20 register_scroll_y_address u32 video_register_words
+field route_map_registers 24 tile_bank_address u32 tile_bank_values
+field route_map_registers 28 second_pages_address u32 page_select
+field route_map_registers 2C second_scroll_x_address u32 video_register_words
+field route_map_registers 30 second_scroll_y_address u32 video_register_words
+field route_map_registers 34 second_register_scroll_x_address u32 video_register_words
+field route_map_registers 38 second_register_scroll_y_address u32 video_register_words
+field route_map_registers 3C second_tile_bank_address u32 tile_bank_values
 0047E8  table route_map_register_sets  route_map_registers
 0048B8  table route_map_close_up_pages  u32          # by screen: route_map_update 0036FE "mov.w 48B8[PC](R0), [80[R20]]" (the close-up map's page numbers); census ROM 0048B8-0048BF: 08070605 1211100F
 004868  table route_map_backgrounds  background_setup   # by screen x 2 + its first branch (screen route_branches): route_map_update 003622 "movea.w 4868[PC](R0), R19", for set_up_background
@@ -2866,14 +2866,14 @@ local song_title_show 019348 R10 title_text text_characters   # past x ("mov.h [
 # title_screen_update reads it with [R19+] from 019CD7 "movea.w 1ACCC[PC](R0), R19" (R0 = index << 3, a word
 # each: 32 bytes) into 84-A0
 struct title_screen_layer_setup 20 rom
-field title_screen_layer_setup 00 tile_bank_address u32
-field title_screen_layer_setup 04 pages_address u32
-field title_screen_layer_setup 08 scroll_x_address u32
-field title_screen_layer_setup 0C scroll_y_address u32
-field title_screen_layer_setup 10 second_tile_bank_address u32
-field title_screen_layer_setup 14 second_pages_address u32
-field title_screen_layer_setup 18 second_scroll_x_address u32
-field title_screen_layer_setup 1C second_scroll_y_address u32
+field title_screen_layer_setup 00 tile_bank_address u32 tile_bank_values
+field title_screen_layer_setup 04 pages_address u32 page_select
+field title_screen_layer_setup 08 scroll_x_address u32 video_register_words
+field title_screen_layer_setup 0C scroll_y_address u32 video_register_words
+field title_screen_layer_setup 10 second_tile_bank_address u32 tile_bank_values
+field title_screen_layer_setup 14 second_pages_address u32 page_select
+field title_screen_layer_setup 18 second_scroll_x_address u32 video_register_words
+field title_screen_layer_setup 1C second_scroll_y_address u32 video_register_words
 01ACCC  table title_screen_layer_setups  title_screen_layer_setup   # census ROM 01ACCC-01AD0B (screen 1: 20E2B0 20E240 20E292 20E296 20E2B2 20E248 20E2A2 20E2A6; screen 2: 20E2B1 20E244 20E29A 20E29E 20E2B3 20E24C 20E2AA 20E2AE)
 01AD0C  table title_background_setups  background_setup   # title_screen_update "movea.w 1AD0C[PC](R0), R19" (019D15, R0 = index x 5) for set_up_background; census ROM 01AD0C-01AD33 (screen 1: 05040302 00000101 01 03 01 02 01AD34 01AD64; screen 2: 0F0E0D0C 00000B0B 01 03 01 02 01AD4C 01AD64)
 01ACC0  table  title_logo_car_wave_frames  title_wave_frames  # title_screen_update "movea.b 1ACC0[PC], 80[R20]" (019E16): the frames at which three more logo cars start, closed by 0; census ROM 01ACC0-01ACCB (78 F0 12C 186 1C2 0)

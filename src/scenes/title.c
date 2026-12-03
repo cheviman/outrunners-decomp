@@ -29,8 +29,8 @@ void title_screen_update(void)
 	const struct background_setup *background_setup = NULL;
 	struct object *object = NULL;
 	const struct title_screen_layer_setup *title_screen_layer_setup = NULL;
+	uint16_t *scroll_x_address = NULL, *scroll_x_address_2 = NULL, *second_scroll_x_address = NULL, *scroll_x_address_3 = NULL, *second_scroll_x_address_2 = NULL;
 	uint8_t frames = 0;
-	uint32_t scroll_x_address = 0, scroll_x_address_2 = 0, second_scroll_x_address = 0, scroll_x_address_3 = 0, second_scroll_x_address_2 = 0;
 
 	switch (current_object->state)
 	{
@@ -38,21 +38,21 @@ void title_screen_update(void)
 		screen->route_map_signals &= 0xFFFFFF00u;
 		screen->title_logo_shine = 0u;
 		title_screen_layer_setup = &title_screen_layer_setups[screen->index];
-		current_object->title_screen.tile_bank_address = title_screen_layer_setup->tile_bank_address;
-		current_object->title_screen.pages_address = title_screen_layer_setup->pages_address;
-		current_object->title_screen.scroll_x_address = title_screen_layer_setup->scroll_x_address;
-		current_object->title_screen.scroll_y_address = title_screen_layer_setup->scroll_y_address;
-		current_object->title_screen.second_tile_bank_address = title_screen_layer_setup->second_tile_bank_address;
-		current_object->title_screen.second_pages_address = title_screen_layer_setup->second_pages_address;
-		current_object->title_screen.second_scroll_x_address = title_screen_layer_setup->second_scroll_x_address;
-		current_object->title_screen.second_scroll_y_address = title_screen_layer_setup->second_scroll_y_address;
+		host_of(current_object)->title_screen.tile_bank_address = title_screen_layer_setup->tile_bank_address;
+		host_of(current_object)->title_screen.pages_address = title_screen_layer_setup->pages_address;
+		host_of(current_object)->title_screen.scroll_x_address = title_screen_layer_setup->scroll_x_address;
+		host_of(current_object)->title_screen.scroll_y_address = title_screen_layer_setup->scroll_y_address;
+		host_of(current_object)->title_screen.second_tile_bank_address = title_screen_layer_setup->second_tile_bank_address;
+		host_of(current_object)->title_screen.second_pages_address = title_screen_layer_setup->second_pages_address;
+		host_of(current_object)->title_screen.second_scroll_x_address = title_screen_layer_setup->second_scroll_x_address;
+		host_of(current_object)->title_screen.second_scroll_y_address = title_screen_layer_setup->second_scroll_y_address;
 		background_setup = &title_background_setups[screen->index];
 		set_up_background(background_setup);
-		VIDEO_REGISTER_WORDS(current_object->title_screen.second_scroll_y_address)[0] = 0xFFF0u;
-		VIDEO_REGISTER_WORDS(current_object->title_screen.scroll_x_address)[0] = 0x360u;
-		scroll_x_address = current_object->title_screen.scroll_x_address;
-		VIDEO_REGISTER_WORDS(scroll_x_address)[0] += (screen->car_number * 5u) << 6;
-		VIDEO_REGISTER_WORDS(current_object->title_screen.scroll_y_address)[0] = 0x72u;
+		host_of(current_object)->title_screen.second_scroll_y_address[0] = 0xFFF0u;
+		host_of(current_object)->title_screen.scroll_x_address[0] = 0x360u;
+		scroll_x_address = host_of(current_object)->title_screen.scroll_x_address;
+		scroll_x_address[0] += (screen->car_number * 5u) << 6;
+		host_of(current_object)->title_screen.scroll_y_address[0] = 0x72u;
 		next_attract_car = screen->next_attract_car;
 		screen->attract_car = next_attract_car;
 		screen->next_attract_car = (next_attract_car + 1u) & 7u;
@@ -77,10 +77,10 @@ void title_screen_update(void)
 		return;
 	case 1:
 		title_screen_start_palms();
-		scroll_x_address_2 = current_object->title_screen.scroll_x_address;
-		VIDEO_REGISTER_WORDS(scroll_x_address_2)[0] += 8u;
-		second_scroll_x_address = current_object->title_screen.second_scroll_x_address;
-		VIDEO_REGISTER_WORDS(second_scroll_x_address)[0] += 0x14u;
+		scroll_x_address_2 = host_of(current_object)->title_screen.scroll_x_address;
+		scroll_x_address_2[0] += 8u;
+		second_scroll_x_address = host_of(current_object)->title_screen.second_scroll_x_address;
+		second_scroll_x_address[0] += 0x14u;
 		frames = (uint8_t)current_object->title_screen.frames;
 		current_object->title_screen.frames = (current_object->title_screen.frames & 0xFF00u) | (frames - 1u & 0xFFu);
 		if (frames != 1u)
@@ -115,10 +115,10 @@ void title_screen_update(void)
 		return;
 	case 2:
 		title_screen_start_palms();
-		scroll_x_address_3 = current_object->title_screen.scroll_x_address;
-		VIDEO_REGISTER_WORDS(scroll_x_address_3)[0] += 8u;
-		second_scroll_x_address_2 = current_object->title_screen.second_scroll_x_address;
-		VIDEO_REGISTER_WORDS(second_scroll_x_address_2)[0] += 0x14u;
+		scroll_x_address_3 = host_of(current_object)->title_screen.scroll_x_address;
+		scroll_x_address_3[0] += 8u;
+		second_scroll_x_address_2 = host_of(current_object)->title_screen.second_scroll_x_address;
+		second_scroll_x_address_2[0] += 0x14u;
 		current_object->title_screen.frames++;
 		if (current_object->title_screen.frames != host_of(current_object)->title_screen.wave_times[0])
 			return;

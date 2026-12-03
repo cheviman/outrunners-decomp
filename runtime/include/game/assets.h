@@ -65,7 +65,9 @@ extern const size_t game_link_table_count;
    function of the same record, the one the object will run, whose address lies in the record where the member's
    'kind' says, at its place in the object ('object_place'). A halfword that is how many bytes from its own place to the record it leads to
    (ROM_MEMBER_LINK_SELF) is the pointer to that record. A link that is a number at other times has a value beside
-   it, at the same offset: the number (its pointer is none where it is no link).
+   it, at the same offset: the number (its pointer is none where it is no link). A link into the game's state
+   (ROM_MEMBER_STATE_LINK: the copies of the video registers a tilemap's set-up says) is the place ram() gives for
+   it; none for any value that is no address of the work RAM (0, or past a table, over other data).
    A run of records of one kind ends at the first record that does not lie as the descriptor says; that record
    joins the run as a partial one when its first member lies as said (a list's closing marker shorter than a
    record: the traffic lists' 8000 FFFF, the demo captions' 0000FFFF), its members from the first that does not
@@ -82,7 +84,8 @@ typedef enum
 	ROM_MEMBER_LINK_24,
 	ROM_MEMBER_TOP_BYTE,
 	ROM_MEMBER_OBJECT_LINK,
-	ROM_MEMBER_LINK_SELF
+	ROM_MEMBER_LINK_SELF,
+	ROM_MEMBER_STATE_LINK
 } rom_member_what;
 
 typedef struct

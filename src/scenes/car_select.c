@@ -69,17 +69,17 @@ void car_select_run(void)
 			start_dj_message(dj_message);
 		}
 		setup = &car_select_tilemap_setups[screen->index];
-		current_object->car_select.scroll_x_address = setup->scroll_x_address;
-		current_object->car_select.scroll_y_address = setup->scroll_y_address;
-		current_object->car_select.second_scroll_x_address = setup->second_scroll_x_address;
-		current_object->car_select.second_scroll_y_address = setup->second_scroll_y_address;
+		host_of(current_object)->car_select.scroll_x_address = setup->scroll_x_address;
+		host_of(current_object)->car_select.scroll_y_address = setup->scroll_y_address;
+		host_of(current_object)->car_select.second_scroll_x_address = setup->second_scroll_x_address;
+		host_of(current_object)->car_select.second_scroll_y_address = setup->second_scroll_y_address;
 		current_object->car_select.rowscroll_address = setup->rowscroll_address;
 		current_object->car_select.rowselect_address = setup->rowselect_address;
 		background = setup->background;
 		kept_setup = setup;
 		set_up_background(background);
 		game->video_registers[2] |= kept_setup->video_register_bits;
-		VIDEO_REGISTER_WORDS(current_object->car_select.second_scroll_y_address)[0] = 0xE0u;
+		host_of(current_object)->car_select.second_scroll_y_address[0] = 0xE0u;
 		object = start_object();
 		object->handler = FUNCTION_welcome_letter_start;
 		current_object->state++;
@@ -144,8 +144,8 @@ void car_select_run(void)
 		current_object->car_select.car_chosen = 0u;
 		current_object->car_select.transmission_chosen = 0u;
 		default_car = (uint16_t)((uint32_t)default_car << 7);
-		VIDEO_REGISTER_WORDS(current_object->car_select.scroll_x_address)[0] = 0u - default_car;
-		VIDEO_REGISTER_WORDS(current_object->car_select.scroll_y_address)[0] = 0u;
+		host_of(current_object)->car_select.scroll_x_address[0] = 0u - default_car;
+		host_of(current_object)->car_select.scroll_y_address[0] = 0u;
 		current_object->car_select.angle = (uint32_t)default_car << 2;
 		current_object->car_select.top_scroll = 0u;
 		current_object->car_select.turn = 0;
@@ -257,7 +257,7 @@ void car_select_run(void)
 					new_angle = (uint16_t)(current_object->car_select.angle - 0x20u);
 				}
 				current_object->car_select.angle = new_angle;
-				VIDEO_REGISTER_WORDS(current_object->car_select.scroll_x_address)[0] = 0u - (new_angle >> 2);
+				host_of(current_object)->car_select.scroll_x_address[0] = 0u - (new_angle >> 2);
 				if ((uint8_t)current_object->car_select.turn == 0u)
 				{
 					wheel_position = screen->wheel;
@@ -457,13 +457,13 @@ void car_select_turn_to_choice(void)
 			{
 				turntable_angle -= 0x20u;
 				current_object->car_select.angle = turntable_angle;
-				VIDEO_REGISTER_WORDS(current_object->car_select.scroll_x_address)[0] = 0u - (turntable_angle >> 2);
+				host_of(current_object)->car_select.scroll_x_address[0] = 0u - (turntable_angle >> 2);
 				car_select_skew_floor_previous();
 				return;
 			}
 			turntable_angle += 0x20u;
 			current_object->car_select.angle = turntable_angle;
-			VIDEO_REGISTER_WORDS(current_object->car_select.scroll_x_address)[0] = 0u - (turntable_angle >> 2);
+			host_of(current_object)->car_select.scroll_x_address[0] = 0u - (turntable_angle >> 2);
 			car_select_skew_floor_next();
 			return;
 		}
@@ -479,13 +479,13 @@ void car_select_turn_to_choice(void)
 			{
 				turntable_angle -= 0x20u;
 				current_object->car_select.angle = turntable_angle;
-				VIDEO_REGISTER_WORDS(current_object->car_select.scroll_x_address)[0] = 0u - (turntable_angle >> 2);
+				host_of(current_object)->car_select.scroll_x_address[0] = 0u - (turntable_angle >> 2);
 				car_select_skew_floor_previous();
 				return;
 			}
 			turntable_angle += 0x20u;
 			current_object->car_select.angle = turntable_angle;
-			VIDEO_REGISTER_WORDS(current_object->car_select.scroll_x_address)[0] = 0u - (turntable_angle >> 2);
+			host_of(current_object)->car_select.scroll_x_address[0] = 0u - (turntable_angle >> 2);
 			car_select_skew_floor_next();
 			return;
 		}
@@ -1159,9 +1159,9 @@ void transmission_choice_run(void)
 	uint32_t transmission = 0;
 	struct object *object = NULL;
 	const struct palette_block_list *colour_list = NULL;
+	uint16_t *second_scroll_y_address = NULL, *second_scroll_x_address = NULL;
 	uint8_t slide_frames = 0;
 	uint16_t panels_y = 0;
-	uint32_t second_scroll_y_address = 0, second_scroll_x_address = 0;
 
 	switch (current_object->state)
 	{
@@ -1177,9 +1177,9 @@ void transmission_choice_run(void)
 	case 1:
 		object = host_of(current_object)->transmission_choice.car_select;
 		current_object->y -= 0x10u;
-		second_scroll_y_address = object->car_select.second_scroll_y_address;
-		panels_y = VIDEO_REGISTER_WORDS(second_scroll_y_address)[0];
-		VIDEO_REGISTER_WORDS(second_scroll_y_address)[0] = panels_y - 0x10u;
+		second_scroll_y_address = host_of(object)->car_select.second_scroll_y_address;
+		panels_y = second_scroll_y_address[0];
+		second_scroll_y_address[0] = panels_y - 0x10u;
 		if (panels_y != 0x10u)
 			return;
 		current_object->state++;
@@ -1201,8 +1201,8 @@ void transmission_choice_run(void)
 			object = host_of(current_object)->transmission_choice.car_select;
 			slide_step = (uint16_t)current_object->transmission_choice.slide_step;
 			current_object->x += slide_step;
-			second_scroll_x_address = object->car_select.second_scroll_x_address;
-			VIDEO_REGISTER_WORDS(second_scroll_x_address)[0] += slide_step;
+			second_scroll_x_address = host_of(object)->car_select.second_scroll_x_address;
+			second_scroll_x_address[0] += slide_step;
 			slide_frames = current_object->transmission_choice.slide_frames;
 			current_object->transmission_choice.slide_frames = slide_frames - 1u;
 			if (slide_frames == 1u)
@@ -1225,8 +1225,8 @@ void transmission_choice_run(void)
 		object = host_of(current_object)->transmission_choice.car_select;
 		slide_step = (uint16_t)current_object->transmission_choice.slide_step;
 		current_object->x += slide_step;
-		second_scroll_x_address = object->car_select.second_scroll_x_address;
-		VIDEO_REGISTER_WORDS(second_scroll_x_address)[0] += slide_step;
+		second_scroll_x_address = host_of(object)->car_select.second_scroll_x_address;
+		second_scroll_x_address[0] += slide_step;
 		slide_frames = current_object->transmission_choice.slide_frames;
 		current_object->transmission_choice.slide_frames = slide_frames - 1u;
 		if (slide_frames == 1u)

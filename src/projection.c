@@ -334,6 +334,7 @@ enum object_family
 	OBJECT_FAMILY_car_name_letter,
 	OBJECT_FAMILY_car_presentation,
 	OBJECT_FAMILY_car_radio,
+	OBJECT_FAMILY_car_select,
 	OBJECT_FAMILY_car_select_entries,
 	OBJECT_FAMILY_choice_flag,
 	OBJECT_FAMILY_choice_flag_number,
@@ -365,7 +366,9 @@ enum object_family
 	OBJECT_FAMILY_road_crosser,
 	OBJECT_FAMILY_road_object_stream,
 	OBJECT_FAMILY_road_row,
+	OBJECT_FAMILY_road_surface,
 	OBJECT_FAMILY_road_tiles_change,
+	OBJECT_FAMILY_route_map,
 	OBJECT_FAMILY_route_map_car,
 	OBJECT_FAMILY_route_map_checkpoint,
 	OBJECT_FAMILY_route_map_landmark,
@@ -417,12 +420,15 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_ranking_background_update] = OBJECT_FAMILY_ranking_background,
 	[FUNCTION_ranking_course_banner_update] = OBJECT_FAMILY_ranking_course_banner,
 	[FUNCTION_ranking_record_character_update] = OBJECT_FAMILY_ranking_record_character,
+	[FUNCTION_route_map_update] = OBJECT_FAMILY_route_map,
 	[FUNCTION_route_map_car_update] = OBJECT_FAMILY_route_map_car,
 	[FUNCTION_route_map_sign_update] = OBJECT_FAMILY_route_map_sign,
 	[FUNCTION_route_map_landmark_update] = OBJECT_FAMILY_route_map_landmark,
 	[FUNCTION_route_map_leg_show] = OBJECT_FAMILY_route_map_leg,
 	[FUNCTION_route_map_leg_car_show] = OBJECT_FAMILY_route_map_leg_car,
 	[FUNCTION_route_map_checkpoint_show] = OBJECT_FAMILY_route_map_checkpoint,
+	[FUNCTION_car_select_start] = OBJECT_FAMILY_car_select,
+	[FUNCTION_car_select_run] = OBJECT_FAMILY_car_select,
 	[FUNCTION_car_attendant_run] = OBJECT_FAMILY_car_attendant,
 	[FUNCTION_turntable_car_show] = OBJECT_FAMILY_turntable_car,
 	[FUNCTION_turntable_scenery_show] = OBJECT_FAMILY_turntable_scenery,
@@ -491,6 +497,7 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_goal_actor_passenger_start] = OBJECT_FAMILY_goal_actor,
 	[FUNCTION_goal_actor_start] = OBJECT_FAMILY_goal_actor,
 	[FUNCTION_goal_actor_run] = OBJECT_FAMILY_goal_actor,
+	[FUNCTION_road_surface_update] = OBJECT_FAMILY_road_surface,
 	[FUNCTION_road_tiles_change_update] = OBJECT_FAMILY_road_tiles_change,
 	[FUNCTION_race_background_update] = OBJECT_FAMILY_race_background,
 	[FUNCTION_race_background_lower_animation_wait] = OBJECT_FAMILY_race_background_lower_animation,
@@ -642,6 +649,12 @@ static void object_project(struct object *object, const union object_host *host)
 		object->car_radio.title = ram_link_address(host->car_radio.title, object->car_radio.title);
 		object->car_radio.remark_list = rom_address(host->car_radio.remark_list, 0u);
 		break;
+	case OBJECT_FAMILY_car_select:
+		object->car_select.scroll_x_address = ram_link_address(host->car_select.scroll_x_address, object->car_select.scroll_x_address);
+		object->car_select.scroll_y_address = ram_link_address(host->car_select.scroll_y_address, object->car_select.scroll_y_address);
+		object->car_select.second_scroll_x_address = ram_link_address(host->car_select.second_scroll_x_address, object->car_select.second_scroll_x_address);
+		object->car_select.second_scroll_y_address = ram_link_address(host->car_select.second_scroll_y_address, object->car_select.second_scroll_y_address);
+		break;
 	case OBJECT_FAMILY_car_select_entries:
 		object->car_select_entries.car_select = ram_link_address(host->car_select_entries.car_select, object->car_select_entries.car_select);
 		break;
@@ -710,6 +723,8 @@ static void object_project(struct object *object, const union object_host *host)
 		object->pulled_vehicle.hit_box = rom_address(host->pulled_vehicle.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_race_background:
+		object->race_background.scroll_x_address = ram_link_address(host->race_background.scroll_x_address, object->race_background.scroll_x_address);
+		object->race_background.scroll_y_address = ram_link_address(host->race_background.scroll_y_address, object->race_background.scroll_y_address);
 		object->race_background.page_word_address = ram_link_address(host->race_background.page_word_address, object->race_background.page_word_address);
 		object->race_background.tile_bank_address = ram_link_address(host->race_background.tile_bank_address, object->race_background.tile_bank_address);
 		object->race_background.next_page_words = rom_address(host->race_background.next_page_words, 0u);
@@ -737,6 +752,18 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_ranking_background:
 		object->ranking_background.ranking = ram_link_address(host->ranking_background.ranking, object->ranking_background.ranking);
+		object->ranking_background.tile_bank_address = ram_link_address(host->ranking_background.tile_bank_address, object->ranking_background.tile_bank_address);
+		object->ranking_background.pages_address = ram_link_address(host->ranking_background.pages_address, object->ranking_background.pages_address);
+		object->ranking_background.scroll_x_address = ram_link_address(host->ranking_background.scroll_x_address, object->ranking_background.scroll_x_address);
+		object->ranking_background.scroll_y_address = ram_link_address(host->ranking_background.scroll_y_address, object->ranking_background.scroll_y_address);
+		object->ranking_background.zoom_x_address = ram_link_address(host->ranking_background.zoom_x_address, object->ranking_background.zoom_x_address);
+		object->ranking_background.zoom_y_address = ram_link_address(host->ranking_background.zoom_y_address, object->ranking_background.zoom_y_address);
+		object->ranking_background.zoom_center_x_address = ram_link_address(host->ranking_background.zoom_center_x_address, object->ranking_background.zoom_center_x_address);
+		object->ranking_background.zoom_center_y_address = ram_link_address(host->ranking_background.zoom_center_y_address, object->ranking_background.zoom_center_y_address);
+		object->ranking_background.cleared_scroll_x_address = ram_link_address(host->ranking_background.cleared_scroll_x_address, object->ranking_background.cleared_scroll_x_address);
+		object->ranking_background.cleared_scroll_y_address = ram_link_address(host->ranking_background.cleared_scroll_y_address, object->ranking_background.cleared_scroll_y_address);
+		object->ranking_background.second_scroll_x_address = ram_link_address(host->ranking_background.second_scroll_x_address, object->ranking_background.second_scroll_x_address);
+		object->ranking_background.second_scroll_y_address = ram_link_address(host->ranking_background.second_scroll_y_address, object->ranking_background.second_scroll_y_address);
 		break;
 	case OBJECT_FAMILY_ranking_course_banner:
 		object->ranking_course_banner.ranking = ram_link_address(host->ranking_course_banner.ranking, object->ranking_course_banner.ranking);
@@ -754,9 +781,30 @@ static void object_project(struct object *object, const union object_host *host)
 		object->road_row.record = rom_address(host->road_row.record, 0u);
 		object->road_row.hit_box = rom_address(host->road_row.hit_box, 0u);
 		break;
+	case OBJECT_FAMILY_road_surface:
+		object->road_surface.page_register = ram_link_address(host->road_surface.page_register, object->road_surface.page_register);
+		break;
 	case OBJECT_FAMILY_road_tiles_change:
 		object->road_tiles_change.road = ram_link_address(host->road_tiles_change.road, object->road_tiles_change.road);
 		object->road_tiles_change.data = rom_address(host->road_tiles_change.data, 0u);
+		break;
+	case OBJECT_FAMILY_route_map:
+		object->route_map.pages_address = ram_link_address(host->route_map.pages_address, object->route_map.pages_address);
+		object->route_map.scroll_x_address = ram_link_address(host->route_map.scroll_x_address, object->route_map.scroll_x_address);
+		object->route_map.scroll_y_address = ram_link_address(host->route_map.scroll_y_address, object->route_map.scroll_y_address);
+		object->route_map.zoom_x_address = ram_link_address(host->route_map.zoom_x_address, object->route_map.zoom_x_address);
+		object->route_map.zoom_y_address = ram_link_address(host->route_map.zoom_y_address, object->route_map.zoom_y_address);
+		object->route_map.zoom_center_x_address = ram_link_address(host->route_map.zoom_center_x_address, object->route_map.zoom_center_x_address);
+		object->route_map.zoom_center_y_address = ram_link_address(host->route_map.zoom_center_y_address, object->route_map.zoom_center_y_address);
+		object->route_map.register_scroll_x_address = ram_link_address(host->route_map.register_scroll_x_address, object->route_map.register_scroll_x_address);
+		object->route_map.register_scroll_y_address = ram_link_address(host->route_map.register_scroll_y_address, object->route_map.register_scroll_y_address);
+		object->route_map.tile_bank_address = ram_link_address(host->route_map.tile_bank_address, object->route_map.tile_bank_address);
+		object->route_map.second_pages_address = ram_link_address(host->route_map.second_pages_address, object->route_map.second_pages_address);
+		object->route_map.second_scroll_x_address = ram_link_address(host->route_map.second_scroll_x_address, object->route_map.second_scroll_x_address);
+		object->route_map.second_scroll_y_address = ram_link_address(host->route_map.second_scroll_y_address, object->route_map.second_scroll_y_address);
+		object->route_map.second_register_scroll_x_address = ram_link_address(host->route_map.second_register_scroll_x_address, object->route_map.second_register_scroll_x_address);
+		object->route_map.second_register_scroll_y_address = ram_link_address(host->route_map.second_register_scroll_y_address, object->route_map.second_register_scroll_y_address);
+		object->route_map.second_tile_bank_address = ram_link_address(host->route_map.second_tile_bank_address, object->route_map.second_tile_bank_address);
 		break;
 	case OBJECT_FAMILY_route_map_car:
 		object->route_map_car.route_map = ram_link_address(host->route_map_car.route_map, object->route_map_car.route_map);
@@ -842,6 +890,14 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_title_screen:
 		object->title_screen.wave_times = rom_address(host->title_screen.wave_times, 0u);
+		object->title_screen.tile_bank_address = ram_link_address(host->title_screen.tile_bank_address, object->title_screen.tile_bank_address);
+		object->title_screen.pages_address = ram_link_address(host->title_screen.pages_address, object->title_screen.pages_address);
+		object->title_screen.scroll_x_address = ram_link_address(host->title_screen.scroll_x_address, object->title_screen.scroll_x_address);
+		object->title_screen.scroll_y_address = ram_link_address(host->title_screen.scroll_y_address, object->title_screen.scroll_y_address);
+		object->title_screen.second_tile_bank_address = ram_link_address(host->title_screen.second_tile_bank_address, object->title_screen.second_tile_bank_address);
+		object->title_screen.second_pages_address = ram_link_address(host->title_screen.second_pages_address, object->title_screen.second_pages_address);
+		object->title_screen.second_scroll_x_address = ram_link_address(host->title_screen.second_scroll_x_address, object->title_screen.second_scroll_x_address);
+		object->title_screen.second_scroll_y_address = ram_link_address(host->title_screen.second_scroll_y_address, object->title_screen.second_scroll_y_address);
 		break;
 	case OBJECT_FAMILY_traffic:
 		object->traffic.leader = ram_link_address(host->traffic.leader, object->traffic.leader);
@@ -932,6 +988,12 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->car_radio.title = ram_link(object->car_radio.title);
 		host->car_radio.remark_list = rom_view_link(ROM_RECORD_remark_routines, object->car_radio.remark_list, 0u);
 		break;
+	case OBJECT_FAMILY_car_select:
+		host->car_select.scroll_x_address = ram_link(object->car_select.scroll_x_address);
+		host->car_select.scroll_y_address = ram_link(object->car_select.scroll_y_address);
+		host->car_select.second_scroll_x_address = ram_link(object->car_select.second_scroll_x_address);
+		host->car_select.second_scroll_y_address = ram_link(object->car_select.second_scroll_y_address);
+		break;
 	case OBJECT_FAMILY_car_select_entries:
 		host->car_select_entries.car_select = ram_link(object->car_select_entries.car_select);
 		break;
@@ -1002,6 +1064,8 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->pulled_vehicle.hit_box = rom_place(object->pulled_vehicle.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_race_background:
+		host->race_background.scroll_x_address = ram_link(object->race_background.scroll_x_address);
+		host->race_background.scroll_y_address = ram_link(object->race_background.scroll_y_address);
 		host->race_background.page_word_address = ram_link(object->race_background.page_word_address);
 		host->race_background.tile_bank_address = ram_link(object->race_background.tile_bank_address);
 		host->race_background.next_page_words = rom_place(object->race_background.next_page_words, 0u);
@@ -1029,6 +1093,18 @@ static void object_unproject(const struct object *object, union object_host *hos
 		break;
 	case OBJECT_FAMILY_ranking_background:
 		host->ranking_background.ranking = ram_link(object->ranking_background.ranking);
+		host->ranking_background.tile_bank_address = ram_link(object->ranking_background.tile_bank_address);
+		host->ranking_background.pages_address = ram_link(object->ranking_background.pages_address);
+		host->ranking_background.scroll_x_address = ram_link(object->ranking_background.scroll_x_address);
+		host->ranking_background.scroll_y_address = ram_link(object->ranking_background.scroll_y_address);
+		host->ranking_background.zoom_x_address = ram_link(object->ranking_background.zoom_x_address);
+		host->ranking_background.zoom_y_address = ram_link(object->ranking_background.zoom_y_address);
+		host->ranking_background.zoom_center_x_address = ram_link(object->ranking_background.zoom_center_x_address);
+		host->ranking_background.zoom_center_y_address = ram_link(object->ranking_background.zoom_center_y_address);
+		host->ranking_background.cleared_scroll_x_address = ram_link(object->ranking_background.cleared_scroll_x_address);
+		host->ranking_background.cleared_scroll_y_address = ram_link(object->ranking_background.cleared_scroll_y_address);
+		host->ranking_background.second_scroll_x_address = ram_link(object->ranking_background.second_scroll_x_address);
+		host->ranking_background.second_scroll_y_address = ram_link(object->ranking_background.second_scroll_y_address);
 		break;
 	case OBJECT_FAMILY_ranking_course_banner:
 		host->ranking_course_banner.ranking = ram_link(object->ranking_course_banner.ranking);
@@ -1046,9 +1122,30 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->road_row.record = rom_place(object->road_row.record, 0u);
 		host->road_row.hit_box = rom_place(object->road_row.hit_box, 0u);
 		break;
+	case OBJECT_FAMILY_road_surface:
+		host->road_surface.page_register = ram_link(object->road_surface.page_register);
+		break;
 	case OBJECT_FAMILY_road_tiles_change:
 		host->road_tiles_change.road = ram_link(object->road_tiles_change.road);
 		host->road_tiles_change.data = rom_place(object->road_tiles_change.data, 0u);
+		break;
+	case OBJECT_FAMILY_route_map:
+		host->route_map.pages_address = ram_link(object->route_map.pages_address);
+		host->route_map.scroll_x_address = ram_link(object->route_map.scroll_x_address);
+		host->route_map.scroll_y_address = ram_link(object->route_map.scroll_y_address);
+		host->route_map.zoom_x_address = ram_link(object->route_map.zoom_x_address);
+		host->route_map.zoom_y_address = ram_link(object->route_map.zoom_y_address);
+		host->route_map.zoom_center_x_address = ram_link(object->route_map.zoom_center_x_address);
+		host->route_map.zoom_center_y_address = ram_link(object->route_map.zoom_center_y_address);
+		host->route_map.register_scroll_x_address = ram_link(object->route_map.register_scroll_x_address);
+		host->route_map.register_scroll_y_address = ram_link(object->route_map.register_scroll_y_address);
+		host->route_map.tile_bank_address = ram_link(object->route_map.tile_bank_address);
+		host->route_map.second_pages_address = ram_link(object->route_map.second_pages_address);
+		host->route_map.second_scroll_x_address = ram_link(object->route_map.second_scroll_x_address);
+		host->route_map.second_scroll_y_address = ram_link(object->route_map.second_scroll_y_address);
+		host->route_map.second_register_scroll_x_address = ram_link(object->route_map.second_register_scroll_x_address);
+		host->route_map.second_register_scroll_y_address = ram_link(object->route_map.second_register_scroll_y_address);
+		host->route_map.second_tile_bank_address = ram_link(object->route_map.second_tile_bank_address);
 		break;
 	case OBJECT_FAMILY_route_map_car:
 		host->route_map_car.route_map = ram_link(object->route_map_car.route_map);
@@ -1137,6 +1234,14 @@ static void object_unproject(const struct object *object, union object_host *hos
 		break;
 	case OBJECT_FAMILY_title_screen:
 		host->title_screen.wave_times = rom_place(object->title_screen.wave_times, 0u);
+		host->title_screen.tile_bank_address = ram_link(object->title_screen.tile_bank_address);
+		host->title_screen.pages_address = ram_link(object->title_screen.pages_address);
+		host->title_screen.scroll_x_address = ram_link(object->title_screen.scroll_x_address);
+		host->title_screen.scroll_y_address = ram_link(object->title_screen.scroll_y_address);
+		host->title_screen.second_tile_bank_address = ram_link(object->title_screen.second_tile_bank_address);
+		host->title_screen.second_pages_address = ram_link(object->title_screen.second_pages_address);
+		host->title_screen.second_scroll_x_address = ram_link(object->title_screen.second_scroll_x_address);
+		host->title_screen.second_scroll_y_address = ram_link(object->title_screen.second_scroll_y_address);
 		break;
 	case OBJECT_FAMILY_traffic:
 		host->traffic.leader = ram_link(object->traffic.leader);
@@ -1200,16 +1305,42 @@ static void spare_object_project(struct object *object, const union object_host 
 		object->race_background.next_page_words = linked.race_background.next_page_words;
 	if (host->car_radio.remark_list != NULL)
 		object->car_radio.remark_list = linked.car_radio.remark_list;
+	if (host->road_surface.page_register != NULL)
+		object->road_surface.page_register = linked.road_surface.page_register;
 	if (host->flashing_scenery.hit_box != NULL)
 		object->flashing_scenery.hit_box = linked.flashing_scenery.hit_box;
 	if (host->backdrop.data != NULL)
 		object->backdrop.data = linked.backdrop.data;
 	if (host->goal_actor.step != NULL)
 		object->goal_actor.step = linked.goal_actor.step;
+	if (host->ranking_background.scroll_x_address != NULL)
+		object->ranking_background.scroll_x_address = linked.ranking_background.scroll_x_address;
+	if (host->ranking_background.scroll_y_address != NULL)
+		object->ranking_background.scroll_y_address = linked.ranking_background.scroll_y_address;
 	if (host->race_car.driver_places != NULL)
 		object->race_car.driver_places = linked.race_car.driver_places;
+	if (host->ranking_background.zoom_y_address != NULL)
+		object->ranking_background.zoom_y_address = linked.ranking_background.zoom_y_address;
+	if (host->car_select.scroll_x_address != NULL)
+		object->car_select.scroll_x_address = linked.car_select.scroll_x_address;
+	if (host->car_select.scroll_y_address != NULL)
+		object->car_select.scroll_y_address = linked.car_select.scroll_y_address;
 	if (host->race_car.passenger_places != NULL)
 		object->race_car.passenger_places = linked.race_car.passenger_places;
+	if (host->ranking_background.cleared_scroll_y_address != NULL)
+		object->ranking_background.cleared_scroll_y_address = linked.ranking_background.cleared_scroll_y_address;
+	if (host->car_select.second_scroll_x_address != NULL)
+		object->car_select.second_scroll_x_address = linked.car_select.second_scroll_x_address;
+	if (host->car_select.second_scroll_y_address != NULL)
+		object->car_select.second_scroll_y_address = linked.car_select.second_scroll_y_address;
+	if (host->route_map.second_scroll_y_address != NULL)
+		object->route_map.second_scroll_y_address = linked.route_map.second_scroll_y_address;
+	if (host->route_map.second_register_scroll_x_address != NULL)
+		object->route_map.second_register_scroll_x_address = linked.route_map.second_register_scroll_x_address;
+	if (host->route_map.second_register_scroll_y_address != NULL)
+		object->route_map.second_register_scroll_y_address = linked.route_map.second_register_scroll_y_address;
+	if (host->route_map.second_tile_bank_address != NULL)
+		object->route_map.second_tile_bank_address = linked.route_map.second_tile_bank_address;
 	if (host->race_car.spray_2_animations != NULL)
 		object->race_car.spray_2_animations = linked.race_car.spray_2_animations;
 	if (host->race_car.spray_2_places != NULL)
@@ -1316,6 +1447,16 @@ void object_sync_field(const struct object *object, const void *place)
 		if (slot == offsetof(struct object, car_radio.remark_list) / 4u)
 			host->car_radio.remark_list = rom_view_link(ROM_RECORD_remark_routines, object->car_radio.remark_list, 0u);
 		break;
+	case OBJECT_FAMILY_car_select:
+		if (slot == offsetof(struct object, car_select.scroll_x_address) / 4u)
+			host->car_select.scroll_x_address = ram_link(object->car_select.scroll_x_address);
+		if (slot == offsetof(struct object, car_select.scroll_y_address) / 4u)
+			host->car_select.scroll_y_address = ram_link(object->car_select.scroll_y_address);
+		if (slot == offsetof(struct object, car_select.second_scroll_x_address) / 4u)
+			host->car_select.second_scroll_x_address = ram_link(object->car_select.second_scroll_x_address);
+		if (slot == offsetof(struct object, car_select.second_scroll_y_address) / 4u)
+			host->car_select.second_scroll_y_address = ram_link(object->car_select.second_scroll_y_address);
+		break;
 	case OBJECT_FAMILY_car_select_entries:
 		if (slot == offsetof(struct object, car_select_entries.car_select) / 4u)
 			host->car_select_entries.car_select = ram_link(object->car_select_entries.car_select);
@@ -1416,6 +1557,10 @@ void object_sync_field(const struct object *object, const void *place)
 			host->pulled_vehicle.hit_box = rom_place(object->pulled_vehicle.hit_box, 0u);
 		break;
 	case OBJECT_FAMILY_race_background:
+		if (slot == offsetof(struct object, race_background.scroll_x_address) / 4u)
+			host->race_background.scroll_x_address = ram_link(object->race_background.scroll_x_address);
+		if (slot == offsetof(struct object, race_background.scroll_y_address) / 4u)
+			host->race_background.scroll_y_address = ram_link(object->race_background.scroll_y_address);
 		if (slot == offsetof(struct object, race_background.page_word_address) / 4u)
 			host->race_background.page_word_address = ram_link(object->race_background.page_word_address);
 		if (slot == offsetof(struct object, race_background.tile_bank_address) / 4u)
@@ -1458,6 +1603,30 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_ranking_background:
 		if (slot == offsetof(struct object, ranking_background.ranking) / 4u)
 			host->ranking_background.ranking = ram_link(object->ranking_background.ranking);
+		if (slot == offsetof(struct object, ranking_background.tile_bank_address) / 4u)
+			host->ranking_background.tile_bank_address = ram_link(object->ranking_background.tile_bank_address);
+		if (slot == offsetof(struct object, ranking_background.pages_address) / 4u)
+			host->ranking_background.pages_address = ram_link(object->ranking_background.pages_address);
+		if (slot == offsetof(struct object, ranking_background.scroll_x_address) / 4u)
+			host->ranking_background.scroll_x_address = ram_link(object->ranking_background.scroll_x_address);
+		if (slot == offsetof(struct object, ranking_background.scroll_y_address) / 4u)
+			host->ranking_background.scroll_y_address = ram_link(object->ranking_background.scroll_y_address);
+		if (slot == offsetof(struct object, ranking_background.zoom_x_address) / 4u)
+			host->ranking_background.zoom_x_address = ram_link(object->ranking_background.zoom_x_address);
+		if (slot == offsetof(struct object, ranking_background.zoom_y_address) / 4u)
+			host->ranking_background.zoom_y_address = ram_link(object->ranking_background.zoom_y_address);
+		if (slot == offsetof(struct object, ranking_background.zoom_center_x_address) / 4u)
+			host->ranking_background.zoom_center_x_address = ram_link(object->ranking_background.zoom_center_x_address);
+		if (slot == offsetof(struct object, ranking_background.zoom_center_y_address) / 4u)
+			host->ranking_background.zoom_center_y_address = ram_link(object->ranking_background.zoom_center_y_address);
+		if (slot == offsetof(struct object, ranking_background.cleared_scroll_x_address) / 4u)
+			host->ranking_background.cleared_scroll_x_address = ram_link(object->ranking_background.cleared_scroll_x_address);
+		if (slot == offsetof(struct object, ranking_background.cleared_scroll_y_address) / 4u)
+			host->ranking_background.cleared_scroll_y_address = ram_link(object->ranking_background.cleared_scroll_y_address);
+		if (slot == offsetof(struct object, ranking_background.second_scroll_x_address) / 4u)
+			host->ranking_background.second_scroll_x_address = ram_link(object->ranking_background.second_scroll_x_address);
+		if (slot == offsetof(struct object, ranking_background.second_scroll_y_address) / 4u)
+			host->ranking_background.second_scroll_y_address = ram_link(object->ranking_background.second_scroll_y_address);
 		break;
 	case OBJECT_FAMILY_ranking_course_banner:
 		if (slot == offsetof(struct object, ranking_course_banner.ranking) / 4u)
@@ -1481,11 +1650,49 @@ void object_sync_field(const struct object *object, const void *place)
 		if (slot == offsetof(struct object, road_row.hit_box) / 4u)
 			host->road_row.hit_box = rom_place(object->road_row.hit_box, 0u);
 		break;
+	case OBJECT_FAMILY_road_surface:
+		if (slot == offsetof(struct object, road_surface.page_register) / 4u)
+			host->road_surface.page_register = ram_link(object->road_surface.page_register);
+		break;
 	case OBJECT_FAMILY_road_tiles_change:
 		if (slot == offsetof(struct object, road_tiles_change.road) / 4u)
 			host->road_tiles_change.road = ram_link(object->road_tiles_change.road);
 		if (slot == offsetof(struct object, road_tiles_change.data) / 4u)
 			host->road_tiles_change.data = rom_place(object->road_tiles_change.data, 0u);
+		break;
+	case OBJECT_FAMILY_route_map:
+		if (slot == offsetof(struct object, route_map.pages_address) / 4u)
+			host->route_map.pages_address = ram_link(object->route_map.pages_address);
+		if (slot == offsetof(struct object, route_map.scroll_x_address) / 4u)
+			host->route_map.scroll_x_address = ram_link(object->route_map.scroll_x_address);
+		if (slot == offsetof(struct object, route_map.scroll_y_address) / 4u)
+			host->route_map.scroll_y_address = ram_link(object->route_map.scroll_y_address);
+		if (slot == offsetof(struct object, route_map.zoom_x_address) / 4u)
+			host->route_map.zoom_x_address = ram_link(object->route_map.zoom_x_address);
+		if (slot == offsetof(struct object, route_map.zoom_y_address) / 4u)
+			host->route_map.zoom_y_address = ram_link(object->route_map.zoom_y_address);
+		if (slot == offsetof(struct object, route_map.zoom_center_x_address) / 4u)
+			host->route_map.zoom_center_x_address = ram_link(object->route_map.zoom_center_x_address);
+		if (slot == offsetof(struct object, route_map.zoom_center_y_address) / 4u)
+			host->route_map.zoom_center_y_address = ram_link(object->route_map.zoom_center_y_address);
+		if (slot == offsetof(struct object, route_map.register_scroll_x_address) / 4u)
+			host->route_map.register_scroll_x_address = ram_link(object->route_map.register_scroll_x_address);
+		if (slot == offsetof(struct object, route_map.register_scroll_y_address) / 4u)
+			host->route_map.register_scroll_y_address = ram_link(object->route_map.register_scroll_y_address);
+		if (slot == offsetof(struct object, route_map.tile_bank_address) / 4u)
+			host->route_map.tile_bank_address = ram_link(object->route_map.tile_bank_address);
+		if (slot == offsetof(struct object, route_map.second_pages_address) / 4u)
+			host->route_map.second_pages_address = ram_link(object->route_map.second_pages_address);
+		if (slot == offsetof(struct object, route_map.second_scroll_x_address) / 4u)
+			host->route_map.second_scroll_x_address = ram_link(object->route_map.second_scroll_x_address);
+		if (slot == offsetof(struct object, route_map.second_scroll_y_address) / 4u)
+			host->route_map.second_scroll_y_address = ram_link(object->route_map.second_scroll_y_address);
+		if (slot == offsetof(struct object, route_map.second_register_scroll_x_address) / 4u)
+			host->route_map.second_register_scroll_x_address = ram_link(object->route_map.second_register_scroll_x_address);
+		if (slot == offsetof(struct object, route_map.second_register_scroll_y_address) / 4u)
+			host->route_map.second_register_scroll_y_address = ram_link(object->route_map.second_register_scroll_y_address);
+		if (slot == offsetof(struct object, route_map.second_tile_bank_address) / 4u)
+			host->route_map.second_tile_bank_address = ram_link(object->route_map.second_tile_bank_address);
 		break;
 	case OBJECT_FAMILY_route_map_car:
 		if (slot == offsetof(struct object, route_map_car.route_map) / 4u)
@@ -1607,6 +1814,22 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_title_screen:
 		if (slot == offsetof(struct object, title_screen.wave_times) / 4u)
 			host->title_screen.wave_times = rom_place(object->title_screen.wave_times, 0u);
+		if (slot == offsetof(struct object, title_screen.tile_bank_address) / 4u)
+			host->title_screen.tile_bank_address = ram_link(object->title_screen.tile_bank_address);
+		if (slot == offsetof(struct object, title_screen.pages_address) / 4u)
+			host->title_screen.pages_address = ram_link(object->title_screen.pages_address);
+		if (slot == offsetof(struct object, title_screen.scroll_x_address) / 4u)
+			host->title_screen.scroll_x_address = ram_link(object->title_screen.scroll_x_address);
+		if (slot == offsetof(struct object, title_screen.scroll_y_address) / 4u)
+			host->title_screen.scroll_y_address = ram_link(object->title_screen.scroll_y_address);
+		if (slot == offsetof(struct object, title_screen.second_tile_bank_address) / 4u)
+			host->title_screen.second_tile_bank_address = ram_link(object->title_screen.second_tile_bank_address);
+		if (slot == offsetof(struct object, title_screen.second_pages_address) / 4u)
+			host->title_screen.second_pages_address = ram_link(object->title_screen.second_pages_address);
+		if (slot == offsetof(struct object, title_screen.second_scroll_x_address) / 4u)
+			host->title_screen.second_scroll_x_address = ram_link(object->title_screen.second_scroll_x_address);
+		if (slot == offsetof(struct object, title_screen.second_scroll_y_address) / 4u)
+			host->title_screen.second_scroll_y_address = ram_link(object->title_screen.second_scroll_y_address);
 		break;
 	case OBJECT_FAMILY_traffic:
 		if (slot == offsetof(struct object, traffic.leader) / 4u)

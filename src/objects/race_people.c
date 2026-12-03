@@ -536,22 +536,22 @@ void goal_actor_car_start(void)
 /* The driver in the goal scene: goal_actor_rider_place with the scene object's first rider record (+90). */
 void goal_actor_driver_start(void)
 {
-	uint32_t scene = 0;
+	struct object *scene = NULL;
 
-	scene = address_of(host_of(current_object)->goal_actor.scene);
-	r12 = scene + 0x90u;
-	goal_actor_rider_place(pointer_to(scene));
+	scene = host_of(current_object)->goal_actor.scene;
+	r12 = address_of(scene) + 0x90u;
+	goal_actor_rider_place(scene);
 }
 
 /* The passenger in the goal scene: goal_actor_rider_place with the scene object's second rider record
    (+A0). */
 void goal_actor_passenger_start(void)
 {
-	uint32_t scene = 0;
+	struct object *scene = NULL;
 
-	scene = address_of(host_of(current_object)->goal_actor.scene);
-	r12 = scene + 0xA0u;
-	goal_actor_rider_place(pointer_to(scene));
+	scene = host_of(current_object)->goal_actor.scene;
+	r12 = address_of(scene) + 0xA0u;
+	goal_actor_rider_place(scene);
 }
 
 /* Places a rider in the scene's car: from the car's current frame (the car's animation and frame from

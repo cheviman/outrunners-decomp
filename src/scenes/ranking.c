@@ -140,7 +140,7 @@ void ranking_update(void)
    Every frame, in any game mode, the picture scrolls by 3 pixels (scroll_x - 3). */
 void ranking_background_update(void)
 {
-	uint32_t scroll_x_address = 0;
+	uint16_t *scroll_x_address = NULL;
 
 	if (screen->game_mode == 5u)
 	{
@@ -206,8 +206,8 @@ void ranking_background_update(void)
 			case 3:
 				if ((screen->flags & 1u) == 0u)
 					current_object->state = 0u;
-				scroll_x_address = current_object->ranking_background.scroll_x_address;
-				VIDEO_REGISTER_WORDS(scroll_x_address)[0] -= 3u;
+				scroll_x_address = host_of(current_object)->ranking_background.scroll_x_address;
+				scroll_x_address[0] -= 3u;
 				return;
 			case 4:
 				break;
@@ -215,8 +215,8 @@ void ranking_background_update(void)
 			break;
 		}
 	}
-	scroll_x_address = current_object->ranking_background.scroll_x_address;
-	VIDEO_REGISTER_WORDS(scroll_x_address)[0] -= 3u;
+	scroll_x_address = host_of(current_object)->ranking_background.scroll_x_address;
+	scroll_x_address[0] -= 3u;
 }
 
 /* The left half of the ranking's title, OutRunner of OutRunners (animation 2D2, palette 2B2) at x 0, y
@@ -739,24 +739,24 @@ void ranking_background_load(void)
 	const struct ranking_background_registers *ranking_background_registers = NULL;
 	const uint32_t *background_pages = NULL;
 	const struct palette_fade_list *saved_fades = NULL;
-	uint32_t page_select_long = 0, mixer_place_0_long = 0, mixer_place_0_long_2 = 0;
+	uint32_t pages_address_long = 0, mixer_place_0_long = 0, mixer_place_0_long_2 = 0;
 
 	ranking_background_registers = &ranking_background_register_sets[screen->index];
-	current_object->ranking_background.tile_bank_address = ranking_background_registers->tile_bank_address;
-	current_object->ranking_background.pages_address = ranking_background_registers->pages_address;
-	current_object->ranking_background.scroll_x_address = ranking_background_registers->scroll_x_address;
-	current_object->ranking_background.scroll_y_address = ranking_background_registers->scroll_y_address;
-	current_object->ranking_background.zoom_x_address = ranking_background_registers->zoom_x_address;
-	current_object->ranking_background.zoom_y_address = ranking_background_registers->zoom_y_address;
-	current_object->ranking_background.zoom_center_x_address = ranking_background_registers->zoom_center_x_address;
-	current_object->ranking_background.zoom_center_y_address = ranking_background_registers->zoom_center_y_address;
-	current_object->ranking_background.cleared_scroll_x_address = ranking_background_registers->cleared_scroll_x_address;
-	current_object->ranking_background.cleared_scroll_y_address = ranking_background_registers->cleared_scroll_y_address;
-	current_object->ranking_background.second_scroll_x_address = ranking_background_registers->second_scroll_x_address;
-	current_object->ranking_background.second_scroll_y_address = ranking_background_registers->second_scroll_y_address;
+	host_of(current_object)->ranking_background.tile_bank_address = ranking_background_registers->tile_bank_address;
+	host_of(current_object)->ranking_background.pages_address = ranking_background_registers->pages_address;
+	host_of(current_object)->ranking_background.scroll_x_address = ranking_background_registers->scroll_x_address;
+	host_of(current_object)->ranking_background.scroll_y_address = ranking_background_registers->scroll_y_address;
+	host_of(current_object)->ranking_background.zoom_x_address = ranking_background_registers->zoom_x_address;
+	host_of(current_object)->ranking_background.zoom_y_address = ranking_background_registers->zoom_y_address;
+	host_of(current_object)->ranking_background.zoom_center_x_address = ranking_background_registers->zoom_center_x_address;
+	host_of(current_object)->ranking_background.zoom_center_y_address = ranking_background_registers->zoom_center_y_address;
+	host_of(current_object)->ranking_background.cleared_scroll_x_address = ranking_background_registers->cleared_scroll_x_address;
+	host_of(current_object)->ranking_background.cleared_scroll_y_address = ranking_background_registers->cleared_scroll_y_address;
+	host_of(current_object)->ranking_background.second_scroll_x_address = ranking_background_registers->second_scroll_x_address;
+	host_of(current_object)->ranking_background.second_scroll_y_address = ranking_background_registers->second_scroll_y_address;
 	world->send_video_registers = 0xFFu;
 	background_number = course_backgrounds[screen->record_course];
-	TILE_BANK_VALUES(current_object->ranking_background.tile_bank_address)[0] = ranking_background_tile_banks[background_number];
+	host_of(current_object)->ranking_background.tile_bank_address[0] = ranking_background_tile_banks[background_number];
 	saved_fades = background_palette_fades[background_number];
 	colour_list = background_palettes[background_number];
 	background_pages = background_tile_page_lists[background_number] + 4;
@@ -777,20 +777,20 @@ void ranking_background_load(void)
 	queue_palette_list(colour_list);
 	palette_fades = saved_fades;
 	start_palette_fades(palette_fades);
-	VIDEO_REGISTER_WORDS(current_object->ranking_background.zoom_x_address)[0] = 0x200u;
-	VIDEO_REGISTER_WORDS(current_object->ranking_background.zoom_y_address)[0] = 0x200u;
-	VIDEO_REGISTER_WORDS(current_object->ranking_background.zoom_center_x_address)[0] = 0u;
-	VIDEO_REGISTER_WORDS(current_object->ranking_background.zoom_center_y_address)[0] = 0u;
-	VIDEO_REGISTER_WORDS(current_object->ranking_background.cleared_scroll_x_address)[0] = 0u;
-	VIDEO_REGISTER_WORDS(current_object->ranking_background.cleared_scroll_y_address)[0] = 0u;
-	VIDEO_REGISTER_WORDS(current_object->ranking_background.second_scroll_x_address)[0] = 0u;
-	VIDEO_REGISTER_WORDS(current_object->ranking_background.second_scroll_y_address)[0] = 0u;
+	host_of(current_object)->ranking_background.zoom_x_address[0] = 0x200u;
+	host_of(current_object)->ranking_background.zoom_y_address[0] = 0x200u;
+	host_of(current_object)->ranking_background.zoom_center_x_address[0] = 0u;
+	host_of(current_object)->ranking_background.zoom_center_y_address[0] = 0u;
+	host_of(current_object)->ranking_background.cleared_scroll_x_address[0] = 0u;
+	host_of(current_object)->ranking_background.cleared_scroll_y_address[0] = 0u;
+	host_of(current_object)->ranking_background.second_scroll_x_address[0] = 0u;
+	host_of(current_object)->ranking_background.second_scroll_y_address[0] = 0u;
 	index = screen->index;
-	page_select_long = byte_swap32(ranking_background_page_numbers[index]);
-	PAGE_SELECT(current_object->ranking_background.pages_address)[0] = (uint16_t)page_select_long;
-	PAGE_SELECT(current_object->ranking_background.pages_address)[1] = (uint16_t)(page_select_long >> 16u);
-	VIDEO_REGISTER_WORDS(current_object->ranking_background.scroll_x_address)[0] = ranking_background_scroll_xs[index];
-	VIDEO_REGISTER_WORDS(current_object->ranking_background.scroll_y_address)[0] = 0x60u;
+	pages_address_long = byte_swap32(ranking_background_page_numbers[index]);
+	host_of(current_object)->ranking_background.pages_address[0] = (uint16_t)pages_address_long;
+	host_of(current_object)->ranking_background.pages_address[1] = (uint16_t)(pages_address_long >> 16u);
+	host_of(current_object)->ranking_background.scroll_x_address[0] = ranking_background_scroll_xs[index];
+	host_of(current_object)->ranking_background.scroll_y_address[0] = 0x60u;
 	mixer_place = pointer_to(ranking_mixer_addresses[index]);
 	mixer_priority = (mixer_place[0] | ((uint32_t)mixer_place[1] << 16u));
 	mixer_priority = mixer_priority & ~0xFu;

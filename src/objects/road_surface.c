@@ -29,7 +29,7 @@ void road_surface_update(void)
 	struct object *object = NULL;
 	const struct palette_fade_list *road_palette_fades = NULL;
 	uint8_t first_flag = 0, first_tiles_flag = 0, second_tiles_flag = 0;
-	uint32_t page_select_long = 0;
+	uint32_t page_register_long = 0;
 
 	switch (current_object->state)
 	{
@@ -73,9 +73,9 @@ void road_surface_update(void)
 	}
 	near_scroll = current_object->road_surface.near_scroll;
 	near_scroll = (uint16_t)(near_scroll + 0x4FFu);
-	page_select_long = (current_object->road_surface.page_table[(int32_t)(((near_scroll >> 9) + current_object->road_surface.page_set * 5u - 0xFu) * 4u)] | ((uint32_t)current_object->road_surface.page_table[(int32_t)(((near_scroll >> 9) + current_object->road_surface.page_set * 5u - 0xFu) * 4u) + 1] << 8u) | ((uint32_t)current_object->road_surface.page_table[(int32_t)(((near_scroll >> 9) + current_object->road_surface.page_set * 5u - 0xFu) * 4u) + 2] << 16u) | ((uint32_t)current_object->road_surface.page_table[(int32_t)(((near_scroll >> 9) + current_object->road_surface.page_set * 5u - 0xFu) * 4u) + 3] << 24u));
-	PAGE_SELECT(current_object->road_surface.page_register)[0] = (uint16_t)page_select_long;
-	PAGE_SELECT(current_object->road_surface.page_register)[1] = (uint16_t)(page_select_long >> 16u);
+	page_register_long = (current_object->road_surface.page_table[(int32_t)(((near_scroll >> 9) + current_object->road_surface.page_set * 5u - 0xFu) * 4u)] | ((uint32_t)current_object->road_surface.page_table[(int32_t)(((near_scroll >> 9) + current_object->road_surface.page_set * 5u - 0xFu) * 4u) + 1] << 8u) | ((uint32_t)current_object->road_surface.page_table[(int32_t)(((near_scroll >> 9) + current_object->road_surface.page_set * 5u - 0xFu) * 4u) + 2] << 16u) | ((uint32_t)current_object->road_surface.page_table[(int32_t)(((near_scroll >> 9) + current_object->road_surface.page_set * 5u - 0xFu) * 4u) + 3] << 24u));
+	host_of(current_object)->road_surface.page_register[0] = (uint16_t)page_register_long;
+	host_of(current_object)->road_surface.page_register[1] = (uint16_t)(page_register_long >> 16u);
 	if (current_object->road_surface.segment <= current_object->road_surface.last_segment)
 		return;
 	current_object->road_surface.last_segment = current_object->road_surface.segment;
@@ -153,22 +153,22 @@ void road_surface_start(void)
 	const struct palette_block_list *palette_list = NULL;
 	const struct road_surface_layer_setup *road_surface_layer_setup = NULL;
 	const struct stage_road_palette_record *palettes = NULL;
-	uint32_t mixer_address_0_long = 0;
+	uint32_t mixer_address_long = 0;
 
 	road_surface_layer_setup = &road_surface_layer_setups[screen->index];
 	video_bits = game->video_registers[2] & road_surface_layer_setup->video_mask;
 	game->video_registers[2] = video_bits | road_surface_layer_setup->video_bits;
-	VIDEO_REGISTER_WORDS(road_surface_layer_setup->scroll_x_address)[0] = 0x160u;
-	VIDEO_REGISTER_WORDS(road_surface_layer_setup->scroll_y_address)[0] = 0u;
+	road_surface_layer_setup->scroll_x_address[0] = 0x160u;
+	road_surface_layer_setup->scroll_y_address[0] = 0u;
 	world->send_video_registers = 0xFFu;
-	TILE_BANK_VALUES(road_surface_layer_setup->tile_bank_address)[0] = 0u;
-	current_object->road_surface.page_register = road_surface_layer_setup->page_register;
-	mixer_address = pointer_to(road_surface_layer_setup->mixer_address);
+	road_surface_layer_setup->tile_bank_address[0] = 0u;
+	host_of(current_object)->road_surface.page_register = road_surface_layer_setup->page_register;
+	mixer_address = road_surface_layer_setup->mixer_address;
 	mixer_bits = (mixer_address[0] | ((uint32_t)mixer_address[1] << 16u));
 	mixer_bits = mixer_bits & ~0xFu;
-	mixer_address_0_long = mixer_bits | 8u;
-	mixer_address[0] = (uint16_t)mixer_address_0_long;
-	mixer_address[1] = (uint16_t)(mixer_address_0_long >> 16u);
+	mixer_address_long = mixer_bits | 8u;
+	mixer_address[0] = (uint16_t)mixer_address_long;
+	mixer_address[1] = (uint16_t)(mixer_address_long >> 16u);
 	screen->flags |= 4u;
 	current_object->road_surface.line_scroll_table = road_surface_layer_setup->line_scroll_table;
 	line_select_table = road_surface_layer_setup->line_select_table;

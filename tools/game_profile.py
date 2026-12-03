@@ -194,36 +194,66 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
                                "global.test_mode_prompt_text"))
 # the screens' links to the race record each shows (a race copy, 20FC00 or 20FC80), the cars' to their objects, and
 # the objects' to other objects (the one that started them, or one they follow) and to the background's page
-# words and tile banks, kept as pointers (not the fade watchers' fades: arrays of links the code walks by their bytes)
+# words, tile banks and tilemap registers, kept as pointers (not the fade watchers' fades: arrays of links the code walks by their bytes)
 memory.RAM_FIELDS = frozenset(("screen.race_copy", "screen.race", "screen.host_record", "screen.last_record",
                                 "screen.ahead_record", "screen.behind_record", "screen.shown_view", "car.object",
                                 "object.automatic_panel.choice", "object.car_attendant.car_select",
                                 "object.car_caption.car_select", "object.car_gears_caption.car_select",
                                 "object.car_presentation.staff_credits_code", "object.car_radio.title",
-                                "object.car_select_entries.car_select", "object.choice_flag.entries",
-                                "object.choice_flag.top_flag", "object.choice_flag_number.flag",
-                                "object.coin_prompt_message.prompt", "object.entry_countdown.car_ring",
-                                "object.goal_actor.scene", "object.manual_panel.choice",
-                                "object.name_entry_lcd.name_entry", "object.name_entry_letter.name_entry",
-                                "object.place_count.number", "object.pulled_vehicle.leader",
-                                "object.race_background.page_word_address",
+                                "object.car_select.scroll_x_address", "object.car_select.scroll_y_address",
+                                "object.car_select.second_scroll_x_address",
+                                "object.car_select.second_scroll_y_address", "object.car_select_entries.car_select",
+                                "object.choice_flag.entries", "object.choice_flag.top_flag",
+                                "object.choice_flag_number.flag", "object.coin_prompt_message.prompt",
+                                "object.entry_countdown.car_ring", "object.goal_actor.scene",
+                                "object.manual_panel.choice", "object.name_entry_lcd.name_entry",
+                                "object.name_entry_letter.name_entry", "object.place_count.number",
+                                "object.pulled_vehicle.leader", "object.race_background.page_word_address",
+                                "object.race_background.scroll_x_address", "object.race_background.scroll_y_address",
                                 "object.race_background.tile_bank_address",
                                 "object.race_background_fade_watch.background",
                                 "object.race_background_lower_animation.page_word_address",
                                 "object.race_background_upper_animation.page_word_address", "object.race_car.record",
-                                "object.ranking_background.ranking", "object.ranking_course_banner.ranking",
-                                "object.ranking_record_character.ranking_record", "object.road_tiles_change.road",
+                                "object.ranking_background.cleared_scroll_x_address",
+                                "object.ranking_background.cleared_scroll_y_address",
+                                "object.ranking_background.pages_address", "object.ranking_background.ranking",
+                                "object.ranking_background.scroll_x_address",
+                                "object.ranking_background.scroll_y_address",
+                                "object.ranking_background.second_scroll_x_address",
+                                "object.ranking_background.second_scroll_y_address",
+                                "object.ranking_background.tile_bank_address",
+                                "object.ranking_background.zoom_center_x_address",
+                                "object.ranking_background.zoom_center_y_address",
+                                "object.ranking_background.zoom_x_address",
+                                "object.ranking_background.zoom_y_address", "object.ranking_course_banner.ranking",
+                                "object.ranking_record_character.ranking_record", "object.road_surface.page_register",
+                                "object.road_tiles_change.road", "object.route_map.pages_address",
+                                "object.route_map.register_scroll_x_address",
+                                "object.route_map.register_scroll_y_address", "object.route_map.scroll_x_address",
+                                "object.route_map.scroll_y_address", "object.route_map.second_pages_address",
+                                "object.route_map.second_register_scroll_x_address",
+                                "object.route_map.second_register_scroll_y_address",
+                                "object.route_map.second_scroll_x_address",
+                                "object.route_map.second_scroll_y_address",
+                                "object.route_map.second_tile_bank_address", "object.route_map.tile_bank_address",
+                                "object.route_map.zoom_center_x_address", "object.route_map.zoom_center_y_address",
+                                "object.route_map.zoom_x_address", "object.route_map.zoom_y_address",
                                 "object.route_map_car.route_map", "object.route_map_checkpoint.leg",
                                 "object.route_map_landmark.route_map", "object.route_map_leg.map",
                                 "object.route_map_leg_car.leg", "object.route_map_sign.route_map",
                                 "object.select_car_heading.car_select", "object.select_instruction.car_select",
                                 "object.shift_up_hint.indicator", "object.stacked_choice_flag.below",
-                                "object.staff_credits_code.presentation",
-                                "object.title_car_driver.car", "object.title_car_passenger.car",
-                                "object.title_rider.car", "object.traffic.leader", "object.traffic_follower.leader",
-                                "object.transmission_choice.car_select", "object.transmission_label.panel",
-                                "object.turntable_car.car_select", "object.turntable_scenery.car_select",
-                                "object.waiting_banner.car_select"))
+                                "object.staff_credits_code.presentation", "object.title_car_driver.car",
+                                "object.title_car_passenger.car", "object.title_rider.car",
+                                "object.title_screen.pages_address", "object.title_screen.scroll_x_address",
+                                "object.title_screen.scroll_y_address", "object.title_screen.second_pages_address",
+                                "object.title_screen.second_scroll_x_address",
+                                "object.title_screen.second_scroll_y_address",
+                                "object.title_screen.second_tile_bank_address",
+                                "object.title_screen.tile_bank_address", "object.traffic.leader",
+                                "object.traffic_follower.leader", "object.transmission_choice.car_select",
+                                "object.transmission_label.panel", "object.turntable_car.car_select",
+                                "object.turntable_scenery.car_select", "object.waiting_banner.car_select"))
 # the ROM fields that hold a number at other times, and the number's name: lcd_scroll is the text lcd_update scrolls
 # in (lcd_scroll_step 0-1), then the count of spaces still to shift in after it (2-3); test_mode_blink_address is
 # the prompt's text record on the prompt pages (test_mode_prompt_text), the cursor's cell of the text layer on the
@@ -400,7 +430,12 @@ memory.ROM_LINK_RECORDS = frozenset(("car_handling", "palette_cycle_record", "sc
                                      "background_setup", "car_select_tilemap_setup",
                                      # (a palette cycle's steps, the groups of the car select's turntable, whose
                                      # lists are so far from them, and the lists of packed blocks, unused)
-                                     "palette_cycle_step", "turntable_scenery_group", "packed_block_entry"))
+                                     "palette_cycle_step", "turntable_scenery_group", "packed_block_entry",
+                                     # (4c: the tilemaps' set-ups, whose links lead to the copies of the video
+                                     # registers in the state: route_map_registers->scroll_x_address a pointer)
+                                     "background_registers", "ranking_background_registers", "route_map_registers",
+                                     "road_surface_layer_setup", "race_background_layer_setup",
+                                     "title_screen_layer_setup"))
 # (an animation's entries after its record: a frame's link when positive, else an order, 0, -1 or -2 and the next
 # animation's number: frames[i] the pointer, frame_orders[i] the number)
 memory.ROM_LINK_MIXED = {"sprite_animation.frames": "frame_orders",
