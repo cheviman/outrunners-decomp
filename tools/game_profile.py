@@ -369,6 +369,9 @@ memory.STATE_BELOW = True
 memory.STATE_KEPT_PLACES = True
 # the pointers that walk their records on past their record's end (the time digits)
 memory.STATE_WALK_RECORDS = True
+# the parameters that walk their records and come in past their start (the hit box at its record field, the link
+# event and the LCD text of a screen): pointers to the record, which the callers give
+memory.STATE_ENTRY_OFFSETS = True
 # (the next digit's record, kept on the stack across draw_object)
 memory.STATE_SLOTS = frozenset((("time_digits_draw", "time_digit"),))
 # (the pointers moved by bytes that are whole records)

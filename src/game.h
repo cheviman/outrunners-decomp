@@ -489,7 +489,7 @@ void rotate_offset(uint32_t y, uint32_t road_heading, uint32_t road_pitch, uint3
 uint32_t vector_angle(uint32_t x, uint32_t y, uint32_t from_x, uint32_t from_y);
 void vector_angles(uint32_t z, uint32_t from_x, uint32_t from_y, uint32_t from_z, uint32_t *p_x, uint32_t *p_y);
 void player_car_build_hit_boxes(void);
-uint32_t player_car_write_hit_box(uint16_t segment, uint32_t model, uint32_t hit_box, uint32_t racer_copy, uint16_t segment_fraction, uint16_t road_x);
+struct car_hit_box *player_car_write_hit_box(uint16_t segment, uint32_t model, struct car_hit_box *hit_box, uint32_t racer_copy, uint16_t segment_fraction, uint16_t road_x);
 uint32_t fork_sign_hit_check(uint32_t next_hit_box);
 uint32_t road_row_crash_check(uint32_t next_hit_box);
 uint32_t road_row_hit_check(uint32_t next_hit_box, uint8_t hit_kind);
@@ -819,7 +819,7 @@ uint16_t bookkeeping_checksum(uint32_t checksum, uint32_t block);
 /* system/inputs.c: the controls: the switches and the analog inputs (wheel, pedals), each seat's inputs and the screens' new presses */
 void read_switches_and_analog(void);
 void pack_seat_inputs(void);
-void link_send_seat_inputs(uint8_t seat_buttons, uint32_t link_event_place, uint32_t *p_analog_place, uint32_t *p_link_place);
+void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uint32_t *p_analog_place, uint32_t *p_link_place);
 void queue_seat_inputs(void);
 void queue_screen_inputs(struct screen *seat_screen, struct seat_inputs *seat_record, uint32_t io_chip);
 uint32_t take_screen_inputs(void);
@@ -857,7 +857,7 @@ void lcd_race_info_time_page(void);
 void lcd_race_info_time(void);
 void lcd_race_info_average_page(void);
 void lcd_race_info_average(void);
-void lcd_race_info_write_number(uint32_t speed, uint32_t text_place);
+void lcd_race_info_write_number(uint32_t speed, struct screen *lcd_screen);
 void lcd_race_info_finish(void);
 void lcd_race_info_paused(void);
 

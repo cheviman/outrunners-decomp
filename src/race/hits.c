@@ -147,7 +147,7 @@ void player_car_build_hit_boxes(void)
 		segment = racer_copy->state.segment;
 		model = (uint8_t)(racer_copy->state.car_choice_and_model >> 8u);
 		hit_box += 2u;
-		hit_box = player_car_write_hit_box(segment, model, hit_box, address_of(racer_copy), segment_fraction, road_x);
+		hit_box = address_of(player_car_write_hit_box(segment, model, pointer_to(hit_box - 0x2u), address_of(racer_copy), segment_fraction, road_x));
 		racers_left--;
 	} while (racers_left != 0u);
 	hit_box = address_of(&screen->player_car_hit_box.record);
@@ -155,34 +155,28 @@ void player_car_build_hit_boxes(void)
 	road_x = (uint16_t)player_car->road_x;
 	segment = player_car->segment;
 	model = player_car->model;
-	player_car_write_hit_box(segment, model, hit_box, address_of(racer_copy), segment_fraction, road_x);
+	player_car_write_hit_box(segment, model, pointer_to(hit_box - 0x2u), address_of(racer_copy), segment_fraction, road_x);
 }
 
 /* Writes a car's hit box: its record, its first and last segment (4 on), and its box along and across
    from the model's size (car_hit_box_sizes). */
-uint32_t player_car_write_hit_box(uint16_t segment, uint32_t model, uint32_t hit_box, uint32_t racer_copy, uint16_t segment_fraction, uint16_t road_x)
+struct car_hit_box *player_car_write_hit_box(uint16_t segment, uint32_t model, struct car_hit_box *hit_box, uint32_t racer_copy, uint16_t segment_fraction, uint16_t road_x)
 {
 	const struct item_hit_box *box_size = NULL;
 	uint16_t along_start = 0, along_end = 0, across_start = 0;
 
-	CAR_HIT_BOX(hit_box - 0x2u)->record = racer_copy;
-	hit_box += 4u;
-	CAR_HIT_BOX(hit_box - 0x6u)->first_segment = segment;
-	hit_box += 2u;
-	CAR_HIT_BOX(hit_box - 0x8u)->last_segment = segment + 4u;
+	hit_box->record = racer_copy;
+	hit_box->first_segment = segment;
+	hit_box->last_segment = segment + 4u;
 	box_size = &car_hit_box_sizes[model & 0x7Fu];
 	along_start = box_size->along_start;
-	hit_box += 2u;
-	CAR_HIT_BOX(hit_box - 0xAu)->along_start = segment_fraction + along_start;
+	hit_box->along_start = segment_fraction + along_start;
 	along_end = box_size->along_end;
-	hit_box += 2u;
-	CAR_HIT_BOX(hit_box - 0xCu)->along_end = segment_fraction + along_end;
+	hit_box->along_end = segment_fraction + along_end;
 	across_start = box_size->across_start;
-	hit_box += 2u;
-	CAR_HIT_BOX(hit_box - 0xEu)->across_start = road_x + across_start;
-	hit_box += 2u;
-	CAR_HIT_BOX(hit_box - 0x10u)->across_end = road_x + box_size->across_end;
-	hit_box += 2u;
+	hit_box->across_start = road_x + across_start;
+	hit_box->across_end = road_x + box_size->across_end;
+	hit_box++;
 	return hit_box;
 }
 

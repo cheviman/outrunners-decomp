@@ -4726,9 +4726,9 @@ local pack_seat_inputs 000B35,000BB9 R0 seat_buttons
 local pack_seat_inputs 000B57 R1 other_seat_buttons
 local pack_seat_inputs 000B5A,000B79,000B7D,000B81,000B94,000BAF,000BB9 R10 analog_place
 local pack_seat_inputs 000BA1,000BAF,000BB9 R11 link_place
-local pack_seat_inputs 000BA8,000BB2 R2 link_event_place
+local pack_seat_inputs 000BA8,000BB2 R2 link_screen   # screen 1's, then screen 2's (R2 = their link_event, screen + 40)
 param link_send_seat_inputs R0 seat_buttons
-param link_send_seat_inputs R2 link_event_place
+param link_send_seat_inputs R2 link_screen   # the seat's screen (R2 = its link_event, screen + 40)
 param link_send_seat_inputs R10 analog_place analog_values
 param link_send_seat_inputs R11 link_place
 local link_send_seat_inputs 000BC7 t1 wheel_input
@@ -7197,7 +7197,7 @@ local lcd_race_info_update 018C3E,018C45 R0 page
 local lcd_race_info_update 018D32,018D3D R0 character
 local lcd_race_info_update 018BE9,018BEC R1 countdown_frames
 local lcd_race_info_update 018D15,018D41 R10 text_place lcd_characters   # the order page's car numbers (screen + F18 on)
-local lcd_race_info_update 018D71,018D9D R10 text_place   # screen + F1C for lcd_race_info_write_number (typed there as the screen's lcd_text fields)
+local lcd_race_info_update 018D71,018D9D R10 lcd_screen   # the screen, for lcd_race_info_write_number (R10 = screen + F1C, past lcd_text[11])
 local lcd_race_info_update 018D1A,018D22 R11 order_list race_order_players
 local lcd_race_info_update 018D1E,018D44 R9 racers_left
 local lcd_race_info_time 018CA6,018CAC,018CB8,018CC6,018CD2 R0 race_time   # the car's race_time / 10, divided down a digit at a time
@@ -7205,9 +7205,9 @@ local lcd_race_info_time 018CA9,018CAC,018CB5,018CB8,018CC3,018CC6,018CCF,018CD2
 local lcd_race_info_time 018CB2,018CBE,018CCC,018CD8 R10 text_place lcd_characters
 local lcd_race_info_average 018DCE R0 speed_sum
 local lcd_race_info_average 018DDC R0 average_speed
-local lcd_race_info_average 018DC9 R10 text_place
+local lcd_race_info_average 018DC9 R10 lcd_screen   # the screen (R10 = screen + F1C, past lcd_text[11])
 param lcd_race_info_write_number R0 speed   # shown_speed, maximum_speed or the average; divided down a digit at a time
-param lcd_race_info_write_number R10 text_place   # where the number ends in the LCD text (written backwards)
+param lcd_race_info_write_number R10 lcd_screen   # the screen whose LCD text it writes, lcd_text[9..11] (R10 = screen + F1C, past lcd_text[11]: written backwards)
 local lcd_race_info_write_number 018DE3,018DE6,018DF1,018DF4 R1 digit
 local lcd_race_info_write_number 018DDF R2 digit_zero   # 30, '0'
 local car_radio_start 018F90 R0 player

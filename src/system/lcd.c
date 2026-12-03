@@ -617,8 +617,10 @@ void lcd_race_info_start(void)
 void lcd_race_info_update(void)
 {
 	uint8_t character = 0, page = 0;
-	uint32_t countdown = 0, countdown_frames = 0, maximum_speed = 0, racer = 0, racers_left = 0, shown_speed = 0, text_place = 0;
+	uint32_t countdown = 0, countdown_frames = 0, maximum_speed = 0, racer = 0, racers_left = 0, shown_speed = 0;
+	uint8_t *text_place = NULL;
 	uint8_t *order_list = NULL;
+	struct screen *lcd_screen = NULL;
 	uint16_t page_frames = 0;
 
 	if (player_car->at_goal != 0u)
@@ -703,9 +705,9 @@ void lcd_race_info_update(void)
 		case 1:
 			break;
 		}
-		text_place = address_of(&screen->lcd_text[12]);
+		lcd_screen = screen;
 		shown_speed = screen->shown_speed;
-		lcd_race_info_write_number(shown_speed, text_place);
+		lcd_race_info_write_number(shown_speed, lcd_screen);
 		return;
 	case 3:
 		switch (current_object->lcd_race_info.page_step)
@@ -717,9 +719,9 @@ void lcd_race_info_update(void)
 		case 1:
 			break;
 		}
-		text_place = address_of(&screen->lcd_text[12]);
+		lcd_screen = screen;
 		maximum_speed = (uint16_t)screen->maximum_speed;
-		lcd_race_info_write_number(maximum_speed, text_place);
+		lcd_race_info_write_number(maximum_speed, lcd_screen);
 		return;
 	case 4:
 		switch (current_object->lcd_race_info.page_step)
@@ -748,9 +750,9 @@ void lcd_race_info_update(void)
 			case 1:
 				break;
 			}
-			text_place = address_of(&screen->lcd_text[12]);
+			lcd_screen = screen;
 			shown_speed = screen->shown_speed;
-			lcd_race_info_write_number(shown_speed, text_place);
+			lcd_race_info_write_number(shown_speed, lcd_screen);
 			return;
 		}
 		copy_table(address_of(&screen->lcd_text[2]), lcd_order_label, 0xEu);
@@ -760,7 +762,7 @@ void lcd_race_info_update(void)
 	case 1:
 		break;
 	}
-	text_place = address_of(&screen->lcd_text[8]);
+	text_place = &screen->lcd_text[8];
 	order_list = pointer_to(current_object->lcd_race_info.order_list);
 	racers_left = current_object->lcd_race_info.racer_count;
 	do
@@ -771,7 +773,7 @@ void lcd_race_info_update(void)
 			character = (uint8_t)(world->car_numbers[racer] + 0x31u);
 		else
 			character = 0x20u;
-		LCD_CHARACTERS(text_place)[0] = character;
+		text_place[0] = character;
 		racers_left--;
 		text_place++;
 	} while (racers_left != 0u);
@@ -825,23 +827,24 @@ void lcd_race_info_average_page(void)
    (speed_samples), with lcd_race_info_write_number. */
 void lcd_race_info_average(void)
 {
-	uint32_t speed_samples = 0, speed_sum = 0, text_place = 0;
+	uint32_t speed_samples = 0, speed_sum = 0;
+	struct screen *lcd_screen = NULL;
 
-	text_place = address_of(&screen->lcd_text[12]);
+	lcd_screen = screen;
 	speed_sum = screen->speed_sum;
 	speed_samples = screen->speed_samples;
 	if (speed_samples == 0u)
 	{
-		lcd_race_info_write_number(speed_sum, text_place);
+		lcd_race_info_write_number(speed_sum, lcd_screen);
 		return;
 	}
 	speed_sum = divide_u32(speed_sum, speed_samples);
-	lcd_race_info_write_number(speed_sum, text_place);
+	lcd_race_info_write_number(speed_sum, lcd_screen);
 }
 
 /* Writes a number of up to three digits on the LCD, right-aligned to end before the address it is given
    (F1C of the screen for the km/h pages), spaces for the leading zeros. */
-void lcd_race_info_write_number(uint32_t speed, uint32_t text_place)
+void lcd_race_info_write_number(uint32_t speed, struct screen *lcd_screen)
 {
 	uint32_t zero = 0;
 	uint8_t digit_zero = 0;
@@ -853,33 +856,28 @@ void lcd_race_info_write_number(uint32_t speed, uint32_t text_place)
 	zero = (uint32_t)(speed == 0u);
 	if (zero)
 	{
-		text_place--;
-		SCREEN(text_place - 0xF1Bu)->lcd_text[11] = digit + digit_zero;
-		text_place--;
-		SCREEN(text_place - 0xF1Au)->lcd_text[10] = 0x20u;
-		SCREEN(text_place - 0xF1Au)->lcd_text[9] = 0x20u;
+		lcd_screen->lcd_text[11] = digit + digit_zero;
+		lcd_screen->lcd_text[10] = 0x20u;
+		lcd_screen->lcd_text[9] = 0x20u;
 		return;
 	}
-	text_place--;
-	SCREEN(text_place - 0xF1Bu)->lcd_text[11] = digit + digit_zero;
+	lcd_screen->lcd_text[11] = digit + digit_zero;
 	digit = 0u;
 	divx_pair(0xAu, &speed, &digit);
 	zero = (uint32_t)(speed == 0u);
 	if (zero)
 	{
-		text_place--;
-		SCREEN(text_place - 0xF1Au)->lcd_text[10] = digit + digit_zero;
-		SCREEN(text_place - 0xF1Au)->lcd_text[9] = 0x20u;
+		lcd_screen->lcd_text[10] = digit + digit_zero;
+		lcd_screen->lcd_text[9] = 0x20u;
 		return;
 	}
-	text_place--;
-	SCREEN(text_place - 0xF1Au)->lcd_text[10] = digit + digit_zero;
+	lcd_screen->lcd_text[10] = digit + digit_zero;
 	if (speed == 0u)
 	{
-		SCREEN(text_place - 0xF1Au)->lcd_text[9] = 0x20u;
+		lcd_screen->lcd_text[9] = 0x20u;
 		return;
 	}
-	SCREEN(text_place - 0xF1Au)->lcd_text[9] = speed + digit_zero;
+	lcd_screen->lcd_text[9] = speed + digit_zero;
 }
 
 /* The car has reached the goal: shows */

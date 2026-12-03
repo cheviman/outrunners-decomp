@@ -97,7 +97,8 @@ void read_switches_and_analog(void)
 void pack_seat_inputs(void)
 {
 	uint8_t other_seat_buttons = 0, port_a_on = 0, seat_buttons = 0;
-	uint32_t analog_place = 0, link_event_place = 0, link_place = 0;
+	uint32_t analog_place = 0, link_place = 0;
+	struct screen *link_screen = NULL;
 	uint8_t chip_1_port_e = 0, chip_1_port_a = 0, chip_2_port_e = 0, chip_2_port_a = 0;
 
 	chip_1_port_e = io_read8(IO_1_PORT_E);
@@ -112,11 +113,11 @@ void pack_seat_inputs(void)
 	if (game->eeprom.settings.isdn_mode != 0u)
 	{
 		link_place = 0x800020u;
-		link_event_place = address_of(&game->screen_1.link_event);
-		link_send_seat_inputs(seat_buttons, link_event_place, &analog_place, &link_place);
-		link_event_place = address_of(&game->screen_2.link_event);
+		link_screen = &game->screen_1;
+		link_send_seat_inputs(seat_buttons, link_screen, &analog_place, &link_place);
+		link_screen = &game->screen_2;
 		seat_buttons = (uint8_t)other_seat_buttons;
-		link_send_seat_inputs(seat_buttons, link_event_place, &analog_place, &link_place);
+		link_send_seat_inputs(seat_buttons, link_screen, &analog_place, &link_place);
 		return;
 	}
 	world->seat_1_player = game->screen_1.player + 1u;
@@ -139,34 +140,29 @@ void pack_seat_inputs(void)
    R11 (800020 on): 0, the buttons (R0), the wheel (inverted), gas and brake from analog_inputs at R10;
    or, when its screen has a link_event (R2: screen + 40), the event and the four bytes after it, which
    it then clears (without moving R10 on, so the next seat would read this one's analog inputs). */
-void link_send_seat_inputs(uint8_t seat_buttons, uint32_t link_event_place, uint32_t *p_analog_place, uint32_t *p_link_place)
+void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uint32_t *p_analog_place, uint32_t *p_link_place)
 {
 	uint32_t analog_place = *p_analog_place;
 	uint32_t link_place = *p_link_place;
 	uint8_t wheel_input = 0, gas_input = 0, brake_input = 0;
 
-	if (SCREEN(link_event_place - 0x40u)->link_event != 0u)
+	if (link_screen->link_event != 0u)
 	{
-		io_write16(link_place, SCREEN(link_event_place - 0x40u)->link_event);
+		io_write16(link_place, link_screen->link_event);
 		link_place += 2u;
-		link_event_place++;
-		io_write16(link_place, SCREEN(link_event_place - 0x41u)->link_event_data_1);
+		io_write16(link_place, link_screen->link_event_data_1);
 		link_place += 2u;
-		link_event_place++;
-		io_write16(link_place, SCREEN(link_event_place - 0x42u)->link_event_data_2);
+		io_write16(link_place, link_screen->link_event_data_2);
 		link_place += 2u;
-		link_event_place++;
-		io_write16(link_place, SCREEN(link_event_place - 0x43u)->link_event_data_3);
+		io_write16(link_place, link_screen->link_event_data_3);
 		link_place += 2u;
-		link_event_place++;
-		io_write16(link_place, SCREEN(link_event_place - 0x44u)->link_event_data_4);
+		io_write16(link_place, link_screen->link_event_data_4);
 		link_place += 2u;
-		link_event_place = link_event_place + 1u - 4u;
-		SCREEN(link_event_place - 0x41u)->link_event_data_1 = 0u;
-		SCREEN(link_event_place - 0x41u)->link_event_data_2 = 0u;
-		SCREEN(link_event_place - 0x41u)->link_event_data_3 = 0u;
-		SCREEN(link_event_place - 0x41u)->link_event_data_4 = 0u;
-		SCREEN(link_event_place - 0x41u)->link_event = 0u;
+		link_screen->link_event_data_1 = 0u;
+		link_screen->link_event_data_2 = 0u;
+		link_screen->link_event_data_3 = 0u;
+		link_screen->link_event_data_4 = 0u;
+		link_screen->link_event = 0u;
 	}
 	else
 	{
