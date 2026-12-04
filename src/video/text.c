@@ -3,7 +3,7 @@
  *    Description: the text: the fonts, the text layer's strings, numbers in hexadecimal and BCD, text in sprites
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -84,10 +84,10 @@ void print_text_layer_list(const struct text_layer_record *text_record)
 const void *print_text_layer(const struct text_layer_record *text_record)
 {
 	uint16_t cell = 0;
-	uint32_t cell_place = 0;
 	const uint8_t *characters = NULL;
+	uint16_t *cell_place = NULL;
 
-	cell_place = 0x310000u | text_record->cell;
+	cell_place = ARRAY_LINK(video->text_layer, text_record->cell);
 	cell = (uint16_t)((uint32_t)text_record->attribute << 8);
 	characters = text_record->characters;
 	cell |= characters[0];
@@ -96,9 +96,9 @@ const void *print_text_layer(const struct text_layer_record *text_record)
 	{
 		do
 		{
-			TEXT_LAYER_CELLS(cell_place)[0] = cell;
+			cell_place[0] = cell;
 			cell = (uint16_t)((cell & ~0xFFu) | characters[0]);
-			cell_place += 2u;
+			cell_place++;
 			characters++;
 		} while ((uint8_t)cell != 0u);
 	}
@@ -110,15 +110,15 @@ const void *print_text_layer(const struct text_layer_record *text_record)
 void erase_text_layer_to_blank_character(const struct text_layer_record *text_record)
 {
 	uint16_t blank_cell = 0;
-	uint32_t cell_place = 0;
+	uint16_t *cell_place = NULL;
 
-	cell_place = 0x310000u | text_record->cell;
+	cell_place = ARRAY_LINK(video->text_layer, text_record->cell);
 	blank_cell = 0u;
 	do
 	{
-		TEXT_LAYER_CELLS(cell_place)[0] = blank_cell;
-		cell_place += 2u;
-	} while ((uint8_t)TEXT_LAYER_CELLS(cell_place)[0] != 0u);
+		cell_place[0] = blank_cell;
+		cell_place++;
+	} while ((uint8_t)cell_place[0] != 0u);
 }
 
 /* Unused: print_text_layer with the characters as halfwords: from the record R19, the cell's address
@@ -127,10 +127,10 @@ void erase_text_layer_to_blank_character(const struct text_layer_record *text_re
 void print_text_layer_halfwords(const struct text_layer_halfword_record *text_record)
 {
 	uint16_t attribute = 0, character = 0;
-	uint32_t cell_place = 0;
 	const unaligned_uint16 *characters = NULL;
+	uint16_t *cell_place = NULL;
 
-	cell_place = 0x310000u | text_record->cell;
+	cell_place = ARRAY_LINK(video->text_layer, text_record->cell);
 	attribute = (uint16_t)((uint32_t)text_record->attribute << 8);
 	characters = text_record->characters;
 	character = characters[0];
@@ -139,9 +139,9 @@ void print_text_layer_halfwords(const struct text_layer_halfword_record *text_re
 	{
 		do
 		{
-			TEXT_LAYER_CELLS(cell_place)[0] = character | attribute;
+			cell_place[0] = character | attribute;
 			character = characters[0];
-			cell_place += 2u;
+			cell_place++;
 			characters++;
 		} while (character != 0u);
 	}
@@ -152,20 +152,20 @@ void print_text_layer_halfwords(const struct text_layer_halfword_record *text_re
 void erase_text_layer_to_blank_cell(const struct text_layer_record *text_record)
 {
 	uint16_t blank_cell = 0;
-	uint32_t cell_place = 0;
+	uint16_t *cell_place = NULL;
 
-	cell_place = 0x310000u | text_record->cell;
+	cell_place = ARRAY_LINK(video->text_layer, text_record->cell);
 	blank_cell = 0u;
 	do
 	{
-		TEXT_LAYER_CELLS(cell_place)[0] = blank_cell;
-		cell_place += 2u;
-	} while (TEXT_LAYER_CELLS(cell_place)[0] != 0u);
+		cell_place[0] = blank_cell;
+		cell_place++;
+	} while (cell_place[0] != 0u);
 }
 
 /* Never runs in the scenarios (ISDN only): writes a number's low byte as two hex digits on the text
    layer, ending before the cell it is given, with the attribute byte it is given (print_hex_digits). */
-void print_hex_byte(uint32_t number, uint16_t cell, uint32_t cell_place)
+void print_hex_byte(uint32_t number, uint16_t cell, uint16_t *cell_place)
 {
 	uint32_t digit_count = 0;
 
@@ -176,7 +176,7 @@ void print_hex_byte(uint32_t number, uint16_t cell, uint32_t cell_place)
 
 /* Unused: writes a number's low halfword as four hex digits on the text layer, ending before the cell it
    is given, with the attribute byte it is given (print_hex_digits). */
-void print_hex_halfword(uint32_t number, uint16_t cell, uint32_t cell_place)
+void print_hex_halfword(uint32_t number, uint16_t cell, uint16_t *cell_place)
 {
 	uint32_t digit_count = 0;
 
@@ -187,7 +187,7 @@ void print_hex_halfword(uint32_t number, uint16_t cell, uint32_t cell_place)
 
 /* Unused: writes a number's low 24 bits as six hex digits on the text layer, as print_hex_halfword does
    (print_hex_digits). */
-void print_hex_24_bits(uint32_t number, uint16_t cell, uint32_t cell_place)
+void print_hex_24_bits(uint32_t number, uint16_t cell, uint16_t *cell_place)
 {
 	uint32_t digit_count = 0;
 
@@ -198,7 +198,7 @@ void print_hex_24_bits(uint32_t number, uint16_t cell, uint32_t cell_place)
 
 /* Unused: writes a 32-bit number as eight hex digits on the text layer, as print_hex_halfword does
    (print_hex_digits, which it runs on into). */
-void print_hex_word(uint32_t number, uint16_t cell, uint32_t cell_place)
+void print_hex_word(uint32_t number, uint16_t cell, uint16_t *cell_place)
 {
 	uint32_t digit_count = 0;
 
@@ -211,11 +211,11 @@ void print_hex_word(uint32_t number, uint16_t cell, uint32_t cell_place)
    given; when the number runs out, the cells left before it are cleared (0). Only print_hex_byte runs
    it; the entries for four, six and eight digits before it (print_hex_halfword, print_hex_24_bits,
    print_hex_word) are unused. */
-void print_hex_digits(uint32_t number, uint16_t cell, uint32_t digit_count, uint32_t cell_place)
+void print_hex_digits(uint32_t number, uint16_t cell, uint32_t digit_count, uint16_t *cell_place)
 {
 	uint32_t higher_digits = 0;
 
-	cell_place += digit_count * 2u;
+	cell_place = cell_place + digit_count;
 	do
 	{
 		cell = (uint16_t)((cell & ~0xFFu) | (uint8_t)number);
@@ -223,8 +223,8 @@ void print_hex_digits(uint32_t number, uint16_t cell, uint32_t digit_count, uint
 		if ((uint8_t)cell >= 0xAu)
 			cell = (uint16_t)((cell & ~0xFFu) | (uint8_t)(cell + 7u));
 		cell = (uint16_t)((cell & ~0xFFu) | (uint8_t)(cell + 0x30u));
-		cell_place -= 2u;
-		TEXT_LAYER_CELLS(cell_place)[0] = cell;
+		cell_place--;
+		cell_place[0] = cell;
 		higher_digits = number >> 4;
 		number = higher_digits;
 		digit_count--;
@@ -233,8 +233,8 @@ void print_hex_digits(uint32_t number, uint16_t cell, uint32_t digit_count, uint
 	{
 		do
 		{
-			cell_place -= 2u;
-			TEXT_LAYER_CELLS(cell_place)[0] = number;
+			cell_place--;
+			cell_place[0] = number;
 			digit_count--;
 		} while (digit_count != 0u);
 	}

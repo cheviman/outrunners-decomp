@@ -253,13 +253,18 @@ extern const uint32_t board_register_addresses[];
 /* A place in the 256-byte page 'base' points into, 'low' bytes from its start (another port of the I/O chip
    'base' points at) */
 #define IN_PAGE(base, low) (((base) & ~0xFFu) | (low))
+/* the value of an array of the board's areas (video->text_layer) that the low halfword 'link' of its address
+   names in the array's 64 KB page: the links into the array the program's data keep */
+#define ARRAY_LINK(array, link) \
+	(&(array)[(uint16_t)((uint16_t)(link) - (uint16_t)address_of(array)) / sizeof *(array)])
 
 /* the board's memories (addresses the code computes into them) */
 #define WORK_RAM          0x200000u
 #define PLAYER_BLOCK(number) (0x208400u + ((number) - 1u) * 0x200u)    /* players 1-3: struct player */
 #define VIDEO_RAM         0x300000u
 #define TEXT_LAYER        0x31F000u    /* the text layer: 64 x 32 cells of a halfword (MAME segas32_v) */
-#define TEXT_CELL(column, row) (TEXT_LAYER + ((row) * 64u + (column)) * 2u)
+/* a cell of the text layer by its column and row, its number in video->text_layer (64 a row) */
+#define TEXT_CELL(column, row) ((row) * 64u + (column))
 #define SPRITE_RAM        0x400000u
 #define SPRITE_CONTROL    0x500000u
 #define PALETTE_RAM       0x600000u

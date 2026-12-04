@@ -163,15 +163,16 @@ void clear_video_ram(void)
 /* Clears the text layer's first 30 rows (64 cells each, 31F000-31FEFF). */
 void clear_text_layer(void)
 {
-	uint32_t block = 0, block_halfwords = 0, blocks_left = 0;
+	uint32_t block_halfwords = 0, blocks_left = 0;
+	uint16_t *block = NULL;
 
-	block = TEXT_CELL(0, 0);
+	block = &video->text_layer[TEXT_CELL(0, 0)];
 	blocks_left = 0xFu;
 	block_halfwords = 0x80u;
 	do
 	{
-		set_halfwords(block, block_halfwords, 0u);
-		block += 0x100u;
+		set_halfwords(address_of(block), block_halfwords, 0u);
+		block = block + 128;
 		blocks_left--;
 	} while (blocks_left != 0u);
 }

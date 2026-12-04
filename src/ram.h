@@ -5534,9 +5534,8 @@ extern struct sprite_ram *sprites;
 #pragma pack(push, 1)
 struct video_ram
 {
-	uint8_t pad_300000[0x1F736];
-	uint16_t machine_id_text_cell;
-	uint8_t pad_31F738[0x7C8];
+	uint8_t pad_300000[0x1F000];
+	uint16_t text_layer[0x780];
 	uint16_t video_control;
 	uint8_t pad_31FF02[0x2];
 	BYTE_LANES(uint8_t pad_31FF04;, uint8_t video_line_control_high;)
@@ -5548,6 +5547,7 @@ struct video_ram
 };
 #pragma pack(pop)
 _Static_assert(sizeof(struct video_ram) == 0x20000, "struct video_ram is the board's memory");
+_Static_assert(offsetof(struct video_ram, text_layer) == 0x1F000, "text_layer at its place in the board's memory");
 extern struct video_ram *video;
 
 /* the host part of a struct race_car_rider, a view of race_car's ROM fields at its driver and passenger
@@ -6265,6 +6265,7 @@ struct world
 	struct unpack_request_host screen_1_unpack_queue[0x40];
 	struct unpack_request_host screen_2_unpack_queue[0x40];
 	const uint8_t *test_mode_prompt_text;
+	uint16_t *test_mode_blink_address;
 };
 extern struct world *world;
 void world_project(void);

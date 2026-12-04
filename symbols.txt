@@ -6568,19 +6568,19 @@ local erase_text_layer_to_blank_cell 0118FE,011904 R18 cell_place text_layer_cel
 local erase_text_layer_to_blank_cell 011901 R9 blank_cell
 param print_hex_byte R0 number
 param print_hex_byte R1 cell                               # the attribute in its high byte
-param print_hex_byte R11 cell_place
+param print_hex_byte R11 cell_place text_layer_cells
 local print_hex_byte 01190F R2 digit_count
 param print_hex_halfword R0 number
 param print_hex_halfword R1 cell
-param print_hex_halfword R11 cell_place
+param print_hex_halfword R11 cell_place text_layer_cells
 local print_hex_halfword 011917 R2 digit_count
 param print_hex_24_bits R0 number
 param print_hex_24_bits R1 cell
-param print_hex_24_bits R11 cell_place
+param print_hex_24_bits R11 cell_place text_layer_cells
 local print_hex_24_bits 011923 R2 digit_count
 param print_hex_word R0 number
 param print_hex_word R1 cell
-param print_hex_word R11 cell_place
+param print_hex_word R11 cell_place text_layer_cells
 local print_hex_word 011928 R2 digit_count
 param print_hex_digits R0 number
 param print_hex_digits R1 cell
@@ -7426,7 +7426,7 @@ local test_mode_blink_prompt 01F052 t3 blink_timer
 local test_mode_blink_prompt 01F058 R10 text
 local test_mode_blink_prompt 01F064,01F076 R11 cell text_layer_cells
 param test_mode_set_cursor R0 character
-param test_mode_set_cursor R10 cell
+param test_mode_set_cursor R10 cell text_layer_cells
 local test_mode_set_cursor 01F093,01F097 R0 colour
 local test_mode_clear_cursor 01F09A,01F0A3 R10 cell text_layer_cells
 local test_mode_clear_cursor 01F0A6,01F0AA R0 colour
@@ -7438,6 +7438,7 @@ param test_mode_draw_number R0 number
 param test_mode_draw_number R1 colour                       # the digits' colour in its low byte; it hands back the last digit's cell contents
 param test_mode_draw_number R2 digit_count
 param test_mode_draw_number R10 cell text_layer_cells
+handback test_mode_draw_number R10 cell text_layer_cells   # where the digits start: the cell it was given
 local test_mode_draw_number 01F10F R3 zero_character       # "0" in the colour: a digit's character is it + the digit
 local test_mode_draw_number 01F113,01F116,01F119 R1 digit
 param test_mode_draw_hex_number R0 number
@@ -7451,6 +7452,7 @@ param test_mode_draw_count R1 colours                      # the S's colour (the
 param test_mode_draw_count R2 digit_count
 param test_mode_draw_count R3 plural_offset                # how many cells from R10 the S of COIN(S), CREDIT(S), GAME(S) goes
 param test_mode_draw_count R10 cell text_layer_cells
+handback test_mode_draw_count R10 cell text_layer_cells    # where the digits start (test_mode_draw_number's)
 # The pages' blinking cursor: the menu loops' tail at 01F0AD, which every page's loop (and test_mode_menu_run) takes in; local lines are by the instruction, so these name it in all of them
 local test_mode_volume_adjustment_select 01F0AD t3 blink_timer
 local test_mode_volume_adjustment_select 01F0B9 t3 cursor_character
@@ -7807,7 +7809,7 @@ local test_mode_bookkeeping_draw_histogram 01E8E2,01E96A R9 records_left
 constant test_mode_draw_duration 15180 SECONDS_PER_DAY       # 86400: "divux R2, R0" at 01E9AE with R2 = 15180 (01E9A7), the days of the time
 constant test_mode_draw_duration E10 SECONDS_PER_HOUR        # 3600: "divux R2, R0" at 01E9CF, the hours of what is left
 param test_mode_draw_duration R0 seconds
-param test_mode_draw_duration R11 cell
+param test_mode_draw_duration R11 cell text_layer_cells
 local test_mode_draw_duration 01E9C3,01E9CF,01E9E1 R0 seconds_of_day
 local test_mode_draw_duration 01E9E4 R0 seconds_of_hour
 local test_mode_draw_duration 01E9A4,01E9AE,01E9C5,01E9CF R1 remainder
@@ -7817,7 +7819,8 @@ local test_mode_draw_duration 01E9BA,01E9C0,01E9DB,01E9E1 R10 number_cell
 local test_mode_draw_duration 01E9B7,01E9D8 R2 digit_count
 constant test_mode_draw_minutes_seconds 3C SECONDS_PER_MINUTE   # "divux R2, R0" at 01E9F0 with R2 = 3C: the minutes of the time
 param test_mode_draw_minutes_seconds R0 seconds
-param test_mode_draw_minutes_seconds R11 cell
+param test_mode_draw_minutes_seconds R11 cell text_layer_cells
+handback test_mode_draw_minutes_seconds R11 cell text_layer_cells   # the next line's cell
 local test_mode_draw_minutes_seconds 01E9E6,01E9F0 R1 remainder
 local test_mode_draw_minutes_seconds 01E9F5,01EA02,01EA07,01EA11 R1 colour
 local test_mode_draw_minutes_seconds 01E9F3 s4 saved_remainder
@@ -8111,7 +8114,7 @@ C00060  io  ANALOG_BANK  u8               # the A/D converter's bank of inputs f
 8006E1  io  LINK_ISDN_RECORDS_READY  u8   # ISDN mode: the board has the eight records at 800600 (link_take_master_settings)
 80000A  io  LINK_ENTRIES_CLOSED  u8      # the host writes 1 when a race's entries close (race_entries_update) and when its own game starts (game_mode_play, not on ISDN)
 # The text layer
-31F736  io  machine_id_text_cell  u16     # the text layer's cell after THIS MACHINE ID IS (machine_id_text, row 14): network_check_result writes the board's machine number there
+# 31F736, the text layer's cell after THIS MACHINE ID IS (machine_id_text, row 14 column 27): network_check_result writes the board's machine number there (video->text_layer[TEXT_CELL(27, 14)])
 # ======== records reached through pointers (batch M2) ========
 # A request of the screen's ring of tile pages to unpack (screen + C00 + 8 * place, 64 of them: unpack_queue;
 # unpack_read_place and unpack_write_place the places): queue_tile_pages writes it ("mov.w R1, [R11+]" 010FF9,

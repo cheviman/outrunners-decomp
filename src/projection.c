@@ -637,6 +637,15 @@ static uint32_t ram_link_address(const void *pointer, uint32_t held)
 	return pointer != NULL || ram_link(held) != NULL ? address_of(pointer) : held;
 }
 
+/* a variable's pointer into an array of the board's areas (a number of memory.ROM_MIXED's): the value
+   at an address inside the array; none for any other */
+static void *board_array_link(uint32_t address, void *array, size_t bytes)
+{
+	const uint32_t offset = address - address_of(array);
+
+	return address != 0u && offset < bytes ? (uint8_t *)array + offset : NULL;
+}
+
 /* the link of a slot that holds links to two kinds (memory.ROM_ALIASES), by the kind of the moment:
    the pointer the address stands for; none where there is no such record or data, or only by another
    address, so that the projection leaves such bytes as they are */
@@ -2412,6 +2421,8 @@ void world_project(void)
 	screen_project(&game->screen_2, &world->screen_2);
 	if (world->test_mode_prompt_text != NULL)
 		game->test_mode_prompt_text = rom_address(world->test_mode_prompt_text, 0u);
+	else if (world->test_mode_blink_address != NULL)
+		game->test_mode_prompt_text = address_of(world->test_mode_blink_address);
 	game->object_area_1.spare_object.handler = function_address(game->object_area_1.spare_object.handler);
 	for (size_t index = 0; index < 0x7C; index++)
 		game->object_area_1.objects[index].handler = function_address(game->object_area_1.objects[index].handler);
@@ -2449,6 +2460,7 @@ void world_unproject(void)
 	object_area_unproject(&game->object_area_2, &world->object_area_2);
 	screen_unproject(&game->screen_1, &world->screen_1);
 	screen_unproject(&game->screen_2, &world->screen_2);
+	world->test_mode_blink_address = board_array_link(game->test_mode_prompt_text, video->text_layer, sizeof video->text_layer);
 	world->test_mode_prompt_text = rom_link(game->test_mode_prompt_text, 0u);
 	world->waiting_task_stack = game->waiting_task_stack;
 	world->vblanks_since_start = game->vblanks_since_start;

@@ -136,7 +136,8 @@ void isdn_status_update(void)
 {
 	uint8_t link_status = 0, other_side_count = 0, players_other_side = 0, players_this_side = 0, this_side_count = 0, total_players = 0;
 	uint16_t cell = 0;
-	uint32_t blink_frames = 0, cell_place = 0;
+	uint32_t blink_frames = 0;
+	uint16_t *cell_place = NULL;
 	const struct text_layer_record *text_record = NULL;
 
 	switch (current_object->state)
@@ -176,14 +177,14 @@ void isdn_status_update(void)
 	cell = 0x6000u;
 	players_this_side = host_of(screen)->race_copy->players_this_side;
 	this_side_count = (uint8_t)players_this_side;
-	cell_place = TEXT_CELL(24, 12);
+	cell_place = &video->text_layer[TEXT_CELL(24, 12)];
 	print_hex_byte(players_this_side, cell, cell_place);
 	players_other_side = host_of(screen)->race_copy->players_other_side;
 	other_side_count = (uint8_t)players_other_side;
-	cell_place = TEXT_CELL(24, 13);
+	cell_place = &video->text_layer[TEXT_CELL(24, 13)];
 	print_hex_byte(players_other_side, cell, cell_place);
 	total_players = (uint8_t)((uint32_t)this_side_count + other_side_count);
-	cell_place = TEXT_CELL(24, 14);
+	cell_place = &video->text_layer[TEXT_CELL(24, 14)];
 	print_hex_byte(total_players, cell, cell_place);
 }
 
@@ -491,7 +492,7 @@ void network_check_result(uint32_t machine)
 		text = machine_id_text;
 		print_text_layer(text);
 		isdn_machine_id = device_read8(LINK_MACHINE_NUMBER);
-		video->machine_id_text_cell = (isdn_machine_id + 0x30u) | 0x6000u;
+		video->text_layer[TEXT_CELL(27, 14)] = (isdn_machine_id + 0x30u) | 0x6000u;
 		frames_left = 0x80u;
 		do
 		{
@@ -526,7 +527,7 @@ void network_check_result(uint32_t machine)
 		text = machine_id_text;
 		print_text_layer(text);
 		slave_machine_id = device_read8(LINK_MACHINE_NUMBER);
-		video->machine_id_text_cell = (slave_machine_id + 0x30u) | 0x6000u;
+		video->text_layer[TEXT_CELL(27, 14)] = (slave_machine_id + 0x30u) | 0x6000u;
 		frames_left = 0x80u;
 		do
 		{
@@ -544,7 +545,7 @@ void network_check_result(uint32_t machine)
 	text = machine_id_text;
 	print_text_layer(text);
 	master_machine_id = device_read8(LINK_MACHINE_NUMBER);
-	video->machine_id_text_cell = (master_machine_id + 0x30u) | 0x6000u;
+	video->text_layer[TEXT_CELL(27, 14)] = (master_machine_id + 0x30u) | 0x6000u;
 	frames_left = 0x80u;
 	do
 	{
@@ -880,13 +881,13 @@ void network_check_show_ics(uint32_t ic_count, uint8_t self_test)
 void network_check_blink_text(const struct text_layer_record *text_record)
 {
 	uint16_t character = 0;
-	uint32_t cell = 0;
 	const uint8_t *characters = NULL;
+	uint16_t *cell = NULL;
 
 	world->network_check_blink_counter++;
 	if ((world->network_check_blink_counter & 0xFu) != 0u)
 		return;
-	cell = 0x310000u | 0xF000u | text_record->cell;
+	cell = ARRAY_LINK(video->text_layer, 0xF000u | text_record->cell);
 	character = (uint16_t)((uint32_t)text_record->attribute << 8);
 	characters = text_record->characters;
 	for (;;)
@@ -895,23 +896,24 @@ void network_check_blink_text(const struct text_layer_record *text_record)
 		characters++;
 		if ((uint8_t)character == 0u)
 			break;
-		TEXT_LAYER_CELLS(cell)[0] ^= character;
-		cell += 2u;
+		cell[0] ^= character;
+		cell++;
 	}
 }
 
 /* Clears row 24 of the text layer, where the network check's waits blink their texts. */
 void network_check_clear_status_line(void)
 {
-	uint32_t cell = 0, cells_left = 0;
+	uint32_t cells_left = 0;
+	uint16_t *cell = NULL;
 
-	cell = TEXT_CELL(0, 24);
+	cell = &video->text_layer[TEXT_CELL(0, 24)];
 	cells_left = 0x28u;
 	do
 	{
-		TEXT_LAYER_CELLS(cell)[0] = 0u;
+		cell[0] = 0u;
 		cells_left--;
-		cell += 2u;
+		cell++;
 	} while (cells_left != 0u);
 }
 
@@ -920,19 +922,19 @@ void network_check_clear_status_line(void)
 void network_check_toggle_memory_text(void)
 {
 	uint16_t character = 0;
-	uint32_t next_cell = 0;
 	const uint8_t *memory_text = NULL;
-	uint32_t cell = 0;
+	uint16_t *next_cell = NULL;
+	uint16_t *cell = NULL;
 
 	character = 0x6000u;
-	next_cell = TEXT_CELL(8, 24);
+	next_cell = &video->text_layer[TEXT_CELL(8, 24)];
 	memory_text = check_dualport_ram_characters;
 	do
 	{
 		character = (uint16_t)((character & ~0xFFu) | memory_text[0]);
 		cell = next_cell;
-		next_cell += 2u;
-		TEXT_LAYER_CELLS(cell)[0] ^= character;
+		next_cell = next_cell + 1;
+		cell[0] ^= character;
 		memory_text++;
 	} while (memory_text[0] != 0u);
 }

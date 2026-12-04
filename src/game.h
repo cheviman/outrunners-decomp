@@ -3,7 +3,7 @@
  *    Description: prototypes of the game's functions and the addresses of the code it keeps in memory slots
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -730,7 +730,7 @@ void kanji_text_viewer_draw_line(const int16_t *text, uint32_t place, uint32_t *
 uint32_t kanji_text_viewer_draw_character(uint32_t place, const uint8_t *rows);
 void kanji_text_viewer_draw_quarter(const uint8_t *rows, uint32_t *p_bitmap_place, const uint8_t **p_next_rows);
 const uint8_t *kanji_text_viewer_character_address(uint32_t character);
-void kanji_text_viewer_draw_number(uint32_t cell, uint16_t number);
+void kanji_text_viewer_draw_number(uint16_t *cell, uint16_t number);
 
 /* scenes/name_entry.c: the name entry after a record: the certificate, the letters' drum, the LCD, the car, the drivers and the course's name */
 uint32_t course_record_beaten(void);
@@ -945,7 +945,7 @@ void test_mode_crt_test_bars_run(uint16_t character);
 void test_mode_crt_test_grid(void);
 void test_mode_crt_test_grid_run(uint16_t character);
 uint16_t test_mode_crt_test_draw_bars(uint32_t character);
-uint32_t test_mode_crt_test_draw_bar(uint16_t character, uint32_t cell);
+uint16_t *test_mode_crt_test_draw_bar(uint16_t character, uint16_t *cell);
 uint16_t test_mode_crt_test_draw_grid(uint32_t character);
 void test_mode_game_assignments(void);
 void test_mode_game_assignments_run(void);
@@ -963,7 +963,7 @@ void test_mode_coin_assignments_next_setting(void);
 void test_mode_coin_assignments_manual_start(uint32_t item_count);
 void test_mode_coin_assignments_manual_run(void);
 uint16_t test_mode_coin_assignments_manual_draw(uint32_t item_count);
-uint32_t test_mode_draw_two_digits(uint32_t number, uint32_t cell);
+uint16_t *test_mode_draw_two_digits(uint32_t number, uint16_t *cell);
 void test_mode_coin_assignments_step_coin_to_credit(uint32_t item_count);
 void test_mode_coin_assignments_step_value(uint32_t setting_offset, uint32_t item_count);
 void test_mode_coin_assignments_step_bonus_adder(uint32_t item_count);
@@ -983,8 +983,8 @@ void test_mode_bookkeeping_second_page_start(void);
 void test_mode_bookkeeping_second_page_wait(uint16_t character);
 uint16_t test_mode_bookkeeping_draw_totals(void);
 void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *p_cell);
-uint32_t test_mode_draw_duration(uint32_t seconds, uint32_t cell);
-void test_mode_draw_minutes_seconds(uint32_t *p_seconds, uint32_t *p_cell);
+uint16_t *test_mode_draw_duration(uint32_t seconds, uint16_t *cell);
+void test_mode_draw_minutes_seconds(uint16_t *cell, uint32_t *p_seconds, uint16_t **p_cell);
 uint32_t test_mode_duration_to_seconds(struct stored_duration *duration);
 void test_mode_split_minutes_seconds(uint32_t seconds, struct stored_duration *stored_time);
 void test_mode_backup_data_clear_start(void);
@@ -997,13 +997,13 @@ void test_mode_draw_instructions(uint32_t character);
 void test_mode_show_exit_prompt(void);
 void test_mode_show_continue_prompt(void);
 void test_mode_blink_prompt(uint16_t character);
-uint16_t test_mode_set_cursor(uint32_t character, uint32_t cell);
+uint16_t test_mode_set_cursor(uint32_t character, uint16_t *cell);
 void test_mode_clear_cursor(void);
 uint16_t test_mode_draw_texts(uint16_t character, const uint8_t *text);
-void test_mode_draw_count(uint32_t number, uint32_t digit_count, uint32_t plural_offset, uint32_t *p_colours, uint32_t *p_cell);
-void test_mode_draw_number(uint32_t digit_count, uint32_t *p_number, uint32_t *p_colour, uint32_t *p_cell);
-uint32_t test_mode_draw_hex_number(uint32_t number, uint8_t colour, uint32_t digit_count, uint32_t cell);
-uint16_t test_mode_colour_line(uint16_t colour, uint32_t cell);
+void test_mode_draw_count(uint32_t number, uint32_t digit_count, uint32_t plural_offset, uint16_t *cell, uint32_t *p_colours, uint16_t **p_cell);
+void test_mode_draw_number(uint32_t digit_count, uint16_t *cell, uint32_t *p_number, uint32_t *p_colour, uint16_t **p_cell);
+uint16_t *test_mode_draw_hex_number(uint32_t number, uint8_t colour, uint32_t digit_count, uint16_t *cell);
+uint16_t test_mode_colour_line(uint16_t colour, uint16_t *cell);
 uint16_t test_mode_clear_text(void);
 void test_mode_read_controls(void);
 void test_mode_send_sound(void);
@@ -1036,11 +1036,11 @@ const void *print_text_layer(const struct text_layer_record *text_record);
 void erase_text_layer_to_blank_character(const struct text_layer_record *text_record);
 void print_text_layer_halfwords(const struct text_layer_halfword_record *text_record);
 void erase_text_layer_to_blank_cell(const struct text_layer_record *text_record);
-void print_hex_byte(uint32_t number, uint16_t cell, uint32_t cell_place);
-void print_hex_halfword(uint32_t number, uint16_t cell, uint32_t cell_place);
-void print_hex_24_bits(uint32_t number, uint16_t cell, uint32_t cell_place);
-void print_hex_word(uint32_t number, uint16_t cell, uint32_t cell_place);
-void print_hex_digits(uint32_t number, uint16_t cell, uint32_t digit_count, uint32_t cell_place);
+void print_hex_byte(uint32_t number, uint16_t cell, uint16_t *cell_place);
+void print_hex_halfword(uint32_t number, uint16_t cell, uint16_t *cell_place);
+void print_hex_24_bits(uint32_t number, uint16_t cell, uint16_t *cell_place);
+void print_hex_word(uint32_t number, uint16_t cell, uint16_t *cell_place);
+void print_hex_digits(uint32_t number, uint16_t cell, uint32_t digit_count, uint16_t *cell_place);
 uint32_t bcd_to_binary(uint32_t value);
 uint32_t binary_to_bcd(uint32_t number);
 void draw_text_at(uint32_t place, uint16_t attribute, const uint8_t *text);
