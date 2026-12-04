@@ -3911,13 +3911,13 @@ comment test_mode_draw_hex_number test_mode_draw_number in hexadecimal (digits 0
 comment test_mode_colour_line Gives the text from cell R10 up to the next empty cell the colour R0 (60 grey, 6A white, 6E hidden...).
 comment test_mode_clear_text Clears the text layer (30 rows of 64 cells).
 comment test_mode_read_controls The test mode's controls, each frame: test_mode_buttons (SERVICE bit 0, TEST bit 1, START bit 4 and bit 5 of input port E, of either seat; bits 4-5 of port F count as SERVICE and TEST too), test_mode_buttons_previous, test_mode_buttons_pressed and test_mode_buttons_released; and the analog inputs into test_mode_analog_inputs, alternately (test_mode_flags bit 2, which also sets the converter's input bank): the first four (seat A's wheel, gas and brake, seat B's wheel) one frame, seat B's gas and brake the next.
-comment test_mode_send_sound Sends the test mode's next queued sound request (test_mode_sound_queue, test_mode_sound_queue_read) to the sound CPU, one a frame: to screen 2's command byte (sound_command_2) when the request has its high byte set, else to screen 1's (sound_command_1).
+comment test_mode_send_sound Sends the test mode's next queued sound request (test_mode_sound_queue, test_mode_sound_queue_read) to the sound CPU, one a frame: to screen 2's command byte (screen_sound_pages[1].command) when the request has its high byte set, else to screen 1's (screen_sound_pages[0].command).
 comment test_mode_queue_sound_screen_2 test_mode_queue_sound for screen 2's sound CPU commands (the high byte set).
 comment test_mode_queue_sound Puts sound request R0 in the test mode's ring of 16 (test_mode_sound_queue at test_mode_sound_queue_write) for test_mode_send_sound: screen 1's, or screen 2's with the high byte set (test_mode_queue_sound_screen_2).
 comment vblank_update_mixer In the vertical blank, a screen's mixer and colours: while the screen's flags bit 0 is set, a step of its colour offsets (step_screen_fade) into the mixer's colour offset registers (3E-4B); flags bit 2 (cleared) sends the mixer settings at 160 of the screen (registers 00-3D and 4C-4F); flags bit 3 (cleared) makes the set at 1B0 the current one and sends it; then the queued palettes (upload_queued_palettes).
 comment vblank_update_scrolls In the vertical blank, the tilemaps' scrolls (two per screen): those of the screen whose task was running from video_registers[8] and video_registers[16] as they are; those of the other screen half-way between the values they have (video_registers[8], video_registers[16] by screen) and the new ones (scroll_targets, scroll_targets[8]), which become their values: the in-between frame of the screen whose task did not run (each task's scrolls change every other frame); and the byte at 31FF05 from video_registers[2]'s second byte, which steps by 4 (bits 2-3).
 comment check_test_button Turns the test mode on (test_mode_on FF) when TEST has just been pressed (bit 7 of switches_pressed, the inputs newly pressed); the boot task's loop then runs the test mode.
-comment send_sound_requests In the vertical blank, sends the screen's next sound request to the sound CPU: one from its ring of 32 (queue_sound's: sound_queue_read, sound_queue_write, the requests after them) to its command byte (sound_command_1 for screen 1, sound_command_2 for screen 2), and one from its second ring at 840 (second_sound_queue_read, second_sound_queue_write; only the unused request_second_sound fills it) to the byte 8 after it, which the sound program never reads.
+comment send_sound_requests In the vertical blank, sends the screen's next sound request to the sound CPU: one from its ring of 32 (queue_sound's: sound_queue_read, sound_queue_write, the requests after them) to its page's command byte (screen_sound_pages[index].command), and one from its second ring at 840 (second_sound_queue_read, second_sound_queue_write; only the unused request_second_sound fills it) to the page's second_command, which the sound program never reads.
 comment count_total_time Counts the bookkeeping's TOTAL TIME (701F10, seconds, kept with its copy and checksum), outside the test mode only: total_time_count gains 17 every vertical blank and a second passes at each 1000 (2000 for every 73rd second).
 comment update_lamps In the vertical blank, the cabinet's lamps: blinks each seat's CHECK POINT lamp (output port D bit 1: checkpoint_lamp, checkpoint_lamp_2) and RACE LEADER lamp (bit 3: leader_lamp, leader_lamp_2), each with a blinks, a period and a timer byte after it: while blinks is not 0 the timer counts the vertical blanks and at 0 toggles the lamp, starts again from period and takes one off blinks; writes output port D of each I/O chip from port_d_outputs or port_d_outputs[1] with those lamps and, when the seat is not in the attract mode (screen demo_flags bit 8) and the STEERING WHEEL REACTION setting (steering_wheel_reaction) is on, the wheel motor's bits (wheel_motor by seat); then the music and arrows lamps (update_button_lamps).
 comment update_button_lamps A screen's two button lamps, in its port G image (R11: port_g_outputs or port_g_outputs[1], which the LCD's output sends): the DJ/MUSIC lamp (bit 0) by the low byte of button_lamps and the << >> lamp (bit 1) by its high byte: 0 off, negative on, n blinking every n vertical blanks (music_lamp_timer, arrows_lamp_timer), each mode taken when it changes (music_lamp_mode, arrows_lamp_mode).
@@ -4328,16 +4328,8 @@ scoped object kanji_text_viewer 10 blink_count u8
 
 # ======== the sound board's shared RAM as the game uses it (the sound program's names: sound_symbols.txt) ========
 # Each screen has a page: 700700 screen 1's, 700800 screen 2's (the sound program's E700 and E800).
-700700  io  sound_command_1  u8
-700800  io  sound_command_2  u8
-700708  io  sound_second_command_1  u8
-700710  io  sound_engine_revs_1  u8
-700712  io  sound_engine_requests_1  u8
-700713  io  sound_engine_sample_1  u8
-700714  io  sound_engine_loudness_1  u8
-700718  io  sound_tyre_noise_1  u8
-# A screen's page of the RAM the sound program shares (700700 screen 1's, 700800 screen 2's): what the
-# engine and tyre noise code writes through the screen's index * 100 (sound_page) the names above say for screen 1's
+# A screen's page of the RAM the sound program shares (700700 screen 1's, 700800 screen 2's: shared->screen_sound_pages
+# by the screen's number, which the original shifts to the page's offset, index * 100)
 struct screen_sound_page 100 board
 field screen_sound_page 00 command u8
 field screen_sound_page 08 second_command u8
@@ -4346,8 +4338,6 @@ field screen_sound_page 12 engine_requests u8
 field screen_sound_page 13 engine_sample u8
 field screen_sound_page 14 engine_loudness u8
 field screen_sound_page 18 tyre_noise u8
-700810  io  sound_engine_revs_2  u8
-700812  io  sound_engine_requests_2  u8
 
 # ======== the screen's and the car's fields left (naming batch K) ========
 field screen 10 eye_distance u16
@@ -6660,7 +6650,7 @@ param request_second_sound R0 sound
 local request_second_sound 011F02 R2 sound_number
 local request_second_sound 011F1A,011F1F R2 request_ring
 local player_car_start_engine_sound 011F56,011F5F R0 loudness
-local player_car_start_engine_sound 011F42,011FAE R10 sound_page screen_sound_page@700700   # the screen's index * 100: its page of the sound RAM's engine bytes
+local player_car_start_engine_sound 011F42,011FAE R10 sound_page screen_sound_page@700700   # the screen's number: its page of the shared RAM (screen_sound_pages), the original's index * 100
 local player_car_engine_sound 011F8E,011FAE R10 sound_page screen_sound_page@700700
 param set_tyre_noise R0 tyre_noise
 local set_tyre_noise 011FAE R10 sound_page screen_sound_page@700700
@@ -7882,7 +7872,7 @@ local int_vector_43 03F7C4 t2 interrupts_left
 local int_vector_44 03F843 t2 received_kind      # the link board's message kind (its byte at 800010, swapped with 0)
 local int_vector_44 03F843 R0 message_kind
 local int_vector_44 03F840,03F88B R1 timer_period
-local send_sound_requests 03F8DE R10 command_offset   # 100 for screen 2: sound_command_2 and its second command byte are 100 bytes after screen 1's
+local send_sound_requests 03F8DE R10 sound_page   # the screen's number: its page of the shared RAM (screen_sound_pages), the original's index * 100
 local send_sound_requests 03F8E1,03F8E6,03F8E9 R0 queue
 local send_sound_requests 03F901,03F906,03F909 R0 second_queue
 local count_total_time 03F92C,03F952,01130D R0 time_count

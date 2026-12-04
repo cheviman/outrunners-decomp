@@ -102,19 +102,19 @@ void player_car_start_engine_sound(void)
 
 	if ((screen->demo_flags & 0x100u) != 0u && game->eeprom.settings.advertise_sound == 0u)
 	{
-		sound_page = (uint32_t)screen->index << 8;
-		SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_revs = 0u;
-		SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_requests |= 0x20u;
+		sound_page = screen->index;
+		shared->screen_sound_pages[sound_page].engine_revs = 0u;
+		shared->screen_sound_pages[sound_page].engine_requests |= 0x20u;
 		return;
 	}
-	sound_page = (uint32_t)screen->index << 8;
-	SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_sample = car_model_engine_samples[player_car->model];
+	sound_page = screen->index;
+	shared->screen_sound_pages[sound_page].engine_sample = car_model_engine_samples[player_car->model];
 	loudness = 0x10u;
 	if (player_car->transmission != 0u)
 		loudness = 0x30u;
-	SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_loudness = loudness;
-	SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_revs = 1u;
-	SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_requests = 0xA0u;
+	shared->screen_sound_pages[sound_page].engine_loudness = loudness;
+	shared->screen_sound_pages[sound_page].engine_revs = 1u;
+	shared->screen_sound_pages[sound_page].engine_requests = 0xA0u;
 }
 
 /* Sets the engine's pitch from the revs (car revs) each frame, or silences it in the demo without sound. */
@@ -124,14 +124,14 @@ void player_car_engine_sound(void)
 
 	if ((screen->demo_flags & 0x100u) == 0u || game->eeprom.settings.advertise_sound != 0u)
 	{
-		sound_page = (uint32_t)screen->index << 8;
-		SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_revs = player_car->revs >> 8;
-		SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_requests = 0x20u;
+		sound_page = screen->index;
+		shared->screen_sound_pages[sound_page].engine_revs = player_car->revs >> 8;
+		shared->screen_sound_pages[sound_page].engine_requests = 0x20u;
 		return;
 	}
-	sound_page = (uint32_t)screen->index << 8;
-	SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_revs = 0u;
-	SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_requests |= 0x20u;
+	sound_page = screen->index;
+	shared->screen_sound_pages[sound_page].engine_revs = 0u;
+	shared->screen_sound_pages[sound_page].engine_requests |= 0x20u;
 }
 
 /* set_tyre_noise, unless the car is off the road (car off_road), where the off-road noise plays. Used by
@@ -155,12 +155,12 @@ void set_tyre_noise(uint8_t tyre_noise)
 
 	if ((screen->demo_flags & 0x100u) == 0u || game->eeprom.settings.advertise_sound != 0u)
 	{
-		SCREEN_SOUND_PAGE(sound_command_1_ADDRESS)[screen->index].tyre_noise = tyre_noise;
+		shared->screen_sound_pages[screen->index].tyre_noise = tyre_noise;
 		return;
 	}
-	sound_page = (uint32_t)screen->index << 8;
-	SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_revs = 0u;
-	SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_requests |= 0x20u;
+	sound_page = screen->index;
+	shared->screen_sound_pages[sound_page].engine_revs = 0u;
+	shared->screen_sound_pages[sound_page].engine_requests |= 0x20u;
 }
 
 /* Fades out the screen's music with 20 (fade_out_music_at): a step every 4 x (20 + 1) of the sound
@@ -192,8 +192,8 @@ void reset_screen_sound(void)
 {
 	uint32_t sound_page = 0;
 
-	sound_page = (uint32_t)screen->index << 8;
-	SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->command = 0x1Fu;
-	SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_revs = 0u;
-	SCREEN_SOUND_PAGE(sound_command_1_ADDRESS + sound_page)->engine_requests |= 0x20u;
+	sound_page = screen->index;
+	shared->screen_sound_pages[sound_page].command = 0x1Fu;
+	shared->screen_sound_pages[sound_page].engine_revs = 0u;
+	shared->screen_sound_pages[sound_page].engine_requests |= 0x20u;
 }

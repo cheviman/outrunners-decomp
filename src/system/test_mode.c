@@ -57,10 +57,10 @@ uint32_t test_mode_start(void)
 	sound = 0x1Fu;
 	test_mode_queue_sound(sound);
 	test_mode_queue_sound_screen_2(sound);
-	shared->sound_engine_revs_1[0] = 0u;
-	shared->sound_engine_requests_1[0] |= 0x20u;
-	shared->sound_engine_revs_2 = 0u;
-	shared->sound_engine_requests_2 |= 0x20u;
+	shared->screen_sound_pages[0].engine_revs = 0u;
+	shared->screen_sound_pages[0].engine_requests |= 0x20u;
+	shared->screen_sound_pages[1].engine_revs = 0u;
+	shared->screen_sound_pages[1].engine_requests |= 0x20u;
 	world->wheel_motor[0] = 0u;
 	world->wheel_motor[1] = 0u;
 	game->checkpoint_lamp[0] = 0u;
@@ -3747,8 +3747,8 @@ void test_mode_read_controls(void)
 }
 
 /* Sends the test mode's next queued sound request (test_mode_sound_queue, test_mode_sound_queue_read) to
-   the sound CPU, one a frame: to screen 2's command byte (sound_command_2) when the request has its high
-   byte set, else to screen 1's (sound_command_1). */
+   the sound CPU, one a frame: to screen 2's command byte (screen_sound_pages[1].command) when the
+   request has its high byte set, else to screen 1's (screen_sound_pages[0].command). */
 void test_mode_send_sound(void)
 {
 	uint8_t inverted_command = 0;
@@ -3761,9 +3761,9 @@ void test_mode_send_sound(void)
 	inverted_request = ~world->test_mode_sound_queue[read_index];
 	inverted_command = (uint8_t)inverted_request;
 	if ((int16_t)inverted_request >= 0)
-		shared->sound_command_2 = ~inverted_command;
+		shared->screen_sound_pages[1].command = ~inverted_command;
 	else
-		shared->sound_command_1[0] = ~inverted_command;
+		shared->screen_sound_pages[0].command = ~inverted_command;
 	world->test_mode_sound_queue_read = (read_index + 1u) & 0xFu;
 }
 

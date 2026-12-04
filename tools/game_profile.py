@@ -525,6 +525,10 @@ memory.BOARD_AREAS = {"VIDEO": ("video", "video_ram", "s32_board.video_ram"),
                       "SOUND": ("shared", "shared_ram", "s32_board.shared_ram")}
 memory.LANE_AREAS = frozenset(("VIDEO", "SPRITE_RAM"))
 memory.BOARD_PLACE_NAMES = ("VIDEO_RAM", "TEXT_LAYER", "TEXT_CELL", "SPRITE_RAM", "SOUND_RAM")
+# step 5 (c): blocks inside the areas, as STATE_BLOCKS in the state: each screen's page of the RAM the sound program
+# shares, which the C reaches by the screen's number (shared->screen_sound_pages[sound_page].engine_revs) where the
+# original keeps the number shifted to the page's offset in a variable (decompiler/block_numbers.py)
+memory.BOARD_BLOCKS = ((0x700700, "screen_sound_pages", "screen_sound_page", 2),)
 # step 5 (b): the board's registers by their numbers (enum board_register), their addresses only in projection.c
 memory.DEVICE_NUMBERS = True
 # the video RAM and the sprite RAM are 16-bit words in the host's order (runtime/include/s32/machine.h): a byte

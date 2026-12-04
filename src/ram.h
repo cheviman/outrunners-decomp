@@ -1080,7 +1080,6 @@ enum board_register
 #define nbg2_scroll_x_ADDRESS 0x31FF20u
 #define sprite_list_1_a_ADDRESS 0x404000u
 #define sprite_list_2_a_ADDRESS 0x414000u
-#define sound_command_1_ADDRESS 0x700700u
 #define bookkeeping_stored_checksum_ADDRESS 0x701F00u
 #define bookkeeping_total_time_ADDRESS 0x701F10u
 #define bookkeeping_games_a_ADDRESS 0x701F14u
@@ -5470,20 +5469,8 @@ static inline struct object_area *object_area_of(const struct screen *screen)
 struct shared_ram
 {
 	uint8_t pad_700000[0x700];
-	uint8_t sound_command_1[0x8];
-	uint8_t sound_second_command_1[0x8];
-	uint8_t sound_engine_revs_1[0x2];
-	uint8_t sound_engine_requests_1[0x1];
-	uint8_t sound_engine_sample_1[0x1];
-	uint8_t sound_engine_loudness_1[0x4];
-	uint8_t sound_tyre_noise_1;
-	uint8_t pad_700719[0xE7];
-	uint8_t sound_command_2;
-	uint8_t pad_700801[0xF];
-	uint8_t sound_engine_revs_2;
-	uint8_t pad_700811[0x1];
-	uint8_t sound_engine_requests_2;
-	uint8_t pad_700813[0x16ED];
+	struct screen_sound_page screen_sound_pages[2];
+	uint8_t pad_700900[0x1600];
 	uint16_t bookkeeping_stored_checksum;
 	uint8_t pad_701F02[0x4];
 	uint16_t bookkeeping_chute_a_coins;
@@ -5512,6 +5499,7 @@ struct shared_ram
 };
 #pragma pack(pop)
 _Static_assert(sizeof(struct shared_ram) == 0x2000, "struct shared_ram is the board's memory");
+_Static_assert(offsetof(struct shared_ram, screen_sound_pages) == 0x700, "screen_sound_pages at its place in the board's memory");
 extern struct shared_ram *shared;
 
 #pragma pack(push, 1)

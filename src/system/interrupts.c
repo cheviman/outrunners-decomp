@@ -303,23 +303,23 @@ void check_test_button(void)
 }
 
 /* In the vertical blank, sends the screen's next sound request to the sound CPU: one from its ring of 32
-   (queue_sound's: sound_queue_read, sound_queue_write, the requests after them) to its command byte
-   (sound_command_1 for screen 1, sound_command_2 for screen 2), and one from its second ring at 840
+   (queue_sound's: sound_queue_read, sound_queue_write, the requests after them) to its page's command
+   byte (screen_sound_pages[index].command), and one from its second ring at 840
    (second_sound_queue_read, second_sound_queue_write; only the unused request_second_sound fills it) to
-   the byte 8 after it, which the sound program never reads. */
+   the page's second_command, which the sound program never reads. */
 void send_sound_requests(void)
 {
-	uint32_t command_offset = 0, second_sound_queue_read = 0, sound_queue_read = 0;
+	uint32_t second_sound_queue_read = 0, sound_page = 0, sound_queue_read = 0;
 	struct screen *queue = NULL, *second_queue = NULL;
 	uint8_t sound_queue_write = 0, second_sound_queue_write = 0;
 
-	command_offset = (uint32_t)screen->index << 8;
+	sound_page = screen->index;
 	queue = screen;
 	sound_queue_read = queue->sound_queue_read;
 	sound_queue_write = queue->sound_queue_write;
 	if (sound_queue_read != sound_queue_write)
 	{
-		shared->sound_command_1[command_offset] = queue->sound_queue[(int32_t)sound_queue_read];
+		shared->screen_sound_pages[sound_page].command = queue->sound_queue[(int32_t)sound_queue_read];
 		queue->sound_queue_read = (sound_queue_read + 1u) & 0x1Fu;
 	}
 	second_queue = screen;
@@ -327,7 +327,7 @@ void send_sound_requests(void)
 	second_sound_queue_write = second_queue->second_sound_queue_write;
 	if (second_sound_queue_read != second_sound_queue_write)
 	{
-		shared->sound_second_command_1[command_offset] = second_queue->second_sound_queue[(int32_t)second_sound_queue_read];
+		shared->screen_sound_pages[sound_page].second_command = second_queue->second_sound_queue[(int32_t)second_sound_queue_read];
 		second_queue->second_sound_queue_read = (second_sound_queue_read + 1u) & 0x1Fu;
 	}
 }
