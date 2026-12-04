@@ -257,6 +257,10 @@ extern const uint32_t board_register_addresses[];
    names in the array's 64 KB page: the links into the array the program's data keep */
 #define ARRAY_LINK(array, link) \
 	(&(array)[(uint16_t)((uint16_t)(link) - (uint16_t)address_of(array)) / sizeof *(array)])
+/* the other way: the low halfword of the address of the value 'p' points at in an array of the board's areas, the
+   link the program's data keep for it (ARRAY_LINK(array, LINK_OF(array, p)) == p) */
+#define LINK_OF(array, p) \
+	((uint16_t)(address_of(array) + (uint32_t)((p) - (array)) * sizeof *(array)))
 
 /* the board's memories (addresses the code computes into them) */
 #define WORK_RAM          0x200000u
@@ -407,6 +411,9 @@ void move_bytes_backward(uint32_t dest, uint32_t source, uint32_t count);
 void move_halfwords_backward(uint32_t dest, uint32_t source, uint32_t count);
 uint32_t set_bytes(uint32_t dest, uint32_t count, uint32_t value);
 uint32_t set_halfwords(uint32_t dest, uint32_t count, uint32_t value);
+/* 'count' values of an array of the board's areas set to 'value' from 'values' up (set_halfwords where the C keeps
+   a pointer into the array) */
+void fill_halfwords(uint16_t *values, uint32_t count, uint32_t value);
 
 /* The string moves out of the program's data: 'count' values of a table of it, each one written whole where the
    original's bytes of it go. In the work RAM and the RAM the sound program shares it lies in the host's order, as

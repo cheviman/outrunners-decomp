@@ -2376,7 +2376,7 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours,
 		cell = line_cell;
 		do
 		{
-			set_halfwords(address_of(cell), 0x11u, blank_cell);
+			fill_halfwords(cell, 0x11u, blank_cell);
 			lines_left--;
 			cell += 64;
 		} while (lines_left != 0u);
@@ -3579,7 +3579,7 @@ uint16_t test_mode_draw_texts(uint16_t character, const uint8_t *text)
 	{
 		cell = ARRAY_LINK(video->text_layer, (text[0] | ((uint32_t)text[1] << 8u)));
 		text += 2;
-		if ((uint16_t)address_of(cell) == 0u)
+		if (LINK_OF(video->text_layer, cell) == 0u)
 			break;
 		for (;;)
 		{
@@ -3711,7 +3711,7 @@ uint16_t test_mode_clear_text(void)
 
 	cell_count = 0x780u;
 	blank_cell = 0u;
-	set_halfwords(address_of(&video->text_layer[TEXT_CELL(0, 0)]), 0x780u, blank_cell);
+	fill_halfwords(&video->text_layer[TEXT_CELL(0, 0)], 0x780u, blank_cell);
 	return cell_count;
 }
 

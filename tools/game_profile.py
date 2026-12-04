@@ -533,6 +533,7 @@ memory.BOARD_BLOCKS = ((0x700700, "screen_sound_pages", "screen_sound_page", 2),
                       (0x31F000, "text_layer", "text_layer_cells", 0x780))
 # step 5 (d): the text layer's cells by their column and row (game/support.h: TEXT_CELL(column, row), 64 a row)
 memory.BOARD_POINTERS = True
+memory.BOARD_ARRAY_HELPERS = True    # fill_halfwords and LINK_OF over the text layer's cells
 memory.ARRAY_INDEXES = {"text_layer": lambda number: f"TEXT_CELL({number % 64}, {number // 64})"}
 # step 5 (b): the board's registers by their numbers (enum board_register), their addresses only in projection.c
 memory.DEVICE_NUMBERS = True

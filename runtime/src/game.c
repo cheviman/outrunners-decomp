@@ -644,6 +644,12 @@ uint32_t set_halfwords(uint32_t dest, uint32_t count, uint32_t value)
 	return dest_end;
 }
 
+void fill_halfwords(uint16_t *values, uint32_t count, uint32_t value)
+{
+	for (; count != 0u; count--)
+		*values++ = (uint16_t)value;
+}
+
 /* ---- the string moves out of the program's data ---- */
 
 /* 'count' values of 'width' bytes of a table, each one whole at its place from 'dest' (game/support.h) */

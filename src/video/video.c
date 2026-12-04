@@ -171,7 +171,7 @@ void clear_text_layer(void)
 	block_halfwords = 0x80u;
 	do
 	{
-		set_halfwords(address_of(block), block_halfwords, 0u);
+		fill_halfwords(block, block_halfwords, 0u);
 		block = block + 128;
 		blocks_left--;
 	} while (blocks_left != 0u);
