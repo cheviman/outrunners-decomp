@@ -3,7 +3,7 @@
  *    Description: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -104,11 +104,11 @@ uint16_t init_video(void)
 {
 	clear_video_ram();
 	load_text_font();
-	VIDEO_CONTROL = video_control_default;
+	video->video_control = video_control_default;
 	game->video_registers[0] = video_control_default;
 	if (game->eeprom.settings.flip_screen != 0u)
 	{
-		VIDEO_CONTROL |= 0x200u;
+		video->video_control |= 0x200u;
 		game->video_registers[0] |= 0x200u;
 	}
 	memset(game->scroll_targets, 0, sizeof game->scroll_targets);
@@ -125,7 +125,7 @@ uint16_t reset_tile_layers(void)
 {
 	uint32_t index = 0;
 
-	VIDEO_CONTROL &= 0xFFFu;
+	video->video_control &= 0xFFFu;
 	game->video_registers[0] &= 0xFFFu;
 	index = screen->index;
 	game->video_registers[32 + index * 2u] = 0u;
@@ -209,7 +209,7 @@ void init_sprite_chip(void)
 	uint32_t control_register = 0;
 	const uint8_t *control_values = NULL;
 
-	io_write16(0x500000u, sprite_control_mode);
+	device_write16(SPRITE_RENDER_REQUEST, sprite_control_mode);
 	control_register = SPRITE_CONTROL + 0x4u;
 	control_flip = sprite_control_flip;
 	control_values = sprite_control_rest;
@@ -237,18 +237,18 @@ void init_sprite_chip(void)
 void init_sprite_lists(void)
 {
 	copy_table(SPRITE_RAM, sprite_ram_start_entries, 0x28u);
-	game->screen_1.sprite_list_last = SPRITE_LIST_1_A_ADDRESS;
-	game->screen_2.sprite_list_last = SPRITE_LIST_2_A_ADDRESS;
+	game->screen_1.sprite_list_last = sprite_list_1_a_ADDRESS;
+	game->screen_2.sprite_list_last = sprite_list_2_a_ADDRESS;
 	host_of(&game->screen_1)->next_sprite_place = &game->screen_1.sprite_places[0];
 	host_of(&game->screen_2)->next_sprite_place = &game->screen_2.sprite_places[0];
-	SPRITE_LIST_1_A = 0xFFFFu;
-	SPRITE_LIST_1_A_HALFWAY = 0xFFFFu;
-	SPRITE_LIST_1_B = 0xFFFFu;
-	SPRITE_LIST_1_B_HALFWAY = 0xFFFFu;
-	SPRITE_LIST_2_A = 0xFFFFu;
-	SPRITE_LIST_2_A_HALFWAY = 0xFFFFu;
-	SPRITE_LIST_2_B = 0xFFFFu;
-	SPRITE_LIST_2_B_HALFWAY = 0xFFFFu;
+	sprites->sprite_list_1_a = 0xFFFFu;
+	sprites->sprite_list_1_a_halfway = 0xFFFFu;
+	sprites->sprite_list_1_b = 0xFFFFu;
+	sprites->sprite_list_1_b_halfway = 0xFFFFu;
+	sprites->sprite_list_2_a = 0xFFFFu;
+	sprites->sprite_list_2_a_halfway = 0xFFFFu;
+	sprites->sprite_list_2_b = 0xFFFFu;
+	sprites->sprite_list_2_b_halfway = 0xFFFFu;
 	world->sprite_lists_set_up = 1u;
 	world->sprite_list_buffers = 0u;
 	game->screen_1.sprite_groups &= 0xFF00u;
@@ -292,17 +292,17 @@ void init_mixer(void)
    86), and the first bank of the wheels' and pedals' A/D inputs (C00060). */
 void init_io_chips(void)
 {
-	io_write8(IO_1_CNT, 6u);
-	io_write8(IO_1_DIRECTION, 0xC8u);
-	io_write8(IO_1_PORT_D, 0u);
-	io_write8(IO_1_PORT_G, 0u);
-	io_write8(IO_1_PORT_H, 0u);
-	io_write8(IO_2_CNT, 0x86u);
-	io_write8(IO_2_DIRECTION, 0xC8u);
-	io_write8(IO_2_PORT_D, 0u);
-	io_write8(IO_2_PORT_G, 0u);
-	io_write8(IO_2_PORT_H, 0u);
-	io_write8(ANALOG_BANK, 0u);
+	device_write8(IO_1_CNT, 6u);
+	device_write8(IO_1_DIRECTION, 0xC8u);
+	device_write8(IO_1_PORT_D, 0u);
+	device_write8(IO_1_PORT_G, 0u);
+	device_write8(IO_1_PORT_H, 0u);
+	device_write8(IO_2_CNT, 0x86u);
+	device_write8(IO_2_DIRECTION, 0xC8u);
+	device_write8(IO_2_PORT_D, 0u);
+	device_write8(IO_2_PORT_G, 0u);
+	device_write8(IO_2_PORT_H, 0u);
+	device_write8(ANALOG_BANK, 0u);
 }
 
 /* Copies data into sprite RAM outside the lists at boot: 1E0 bytes from 12297C to 410000, 2400 bytes

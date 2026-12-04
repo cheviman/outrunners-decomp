@@ -3,7 +3,7 @@
  *    Description: drawing an object: its draw modes, its sprites from its animation's frame, the rows of sprites along the road
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -905,8 +905,8 @@ void finish_sprite_list(void)
 	}
 	SPRITE_WORDS(chain_tail)[0] = sprite_list_switch->end_word;
 	SPRITE_WORDS(chain_tail + 0x3000u)[0] = sprite_list_switch->end_word;
-	SPRITE_SCREEN_1_LIST_JUMP = sprite_list_switch->entry_2_jump;
-	SPRITE_SCREEN_2_LIST_JUMP = sprite_list_switch->entry_3_jump;
+	sprites->sprite_screen_1_list_jump = sprite_list_switch->entry_2_jump;
+	sprites->sprite_screen_2_list_jump = sprite_list_switch->entry_3_jump;
 	world->sprite_list_buffers = sprite_list_switch->next_buffers;
 	screen->sprite_list_last = sprite_list_switch->next_list;
 	screen->sprite_list_limit = sprite_list_switch->next_limit;

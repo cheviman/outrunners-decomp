@@ -3,7 +3,7 @@
  *    Description: the ranking: the course records, OutRunner of OutRunners, its titles, banners and record lines, and the traffic passing behind them
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -23,7 +23,7 @@ uint32_t load_course_records(void)
 	uint32_t model_place = 0;
 
 	courses_left = 0xAu;
-	backup_record = BOOKKEEPING_COURSE_RECORDS_ADDRESS;
+	backup_record = bookkeeping_course_records_ADDRESS;
 	course_record = default_course_records;
 	record_copy = pointer_to(course_records_ADDRESS);
 	for (;;)
@@ -153,9 +153,9 @@ void ranking_background_update(void)
 				if (current_object->ranking_background.courses_shown == 0u)
 				{
 					if (screen->index != 0u)
-						io_write8(IO_2_CNT, 0x86u);
+						device_write8(IO_2_CNT, 0x86u);
 					else
-						io_write8(IO_1_CNT, 6u);
+						device_write8(IO_1_CNT, 6u);
 					screen->fade_kind = 1u;
 					screen->flags |= 1u;
 				}

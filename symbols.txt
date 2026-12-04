@@ -3911,13 +3911,13 @@ comment test_mode_draw_hex_number test_mode_draw_number in hexadecimal (digits 0
 comment test_mode_colour_line Gives the text from cell R10 up to the next empty cell the colour R0 (60 grey, 6A white, 6E hidden...).
 comment test_mode_clear_text Clears the text layer (30 rows of 64 cells).
 comment test_mode_read_controls The test mode's controls, each frame: test_mode_buttons (SERVICE bit 0, TEST bit 1, START bit 4 and bit 5 of input port E, of either seat; bits 4-5 of port F count as SERVICE and TEST too), test_mode_buttons_previous, test_mode_buttons_pressed and test_mode_buttons_released; and the analog inputs into test_mode_analog_inputs, alternately (test_mode_flags bit 2, which also sets the converter's input bank): the first four (seat A's wheel, gas and brake, seat B's wheel) one frame, seat B's gas and brake the next.
-comment test_mode_send_sound Sends the test mode's next queued sound request (test_mode_sound_queue, test_mode_sound_queue_read) to the sound CPU, one a frame: to screen 2's command byte (SOUND_COMMAND_2) when the request has its high byte set, else to screen 1's (SOUND_COMMAND_1).
+comment test_mode_send_sound Sends the test mode's next queued sound request (test_mode_sound_queue, test_mode_sound_queue_read) to the sound CPU, one a frame: to screen 2's command byte (sound_command_2) when the request has its high byte set, else to screen 1's (sound_command_1).
 comment test_mode_queue_sound_screen_2 test_mode_queue_sound for screen 2's sound CPU commands (the high byte set).
 comment test_mode_queue_sound Puts sound request R0 in the test mode's ring of 16 (test_mode_sound_queue at test_mode_sound_queue_write) for test_mode_send_sound: screen 1's, or screen 2's with the high byte set (test_mode_queue_sound_screen_2).
 comment vblank_update_mixer In the vertical blank, a screen's mixer and colours: while the screen's flags bit 0 is set, a step of its colour offsets (step_screen_fade) into the mixer's colour offset registers (3E-4B); flags bit 2 (cleared) sends the mixer settings at 160 of the screen (registers 00-3D and 4C-4F); flags bit 3 (cleared) makes the set at 1B0 the current one and sends it; then the queued palettes (upload_queued_palettes).
 comment vblank_update_scrolls In the vertical blank, the tilemaps' scrolls (two per screen): those of the screen whose task was running from video_registers[8] and video_registers[16] as they are; those of the other screen half-way between the values they have (video_registers[8], video_registers[16] by screen) and the new ones (scroll_targets, scroll_targets[8]), which become their values: the in-between frame of the screen whose task did not run (each task's scrolls change every other frame); and the byte at 31FF05 from video_registers[2]'s second byte, which steps by 4 (bits 2-3).
 comment check_test_button Turns the test mode on (test_mode_on FF) when TEST has just been pressed (bit 7 of switches_pressed, the inputs newly pressed); the boot task's loop then runs the test mode.
-comment send_sound_requests In the vertical blank, sends the screen's next sound request to the sound CPU: one from its ring of 32 (queue_sound's: sound_queue_read, sound_queue_write, the requests after them) to its command byte (SOUND_COMMAND_1 for screen 1, SOUND_COMMAND_2 for screen 2), and one from its second ring at 840 (second_sound_queue_read, second_sound_queue_write; only the unused request_second_sound fills it) to the byte 8 after it, which the sound program never reads.
+comment send_sound_requests In the vertical blank, sends the screen's next sound request to the sound CPU: one from its ring of 32 (queue_sound's: sound_queue_read, sound_queue_write, the requests after them) to its command byte (sound_command_1 for screen 1, sound_command_2 for screen 2), and one from its second ring at 840 (second_sound_queue_read, second_sound_queue_write; only the unused request_second_sound fills it) to the byte 8 after it, which the sound program never reads.
 comment count_total_time Counts the bookkeeping's TOTAL TIME (701F10, seconds, kept with its copy and checksum), outside the test mode only: total_time_count gains 17 every vertical blank and a second passes at each 1000 (2000 for every 73rd second).
 comment update_lamps In the vertical blank, the cabinet's lamps: blinks each seat's CHECK POINT lamp (output port D bit 1: checkpoint_lamp, checkpoint_lamp_2) and RACE LEADER lamp (bit 3: leader_lamp, leader_lamp_2), each with a blinks, a period and a timer byte after it: while blinks is not 0 the timer counts the vertical blanks and at 0 toggles the lamp, starts again from period and takes one off blinks; writes output port D of each I/O chip from port_d_outputs or port_d_outputs[1] with those lamps and, when the seat is not in the attract mode (screen demo_flags bit 8) and the STEERING WHEEL REACTION setting (steering_wheel_reaction) is on, the wheel motor's bits (wheel_motor by seat); then the music and arrows lamps (update_button_lamps).
 comment update_button_lamps A screen's two button lamps, in its port G image (R11: port_g_outputs or port_g_outputs[1], which the LCD's output sends): the DJ/MUSIC lamp (bit 0) by the low byte of button_lamps and the << >> lamp (bit 1) by its high byte: 0 off, negative on, n blinking every n vertical blanks (music_lamp_timer, arrows_lamp_timer), each mode taken when it changes (music_lamp_mode, arrows_lamp_mode).
@@ -4328,14 +4328,14 @@ scoped object kanji_text_viewer 10 blink_count u8
 
 # ======== the sound board's shared RAM as the game uses it (the sound program's names: sound_symbols.txt) ========
 # Each screen has a page: 700700 screen 1's, 700800 screen 2's (the sound program's E700 and E800).
-700700  io  SOUND_COMMAND_1  u8
-700800  io  SOUND_COMMAND_2  u8
-700708  io  SOUND_SECOND_COMMAND_1  u8
-700710  io  SOUND_ENGINE_REVS_1  u8
-700712  io  SOUND_ENGINE_REQUESTS_1  u8
-700713  io  SOUND_ENGINE_SAMPLE_1  u8
-700714  io  SOUND_ENGINE_LOUDNESS_1  u8
-700718  io  SOUND_TYRE_NOISE_1  u8
+700700  io  sound_command_1  u8
+700800  io  sound_command_2  u8
+700708  io  sound_second_command_1  u8
+700710  io  sound_engine_revs_1  u8
+700712  io  sound_engine_requests_1  u8
+700713  io  sound_engine_sample_1  u8
+700714  io  sound_engine_loudness_1  u8
+700718  io  sound_tyre_noise_1  u8
 # A screen's page of the RAM the sound program shares (700700 screen 1's, 700800 screen 2's): what the
 # engine and tyre noise code writes through the screen's index * 100 (sound_page) the names above say for screen 1's
 struct screen_sound_page 100 board
@@ -4346,8 +4346,8 @@ field screen_sound_page 12 engine_requests u8
 field screen_sound_page 13 engine_sample u8
 field screen_sound_page 14 engine_loudness u8
 field screen_sound_page 18 tyre_noise u8
-700810  io  SOUND_ENGINE_REVS_2  u8
-700812  io  SOUND_ENGINE_REQUESTS_2  u8
+700810  io  sound_engine_revs_2  u8
+700812  io  sound_engine_requests_2  u8
 
 # ======== the screen's and the car's fields left (naming batch K) ========
 field screen 10 eye_distance u16
@@ -7882,7 +7882,7 @@ local int_vector_43 03F7C4 t2 interrupts_left
 local int_vector_44 03F843 t2 received_kind      # the link board's message kind (its byte at 800010, swapped with 0)
 local int_vector_44 03F843 R0 message_kind
 local int_vector_44 03F840,03F88B R1 timer_period
-local send_sound_requests 03F8DE R10 command_offset   # 100 for screen 2: SOUND_COMMAND_2 and its second command byte are 100 bytes after screen 1's
+local send_sound_requests 03F8DE R10 command_offset   # 100 for screen 2: sound_command_2 and its second command byte are 100 bytes after screen 1's
 local send_sound_requests 03F8E1,03F8E6,03F8E9 R0 queue
 local send_sound_requests 03F901,03F906,03F909 R0 second_queue
 local count_total_time 03F92C,03F952,01130D R0 time_count
@@ -8099,16 +8099,16 @@ C0001C  io  IO_1_CNT  u8                  # the chip's CNT outputs: bit 1 the sc
 C8001C  io  IO_2_CNT  u8                  # the second chip's: bit 1 its screen on (86 on, 80 off)
 C00060  io  ANALOG_BANK  u8               # the A/D converter's bank of inputs for the next reading (read_switches_and_analog: the other screen's turn)
 # The bookkeeping in the sound board's shared RAM (the seats' credits and the block's checksum) and the sound program's start
-701F00  io  BOOKKEEPING_CHECKSUM  u16     # the bookkeeping's checksum (701F02-701F7D: bookkeeping_checksum)
-701F74  io  BOOKKEEPING_SEAT_1_CREDITS  u16   # seat 1's credits and coin units (write_bookkeeping_credits from seat1_credits; init_coins takes the credits back)
-701F76  io  BOOKKEEPING_SEAT_1_BYTE  u16      # the halfword at seat1_bookkeeping_byte (bytes 4-5 of the seat's credit record), kept the same way
-701F78  io  BOOKKEEPING_SEAT_2_CREDITS  u16
-701F7A  io  BOOKKEEPING_SEAT_2_BYTE  u16
-701FF0  io  BOOKKEEPING_BACKUP_SEAT_1_CREDITS  u16   # their copy in the bookkeeping's backup (7C on): seat 1's two halfwords (write_bookkeeping_credits, bookkeeping_clear_credits)
-701FF2  io  BOOKKEEPING_BACKUP_SEAT_1_BYTE  u16
-701FF4  io  BOOKKEEPING_BACKUP_SEAT_2_CREDITS  u16
-701FF6  io  BOOKKEEPING_BACKUP_SEAT_2_BYTE  u16
-701FFF  io  SOUND_PROGRAM_HOLD  u8        # the sound program's main loop waits while it is not 0 (sound_main_loop); start_sound_program clears it
+701F00  io  bookkeeping_stored_checksum  u16     # the bookkeeping's checksum (701F02-701F7D: bookkeeping_checksum)
+701F74  io  bookkeeping_seat_1_credits  u16   # seat 1's credits and coin units (write_bookkeeping_credits from seat1_credits; init_coins takes the credits back)
+701F76  io  bookkeeping_seat_1_byte  u16      # the halfword at seat1_bookkeeping_byte (bytes 4-5 of the seat's credit record), kept the same way
+701F78  io  bookkeeping_seat_2_credits  u16
+701F7A  io  bookkeeping_seat_2_byte  u16
+701FF0  io  bookkeeping_backup_seat_1_credits  u16   # their copy in the bookkeeping's backup (7C on): seat 1's two halfwords (write_bookkeeping_credits, bookkeeping_clear_credits)
+701FF2  io  bookkeeping_backup_seat_1_byte  u16
+701FF4  io  bookkeeping_backup_seat_2_credits  u16
+701FF6  io  bookkeeping_backup_seat_2_byte  u16
+701FFF  io  sound_program_hold  u8        # the sound program's main loop waits while it is not 0 (sound_main_loop); start_sound_program clears it
 # The link board (800000 on, a byte in each halfword; 801000 and 801002 its controls)
 801000  io  LINK_BOARD_ON  u8            # 1 the link board on, 0 off (network_check, network_check_isdn)
 801002  io  LINK_BOARD_FLAGS  u8          # bit 0 this program's flag, bit 7 the board's (network_check_wait_board waits for it)
@@ -8121,7 +8121,7 @@ C00060  io  ANALOG_BANK  u8               # the A/D converter's bank of inputs f
 8006E1  io  LINK_ISDN_RECORDS_READY  u8   # ISDN mode: the board has the eight records at 800600 (link_take_master_settings)
 80000A  io  LINK_ENTRIES_CLOSED  u8      # the host writes 1 when a race's entries close (race_entries_update) and when its own game starts (game_mode_play, not on ISDN)
 # The text layer
-31F736  io  MACHINE_ID_TEXT_CELL  u16     # the text layer's cell after THIS MACHINE ID IS (machine_id_text, row 14): network_check_result writes the board's machine number there
+31F736  io  machine_id_text_cell  u16     # the text layer's cell after THIS MACHINE ID IS (machine_id_text, row 14): network_check_result writes the board's machine number there
 # ======== records reached through pointers (batch M2) ========
 # A request of the screen's ring of tile pages to unpack (screen + C00 + 8 * place, 64 of them: unpack_queue;
 # unpack_read_place and unpack_write_place the places): queue_tile_pages writes it ("mov.w R1, [R11+]" 010FF9,
@@ -8217,18 +8217,19 @@ C0001E  io  IO_1_DIRECTION  u8    # a bit a port, set for an output: C8, ports D
 C80006  io  IO_2_PORT_D  u8       # screen 2's seat: as IO_1_PORT_D (port_d_outputs[1])
 C8001E  io  IO_2_DIRECTION  u8    # C8, as chip 1's
 # The interrupt controller (D00000): IRQ 0 the VBLANK, 1 its end, 2 the sound CPU, 3 timer 0, 4 timer 1
+D00005  io  IRQ_REGISTER_5  u8        # the interrupt controller's register 5, which the board keeps and nothing reads (MAME: unknown); boot writes 0 there after the acknowledge, as the bytes it copies at reset did (boot_interrupt_control_bytes)
 D00007  io  IRQ_ACKNOWLEDGE  u8        # the pending interrupts: a write keeps only the bits it sets (FE takes IRQ 0, FD 1, FB 2, F7 3, EF 4; 0 all, boot)
 D00008  io  IRQ_TIMER_0  u16           # timer 0's count, which starts it (int_vector_40 and int_vector_43 for the LCD; second_task 39)
 D0000A  io  IRQ_TIMER_1  u16           # timer 1's count, which starts it (the link's: int_vector_44 1 or 168; second_task 1)
 # Video RAM's registers and the sprite chip's
-31FF00  io  VIDEO_CONTROL  u16         # the video control register: bit 9 flips the screen (flip_screen), bits 12-15 cleared by reset_tile_layers (init_video 0800, video_control_default); the first of the 72 halfwords int_vector_40 sends from video_registers
-31FF05  io  VIDEO_LINE_CONTROL_HIGH  u8   # the high byte of the line control register (31FF04): the line tables' place in video RAM, 400 a step, which vblank_update_scrolls moves every frame (bits 2-3)
+31FF00  io  video_control  u16         # the video control register: bit 9 flips the screen (flip_screen), bits 12-15 cleared by reset_tile_layers (init_video 0800, video_control_default); the first of the 72 halfwords int_vector_40 sends from video_registers
+31FF05  io  video_line_control_high  u8   # the high byte of the line control register (31FF04): the line tables' place in video RAM, 400 a step, which vblank_update_scrolls moves every frame (bits 2-3)
 500000  io  SPRITE_RENDER_REQUEST  u16  # the sprite chip's first control register: bit 0 draws a sprite frame, bit 1 erases; init_sprite_chip writes 0 (sprite_control_mode) and leaves it to the automatic mode (500006 = 0: every frame)
 # The link board (800000): its memory a byte in each halfword, then its registers at 801000
 800010  io  LINK_MESSAGE_KIND  u8      # in ISDN mode the kind of the board's message, cleared as it is taken (int_vector_44: 3 a message of race records); the board's greeting Z80 starts here at the network check
 # The bookkeeping in the RAM shared with the sound board (the block 701F02-701F7D, its backup 7C on)
-701F10  io  BOOKKEEPING_TOTAL_TIME  u16   # TOTAL TIME, in seconds, its low halfword (count_total_time; game_mode_play's game_start_time); its backup at 701F8C. The bookkeeping is kept as halfwords (bookkeeping_checksum sums it by halfwords): a word two of them, the low one first
-701F12  io  BOOKKEEPING_TOTAL_TIME_HIGH  u16   # its high halfword
+701F10  io  bookkeeping_total_time  u16   # TOTAL TIME, in seconds, its low halfword (count_total_time; game_mode_play's game_start_time); its backup at 701F8C. The bookkeeping is kept as halfwords (bookkeeping_checksum sums it by halfwords): a word two of them, the low one first
+701F12  io  bookkeeping_total_time_high  u16   # its high halfword
 # ======== records reached through pointers (batch M3) ========
 struct depth_list 4        # a depth layer's list of sprite groups (screen depth_lists: screen + 5000 + 4 * layer, 416 layers; the object's depth_layer, the segment's projected_segment depth_layer): draw_object and the road rows link each group in at its head, finish_sprite_list chains the layers into the sprite list and empties them
 field depth_list 00 head u16             # a jump to the layer's newest group (8000 | its first entry's number), which jumps on to the one drawn before it; 0: the layer is empty (draw_object 00EB1C "movz.hw [R11], R2", 00EB3A "mov.h R12, [R11]"; finish_sprite_list 00F3D6 "xch.h R2, [R11]")
@@ -8248,8 +8249,8 @@ elements object_handlers u32
 # 3, which jumps to screen 2's, which ends with a jump to entry 4, the end): finish_sprite_list writes them from its
 # sprite_list_switches record (00F4C0, 00F4C8): 8700/8D00 (screen 1's halfway copies) or 8A00/8400 (its lists) into
 # entry 2, 9A00/9400 or 9700/9D00 into entry 3
-400020  io  SPRITE_SCREEN_1_LIST_JUMP  u16
-400030  io  SPRITE_SCREEN_2_LIST_JUMP  u16
+400020  io  sprite_screen_1_list_jump  u16
+400030  io  sprite_screen_2_list_jump  u16
 # ======== records reached through pointers (batch M4) ========
 # A control's range in the settings (volume_ranges, 20E638 on: six controls, two bytes each), which the
 # VOLUME ADJUSTMENT sets and the inputs are scaled between: test_mode_volume_adjustment_select 01CE82
@@ -8298,9 +8299,9 @@ field screen_lamps CB leader_timer u8
 690048 io MIXER_2_OFFSET_1_GREEN u32
 609C00 io BACKGROUND_COLOUR_1 u16     # the background colour of screen 1's palette: the test mode's blue (733, test_mode_set_up_colours, test_mode_crt_test_grid_run), black for the C.R.T. TEST (test_mode_crt_test)
 689C00 io BACKGROUND_COLOUR_2 u16     # ... and of screen 2's
-701F06 io BOOKKEEPING_CHUTE_A_COINS u16   # COIN CHUTE A: the coins of seat A's first chute (insert_coin, test_mode_bookkeeping_draw_totals)
-701F20 io BOOKKEEPING_LONGEST_PLAY u16    # LONGEST play, in seconds (game_mode_play through bookkeeping_set16)
-701F22 io BOOKKEEPING_SHORTEST_PLAY u16   # SHORTEST play
+701F06 io bookkeeping_chute_a_coins u16   # COIN CHUTE A: the coins of seat A's first chute (insert_coin, test_mode_bookkeeping_draw_totals)
+701F20 io bookkeeping_longest_play u16    # LONGEST play, in seconds (game_mode_play through bookkeeping_set16)
+701F22 io bookkeeping_shortest_play u16   # SHORTEST play
 D80000 io RANDOM_NUMBER u8         # the board's random numbers (bar_picture_bar_start: a byte each for speed_x and speed_y)
 # ======== records reached through pointers (batch M5) ========
 # A car's hit box in the screen's list from screen + 514 (after the count, screen hit_box_count at 510), 18 bytes
@@ -8346,14 +8347,14 @@ C00074  io  EVENT_CODE  u8                 # not mapped by the board: the game w
 # lists, which the frames take in turn (sprite_list_buffers), and their halfway copies 3000 on (the entries
 # sprite_list_switches makes entries 2 and 3 jump to: 8400 and 8A00 screen 1's lists, 8700 and 8D00 their
 # copies; 9400, 9A00, 9700 and 9D00 screen 2's)
-404000  io  SPRITE_LIST_1_A  u16
-407000  io  SPRITE_LIST_1_A_HALFWAY  u16
-40A000  io  SPRITE_LIST_1_B  u16
-40D000  io  SPRITE_LIST_1_B_HALFWAY  u16
-414000  io  SPRITE_LIST_2_A  u16
-417000  io  SPRITE_LIST_2_A_HALFWAY  u16
-41A000  io  SPRITE_LIST_2_B  u16
-41D000  io  SPRITE_LIST_2_B_HALFWAY  u16
+404000  io  sprite_list_1_a  u16
+407000  io  sprite_list_1_a_halfway  u16
+40A000  io  sprite_list_1_b  u16
+40D000  io  sprite_list_1_b_halfway  u16
+414000  io  sprite_list_2_a  u16
+417000  io  sprite_list_2_a_halfway  u16
+41A000  io  sprite_list_2_b  u16
+41D000  io  sprite_list_2_b_halfway  u16
 # ======== R27 and R28 as locals: what the functions keep in them ========
 param race_car_draw_spray R27 spray race_car_spray                     # the spray's 16 bytes in the race car (+C0 or +D0): its frame at C, which sides at D, its kind at E, its effect at 8
 param note_road_crest R27 crest_y
@@ -8478,10 +8479,10 @@ elements vblank_count u8 ram                        # the vertical blanks a scre
 # The tile layers' scroll registers in video RAM (MAME's segas32_v.cpp: 31FF10 + 8 * layer the x scroll, its
 # fraction in the first halfword and its integer part in the second, then the y scroll), which
 # vblank_update_scrolls writes from video_registers for NBG0 or NBG1 and NBG2 or NBG3 (+ 8 * the screen's index)
-31FF10 io NBG0_SCROLL_X u16    # NBG0's x scroll, and NBG1's 8 bytes on (vblank_update_scrolls by the screen's layer), by the video RAM's 16-bit words: the 16.16 the game keeps, the fraction's word first, which the chip does not read, then the pixels' (31FF12: the video's register 0x12)
-31FF14 io NBG0_SCROLL_Y u16    # NBG0's y scroll, and NBG1's 8 bytes on, the same way (the pixels at 31FF16)
-31FF20 io NBG2_SCROLL_X u16    # NBG2's x scroll, and NBG3's 8 bytes on, the same way (the pixels at 31FF22)
-31FF24 io NBG2_SCROLL_Y u16    # NBG2's y scroll, and NBG3's 8 bytes on, the same way (the pixels at 31FF26)
+31FF10 io nbg0_scroll_x u16    # NBG0's x scroll, and NBG1's 8 bytes on (vblank_update_scrolls by the screen's layer), by the video RAM's 16-bit words: the 16.16 the game keeps, the fraction's word first, which the chip does not read, then the pixels' (31FF12: the video's register 0x12)
+31FF14 io nbg0_scroll_y u16    # NBG0's y scroll, and NBG1's 8 bytes on, the same way (the pixels at 31FF16)
+31FF20 io nbg2_scroll_x u16    # NBG2's x scroll, and NBG3's 8 bytes on, the same way (the pixels at 31FF22)
+31FF24 io nbg2_scroll_y u16    # NBG2's y scroll, and NBG3's 8 bytes on, the same way (the pixels at 31FF26)
 # ======== memory reached through pointers (batch N3) ========
 # The sprite lists in sprite RAM (400000-41FFFF), a halfword at a time: entries of 8 words, as MAME's segas32_v.cpp
 # reads them: word 0 the command and its attributes (bits 15-14: 00 a sprite, 01 a clip, 10 a jump to entry n,
@@ -8620,9 +8621,9 @@ elements name_letters u8 ram          # the name entry's name, a letter a byte (
 elements item_place_words u16 ram     # a turntable scenery item's place as it was last drawn (turntable_scenery item_places, from 80: two halfwords an item of its item_list, the low half of its previous_place and its flags bit 5), for draw mode 0A's halfway copy: turntable_scenery_show puts them into the object before turntable_draw and keeps them after (005837-00584D); an item on the near side gets 0 flags (005845 "mov.h #0, 2[R11]")
 # The board's registers these files print as numbers
 C00050 io ANALOG_INPUTS u8               # the A/D converter's first input, the rest a register every 2 bytes: a write starts the conversion and eight reads shift the reading out, bit 7 first (test_mode_read_controls, read_switches_and_analog: C00050 + 4 * the bank)
-701F14 io BOOKKEEPING_GAMES_A u16        # NUMBER OF GAME(S) A, B at 701F16: the games each seat started (game_mode_play by the screen's index, bookkeeping_increment16; test_mode_bookkeeping_draw_totals)
-701F24 io BOOKKEEPING_HISTOGRAM u16      # the TIME HISTOGRAM: how many games ended at PRE-STAGE, then STAGE 1-5 and COMPLETE, seven halfwords (stage_game_counts)
-701F32 io BOOKKEEPING_COURSE_RECORDS u16 # the courses' records, ten of 6 bytes (backup_course_record): the first one's model and initial
+701F14 io bookkeeping_games_a u16        # NUMBER OF GAME(S) A, B at 701F16: the games each seat started (game_mode_play by the screen's index, bookkeeping_increment16; test_mode_bookkeeping_draw_totals)
+701F24 io bookkeeping_histogram u16      # the TIME HISTOGRAM: how many games ended at PRE-STAGE, then STAGE 1-5 and COMPLETE, seven halfwords (stage_game_counts)
+701F32 io bookkeeping_course_records u16 # the courses' records, ten of 6 bytes (backup_course_record): the first one's model and initial
 # ======== memory reached through pointers (batch N5) ========
 # The road's surface (road_surface_lines, road_surface_halfway_lines, road_surface_fill_lines,
 # road_surface_fill_skipped_lines, road_tiles_change_update, road_surface_start, road_surface_update)
@@ -8744,23 +8745,23 @@ local test_mode_network_assignments_exit 01E5FC R20 current_object backed_up_set
 # The bookkeeping in the RAM the sound program shares, as the first bookkeeping page reads it through R20 (701F00;
 # the counts are halfwords and the times words, kept with their backup 7C on: bookkeeping_count16, bookkeeping_count32)
 struct bookkeeping_block 7E board    # 701F00: the checksum, then the bookkeeping (701F02-701F7D) that bookkeeping_checksum sums
-field bookkeeping_block 00 checksum u16          # BOOKKEEPING_CHECKSUM
+field bookkeeping_block 00 checksum u16          # bookkeeping_stored_checksum
 field bookkeeping_block 02 coin_credits u16      # COIN CREDIT: the credits the coins gave (update_coins: bookkeeping_add16 at 701F02)
 field bookkeeping_block 04 service_credits u16   # SERVICE CREDIT
-field bookkeeping_block 06 chute_a_coins u16     # COIN CHUTE A (BOOKKEEPING_CHUTE_A_COINS: the coins of seat A's first chute)
+field bookkeeping_block 06 chute_a_coins u16     # COIN CHUTE A (bookkeeping_chute_a_coins: the coins of seat A's first chute)
 field bookkeeping_block 0A chute_b_coins u16     # COIN CHUTE B (seat B's first chute: coin_chute_variant counter 701F0A)
-field bookkeeping_block 10 total_time u16[2]     # TOTAL TIME, seconds (BOOKKEEPING_TOTAL_TIME): two halfwords, the low one first
-field bookkeeping_block 14 games_a u16           # NUMBER OF GAME(S) A (BOOKKEEPING_GAMES_A)
+field bookkeeping_block 10 total_time u16[2]     # TOTAL TIME, seconds (bookkeeping_total_time): two halfwords, the low one first
+field bookkeeping_block 14 games_a u16           # NUMBER OF GAME(S) A (bookkeeping_games_a)
 field bookkeeping_block 16 games_b u16           # NUMBER OF GAME(S) B
 field bookkeeping_block 18 play_time_a u16[2]    # GAME PLAY TIME A, seconds (bookkeeping_count32 by the screen's index)
 field bookkeeping_block 1C play_time_b u16[2]    # GAME PLAY TIME B
-field bookkeeping_block 20 longest_play u16      # LONGEST (BOOKKEEPING_LONGEST_PLAY)
-field bookkeeping_block 22 shortest_play u16     # SHORTEST (BOOKKEEPING_SHORTEST_PLAY)
+field bookkeeping_block 20 longest_play u16      # LONGEST (bookkeeping_longest_play)
+field bookkeeping_block 22 shortest_play u16     # SHORTEST (bookkeeping_shortest_play)
 local test_mode_bookkeeping_draw_totals 01E740 R20 current_object bookkeeping_block   # "movea.b 701F00, R20"
 # The coins: the port D outputs a coin meter's bit is in (update_coins passes them in R12) and the seats' credits
 # in the bookkeeping (write_bookkeeping_credits writes four halfwords from R12)
 local update_coins 011190,0111A0,0111B6,0111C6 R12 meter_bits port_output_bits   # "movea.b 92[R24], R12", "movea.b 93[R24], R12": port_d_outputs for seat 1's meters, port_d_outputs[1] for seat 2's (pulse_coin_meter "or.b R0, [R12]", "and.b R0, [R12]")
-local pulse_coin_meter 0111FF,01120C R12 meter_bits bookkeeping_halfwords   # 701F74 (BOOKKEEPING_SEAT_1_CREDITS) and 701FF0 in the backup: write_bookkeeping_credits "mov.h A0[R24], [R12+]" 011213-011225
+local pulse_coin_meter 0111FF,01120C R12 meter_bits bookkeeping_halfwords   # 701F74 (bookkeeping_seat_1_credits) and 701FF0 in the backup: write_bookkeeping_credits "mov.h A0[R24], [R12+]" 011213-011225
 param pulse_coin_meter R12 meter_bits
 local init_screen 013D6F,013D7E R12 entry course_entry   # the road's first entry (stage_courses, "mov.w [R10+], R12"), then the one that follows: "add.w #6, R12" 013D7E, 2 back where it was a stage's 4 bytes (013DB1), where a jump goes on ("mov.w [-R12], R12" 013DAC); nothing reads it at a fork or the goal
 local init_screen 013D7B R0 length   # the entry's first halfword: a section's length, or a command when negative

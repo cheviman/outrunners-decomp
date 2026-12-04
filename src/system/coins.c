@@ -3,7 +3,7 @@
  *    Description: the coins and credits, and the bookkeeping
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -20,15 +20,15 @@ void init_coins(void)
 {
 	uint8_t chip_2_port_f = 0;
 
-	chip_2_port_f = io_read8(IO_2_PORT_F);
+	chip_2_port_f = device_read8(IO_2_PORT_F);
 	world->second_io_chip_port_f = ~chip_2_port_f & 0xFu;
 	world->chute_entry_offset = 0u;
 	if (game->eeprom.settings.free_play == 0u && game->eeprom.settings.second_chute_multiplier == game->eeprom.settings.first_chute_multiplier)
 		world->chute_entry_offset = 0x14u;
-	game->seat1_credits = (uint8_t)BOOKKEEPING_SEAT_1_CREDITS;
-	game->seat1_bookkeeping_byte = (uint8_t)BOOKKEEPING_SEAT_1_BYTE;
-	game->seat2_credits = (uint8_t)BOOKKEEPING_SEAT_2_CREDITS;
-	game->seat2_bookkeeping_byte = (uint8_t)BOOKKEEPING_SEAT_2_BYTE;
+	game->seat1_credits = (uint8_t)shared->bookkeeping_seat_1_credits;
+	game->seat1_bookkeeping_byte = (uint8_t)shared->bookkeeping_seat_1_byte;
+	game->seat2_credits = (uint8_t)shared->bookkeeping_seat_2_credits;
+	game->seat2_bookkeeping_byte = (uint8_t)shared->bookkeeping_seat_2_byte;
 }
 
 /* The coins and service credits, in the vertical blank unless on free play (free_play): queues each
@@ -163,20 +163,20 @@ void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint32_t
 			coin_meter->frames_on = 6u;
 			coin_meter->frames_off = 6u;
 		}
-		meter_bits = BOOKKEEPING_SEAT_1_CREDITS_ADDRESS;
+		meter_bits = bookkeeping_seat_1_credits_ADDRESS;
 		write_bookkeeping_credits(meter_bits);
 		bookkeeping_update_checksum((uint16_t)meter_frames);
-		meter_bits = BOOKKEEPING_BACKUP_SEAT_1_CREDITS_ADDRESS;
+		meter_bits = bookkeeping_backup_seat_1_credits_ADDRESS;
 		write_bookkeeping_credits(meter_bits);
 		return;
 	}
 	if ((uint8_t)meter_frames == 0u)
 	{
 		coin_meter->frames_off--;
-		meter_bits = BOOKKEEPING_SEAT_1_CREDITS_ADDRESS;
+		meter_bits = bookkeeping_seat_1_credits_ADDRESS;
 		write_bookkeeping_credits(meter_bits);
 		bookkeeping_update_checksum((uint16_t)meter_frames);
-		meter_bits = BOOKKEEPING_BACKUP_SEAT_1_CREDITS_ADDRESS;
+		meter_bits = bookkeeping_backup_seat_1_credits_ADDRESS;
 		write_bookkeeping_credits(meter_bits);
 		return;
 	}
@@ -184,18 +184,18 @@ void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint32_t
 	coin_meter->frames_on = frames_on - 1u;
 	if (frames_on != 1u)
 	{
-		meter_bits = BOOKKEEPING_SEAT_1_CREDITS_ADDRESS;
+		meter_bits = bookkeeping_seat_1_credits_ADDRESS;
 		write_bookkeeping_credits(meter_bits);
 		bookkeeping_update_checksum((uint16_t)meter_frames);
-		meter_bits = BOOKKEEPING_BACKUP_SEAT_1_CREDITS_ADDRESS;
+		meter_bits = bookkeeping_backup_seat_1_credits_ADDRESS;
 		write_bookkeeping_credits(meter_bits);
 		return;
 	}
 	PORT_OUTPUT_BITS(meter_bits)[0] &= rotate_by(0xFEu, meter_bit, 8);
-	meter_bits = BOOKKEEPING_SEAT_1_CREDITS_ADDRESS;
+	meter_bits = bookkeeping_seat_1_credits_ADDRESS;
 	write_bookkeeping_credits(meter_bits);
 	bookkeeping_update_checksum((uint16_t)meter_frames);
-	meter_bits = BOOKKEEPING_BACKUP_SEAT_1_CREDITS_ADDRESS;
+	meter_bits = bookkeeping_backup_seat_1_credits_ADDRESS;
 	write_bookkeeping_credits(meter_bits);
 }
 
@@ -262,7 +262,7 @@ uint16_t insert_coin(uint8_t released_switches, uint16_t credits_given, const st
 	coin_sounds = pointer_to(chute_entry->coin_sounds);
 	variant = &chute_entry->variants[world->chute_entry_offset / 0x14u];
 	seat_credits = pointer_to(variant->credits);
-	io_write8(EVENT_CODE, variant->event_code);
+	device_write8(EVENT_CODE, variant->event_code);
 	owed_pulses = variant->pulses_owed;
 	COIN_METER(owed_pulses - 0x2u)->pulses_owed++;
 	counter = variant->counter;
@@ -444,15 +444,15 @@ uint32_t bookkeeping_clear_credits(void)
 {
 	uint32_t bookkeeping_place = 0;
 
-	BOOKKEEPING_SEAT_1_CREDITS = 0u;
-	BOOKKEEPING_SEAT_1_BYTE = 0u;
-	BOOKKEEPING_SEAT_2_CREDITS = 0u;
-	BOOKKEEPING_SEAT_2_BYTE = 0u;
+	shared->bookkeeping_seat_1_credits = 0u;
+	shared->bookkeeping_seat_1_byte = 0u;
+	shared->bookkeeping_seat_2_credits = 0u;
+	shared->bookkeeping_seat_2_byte = 0u;
 	bookkeeping_update_checksum(0u);
-	BOOKKEEPING_BACKUP_SEAT_1_CREDITS = 0u;
-	BOOKKEEPING_BACKUP_SEAT_1_BYTE = 0u;
-	BOOKKEEPING_BACKUP_SEAT_2_CREDITS = 0u;
-	BOOKKEEPING_BACKUP_SEAT_2_BYTE = 0u;
+	shared->bookkeeping_backup_seat_1_credits = 0u;
+	shared->bookkeeping_backup_seat_1_byte = 0u;
+	shared->bookkeeping_backup_seat_2_credits = 0u;
+	shared->bookkeeping_backup_seat_2_byte = 0u;
 	bookkeeping_place = SOUND_RAM + 0x1FF8u;
 	return bookkeeping_place;
 }
@@ -465,7 +465,7 @@ void bookkeeping_check(void)
 	uint16_t stored_checksum = 0;
 	uint32_t block = 0, checksum = 0, destination = 0, source = 0;
 
-	stored_checksum = BOOKKEEPING_CHECKSUM;
+	stored_checksum = shared->bookkeeping_stored_checksum;
 	block = SOUND_RAM + 0x1F02u;
 	checksum = bookkeeping_checksum(0u, block);
 	if (checksum == stored_checksum)
@@ -518,7 +518,7 @@ uint16_t bookkeeping_update_checksum(uint16_t checksum)
 
 	block = SOUND_RAM + 0x1F02u;
 	checksum = bookkeeping_checksum(checksum, block);
-	BOOKKEEPING_CHECKSUM = checksum;
+	shared->bookkeeping_stored_checksum = checksum;
 	return checksum;
 }
 
@@ -530,7 +530,7 @@ void bookkeeping_check_block(void)
 
 	block = SOUND_RAM + 0x1F02u;
 	checksum = bookkeeping_checksum(0u, block);
-	if (BOOKKEEPING_CHECKSUM != checksum)
+	if (shared->bookkeeping_stored_checksum != checksum)
 	{
 		bookkeeping_reset(checksum);
 		return;

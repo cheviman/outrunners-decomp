@@ -176,6 +176,33 @@ static inline uint8_t *board_byte(uint32_t address)
 	return board(memory == 0x3 || memory == 0x4 ? address ^ S32_BYTE_LANE : address);
 }
 
+#ifdef S32_MEMORY_CENSUS
+/* (the census, s32/bus.h: each place of the board's memories the code works out, counted by its file and line as a
+   "place", its bits 0: read or written, the census does not tell) */
+static inline uint8_t *board_at(uint32_t address, const char *file, int line)
+{
+	s32_memory_census(address, 0, 2, file, line);
+	return board(address);
+}
+
+static inline uint8_t *board_byte_at(uint32_t address, const char *file, int line)
+{
+	s32_memory_census(address, 0, 2, file, line);
+	return board_byte(address);
+}
+
+#define board(address) board_at((address), __FILE__, __LINE__)
+#define board_byte(address) board_byte_at((address), __FILE__, __LINE__)
+#endif
+
+/* A 16-bit word of the video RAM or the sprite RAM as its two bytes, the V70's even one and its odd one, in the
+   order the host keeps them (S32_BYTE_LANE): how ram.h's areas of those memories lay out a variable of a byte */
+#if S32_BYTE_LANE
+#define BYTE_LANES(even, odd) odd even
+#else
+#define BYTE_LANES(even, odd) even odd
+#endif
+
 /* the board's variables in those memories (the "io" lines of symbols.txt there): lvalues, as the work RAM's */
 #define BOARD8(address)   (*(uint8_t *)board_byte(address))
 #define BOARD16(address)  (*(uint16_t *)board(address))
@@ -192,6 +219,17 @@ static inline uint8_t *board_byte(uint32_t address)
 #define io_write8(address, data)   mem_write8(address, data)
 #define io_write16(address, data)  mem_write16(address, data)
 #define io_write32(address, data)  mem_write32(address, data)
+
+/* A register of a device of the board by its number (ram.h's enum board_register): the address each is at is
+   projection.c's (board_register_addresses), the only place it is; the bus hands it the read or the write */
+extern const uint32_t board_register_addresses[];
+#define device_address(name)       board_register_addresses[name]
+#define device_read8(name)         mem_read8(device_address(name))
+#define device_read16(name)        mem_read16(device_address(name))
+#define device_read32(name)        mem_read32(device_address(name))
+#define device_write8(name, data)  mem_write8(device_address(name), data)
+#define device_write16(name, data) mem_write16(device_address(name), data)
+#define device_write32(name, data) mem_write32(device_address(name), data)
 
 #define DATA8(address)  (*(const uint8_t *)data_at(address))
 #define DATA16(address) (*(const uint16_t *)data_at(address))

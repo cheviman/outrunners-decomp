@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1021,144 +1021,75 @@ extern const void *kanji_row_pixels_data;
 extern const void *kanji_font_data;
 #define kanji_font ((const uint8_t *)kanji_font_data)
 
-/* the board's registers (read and written through the bus: io_read8, io_write8...) */
-#define SPRITE_RENDER_REQUEST 0x500000u
-#define BACKGROUND_COLOUR_1 0x609C00u
-#define MIXER_1_OFFSET_0_RED 0x610040u
-#define MIXER_1_OFFSET_0_BLUE 0x610044u
-#define MIXER_1_OFFSET_1_GREEN 0x610048u
-#define BACKGROUND_COLOUR_2 0x689C00u
-#define MIXER_2_OFFSET_0_RED 0x690040u
-#define MIXER_2_OFFSET_0_BLUE 0x690044u
-#define MIXER_2_OFFSET_1_GREEN 0x690048u
-#define LINK_MACHINE_COUNT 0x800000u
-#define LINK_MACHINE_NUMBER 0x800002u
-#define LINK_MASTER 0x800004u
-#define LINK_RECORDS_SENT 0x800006u
-#define LINK_ENTRIES_CLOSED 0x80000Au
-#define LINK_BOARD_ERROR 0x80000Cu
-#define LINK_SECOND_BUFFER 0x80000Eu
-#define LINK_MESSAGE_KIND 0x800010u
-#define LINK_ISDN_RECORDS_READY 0x8006E1u
-#define LINK_BOARD_ON 0x801000u
-#define LINK_BOARD_FLAGS 0x801002u
-#define IO_1_PORT_A 0xC00000u
-#define IO_1_PORT_D 0xC00006u
-#define IO_1_PORT_E 0xC00008u
-#define IO_1_PORT_F 0xC0000Au
-#define IO_1_PORT_G 0xC0000Cu
-#define IO_1_PORT_H 0xC0000Eu
-#define IO_1_CNT 0xC0001Cu
-#define IO_1_DIRECTION 0xC0001Eu
-#define ANALOG_INPUTS 0xC00050u
-#define ANALOG_BANK 0xC00060u
-#define EVENT_CODE 0xC00074u
-#define IO_2_PORT_A 0xC80000u
-#define IO_2_PORT_D 0xC80006u
-#define IO_2_PORT_E 0xC80008u
-#define IO_2_PORT_F 0xC8000Au
-#define IO_2_PORT_G 0xC8000Cu
-#define IO_2_PORT_H 0xC8000Eu
-#define IO_2_CNT 0xC8001Cu
-#define IO_2_DIRECTION 0xC8001Eu
-#define IRQ_D00005 0xD00005u
-#define IRQ_ACKNOWLEDGE 0xD00007u
-#define IRQ_TIMER_0 0xD00008u
-#define IRQ_TIMER_1 0xD0000Au
-#define RANDOM_NUMBER 0xD80000u
+/* the board's registers by their numbers: device_read8(NAME), device_write8(NAME, value)...; the address
+   of each is projection.c's (board_register_addresses), and device_address(NAME) where the code
+   works a place out from one */
+enum board_register
+{
+	NO_REGISTER,
+	SPRITE_RENDER_REQUEST,
+	BACKGROUND_COLOUR_1,
+	MIXER_1_OFFSET_0_RED,
+	MIXER_1_OFFSET_0_BLUE,
+	MIXER_1_OFFSET_1_GREEN,
+	BACKGROUND_COLOUR_2,
+	MIXER_2_OFFSET_0_RED,
+	MIXER_2_OFFSET_0_BLUE,
+	MIXER_2_OFFSET_1_GREEN,
+	LINK_MACHINE_COUNT,
+	LINK_MACHINE_NUMBER,
+	LINK_MASTER,
+	LINK_RECORDS_SENT,
+	LINK_ENTRIES_CLOSED,
+	LINK_BOARD_ERROR,
+	LINK_SECOND_BUFFER,
+	LINK_MESSAGE_KIND,
+	LINK_ISDN_RECORDS_READY,
+	LINK_BOARD_ON,
+	LINK_BOARD_FLAGS,
+	IO_1_PORT_A,
+	IO_1_PORT_D,
+	IO_1_PORT_E,
+	IO_1_PORT_F,
+	IO_1_PORT_G,
+	IO_1_PORT_H,
+	IO_1_CNT,
+	IO_1_DIRECTION,
+	ANALOG_INPUTS,
+	ANALOG_BANK,
+	EVENT_CODE,
+	IO_2_PORT_A,
+	IO_2_PORT_D,
+	IO_2_PORT_E,
+	IO_2_PORT_F,
+	IO_2_PORT_G,
+	IO_2_PORT_H,
+	IO_2_CNT,
+	IO_2_DIRECTION,
+	IRQ_REGISTER_5,
+	IRQ_ACKNOWLEDGE,
+	IRQ_TIMER_0,
+	IRQ_TIMER_1,
+	RANDOM_NUMBER,
+	BOARD_REGISTER_COUNT
+};
 
 /* the board's memories the code uses as plain memory (the video RAM, the sprite RAM, the RAM the
    sound program shares), by name: lvalues through board() */
-#define MACHINE_ID_TEXT_CELL_ADDRESS 0x31F736u
-#define MACHINE_ID_TEXT_CELL BOARD16(MACHINE_ID_TEXT_CELL_ADDRESS)
-#define VIDEO_CONTROL_ADDRESS 0x31FF00u
-#define VIDEO_CONTROL BOARD16(VIDEO_CONTROL_ADDRESS)
-#define VIDEO_LINE_CONTROL_HIGH_ADDRESS 0x31FF05u
-#define VIDEO_LINE_CONTROL_HIGH BOARD8(VIDEO_LINE_CONTROL_HIGH_ADDRESS)
-#define NBG0_SCROLL_X_ADDRESS 0x31FF10u
-#define NBG0_SCROLL_X ((uint16_t *)board(NBG0_SCROLL_X_ADDRESS))
-#define NBG0_SCROLL_Y_ADDRESS 0x31FF14u
-#define NBG0_SCROLL_Y ((uint16_t *)board(NBG0_SCROLL_Y_ADDRESS))
-#define NBG2_SCROLL_X_ADDRESS 0x31FF20u
-#define NBG2_SCROLL_X ((uint16_t *)board(NBG2_SCROLL_X_ADDRESS))
-#define NBG2_SCROLL_Y_ADDRESS 0x31FF24u
-#define NBG2_SCROLL_Y ((uint16_t *)board(NBG2_SCROLL_Y_ADDRESS))
-#define SPRITE_SCREEN_1_LIST_JUMP_ADDRESS 0x400020u
-#define SPRITE_SCREEN_1_LIST_JUMP BOARD16(SPRITE_SCREEN_1_LIST_JUMP_ADDRESS)
-#define SPRITE_SCREEN_2_LIST_JUMP_ADDRESS 0x400030u
-#define SPRITE_SCREEN_2_LIST_JUMP BOARD16(SPRITE_SCREEN_2_LIST_JUMP_ADDRESS)
-#define SPRITE_LIST_1_A_ADDRESS 0x404000u
-#define SPRITE_LIST_1_A BOARD16(SPRITE_LIST_1_A_ADDRESS)
-#define SPRITE_LIST_1_A_HALFWAY_ADDRESS 0x407000u
-#define SPRITE_LIST_1_A_HALFWAY BOARD16(SPRITE_LIST_1_A_HALFWAY_ADDRESS)
-#define SPRITE_LIST_1_B_ADDRESS 0x40A000u
-#define SPRITE_LIST_1_B BOARD16(SPRITE_LIST_1_B_ADDRESS)
-#define SPRITE_LIST_1_B_HALFWAY_ADDRESS 0x40D000u
-#define SPRITE_LIST_1_B_HALFWAY BOARD16(SPRITE_LIST_1_B_HALFWAY_ADDRESS)
-#define SPRITE_LIST_2_A_ADDRESS 0x414000u
-#define SPRITE_LIST_2_A BOARD16(SPRITE_LIST_2_A_ADDRESS)
-#define SPRITE_LIST_2_A_HALFWAY_ADDRESS 0x417000u
-#define SPRITE_LIST_2_A_HALFWAY BOARD16(SPRITE_LIST_2_A_HALFWAY_ADDRESS)
-#define SPRITE_LIST_2_B_ADDRESS 0x41A000u
-#define SPRITE_LIST_2_B BOARD16(SPRITE_LIST_2_B_ADDRESS)
-#define SPRITE_LIST_2_B_HALFWAY_ADDRESS 0x41D000u
-#define SPRITE_LIST_2_B_HALFWAY BOARD16(SPRITE_LIST_2_B_HALFWAY_ADDRESS)
-#define SOUND_COMMAND_1_ADDRESS 0x700700u
-#define SOUND_COMMAND_1 ((uint8_t *)board_byte(SOUND_COMMAND_1_ADDRESS))
-#define SOUND_SECOND_COMMAND_1_ADDRESS 0x700708u
-#define SOUND_SECOND_COMMAND_1 ((uint8_t *)board_byte(SOUND_SECOND_COMMAND_1_ADDRESS))
-#define SOUND_ENGINE_REVS_1_ADDRESS 0x700710u
-#define SOUND_ENGINE_REVS_1 ((uint8_t *)board_byte(SOUND_ENGINE_REVS_1_ADDRESS))
-#define SOUND_ENGINE_REQUESTS_1_ADDRESS 0x700712u
-#define SOUND_ENGINE_REQUESTS_1 ((uint8_t *)board_byte(SOUND_ENGINE_REQUESTS_1_ADDRESS))
-#define SOUND_ENGINE_SAMPLE_1_ADDRESS 0x700713u
-#define SOUND_ENGINE_SAMPLE_1 ((uint8_t *)board_byte(SOUND_ENGINE_SAMPLE_1_ADDRESS))
-#define SOUND_ENGINE_LOUDNESS_1_ADDRESS 0x700714u
-#define SOUND_ENGINE_LOUDNESS_1 ((uint8_t *)board_byte(SOUND_ENGINE_LOUDNESS_1_ADDRESS))
-#define SOUND_TYRE_NOISE_1_ADDRESS 0x700718u
-#define SOUND_TYRE_NOISE_1 BOARD8(SOUND_TYRE_NOISE_1_ADDRESS)
-#define SOUND_COMMAND_2_ADDRESS 0x700800u
-#define SOUND_COMMAND_2 BOARD8(SOUND_COMMAND_2_ADDRESS)
-#define SOUND_ENGINE_REVS_2_ADDRESS 0x700810u
-#define SOUND_ENGINE_REVS_2 BOARD8(SOUND_ENGINE_REVS_2_ADDRESS)
-#define SOUND_ENGINE_REQUESTS_2_ADDRESS 0x700812u
-#define SOUND_ENGINE_REQUESTS_2 BOARD8(SOUND_ENGINE_REQUESTS_2_ADDRESS)
-#define BOOKKEEPING_CHECKSUM_ADDRESS 0x701F00u
-#define BOOKKEEPING_CHECKSUM BOARD16(BOOKKEEPING_CHECKSUM_ADDRESS)
-#define BOOKKEEPING_CHUTE_A_COINS_ADDRESS 0x701F06u
-#define BOOKKEEPING_CHUTE_A_COINS BOARD16(BOOKKEEPING_CHUTE_A_COINS_ADDRESS)
-#define BOOKKEEPING_TOTAL_TIME_ADDRESS 0x701F10u
-#define BOOKKEEPING_TOTAL_TIME BOARD16(BOOKKEEPING_TOTAL_TIME_ADDRESS)
-#define BOOKKEEPING_TOTAL_TIME_HIGH_ADDRESS 0x701F12u
-#define BOOKKEEPING_TOTAL_TIME_HIGH BOARD16(BOOKKEEPING_TOTAL_TIME_HIGH_ADDRESS)
-#define BOOKKEEPING_GAMES_A_ADDRESS 0x701F14u
-#define BOOKKEEPING_GAMES_A BOARD16(BOOKKEEPING_GAMES_A_ADDRESS)
-#define BOOKKEEPING_LONGEST_PLAY_ADDRESS 0x701F20u
-#define BOOKKEEPING_LONGEST_PLAY BOARD16(BOOKKEEPING_LONGEST_PLAY_ADDRESS)
-#define BOOKKEEPING_SHORTEST_PLAY_ADDRESS 0x701F22u
-#define BOOKKEEPING_SHORTEST_PLAY BOARD16(BOOKKEEPING_SHORTEST_PLAY_ADDRESS)
-#define BOOKKEEPING_HISTOGRAM_ADDRESS 0x701F24u
-#define BOOKKEEPING_HISTOGRAM BOARD16(BOOKKEEPING_HISTOGRAM_ADDRESS)
-#define BOOKKEEPING_COURSE_RECORDS_ADDRESS 0x701F32u
-#define BOOKKEEPING_COURSE_RECORDS BOARD16(BOOKKEEPING_COURSE_RECORDS_ADDRESS)
-#define BOOKKEEPING_SEAT_1_CREDITS_ADDRESS 0x701F74u
-#define BOOKKEEPING_SEAT_1_CREDITS BOARD16(BOOKKEEPING_SEAT_1_CREDITS_ADDRESS)
-#define BOOKKEEPING_SEAT_1_BYTE_ADDRESS 0x701F76u
-#define BOOKKEEPING_SEAT_1_BYTE BOARD16(BOOKKEEPING_SEAT_1_BYTE_ADDRESS)
-#define BOOKKEEPING_SEAT_2_CREDITS_ADDRESS 0x701F78u
-#define BOOKKEEPING_SEAT_2_CREDITS BOARD16(BOOKKEEPING_SEAT_2_CREDITS_ADDRESS)
-#define BOOKKEEPING_SEAT_2_BYTE_ADDRESS 0x701F7Au
-#define BOOKKEEPING_SEAT_2_BYTE BOARD16(BOOKKEEPING_SEAT_2_BYTE_ADDRESS)
-#define BOOKKEEPING_BACKUP_SEAT_1_CREDITS_ADDRESS 0x701FF0u
-#define BOOKKEEPING_BACKUP_SEAT_1_CREDITS BOARD16(BOOKKEEPING_BACKUP_SEAT_1_CREDITS_ADDRESS)
-#define BOOKKEEPING_BACKUP_SEAT_1_BYTE_ADDRESS 0x701FF2u
-#define BOOKKEEPING_BACKUP_SEAT_1_BYTE BOARD16(BOOKKEEPING_BACKUP_SEAT_1_BYTE_ADDRESS)
-#define BOOKKEEPING_BACKUP_SEAT_2_CREDITS_ADDRESS 0x701FF4u
-#define BOOKKEEPING_BACKUP_SEAT_2_CREDITS BOARD16(BOOKKEEPING_BACKUP_SEAT_2_CREDITS_ADDRESS)
-#define BOOKKEEPING_BACKUP_SEAT_2_BYTE_ADDRESS 0x701FF6u
-#define BOOKKEEPING_BACKUP_SEAT_2_BYTE BOARD16(BOOKKEEPING_BACKUP_SEAT_2_BYTE_ADDRESS)
-#define SOUND_PROGRAM_HOLD_ADDRESS 0x701FFFu
-#define SOUND_PROGRAM_HOLD BOARD8(SOUND_PROGRAM_HOLD_ADDRESS)
+#define video_control_ADDRESS 0x31FF00u
+#define nbg2_scroll_x_ADDRESS 0x31FF20u
+#define sprite_list_1_a_ADDRESS 0x404000u
+#define sprite_list_2_a_ADDRESS 0x414000u
+#define sound_command_1_ADDRESS 0x700700u
+#define bookkeeping_stored_checksum_ADDRESS 0x701F00u
+#define bookkeeping_total_time_ADDRESS 0x701F10u
+#define bookkeeping_games_a_ADDRESS 0x701F14u
+#define bookkeeping_longest_play_ADDRESS 0x701F20u
+#define bookkeeping_shortest_play_ADDRESS 0x701F22u
+#define bookkeeping_histogram_ADDRESS 0x701F24u
+#define bookkeeping_course_records_ADDRESS 0x701F32u
+#define bookkeeping_seat_1_credits_ADDRESS 0x701F74u
+#define bookkeeping_backup_seat_1_credits_ADDRESS 0x701FF0u
 
 /* data in the program ROM symbols.txt labels */
 
@@ -5530,6 +5461,106 @@ static inline struct object_area *object_area_of(const struct screen *screen)
 		return &game->object_area_2;
 	board_outside(address_of(screen));
 }
+
+/* the board's plain memories as the areas of the game's video and sound layer: the video RAM, the
+   sprite RAM and the RAM the sound program shares, each a structure with its variables at their places
+   (memory.BOARD_AREAS); their bytes are the board's own, which its devices read as the program runs
+   (projection.c points them there) */
+#pragma pack(push, 1)
+struct shared_ram
+{
+	uint8_t pad_700000[0x700];
+	uint8_t sound_command_1[0x8];
+	uint8_t sound_second_command_1[0x8];
+	uint8_t sound_engine_revs_1[0x2];
+	uint8_t sound_engine_requests_1[0x1];
+	uint8_t sound_engine_sample_1[0x1];
+	uint8_t sound_engine_loudness_1[0x4];
+	uint8_t sound_tyre_noise_1;
+	uint8_t pad_700719[0xE7];
+	uint8_t sound_command_2;
+	uint8_t pad_700801[0xF];
+	uint8_t sound_engine_revs_2;
+	uint8_t pad_700811[0x1];
+	uint8_t sound_engine_requests_2;
+	uint8_t pad_700813[0x16ED];
+	uint16_t bookkeeping_stored_checksum;
+	uint8_t pad_701F02[0x4];
+	uint16_t bookkeeping_chute_a_coins;
+	uint8_t pad_701F08[0x8];
+	uint16_t bookkeeping_total_time;
+	uint16_t bookkeeping_total_time_high;
+	uint16_t bookkeeping_games_a;
+	uint8_t pad_701F16[0xA];
+	uint16_t bookkeeping_longest_play;
+	uint16_t bookkeeping_shortest_play;
+	uint16_t bookkeeping_histogram;
+	uint8_t pad_701F26[0xC];
+	uint16_t bookkeeping_course_records;
+	uint8_t pad_701F34[0x40];
+	uint16_t bookkeeping_seat_1_credits;
+	uint16_t bookkeeping_seat_1_byte;
+	uint16_t bookkeeping_seat_2_credits;
+	uint16_t bookkeeping_seat_2_byte;
+	uint8_t pad_701F7C[0x74];
+	uint16_t bookkeeping_backup_seat_1_credits;
+	uint16_t bookkeeping_backup_seat_1_byte;
+	uint16_t bookkeeping_backup_seat_2_credits;
+	uint16_t bookkeeping_backup_seat_2_byte;
+	uint8_t pad_701FF8[0x7];
+	uint8_t sound_program_hold;
+};
+#pragma pack(pop)
+_Static_assert(sizeof(struct shared_ram) == 0x2000, "struct shared_ram is the board's memory");
+extern struct shared_ram *shared;
+
+#pragma pack(push, 1)
+struct sprite_ram
+{
+	uint8_t pad_400000[0x20];
+	uint16_t sprite_screen_1_list_jump;
+	uint8_t pad_400022[0xE];
+	uint16_t sprite_screen_2_list_jump;
+	uint8_t pad_400032[0x3FCE];
+	uint16_t sprite_list_1_a;
+	uint8_t pad_404002[0x2FFE];
+	uint16_t sprite_list_1_a_halfway;
+	uint8_t pad_407002[0x2FFE];
+	uint16_t sprite_list_1_b;
+	uint8_t pad_40A002[0x2FFE];
+	uint16_t sprite_list_1_b_halfway;
+	uint8_t pad_40D002[0x6FFE];
+	uint16_t sprite_list_2_a;
+	uint8_t pad_414002[0x2FFE];
+	uint16_t sprite_list_2_a_halfway;
+	uint8_t pad_417002[0x2FFE];
+	uint16_t sprite_list_2_b;
+	uint8_t pad_41A002[0x2FFE];
+	uint16_t sprite_list_2_b_halfway;
+	uint8_t pad_41D002[0x2FFE];
+};
+#pragma pack(pop)
+_Static_assert(sizeof(struct sprite_ram) == 0x20000, "struct sprite_ram is the board's memory");
+extern struct sprite_ram *sprites;
+
+#pragma pack(push, 1)
+struct video_ram
+{
+	uint8_t pad_300000[0x1F736];
+	uint16_t machine_id_text_cell;
+	uint8_t pad_31F738[0x7C8];
+	uint16_t video_control;
+	uint8_t pad_31FF02[0x2];
+	BYTE_LANES(uint8_t pad_31FF04;, uint8_t video_line_control_high;)
+	uint8_t pad_31FF06[0xA];
+	uint16_t nbg0_scroll_x[0x2];
+	uint16_t nbg0_scroll_y[0x6];
+	uint16_t nbg2_scroll_x[0x2];
+	uint16_t nbg2_scroll_y[0x6E];
+};
+#pragma pack(pop)
+_Static_assert(sizeof(struct video_ram) == 0x20000, "struct video_ram is the board's memory");
+extern struct video_ram *video;
 
 /* the host part of a struct race_car_rider, a view of race_car's ROM fields at its driver and passenger
    (memory.ROM_VIEWS): host_of(race_car_rider) is its object's at its place */

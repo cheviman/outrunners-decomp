@@ -90,14 +90,15 @@ void s32_memory_census_write(FILE *output)
 	static const char *const names[] = {"rom", "work_ram", "video_ram", "sprite_ram", "sprite_control",
 		"palette", "mixer", "sound_ram", "io", "interrupts", "unmapped"};
 
-	fprintf(output, "# FILE:LINE BITS read|write COUNT LOW-HIGH REGIONS (memory_census.c)\n");
+	fprintf(output, "# FILE:LINE BITS read|write|place COUNT LOW-HIGH REGIONS (memory_census.c)\n");
 	for (uint32_t slot = 0; entries && slot < CENSUS_SLOTS; slot++)
 	{
 		const struct census_entry *entry = &entries[slot];
 		if (!entry->file)
 			continue;
 		fprintf(output, "%s:%d %d %s %llu %06X-%06X", entry->file, entry->line, entry->bits,
-			entry->write ? "write" : "read", (unsigned long long)entry->count, entry->low, entry->high);
+			entry->write == 2 ? "place" : entry->write ? "write" : "read", (unsigned long long)entry->count,
+			entry->low, entry->high);
 		for (int region = 0; region < 11; region++)
 			if (entry->regions & (1u << region))
 				fprintf(output, " %s", names[region]);

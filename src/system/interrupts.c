@@ -3,7 +3,7 @@
  *    Description: the interrupts: the VBLANK (the tasks, the mixer and scrolls, the test button, the sound requests, the lamps), the timers and the link
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -34,7 +34,7 @@ void int_vector_40(void)
 	saved_r12 = r12;
 	world->vblank_counter++;
 	world->vblanks_since_start++;
-	io_write16(IRQ_TIMER_0, vblank_timer_period);
+	device_write16(IRQ_TIMER_0, vblank_timer_period);
 	world->timer_interrupts_left = 0x22u;
 	world->debug_timer_rounds--;
 	if (screen->index != 0u)
@@ -47,19 +47,19 @@ void int_vector_40(void)
 		screen = pointer_to(saved_screen_2);
 		if (world->send_video_registers == 0u)
 		{
-			move_halfwords(NBG2_SCROLL_X_ADDRESS, video_registers_ADDRESS + 0x20u, 8u);
+			move_halfwords(nbg2_scroll_x_ADDRESS, video_registers_ADDRESS + 0x20u, 8u);
 			move_halfwords(VIDEO_RAM + 0x1FF40u, video_registers_ADDRESS + 0x40u, 8u);
 		}
 		else
 		{
 			world->send_video_registers = 0u;
-			move_halfwords(VIDEO_CONTROL_ADDRESS, video_registers_ADDRESS, 0x48u);
+			move_halfwords(video_control_ADDRESS, video_registers_ADDRESS, 0x48u);
 		}
 		tile_bank_bits = game->tile_banks[0];
 		tile_bank_bits = (uint8_t)(((uint32_t)tile_bank_bits << 6) | (tile_bank_bits >> 2) | game->tile_banks[1]);
 		tile_bank_bits = (uint8_t)(((uint32_t)tile_bank_bits << 6) | (tile_bank_bits >> 2) | game->tile_banks[2]);
 		tile_bank_bits = (uint8_t)(((uint32_t)tile_bank_bits << 6) | (tile_bank_bits >> 2) | game->tile_banks[3]);
-		io_write8(IO_1_PORT_H, ((uint32_t)tile_bank_bits << 6) | (tile_bank_bits >> 2));
+		device_write8(IO_1_PORT_H, ((uint32_t)tile_bank_bits << 6) | (tile_bank_bits >> 2));
 	}
 	finish_sprite_list();
 	send_sound_requests();
@@ -92,7 +92,7 @@ void int_vector_40(void)
 	screen_vblank_counter[0]++;
 	r12 = saved_r12;
 	screen = pointer_to(saved_screen);
-	io_write8(IRQ_ACKNOWLEDGE, 0xFEu);
+	device_write8(IRQ_ACKNOWLEDGE, 0xFEu);
 }
 
 /* In the vertical blank, a screen's mixer and colours: while the screen's flags bit 0 is set, a step of
@@ -145,10 +145,10 @@ void vblank_update_scrolls(void)
 	uint32_t nbg0_scroll_x_long = 0, nbg0_scroll_y_long = 0, nbg2_scroll_x_long = 0, nbg2_scroll_y_long = 0;
 
 	running_layer = screen->index * 2u;
-	NBG0_SCROLL_X[running_layer * 2u] = game->video_registers[8 + running_layer * 2u];
-	NBG0_SCROLL_X[running_layer * 2u + 1] = game->video_registers[9 + running_layer * 2u];
-	NBG0_SCROLL_Y[running_layer * 2u] = game->video_registers[10 + running_layer * 2u];
-	NBG0_SCROLL_Y[running_layer * 2u + 1] = game->video_registers[11 + running_layer * 2u];
+	video->nbg0_scroll_x[running_layer * 2u] = game->video_registers[8 + running_layer * 2u];
+	video->nbg0_scroll_x[running_layer * 2u + 1] = game->video_registers[9 + running_layer * 2u];
+	video->nbg0_scroll_y[running_layer * 2u] = game->video_registers[10 + running_layer * 2u];
+	video->nbg0_scroll_y[running_layer * 2u + 1] = game->video_registers[11 + running_layer * 2u];
 	other_layer = 0u - running_layer + 2u;
 	old_scroll = (game->video_registers[8 + other_layer * 2u] | ((uint32_t)game->video_registers[9 + other_layer * 2u] << 16u));
 	new_scroll = (game->scroll_targets[other_layer * 2u] | ((uint32_t)game->scroll_targets[other_layer * 2u + 1] << 16u));
@@ -156,51 +156,51 @@ void vblank_update_scrolls(void)
 	game->video_registers[9 + other_layer * 2u] = (uint16_t)(new_scroll >> 16u);
 	new_scroll = new_scroll << 6;
 	nbg0_scroll_x_long = (((int32_t)((old_scroll << 6) - new_scroll) >> 1) + new_scroll) >> 6;
-	NBG0_SCROLL_X[other_layer * 2u] = (uint16_t)nbg0_scroll_x_long;
-	NBG0_SCROLL_X[other_layer * 2u + 1] = (uint16_t)(nbg0_scroll_x_long >> 16u);
+	video->nbg0_scroll_x[other_layer * 2u] = (uint16_t)nbg0_scroll_x_long;
+	video->nbg0_scroll_x[other_layer * 2u + 1] = (uint16_t)(nbg0_scroll_x_long >> 16u);
 	old_scroll = (game->video_registers[10 + other_layer * 2u] | ((uint32_t)game->video_registers[11 + other_layer * 2u] << 16u));
 	new_scroll = (game->scroll_targets[2 + other_layer * 2u] | ((uint32_t)game->scroll_targets[3 + other_layer * 2u] << 16u));
 	game->video_registers[10 + other_layer * 2u] = (uint16_t)new_scroll;
 	game->video_registers[11 + other_layer * 2u] = (uint16_t)(new_scroll >> 16u);
 	new_scroll = new_scroll << 7;
 	nbg0_scroll_y_long = (((int32_t)((old_scroll << 7) - new_scroll) >> 1) + new_scroll) >> 7;
-	NBG0_SCROLL_Y[other_layer * 2u] = (uint16_t)nbg0_scroll_y_long;
-	NBG0_SCROLL_Y[other_layer * 2u + 1] = (uint16_t)(nbg0_scroll_y_long >> 16u);
-	NBG2_SCROLL_X[running_layer * 2u] = game->video_registers[16 + running_layer * 2u];
-	NBG2_SCROLL_X[running_layer * 2u + 1] = game->video_registers[17 + running_layer * 2u];
-	NBG2_SCROLL_Y[running_layer * 2u] = game->video_registers[18 + running_layer * 2u];
-	NBG2_SCROLL_Y[running_layer * 2u + 1] = game->video_registers[19 + running_layer * 2u];
+	video->nbg0_scroll_y[other_layer * 2u] = (uint16_t)nbg0_scroll_y_long;
+	video->nbg0_scroll_y[other_layer * 2u + 1] = (uint16_t)(nbg0_scroll_y_long >> 16u);
+	video->nbg2_scroll_x[running_layer * 2u] = game->video_registers[16 + running_layer * 2u];
+	video->nbg2_scroll_x[running_layer * 2u + 1] = game->video_registers[17 + running_layer * 2u];
+	video->nbg2_scroll_y[running_layer * 2u] = game->video_registers[18 + running_layer * 2u];
+	video->nbg2_scroll_y[running_layer * 2u + 1] = game->video_registers[19 + running_layer * 2u];
 	old_scroll = (game->video_registers[16 + other_layer * 2u] | ((uint32_t)game->video_registers[17 + other_layer * 2u] << 16u));
 	new_scroll = (game->scroll_targets[8 + other_layer * 2u] | ((uint32_t)game->scroll_targets[9 + other_layer * 2u] << 16u));
 	game->video_registers[16 + other_layer * 2u] = (uint16_t)new_scroll;
 	game->video_registers[17 + other_layer * 2u] = (uint16_t)(new_scroll >> 16u);
 	new_scroll = new_scroll << 6;
 	nbg2_scroll_x_long = (((int32_t)((old_scroll << 6) - new_scroll) >> 1) + new_scroll) >> 6;
-	NBG2_SCROLL_X[other_layer * 2u] = (uint16_t)nbg2_scroll_x_long;
-	NBG2_SCROLL_X[other_layer * 2u + 1] = (uint16_t)(nbg2_scroll_x_long >> 16u);
+	video->nbg2_scroll_x[other_layer * 2u] = (uint16_t)nbg2_scroll_x_long;
+	video->nbg2_scroll_x[other_layer * 2u + 1] = (uint16_t)(nbg2_scroll_x_long >> 16u);
 	old_scroll = (game->video_registers[18 + other_layer * 2u] | ((uint32_t)game->video_registers[19 + other_layer * 2u] << 16u));
 	new_scroll = (game->scroll_targets[10 + other_layer * 2u] | ((uint32_t)game->scroll_targets[11 + other_layer * 2u] << 16u));
 	game->video_registers[18 + other_layer * 2u] = (uint16_t)new_scroll;
 	game->video_registers[19 + other_layer * 2u] = (uint16_t)(new_scroll >> 16u);
 	new_scroll = new_scroll << 7;
 	nbg2_scroll_y_long = (((int32_t)((old_scroll << 7) - new_scroll) >> 1) + new_scroll) >> 7;
-	NBG2_SCROLL_Y[other_layer * 2u] = (uint16_t)nbg2_scroll_y_long;
-	NBG2_SCROLL_Y[other_layer * 2u + 1] = (uint16_t)(nbg2_scroll_y_long >> 16u);
+	video->nbg2_scroll_y[other_layer * 2u] = (uint16_t)nbg2_scroll_y_long;
+	video->nbg2_scroll_y[other_layer * 2u + 1] = (uint16_t)(nbg2_scroll_y_long >> 16u);
 	control_byte = (uint8_t)(game->video_registers[2] >> 8u);
-	VIDEO_LINE_CONTROL_HIGH = control_byte;
+	video->video_line_control_high = control_byte;
 	game->video_registers[2] = (game->video_registers[2] & 0xFFu) | (((control_byte + 4u) & 0xECu & 0xFFu) << 8u);
 }
 
 /* The end of the vertical blank (IRQ 1): only acknowledged. */
 void int_vector_41(void)
 {
-	io_write8(IRQ_ACKNOWLEDGE, 0xFDu);
+	device_write8(IRQ_ACKNOWLEDGE, 0xFDu);
 }
 
 /* The sound CPU's interrupt (IRQ 2): only acknowledged. The sound program never raises it. */
 void int_vector_42(void)
 {
-	io_write8(IRQ_ACKNOWLEDGE, 0xFBu);
+	device_write8(IRQ_ACKNOWLEDGE, 0xFBu);
 }
 
 /* Timer 0 (IRQ 3), which int_vector_40 starts each frame at its shortest period: sends the LCD its next
@@ -215,9 +215,9 @@ void int_vector_43(void)
 	interrupts_left = world->timer_interrupts_left;
 	world->timer_interrupts_left = interrupts_left - 1u;
 	if (interrupts_left != 1u)
-		io_write16(IRQ_TIMER_0, lcd_timer_period);
+		device_write16(IRQ_TIMER_0, lcd_timer_period);
 	lcd_send_next_nibble();
-	io_write8(IRQ_ACKNOWLEDGE, 0xF7u);
+	device_write8(IRQ_ACKNOWLEDGE, 0xF7u);
 }
 
 /* Timer 1 (IRQ 4), the link board's: outside the ISDN mode (isdn_mode) only acknowledged, which leaves
@@ -234,14 +234,14 @@ void int_vector_44(void)
 
 	if (game->eeprom.settings.isdn_mode == 0u)
 	{
-		io_write8(IRQ_ACKNOWLEDGE, 0xEFu);
+		device_write8(IRQ_ACKNOWLEDGE, 0xEFu);
 		return;
 	}
 	world->link_wait_count++;
 	timer_period = 1u;
-	received_kind = io_read8(LINK_MESSAGE_KIND);
+	received_kind = device_read8(LINK_MESSAGE_KIND);
 	message_kind = received_kind;
-	io_write8(LINK_MESSAGE_KIND, 0u);
+	device_write8(LINK_MESSAGE_KIND, 0u);
 	if (message_kind < 4u)
 	{
 		switch (message_kind)
@@ -257,8 +257,8 @@ void int_vector_44(void)
 			break;
 		}
 	}
-	io_write16(IRQ_TIMER_1, timer_period);
-	io_write8(IRQ_ACKNOWLEDGE, 0xEFu);
+	device_write16(IRQ_TIMER_1, timer_period);
+	device_write8(IRQ_ACKNOWLEDGE, 0xEFu);
 }
 
 /* The vectors no interrupt uses (250 of the 256): halt instructions, on into int_vector_02's. */
@@ -304,7 +304,7 @@ void check_test_button(void)
 
 /* In the vertical blank, sends the screen's next sound request to the sound CPU: one from its ring of 32
    (queue_sound's: sound_queue_read, sound_queue_write, the requests after them) to its command byte
-   (SOUND_COMMAND_1 for screen 1, SOUND_COMMAND_2 for screen 2), and one from its second ring at 840
+   (sound_command_1 for screen 1, sound_command_2 for screen 2), and one from its second ring at 840
    (second_sound_queue_read, second_sound_queue_write; only the unused request_second_sound fills it) to
    the byte 8 after it, which the sound program never reads. */
 void send_sound_requests(void)
@@ -319,7 +319,7 @@ void send_sound_requests(void)
 	sound_queue_write = queue->sound_queue_write;
 	if (sound_queue_read != sound_queue_write)
 	{
-		SOUND_COMMAND_1[command_offset] = queue->sound_queue[(int32_t)sound_queue_read];
+		shared->sound_command_1[command_offset] = queue->sound_queue[(int32_t)sound_queue_read];
 		queue->sound_queue_read = (sound_queue_read + 1u) & 0x1Fu;
 	}
 	second_queue = screen;
@@ -327,7 +327,7 @@ void send_sound_requests(void)
 	second_sound_queue_write = second_queue->second_sound_queue_write;
 	if (second_sound_queue_read != second_sound_queue_write)
 	{
-		SOUND_SECOND_COMMAND_1[command_offset] = second_queue->second_sound_queue[(int32_t)second_sound_queue_read];
+		shared->sound_second_command_1[command_offset] = second_queue->second_sound_queue[(int32_t)second_sound_queue_read];
 		second_queue->second_sound_queue_read = (second_sound_queue_read + 1u) & 0x1Fu;
 	}
 }
@@ -349,8 +349,8 @@ void count_total_time(void)
 		world->total_time_count = time_count;
 		return;
 	}
-	total_time = BOOKKEEPING_TOTAL_TIME_ADDRESS;
-	if ((BOOKKEEPING_TOTAL_TIME | ((uint32_t)BOOKKEEPING_TOTAL_TIME_HIGH << 16u)) % 0x49u != 0u)
+	total_time = bookkeeping_total_time_ADDRESS;
+	if ((shared->bookkeeping_total_time | ((uint32_t)shared->bookkeeping_total_time_high << 16u)) % 0x49u != 0u)
 	{
 		world->total_time_count = time_count - 0x3E8u;
 		if ((BOOKKEEPING_COUNT32(total_time)->value[0] | ((uint32_t)BOOKKEEPING_COUNT32(total_time)->value[1] << 16u)) != 0xFFFFFFFFu)
@@ -424,7 +424,7 @@ void update_lamps(void)
 	port_d = game->port_d_outputs[0] | game->checkpoint_lamp[0] | game->leader_lamp[0];
 	if ((game->screen_1.demo_flags & 0x100u) == 0u && game->eeprom.settings.steering_wheel_reaction != 0u)
 		port_d |= world->wheel_motor[0];
-	io_write8(IO_1_PORT_D, port_d);
+	device_write8(IO_1_PORT_D, port_d);
 	if (game->checkpoint_lamp_2_blinks != 0u)
 	{
 		checkpoint_2_timer = game->checkpoint_lamp_2_timer;
@@ -450,7 +450,7 @@ void update_lamps(void)
 	port_d = game->port_d_outputs[1] | game->checkpoint_lamp_2 | game->leader_lamp_2;
 	if ((game->screen_2.demo_flags & 0x100u) == 0u && game->eeprom.settings.steering_wheel_reaction != 0u)
 		port_d |= world->wheel_motor[1];
-	io_write8(IO_2_PORT_D, port_d);
+	device_write8(IO_2_PORT_D, port_d);
 	screen_block = &game->screen_1;
 	port_g = port_g_outputs_ADDRESS;
 	update_button_lamps(screen_block, port_g);

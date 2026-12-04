@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -311,6 +311,63 @@ static uint32_t address_function(uint32_t address)
 	const uint32_t number = function_number(address);
 	return number != NO_FUNCTION ? number : address;
 }
+
+/* the board's plain memories as the areas of the game's video and sound layer (memory.BOARD_AREAS):
+   their bytes are the board's, which its devices read as the program runs */
+struct shared_ram *shared = (struct shared_ram *)s32_board.shared_ram;
+struct sprite_ram *sprites = (struct sprite_ram *)s32_board.sprite_ram;
+struct video_ram *video = (struct video_ram *)s32_board.video_ram;
+
+/* where each register of the board is on its bus, by its number (enum board_register): the only
+   place its address is */
+const uint32_t board_register_addresses[BOARD_REGISTER_COUNT] =
+{
+	0,
+	0x500000u,    /* SPRITE_RENDER_REQUEST */
+	0x609C00u,    /* BACKGROUND_COLOUR_1 */
+	0x610040u,    /* MIXER_1_OFFSET_0_RED */
+	0x610044u,    /* MIXER_1_OFFSET_0_BLUE */
+	0x610048u,    /* MIXER_1_OFFSET_1_GREEN */
+	0x689C00u,    /* BACKGROUND_COLOUR_2 */
+	0x690040u,    /* MIXER_2_OFFSET_0_RED */
+	0x690044u,    /* MIXER_2_OFFSET_0_BLUE */
+	0x690048u,    /* MIXER_2_OFFSET_1_GREEN */
+	0x800000u,    /* LINK_MACHINE_COUNT */
+	0x800002u,    /* LINK_MACHINE_NUMBER */
+	0x800004u,    /* LINK_MASTER */
+	0x800006u,    /* LINK_RECORDS_SENT */
+	0x80000Au,    /* LINK_ENTRIES_CLOSED */
+	0x80000Cu,    /* LINK_BOARD_ERROR */
+	0x80000Eu,    /* LINK_SECOND_BUFFER */
+	0x800010u,    /* LINK_MESSAGE_KIND */
+	0x8006E1u,    /* LINK_ISDN_RECORDS_READY */
+	0x801000u,    /* LINK_BOARD_ON */
+	0x801002u,    /* LINK_BOARD_FLAGS */
+	0xC00000u,    /* IO_1_PORT_A */
+	0xC00006u,    /* IO_1_PORT_D */
+	0xC00008u,    /* IO_1_PORT_E */
+	0xC0000Au,    /* IO_1_PORT_F */
+	0xC0000Cu,    /* IO_1_PORT_G */
+	0xC0000Eu,    /* IO_1_PORT_H */
+	0xC0001Cu,    /* IO_1_CNT */
+	0xC0001Eu,    /* IO_1_DIRECTION */
+	0xC00050u,    /* ANALOG_INPUTS */
+	0xC00060u,    /* ANALOG_BANK */
+	0xC00074u,    /* EVENT_CODE */
+	0xC80000u,    /* IO_2_PORT_A */
+	0xC80006u,    /* IO_2_PORT_D */
+	0xC80008u,    /* IO_2_PORT_E */
+	0xC8000Au,    /* IO_2_PORT_F */
+	0xC8000Cu,    /* IO_2_PORT_G */
+	0xC8000Eu,    /* IO_2_PORT_H */
+	0xC8001Cu,    /* IO_2_CNT */
+	0xC8001Eu,    /* IO_2_DIRECTION */
+	0xD00005u,    /* IRQ_REGISTER_5 */
+	0xD00007u,    /* IRQ_ACKNOWLEDGE */
+	0xD00008u,    /* IRQ_TIMER_0 */
+	0xD0000Au,    /* IRQ_TIMER_1 */
+	0xD80000u,    /* RANDOM_NUMBER */
+};
 
 /* the families of the objects' fields that hold an address in the program ROM (memory.ROM_FIELDS), and the one
    of each function of game_functions[]: the family its name starts with, or, when that one holds no ROM

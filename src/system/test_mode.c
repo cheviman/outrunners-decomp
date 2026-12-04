@@ -3,7 +3,7 @@
  *    Description: the test mode: its menu and pages (memory, volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -27,8 +27,8 @@ uint32_t test_mode_start(void)
 	uint32_t lcd_place = 0, text_0_to = 0, text_12_to = 0, text_4_to = 0, text_8_to = 0;
 	uint32_t port_d_outputs_0_halfword = 0, port_g_outputs_0_halfword = 0;
 
-	io_write16(LINK_BOARD_ON, 0u);
-	io_write8(EVENT_CODE, 0x1Fu);
+	device_write16(LINK_BOARD_ON, 0u);
+	device_write8(EVENT_CODE, 0x1Fu);
 	init_video();
 	init_sprite_lists();
 	game->screen_1.unpack_state = 0u;
@@ -41,14 +41,14 @@ uint32_t test_mode_start(void)
 	game->screen_2.demo_flags &= ~0x100u;
 	game->screen_1.flags &= ~1u;
 	game->screen_2.flags &= ~1u;
-	io_write32(MIXER_1_OFFSET_0_RED, 0u);
-	io_write32(MIXER_1_OFFSET_0_BLUE, 0u);
-	io_write32(MIXER_1_OFFSET_1_GREEN, 0u);
-	io_write32(MIXER_2_OFFSET_0_RED, 0u);
-	io_write32(MIXER_2_OFFSET_0_BLUE, 0u);
-	io_write32(MIXER_2_OFFSET_1_GREEN, 0u);
-	io_write8(IO_1_CNT, 6u);
-	io_write8(IO_2_CNT, 0x86u);
+	device_write32(MIXER_1_OFFSET_0_RED, 0u);
+	device_write32(MIXER_1_OFFSET_0_BLUE, 0u);
+	device_write32(MIXER_1_OFFSET_1_GREEN, 0u);
+	device_write32(MIXER_2_OFFSET_0_RED, 0u);
+	device_write32(MIXER_2_OFFSET_0_BLUE, 0u);
+	device_write32(MIXER_2_OFFSET_1_GREEN, 0u);
+	device_write8(IO_1_CNT, 6u);
+	device_write8(IO_2_CNT, 0x86u);
 	test_mode_set_up_colours();
 	world->test_mode_flags = 0u;
 	world->test_mode_cursor = 0xCu;
@@ -57,10 +57,10 @@ uint32_t test_mode_start(void)
 	sound = 0x1Fu;
 	test_mode_queue_sound(sound);
 	test_mode_queue_sound_screen_2(sound);
-	SOUND_ENGINE_REVS_1[0] = 0u;
-	SOUND_ENGINE_REQUESTS_1[0] |= 0x20u;
-	SOUND_ENGINE_REVS_2 = 0u;
-	SOUND_ENGINE_REQUESTS_2 |= 0x20u;
+	shared->sound_engine_revs_1[0] = 0u;
+	shared->sound_engine_requests_1[0] |= 0x20u;
+	shared->sound_engine_revs_2 = 0u;
+	shared->sound_engine_requests_2 |= 0x20u;
 	world->wheel_motor[0] = 0u;
 	world->wheel_motor[1] = 0u;
 	game->checkpoint_lamp[0] = 0u;
@@ -280,7 +280,7 @@ void test_mode_memory_test(void)
 
 	interrupts_off();
 	cell_value = test_mode_clear_text();
-	SOUND_PROGRAM_HOLD = 1u;
+	shared->sound_program_hold = 1u;
 	current_object = pointer_to(memory_test_results_ADDRESS);
 	blank_result = 0u;
 	memset(game->memory_test_results, blank_result, sizeof game->memory_test_results);
@@ -499,7 +499,7 @@ void test_mode_memory_test(void)
 	current_object = pointer_to(address_of(&current_object->flags_high));
 	init_sprite_lists();
 	test_mode_memory_test_draw(&failures, &r12);
-	SOUND_PROGRAM_HOLD = 0u;
+	shared->sound_program_hold = 0u;
 	interrupts_on();
 	test_mode_show_exit_prompt();
 	world->test_mode_routine = FUNCTION_test_mode_memory_test_run;
@@ -1375,7 +1375,7 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 		cell = test_mode_draw_hex_number(position, colour, digit_count, cell);
 		controls_left--;
 	} while (controls_left != 0u);
-	port_a = IO_1_PORT_A;
+	port_a = device_address(IO_1_PORT_A);
 	port_b = 0xC80000u;
 	do
 	{
@@ -1795,8 +1795,8 @@ void test_mode_crt_test(void)
 	const uint8_t *text = NULL;
 
 	character = test_mode_clear_text();
-	io_write16(BACKGROUND_COLOUR_1, 0u);
-	io_write16(BACKGROUND_COLOUR_2, 0u);
+	device_write16(BACKGROUND_COLOUR_1, 0u);
+	device_write16(BACKGROUND_COLOUR_2, 0u);
 	text = crt_test_first_page_text;
 	test_mode_draw_texts(character, text);
 	character = test_mode_crt_test_draw_bars(character);
@@ -1836,8 +1836,8 @@ void test_mode_crt_test_grid_run(uint16_t character)
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
 		character = test_mode_clear_text();
-		io_write16(BACKGROUND_COLOUR_1, 0x733u);
-		io_write16(BACKGROUND_COLOUR_2, 0x733u);
+		device_write16(BACKGROUND_COLOUR_1, 0x733u);
+		device_write16(BACKGROUND_COLOUR_2, 0x733u);
 		world->test_mode_routine = FUNCTION_test_mode_menu;
 	}
 	test_mode_blink_prompt(character);
@@ -2963,9 +2963,9 @@ uint16_t test_mode_bookkeeping_draw_totals(void)
 	uint32_t average_time = 0, cell = 0, coin_credits = 0, coin_sum = 0, coins_a = 0, coins_b = 0, colours = 0, credit_sum = 0, digit_count = 0, games_a = 0, games_b = 0, longest_time = 0, play_time_a = 0, play_time_b = 0, plural_offset = 0, service_credits = 0, shortest_time = 0, time_cell = 0, total_coins = 0, total_credits = 0, total_games = 0, total_time = 0;
 	uint32_t game_count = 0;
 
-	current_object = pointer_to(BOOKKEEPING_CHECKSUM_ADDRESS);
+	current_object = pointer_to(bookkeeping_stored_checksum_ADDRESS);
 	cell = TEXT_CELL(26, 5);
-	coins_a = BOOKKEEPING_CHUTE_A_COINS;
+	coins_a = shared->bookkeeping_chute_a_coins;
 	coin_sum = coins_a;
 	colours = 0x64u;
 	digit_count = 5u;
@@ -3054,8 +3054,8 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 	const struct time_digit_step *digit_step = NULL;
 	uint32_t rounded_blocks = 0;
 
-	current_object = pointer_to(BOOKKEEPING_CHECKSUM_ADDRESS);
-	stage_counts = BOOKKEEPING_HISTOGRAM_ADDRESS;
+	current_object = pointer_to(bookkeeping_stored_checksum_ADDRESS);
+	stage_counts = bookkeeping_histogram_ADDRESS;
 	largest_count = 0u;
 	stages_left = 7u;
 	do
@@ -3359,8 +3359,8 @@ void test_mode_exit(void)
 		if (game->eeprom.settings.eeprom_write_count < EEPROM_WRITE_LIMIT)
 		{
 			world->test_mode_on = 0u;
-			io_write8(IO_1_CNT, 4u);
-			io_write8(IO_2_CNT, 0x80u);
+			device_write8(IO_1_CNT, 4u);
+			device_write8(IO_2_CNT, 0x80u);
 			return;
 		}
 		character = test_mode_clear_text();
@@ -3371,8 +3371,8 @@ void test_mode_exit(void)
 		return;
 	}
 	world->test_mode_on = 0u;
-	io_write8(IO_1_CNT, 4u);
-	io_write8(IO_2_CNT, 0x80u);
+	device_write8(IO_1_CNT, 4u);
+	device_write8(IO_2_CNT, 0x80u);
 }
 
 /* Blinks PUSH TEST BUTTON TO EXIT under the CAUTION until TEST, then leaves the test mode as
@@ -3382,8 +3382,8 @@ void test_mode_exit_caution_wait(void)
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
 		world->test_mode_on = 0u;
-		io_write8(IO_1_CNT, 4u);
-		io_write8(IO_2_CNT, 0x80u);
+		device_write8(IO_1_CNT, 4u);
+		device_write8(IO_2_CNT, 0x80u);
 		return;
 	}
 	test_mode_blink_prompt(0u);
@@ -3701,10 +3701,10 @@ void test_mode_read_controls(void)
 	uint8_t port_e_a = 0, port_e_b = 0, port_f_a = 0, port_f_b = 0;
 	uint32_t flags_before = 0, test_mode_flags_long = 0;
 
-	port_e_a = io_read8(IO_1_PORT_E);
-	port_e_b = io_read8(IO_2_PORT_E);
-	port_f_a = io_read8(IO_1_PORT_F);
-	port_f_b = io_read8(IO_2_PORT_F);
+	port_e_a = device_read8(IO_1_PORT_E);
+	port_e_b = device_read8(IO_2_PORT_E);
+	port_f_a = device_read8(IO_1_PORT_F);
+	port_f_b = device_read8(IO_2_PORT_F);
 	port_f_pressed = (uint8_t)(~port_f_a | ~port_f_b);
 	buttons = ((~port_e_a | ~port_e_b) & 0x33u) | ((((uint32_t)port_f_pressed << 4) | (port_f_pressed >> 4)) & 3u);
 	previous_buttons = world->test_mode_buttons;
@@ -3720,7 +3720,7 @@ void test_mode_read_controls(void)
 	world->test_mode_page_cursor = (uint8_t)(test_mode_flags_long >> 16u);
 	world->test_mode_routine = (world->test_mode_routine & 0xFFFFFF00u) | ((test_mode_flags_long >> 24u) & 0xFFu);
 	bank_then_count = carry;
-	converter_input = ANALOG_INPUTS + bank_then_count * 4u;
+	converter_input = device_address(ANALOG_INPUTS) + bank_then_count * 4u;
 	analog_input = pointer_to(test_mode_analog_inputs_ADDRESS + bank_then_count * 4u);
 	bank_then_count = (uint8_t)(0u - bank_then_count);
 	bank_then_count = (uint8_t)(bank_then_count + 2u);
@@ -3743,12 +3743,12 @@ void test_mode_read_controls(void)
 		converter_input += 2u;
 	} while (bank_then_count != 0u);
 	carry = (world->test_mode_flags & 4u) != 0u;
-	io_write8(ANALOG_BANK, carry);
+	device_write8(ANALOG_BANK, carry);
 }
 
 /* Sends the test mode's next queued sound request (test_mode_sound_queue, test_mode_sound_queue_read) to
-   the sound CPU, one a frame: to screen 2's command byte (SOUND_COMMAND_2) when the request has its high
-   byte set, else to screen 1's (SOUND_COMMAND_1). */
+   the sound CPU, one a frame: to screen 2's command byte (sound_command_2) when the request has its high
+   byte set, else to screen 1's (sound_command_1). */
 void test_mode_send_sound(void)
 {
 	uint8_t inverted_command = 0;
@@ -3761,9 +3761,9 @@ void test_mode_send_sound(void)
 	inverted_request = ~world->test_mode_sound_queue[read_index];
 	inverted_command = (uint8_t)inverted_request;
 	if ((int16_t)inverted_request >= 0)
-		SOUND_COMMAND_2 = ~inverted_command;
+		shared->sound_command_2 = ~inverted_command;
 	else
-		SOUND_COMMAND_1[0] = ~inverted_command;
+		shared->sound_command_1[0] = ~inverted_command;
 	world->test_mode_sound_queue_read = (read_index + 1u) & 0xFu;
 }
 

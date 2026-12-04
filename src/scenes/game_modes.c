@@ -3,7 +3,7 @@
  *    Description: the game modes: the title, the power on, the car presentation, the demo race, the ranking and the game itself
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -40,9 +40,9 @@ void game_mode_title(void)
 		screen->input_write_place = 0u;
 		screen->input_read_place = 0u;
 		if (screen->index != 0u)
-			io_write8(IO_2_CNT, 0x86u);
+			device_write8(IO_2_CNT, 0x86u);
 		else
-			io_write8(IO_1_CNT, 6u);
+			device_write8(IO_1_CNT, 6u);
 		screen->mode_step++;
 		return;
 	case 1:
@@ -407,7 +407,7 @@ void game_mode_play(void)
 			if (zero)
 			{
 				if (screen->player == screen->host_player && game->eeprom.settings.isdn_mode == 0u)
-					io_write8(LINK_ENTRIES_CLOSED, 1u);
+					device_write8(LINK_ENTRIES_CLOSED, 1u);
 				screen->game_step++;
 			}
 		}
@@ -415,10 +415,10 @@ void game_mode_play(void)
 	case 2:
 		screen->demo_flags &= ~0x100u;
 		world->wheel_motor[screen->index] = 0u;
-		screen->game_start_time = (BOOKKEEPING_TOTAL_TIME | ((uint32_t)BOOKKEEPING_TOTAL_TIME_HIGH << 16u));
-		bookkeeping_entry = BOOKKEEPING_GAMES_A_ADDRESS + screen->index * 2u;
+		screen->game_start_time = (shared->bookkeeping_total_time | ((uint32_t)shared->bookkeeping_total_time_high << 16u));
+		bookkeeping_entry = bookkeeping_games_a_ADDRESS + screen->index * 2u;
 		bookkeeping_increment16(bookkeeping_entry);
-		io_write8(EVENT_CODE, game_start_c00074_bytes[screen->index]);
+		device_write8(EVENT_CODE, game_start_c00074_bytes[screen->index]);
 		if (screen->entry_countdown_shown == 0u)
 			reset_screen_sound();
 		clear_screen();
@@ -448,9 +448,9 @@ void game_mode_play(void)
 		screen->fade_kind = 1u;
 		screen->flags |= 1u;
 		if (screen->index != 0u)
-			io_write8(IO_2_CNT, 0x86u);
+			device_write8(IO_2_CNT, 0x86u);
 		else
-			io_write8(IO_1_CNT, 6u);
+			device_write8(IO_1_CNT, 6u);
 		screen->game_step++;
 		return;
 	case 3:
@@ -495,9 +495,9 @@ void game_mode_play(void)
 		if (host_of(screen)->race_copy->state.published != 0u)
 			return;
 		if (screen->index != 0u)
-			io_write8(IO_2_CNT, 0x84u);
+			device_write8(IO_2_CNT, 0x84u);
 		else
-			io_write8(IO_1_CNT, 4u);
+			device_write8(IO_1_CNT, 4u);
 		queue_stage_load();
 		handler_list = player_car_objects;
 		car = start_object_list(handler_list);
@@ -508,9 +508,9 @@ void game_mode_play(void)
 		if (host_of(screen)->race_copy->state.published != 0u)
 			return;
 		if (screen->index != 0u)
-			io_write8(IO_2_CNT, 0x84u);
+			device_write8(IO_2_CNT, 0x84u);
 		else
-			io_write8(IO_1_CNT, 4u);
+			device_write8(IO_1_CNT, 4u);
 		queue_stage_load();
 		handler_list = player_car_objects;
 		car = start_object_list(handler_list);
@@ -523,9 +523,9 @@ void game_mode_play(void)
 		host_of(screen)->race->state.ready = 0u;
 		silence_and_clear_screen();
 		if (screen->index != 0u)
-			io_write8(IO_2_CNT, 0x84u);
+			device_write8(IO_2_CNT, 0x84u);
 		else
-			io_write8(IO_1_CNT, 4u);
+			device_write8(IO_1_CNT, 4u);
 		queue_stage_load();
 		handler_list = player_car_objects;
 		car = start_object_list(handler_list);
@@ -551,9 +551,9 @@ void game_mode_play(void)
 		screen->input_write_place = 0u;
 		screen->input_read_place = 0u;
 		if (screen->index != 0u)
-			io_write8(IO_2_CNT, 0x86u);
+			device_write8(IO_2_CNT, 0x86u);
 		else
-			io_write8(IO_1_CNT, 6u);
+			device_write8(IO_1_CNT, 6u);
 		return;
 	case 11:
 		screen->fade_kind = 1u;
@@ -679,27 +679,27 @@ void game_mode_play(void)
 	case 17:
 		if ((screen->flags & 1u) != 0u)
 			return;
-		time_played = (BOOKKEEPING_TOTAL_TIME | ((uint32_t)BOOKKEEPING_TOTAL_TIME_HIGH << 16u)) - screen->game_start_time;
+		time_played = (shared->bookkeeping_total_time | ((uint32_t)shared->bookkeeping_total_time_high << 16u)) - screen->game_start_time;
 		bookkeeping_entry = SOUND_RAM + 0x1F18u + screen->index * 4u;
 		bookkeeping_add32(bookkeeping_entry, time_played);
-		if (BOOKKEEPING_LONGEST_PLAY < (uint16_t)time_played)
+		if (shared->bookkeeping_longest_play < (uint16_t)time_played)
 		{
-			bookkeeping_entry = BOOKKEEPING_LONGEST_PLAY_ADDRESS;
+			bookkeeping_entry = bookkeeping_longest_play_ADDRESS;
 			bookkeeping_set16(bookkeeping_entry, (uint16_t)time_played);
 		}
-		if ((uint16_t)time_played < BOOKKEEPING_SHORTEST_PLAY)
+		if ((uint16_t)time_played < shared->bookkeeping_shortest_play)
 		{
-			bookkeeping_entry = BOOKKEEPING_SHORTEST_PLAY_ADDRESS;
+			bookkeeping_entry = bookkeeping_shortest_play_ADDRESS;
 			bookkeeping_set16(bookkeeping_entry, (uint16_t)time_played);
 		}
 		stage_level = screen->current_stage_level;
 		if (host_of(screen)->race_copy->state.finished != 0u)
 			stage_level = 6u;
-		bookkeeping_entry = BOOKKEEPING_HISTOGRAM_ADDRESS + stage_level * 2u;
+		bookkeeping_entry = bookkeeping_histogram_ADDRESS + stage_level * 2u;
 		bookkeeping_increment16(bookkeeping_entry);
 		index = screen->index;
-		io_write8(EVENT_CODE, game_end_c00074_bytes[index]);
-		io_write8(EVENT_CODE, game_end_c00074_next_bytes[index]);
+		device_write8(EVENT_CODE, game_end_c00074_bytes[index]);
+		device_write8(EVENT_CODE, game_end_c00074_next_bytes[index]);
 		sound_code = 0x1Eu;
 		request_sound(sound_code);
 		reset_screen_sound();

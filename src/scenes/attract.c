@@ -3,7 +3,7 @@
  *    Description: the attract mode's scenes: the bar picture, the cabinet lamps, the car presentation and its car name, the staff credits code, the demo race's captions
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -53,9 +53,9 @@ void bar_picture_bar_start(void)
 	current_object->depth_layer = 3u;
 	current_object->x = 0xA0u;
 	current_object->y = 0x70u;
-	random_x = io_read8(0xD80000u);
+	random_x = device_read8(RANDOM_NUMBER);
 	current_object->bar_picture.speed_x = (int16_t)(int8_t)random_x >> 4;
-	random_y = io_read8(0xD80000u);
+	random_y = device_read8(RANDOM_NUMBER);
 	current_object->bar_picture.speed_y = (int16_t)(int8_t)random_y >> 4;
 	current_object->handler = FUNCTION_bar_picture_bar_fly;
 }

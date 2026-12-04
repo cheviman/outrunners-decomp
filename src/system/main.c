@@ -3,7 +3,7 @@
  *    Description: the machine's main program: the boot and its checks, the second task, the frame wait, the start of a game, a screen and the board, the reset
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -89,7 +89,7 @@ void boot(void)
 		clear_address += 2;
 		block_count--;
 	} while (block_count != 0u);
-	io_write32(LINK_BOARD_ON, 0u);
+	device_write32(LINK_BOARD_ON, 0u);
 	link_off_delay = BOARD_OFF_LOOPS;
 	do
 	{
@@ -144,8 +144,8 @@ void boot(void)
 	world->waiting_task_stack = 0x21F800u;
 	initialise_game();
 	lcd_start();
-	io_write8(IRQ_ACKNOWLEDGE, 0u);
-	io_write8(IRQ_D00005, 0u);
+	device_write8(IRQ_ACKNOWLEDGE, 0u);
+	device_write8(IRQ_REGISTER_5, 0u);
 	interrupts_on();
 	network_check();
 	second_task(1u);
@@ -302,8 +302,8 @@ void second_task(uint32_t entry_point)
 		break;
 	case 1:
 		link_take_master_settings();
-		io_write16(IRQ_TIMER_0, 0x39u);
-		io_write16(IRQ_TIMER_1, 1u);
+		device_write16(IRQ_TIMER_0, 0x39u);
+		device_write16(IRQ_TIMER_1, 1u);
 		game->screen_2_vblanks_high = 0u;
 		game->screen_2_vblanks = 0u;
 		game->screen_1_vblanks_high = 0u;
@@ -314,8 +314,8 @@ void second_task(uint32_t entry_point)
 		input_changes = game->screen_2.car_number;
 		game->screen_1.next_attract_car = attract_car_list[game->screen_1.car_number];
 		game->screen_2.next_attract_car = attract_car_list[(int32_t)input_changes];
-		io_write8(IO_1_CNT, 6u);
-		io_write8(IO_2_CNT, 0x86u);
+		device_write8(IO_1_CNT, 6u);
+		device_write8(IO_2_CNT, 0x86u);
 		second_task_frames();
 		break;
 	}
@@ -330,8 +330,8 @@ void second_task(uint32_t entry_point)
 			test_mode_frame();
 		} while (world->test_mode_on != 0u);
 		interrupts_off();
-		io_write8(IO_1_CNT, 4u);
-		io_write8(IO_2_CNT, 0x80u);
+		device_write8(IO_1_CNT, 4u);
+		device_write8(IO_2_CNT, 0x80u);
 		fill = 0u;
 		fill_high = 0u;
 		block_count = 0x100u;
@@ -371,8 +371,8 @@ void second_task(uint32_t entry_point)
 		interrupts_on();
 		network_check_again();
 		link_take_master_settings();
-		io_write16(IRQ_TIMER_0, 0x39u);
-		io_write16(IRQ_TIMER_1, 1u);
+		device_write16(IRQ_TIMER_0, 0x39u);
+		device_write16(IRQ_TIMER_1, 1u);
 		game->screen_2_vblanks_high = 0u;
 		game->screen_2_vblanks = 0u;
 		game->screen_1_vblanks_high = 0u;
@@ -383,8 +383,8 @@ void second_task(uint32_t entry_point)
 		input_changes = game->screen_2.car_number;
 		game->screen_1.next_attract_car = attract_car_list[game->screen_1.car_number];
 		game->screen_2.next_attract_car = attract_car_list[(int32_t)input_changes];
-		io_write8(IO_1_CNT, 6u);
-		io_write8(IO_2_CNT, 0x86u);
+		device_write8(IO_1_CNT, 6u);
+		device_write8(IO_2_CNT, 0x86u);
 		second_task_frames();
 	}
 }
@@ -602,10 +602,10 @@ void initialise_game(void)
 {
 	uint32_t checksum = 0;
 
-	io_write8(EVENT_CODE, 0x13u);
-	io_write8(EVENT_CODE, 0u);
-	io_write8(EVENT_CODE, 0u);
-	io_write8(EVENT_CODE, 0x1Fu);
+	device_write8(EVENT_CODE, 0x13u);
+	device_write8(EVENT_CODE, 0u);
+	device_write8(EVENT_CODE, 0u);
+	device_write8(EVENT_CODE, 0x1Fu);
 	screen = &game->screen_2;
 	clear_screen_ram();
 	init_screen();

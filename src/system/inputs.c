@@ -3,7 +3,7 @@
  *    Description: the controls: the switches and the analog inputs (wheel, pedals), each seat's inputs and the screens' new presses
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -29,12 +29,12 @@ void read_switches_and_analog(void)
 	uint8_t chip_1_port_e = 0, chip_1_port_f = 0, chip_2_port_e = 0, chip_2_port_f = 0;
 	uint16_t capped_reading = 0;
 
-	chip_1_port_e = io_read8(IO_1_PORT_E);
-	chip_1_port_f = io_read8(IO_1_PORT_F);
+	chip_1_port_e = device_read8(IO_1_PORT_E);
+	chip_1_port_f = device_read8(IO_1_PORT_F);
 	chip_1_port_f_on = (uint8_t)~chip_1_port_f;
 	new_switches = (uint8_t)(~chip_1_port_e | ((((uint32_t)chip_1_port_f_on << 4) | (chip_1_port_f_on >> 4)) & 3u));
-	chip_2_port_e = io_read8(IO_2_PORT_E);
-	chip_2_port_f = io_read8(IO_2_PORT_F);
+	chip_2_port_e = device_read8(IO_2_PORT_E);
+	chip_2_port_f = device_read8(IO_2_PORT_F);
 	chip_2_port_f_on = (uint8_t)~chip_2_port_f;
 	chip_2_switches = (uint8_t)(~chip_2_port_e | ((((uint32_t)chip_2_port_f_on << 4) | (chip_2_port_f_on >> 4)) & 3u));
 	test_switch = (new_switches | chip_2_switches) & 2u;
@@ -46,7 +46,7 @@ void read_switches_and_analog(void)
 	world->switches_released = old_switches & ~new_switches;
 	screen_turn = screen->index;
 	screen_turn = screen_turn & 1u;
-	converter = ANALOG_INPUTS + screen_turn * 4u;
+	converter = device_address(ANALOG_INPUTS) + screen_turn * 4u;
 	raw_place = pointer_to(analog_raw_ADDRESS + screen_turn * 4u);
 	scaled_place = pointer_to(analog_inputs_ADDRESS + screen_turn * 4u);
 	inputs_left = analog_input_counts[screen_turn];
@@ -86,7 +86,7 @@ void read_switches_and_analog(void)
 		scaled_place++;
 		converter += 2u;
 	} while (inputs_left != 0u);
-	io_write8(ANALOG_BANK, screen_turn ^ 1u);
+	device_write8(ANALOG_BANK, screen_turn ^ 1u);
 }
 
 /* Packs both seats' inputs for the coming frame (the VBLANK, on screen 1's turn) into their records: the
@@ -101,12 +101,12 @@ void pack_seat_inputs(void)
 	struct screen *link_screen = NULL;
 	uint8_t chip_1_port_e = 0, chip_1_port_a = 0, chip_2_port_e = 0, chip_2_port_a = 0;
 
-	chip_1_port_e = io_read8(IO_1_PORT_E);
-	chip_1_port_a = io_read8(0xC00000u);
+	chip_1_port_e = device_read8(IO_1_PORT_E);
+	chip_1_port_a = device_read8(IO_1_PORT_A);
 	port_a_on = (uint8_t)~chip_1_port_a;
 	seat_buttons = ((~chip_1_port_e * 2u * 2u) & 0x40u) | ((((uint32_t)port_a_on << 4) | (port_a_on >> 4)) & 0x3Fu);
-	chip_2_port_e = io_read8(IO_2_PORT_E);
-	chip_2_port_a = io_read8(0xC80000u);
+	chip_2_port_e = device_read8(IO_2_PORT_E);
+	chip_2_port_a = device_read8(IO_2_PORT_A);
 	port_a_on = (uint8_t)~chip_2_port_a;
 	other_seat_buttons = ((~chip_2_port_e * 2u * 2u) & 0x40u) | ((((uint32_t)port_a_on << 4) | (port_a_on >> 4)) & 0x3Fu);
 	analog_place = analog_inputs_ADDRESS;

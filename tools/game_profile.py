@@ -506,11 +506,27 @@ memory.NOTES = {
              "   RAM, struct game, are where world_project puts them) */"],
     "scoped": ["/* work RAM as one family of functions uses it (their scratch variables) */"],
     "tables": ["/* data in the program ROM the code reads */"],
-    "hardware": ["/* the board's registers (read and written through the bus: io_read8, io_write8...) */"],
+    "hardware": ["/* the board's registers by their numbers: device_read8(NAME), device_write8(NAME, value)...; the address",
+                 "   of each is projection.c's (board_register_addresses), and device_address(NAME) where the code",
+                 "   works a place out from one */"],
     "board": ["/* the board's memories the code uses as plain memory (the video RAM, the sprite RAM, the RAM the",
               "   sound program shares), by name: lvalues through board() */"],
+    "areas": ["/* the board's plain memories as the areas of the game's video and sound layer: the video RAM, the",
+              "   sprite RAM and the RAM the sound program shares, each a structure with its variables at their places",
+              "   (memory.BOARD_AREAS); their bytes are the board's own, which its devices read as the program runs",
+              "   (projection.c points them there) */"],
 }
 memory.PLAIN_HARDWARE = ("VIDEO", "SPRITE_RAM", "SOUND")
+# step 5 (a): the board's memories as areas the C names its variables in (video->video_control), their bytes the
+# board's (s32/machine.h); the video RAM and the sprite RAM keep 16-bit words in the host's order: a byte there at
+# its lane (BYTE_LANES)
+memory.BOARD_AREAS = {"VIDEO": ("video", "video_ram", "s32_board.video_ram"),
+                      "SPRITE_RAM": ("sprites", "sprite_ram", "s32_board.sprite_ram"),
+                      "SOUND": ("shared", "shared_ram", "s32_board.shared_ram")}
+memory.LANE_AREAS = frozenset(("VIDEO", "SPRITE_RAM"))
+memory.BOARD_PLACE_NAMES = ("VIDEO_RAM", "TEXT_LAYER", "TEXT_CELL", "SPRITE_RAM", "SOUND_RAM")
+# step 5 (b): the board's registers by their numbers (enum board_register), their addresses only in projection.c
+memory.DEVICE_NUMBERS = True
 # the video RAM and the sprite RAM are 16-bit words in the host's order (runtime/include/s32/machine.h): a byte
 # of the board's memories through board_byte, which finds its lane (game/support.h)
 memory.BOARD_BYTE_FUNCTION = pointers.BOARD_BYTE_FUNCTION = "board_byte"

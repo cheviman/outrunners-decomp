@@ -3,7 +3,7 @@
  *    Description: the settings in the EEPROM: loading, checking and saving them, and the EEPROM's serial lines
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -389,9 +389,9 @@ void eeprom_begin(uint32_t *p_lines, uint32_t *p_eeprom_port, uint32_t *p_lines_
 {
 	uint8_t lines_now = 0;
 
-	*p_lines_port = IO_2_PORT_H;
-	*p_eeprom_port = IO_2_PORT_F;
-	lines_now = io_read8(IO_2_PORT_H);
+	*p_lines_port = device_address(IO_2_PORT_H);
+	*p_eeprom_port = device_address(IO_2_PORT_F);
+	lines_now = device_read8(IO_2_PORT_H);
 	interrupts_off();
 	*p_lines = (*p_lines & 0xFFFFFF00u) | lines_now;
 }

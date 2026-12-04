@@ -3,7 +3,7 @@
  *    Description: the cabinets' LCD: its driver and the race's information on it
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -131,16 +131,16 @@ void lcd_write_data_nibble(uint8_t nibble)
 	uint32_t wait_count = 0;
 
 	nibble |= 0xFu;
-	io_write8(IO_1_PORT_G, ~nibble);
-	io_write8(IO_2_PORT_G, ~nibble);
+	device_write8(IO_1_PORT_G, ~nibble);
+	device_write8(IO_2_PORT_G, ~nibble);
 	wait_count = 0x14u;
 	do
 	{
 		wait_count--;
 	} while (wait_count != 0u);
 	nibble &= ~8u;
-	io_write8(IO_1_PORT_G, ~nibble);
-	io_write8(IO_2_PORT_G, ~nibble);
+	device_write8(IO_1_PORT_G, ~nibble);
+	device_write8(IO_2_PORT_G, ~nibble);
 }
 
 /* A pause, then lcd_write_command_nibble. */
@@ -163,16 +163,16 @@ void lcd_write_command_nibble(uint8_t nibble)
 	uint32_t wait_count = 0;
 
 	nibble |= 0xBu;
-	io_write8(IO_1_PORT_G, ~nibble);
-	io_write8(IO_2_PORT_G, ~nibble);
+	device_write8(IO_1_PORT_G, ~nibble);
+	device_write8(IO_2_PORT_G, ~nibble);
 	wait_count = 0x14u;
 	do
 	{
 		wait_count--;
 	} while (wait_count != 0u);
 	nibble &= ~8u;
-	io_write8(IO_1_PORT_G, ~nibble);
-	io_write8(IO_2_PORT_G, ~nibble);
+	device_write8(IO_1_PORT_G, ~nibble);
+	device_write8(IO_2_PORT_G, ~nibble);
 }
 
 /* After the test mode: both screens' LCD text back to SEGA Enterprises (lcd_text), their lamps off
@@ -350,8 +350,8 @@ void lcd_send_next_nibble(void)
 		world->lcd_busy = 0xFFu;
 		screen_1_port = (uint8_t)~lcd_restart_nibbles[world->lcd_init_step];
 		screen_2_port = screen_1_port | game->port_g_outputs[1];
-		io_write8(IO_1_PORT_G, screen_1_port | game->port_g_outputs[0]);
-		io_write8(IO_2_PORT_G, screen_2_port);
+		device_write8(IO_1_PORT_G, screen_1_port | game->port_g_outputs[0]);
+		device_write8(IO_2_PORT_G, screen_2_port);
 		init_step = world->lcd_init_step;
 		world->lcd_init_step = init_step - 1u;
 		if (init_step == 1u)
@@ -375,15 +375,15 @@ void lcd_send_next_nibble(void)
 		screen_2_port = (uint8_t)send_step;
 		send_step = send_step | game->port_g_outputs[0];
 		screen_2_port |= game->port_g_outputs[1];
-		io_write8(IO_1_PORT_G, send_step);
-		io_write8(IO_2_PORT_G, screen_2_port);
+		device_write8(IO_1_PORT_G, send_step);
+		device_write8(IO_2_PORT_G, screen_2_port);
 		wait_count = 0x14u;
 		do
 		{
 			wait_count--;
 		} while (wait_count != 0u);
-		io_write8(IO_1_PORT_G, send_step | 8u);
-		io_write8(IO_2_PORT_G, screen_2_port | 8u);
+		device_write8(IO_1_PORT_G, send_step | 8u);
+		device_write8(IO_2_PORT_G, screen_2_port | 8u);
 		world->lcd_busy = 0u;
 		return;
 	}
@@ -403,15 +403,15 @@ void lcd_send_next_nibble(void)
 	}
 	screen_1_port = (uint8_t)(~(screen_1_port | 0xFu) | game->port_g_outputs[0]);
 	screen_2_port = (uint8_t)(~(screen_2_port | 0xFu) | game->port_g_outputs[1]);
-	io_write8(IO_1_PORT_G, screen_1_port);
-	io_write8(IO_2_PORT_G, screen_2_port);
+	device_write8(IO_1_PORT_G, screen_1_port);
+	device_write8(IO_2_PORT_G, screen_2_port);
 	wait_count = 0x14u;
 	do
 	{
 		wait_count--;
 	} while (wait_count != 0u);
-	io_write8(IO_1_PORT_G, screen_1_port | 8u);
-	io_write8(IO_2_PORT_G, screen_2_port | 8u);
+	device_write8(IO_1_PORT_G, screen_1_port | 8u);
+	device_write8(IO_2_PORT_G, screen_2_port | 8u);
 	world->lcd_busy = 0u;
 }
 

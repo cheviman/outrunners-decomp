@@ -3,7 +3,7 @@
  *    Description: the race's display: the rev meter, the speedometer, the gear, the place, the lap timer, the time left, the stage and goal messages, the race result, the checkpoint board
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    03-12-2026
+ *    Modified:    04-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -447,7 +447,7 @@ void lap_timer_update(void)
 			time_to_text(lap_time, time_text);
 			current_object->lap_timer.text_attribute = 0xB0u;
 			current_object->lap_timer.split_frames = 0xB4u;
-			io_write8(EVENT_CODE, screen->index * 2u + (~screen->current_stage_level & 1u) + 8u);
+			device_write8(EVENT_CODE, screen->index * 2u + (~screen->current_stage_level & 1u) + 8u);
 			split_frames = current_object->lap_timer.split_frames;
 			current_object->lap_timer.split_frames = split_frames - 1u;
 			if (split_frames != 1u)
