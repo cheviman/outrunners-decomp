@@ -231,9 +231,11 @@ extern const uint32_t board_register_addresses[];
 #define device_write16(name, data) mem_write16(device_address(name), data)
 #define device_write32(name, data) mem_write32(device_address(name), data)
 
-/* A place in a device of the board (ram.h's enum board_device): its number and the offset in it, never its address,
-   which only projection.c's board_device_windows has. Offsets fit in the low halfword, so a place moved within its
-   device, or with its low byte or halfword replaced (IN_PAGE, LINKED), is a place in the same device */
+/* A place in a device of the board (ram.h's enum board_device): its number and its offset, never its address,
+   which only projection.c's board_device_windows has. Each device lies in one 64 KB page of the bus and the offset
+   is the low halfword of the address, so a place's low byte or halfword is its address's (the memory tests' patterns
+   of it), and a place moved within its device, or with its low byte or halfword replaced (IN_PAGE, LINKED), is a
+   place in the same device */
 #define DEVICE_PLACE(device, offset) (((uint32_t)(device) << 16) | (uint32_t)(offset))
 extern const uint32_t board_device_windows[][2];    /* (start, bytes) of each, by its number */
 extern const uint32_t board_device_windows_count;
@@ -446,6 +448,9 @@ void copy_table_backward(uint32_t dest, const uint16_t *table, uint32_t count);
 	const uint16_t *: copy_table_halfwords, \
 	const int16_t *: copy_table_signed_halfwords, \
 	const uint32_t *: copy_table_words)((dest), (table), (count))
+/* copy_table into an array of bytes of a memory the board reaches on the low lane of its halfwords (the link
+   board's): each of the table's 'count' halfwords as the bus writes it, its low byte one byte of the array */
+void copy_table_low_bytes(uint8_t *values, const void *table, uint32_t count);
 
 /* MOVBSD / MOVBSU: bit strings, the offsets already split into byte address and bit */
 void move_bits_down(uint32_t source, uint32_t source_offset, uint32_t dest, uint32_t dest_offset, uint32_t length,

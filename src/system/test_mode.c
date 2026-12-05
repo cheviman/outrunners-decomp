@@ -388,7 +388,7 @@ void test_mode_memory_test(void)
 	game->memory_test_results[12] = 1u;
 	game->memory_test_results[13] = 1u;
 	test_mode_memory_test_draw(&failures, &ignored);
-	memory_start = 0x600000u;
+	memory_start = DEVICE_PLACE(PALETTE_1, 0u);
 	failures = 0x4000u;
 	failures = test_mode_memory_test_halfwords(failures, memory_start);
 	chip_result = 2u;
@@ -405,7 +405,7 @@ void test_mode_memory_test(void)
 	game->memory_test_results[14] = 1u;
 	game->memory_test_results[15] = 1u;
 	test_mode_memory_test_draw(&cell_value, &ignored);
-	memory_start = PALETTE_RAM + 0x4000u;
+	memory_start = DEVICE_PLACE(PALETTE_1, 0x4000u);
 	failures = 0x4000u;
 	failures = test_mode_memory_test_halfwords(failures, memory_start);
 	chip_result = 2u;
@@ -422,7 +422,7 @@ void test_mode_memory_test(void)
 	game->memory_test_results[16] = 1u;
 	game->memory_test_results[17] = 1u;
 	test_mode_memory_test_draw(&cell_value, &ignored);
-	memory_start = 0x680000u;
+	memory_start = DEVICE_PLACE(PALETTE_2, 0u);
 	failures = 0x4000u;
 	failures = test_mode_memory_test_halfwords(failures, memory_start);
 	chip_result = 2u;
@@ -439,7 +439,7 @@ void test_mode_memory_test(void)
 	game->memory_test_results[18] = 1u;
 	game->memory_test_results[19] = 1u;
 	test_mode_memory_test_draw(&cell_value, &ignored);
-	memory_start = 0x684000u;
+	memory_start = DEVICE_PLACE(PALETTE_2, 0x4000u);
 	failures = 0x4000u;
 	failures = test_mode_memory_test_halfwords(failures, memory_start);
 	chip_result = 2u;
@@ -728,7 +728,7 @@ uint16_t test_mode_memory_test_halfwords(uint32_t size, uint32_t memory_start)
 		halfwords_left = halfword_count;
 		do
 		{
-			io_write16(tested_address, expected);
+			device_write16_at(tested_address, expected);
 			tested_address += 2u;
 			address_bits = (uint16_t)tested_address;
 			rotation = 6u;
@@ -764,10 +764,10 @@ uint16_t test_mode_memory_test_halfwords(uint32_t size, uint32_t memory_start)
 		halfwords_left = halfword_count;
 		do
 		{
-			found = io_read16(checked_address);
+			found = device_read16_at(checked_address);
 			checked_address += 2u;
 			if (found != expected)
-				failures = failures ^ expected ^ io_read16(checked_address - 2u);
+				failures = failures ^ expected ^ device_read16_at(checked_address - 2u);
 			address_bits = (uint16_t)checked_address;
 			rotation = 6u;
 			if ((uint16_t)address_bits != 0u)

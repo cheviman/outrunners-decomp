@@ -208,8 +208,9 @@ void network_check_again(void)
 		delay--;
 	} while (delay != 0u);
 	set_halfwords(machine_count_ADDRESS, 0x20u, 0u);
-	set_halfwords(r12 + 4u, 0x10u, 0u);
-	copy_table(set_halfwords(r12 + 0x600u, 0x200u, 0u), sine_table, 0x200u);
+	memset(&link->bytes[LINK_MASTER], 0u, 0x10u);
+	memset(&link->bytes[0x300], 0u, 0x200u);
+	copy_table_low_bytes(&link->bytes[0x500], sine_table, 0x200u);
 	memset(game->races, 0, sizeof game->races);
 	memset(game->race_copies, 0, sizeof game->race_copies);
 	network_check_isdn();
@@ -236,7 +237,7 @@ void network_check(void)
 	device_write16(LINK_BOARD_ON, 0u);
 	r12 = 0x800000u;
 	set_halfwords(machine_count_ADDRESS, 0x20u, 0u);
-	set_halfwords(r12, 8u, 0u);
+	memset(&link->bytes[LINK_MACHINE_COUNT], 0u, 8u);
 	memset(game->races, 0, sizeof game->races);
 	memset(game->race_copies, 0, sizeof game->race_copies);
 	world->link_off = game->eeprom.settings.stand_alone;
@@ -258,10 +259,10 @@ void network_check(void)
 	left_caller = network_check_board_memory(left_caller);
 	if (left_caller != 0u)
 		return;
-	io_write16(r12, 0x56u);
-	io_write16(r12 + 2u, 0x37u);
-	io_write16(r12 + 4u, 0x30u);
-	io_write8(r12 + 0x14u, 0u);
+	link->bytes[LINK_MACHINE_COUNT] = 0x56u;
+	link->bytes[LINK_MACHINE_NUMBER] = 0x37u;
+	link->bytes[LINK_MASTER] = 0x30u;
+	link->bytes[0xA] = 0u;
 	device_write16(LINK_BOARD_FLAGS, 0u);
 	device_write16(LINK_BOARD_ON, 1u);
 	left_caller = 0u;
@@ -279,7 +280,7 @@ void network_check(void)
 	left_caller = network_check_wait_board(left_caller);
 	if (left_caller != 0u)
 		return;
-	io_write8(r12 + 0xCu, 0u);
+	link->bytes[LINK_BOARD_ERROR] = 0u;
 	left_caller = 0u;
 	left_caller = network_check_four_ics(left_caller);
 	if (left_caller != 0u)
@@ -289,7 +290,7 @@ void network_check(void)
 		network_check_isdn();
 		return;
 	}
-	io_write8(r12 + 4u, game->eeprom.settings.link_master);
+	link->bytes[LINK_MASTER] = game->eeprom.settings.link_master;
 	board_flags_role = device_read32(LINK_BOARD_FLAGS);
 	device_write32(LINK_BOARD_FLAGS, board_flags_role & ~1u);
 	wait_for_frame();
@@ -316,8 +317,8 @@ void network_check(void)
 		board_status = device_read8(LINK_BOARD_FLAGS);
 	} while ((int8_t)board_status >= 0);
 	network_check_clear_status_line();
-	io_write8(r12 + 0xE20u, io_read8(r12 + 2u));
-	io_write8(r12 + 6u, 0xFFu);
+	link->bytes[0x710] = link->bytes[LINK_MACHINE_NUMBER];
+	link->bytes[LINK_RECORDS_SENT] = 0xFFu;
 	text = check_trans_end_text;
 	print_text_layer(text);
 	do
@@ -327,12 +328,12 @@ void network_check(void)
 			world->link_failed = 0xFFu;
 			return;
 		}
-		if (io_read8(r12 + 0xCu) != 0u)
+		if (link->bytes[LINK_BOARD_ERROR] != 0u)
 		{
 			link_lost();
 			return;
 		}
-	} while (io_read8(r12 + 8u) == 0u);
+	} while (link->bytes[4] == 0u);
 	network_check_clear_status_line();
 	world->link_wait_frames = 0u;
 	network_check_join();
@@ -348,12 +349,12 @@ void network_check_join(void)
 	uint8_t car_number = 0, count = 0;
 	uint32_t machine = 0;
 
-	count = io_read8(r12);
+	count = link->bytes[LINK_MACHINE_COUNT];
 	game->machine_count = count;
 	count = (uint8_t)(count * 2u);
 	world->player_count = count;
-	machine = io_read8(r12 + 2u);
-	io_write8(r12 + 0x1002u, 1u);
+	machine = link->bytes[LINK_MACHINE_NUMBER];
+	device_write8(LINK_BOARD_FLAGS, 1u);
 	if (game->eeprom.settings.isdn_mode == 0u && count < 2u)
 	{
 		network_check_stand_alone();
@@ -380,7 +381,7 @@ void network_check_isdn(void)
 	{
 		delay--;
 	} while (delay != 0u);
-	io_write8(r12 + 0x14u, 1u);
+	link->bytes[0xA] = 1u;
 	device_write8(LINK_BOARD_FLAGS, 0u);
 	device_write8(LINK_BOARD_ON, 1u);
 	left_caller = 0u;
@@ -778,12 +779,11 @@ void network_check_delay(void)
    at 800010); otherwise the screens off, CONNECTION ERROR and network_check_error. */
 uint32_t network_check_greeting(uint32_t left_caller)
 {
-	uint32_t answer_letters = 0, board_answer = 0;
+	uint32_t answer_letters = 0;
 	const struct text_layer_record *error_texts = NULL;
 
-	board_answer = 0x10u + r12;
-	answer_letters = ((((uint32_t)(uint8_t)io_read16(board_answer) << 8) | (uint8_t)io_read16(board_answer + 2u)) << 8) | (uint8_t)io_read16(board_answer + 4u);
-	if ((((((uint32_t)(uint8_t)io_read16(r12) << 8) | (uint8_t)io_read16(r12 + 2u)) << 8) | (uint8_t)io_read16(r12 + 4u)) != 0x563730u || answer_letters != 0x5A3830u)
+	answer_letters = ((((uint32_t)link->bytes[LINK_MESSAGE_KIND] << 8) | link->bytes[9]) << 8) | link->bytes[0xA];
+	if ((((((uint32_t)link->bytes[LINK_MACHINE_COUNT] << 8) | link->bytes[LINK_MACHINE_NUMBER]) << 8) | link->bytes[LINK_MASTER]) != 0x563730u || answer_letters != 0x5A3830u)
 	{
 		device_write8(IO_1_CNT, 4u);
 		device_write8(IO_2_CNT, 0x80u);
@@ -803,7 +803,7 @@ uint32_t network_check_five_ics(uint32_t left_caller)
 	uint32_t ic_count = 0, left_caller_2 = 0;
 	const struct text_layer_record *error_texts = NULL;
 
-	self_test = io_read8(r12 + 0xCu);
+	self_test = link->bytes[LINK_BOARD_ERROR];
 	if (self_test == 0u)
 	{
 		ic_count = 5u;
@@ -820,7 +820,7 @@ uint32_t network_check_five_ics(uint32_t left_caller)
 	if (left_caller_2 != 0u)
 		return left_caller_2;
 	ic_count = 5u;
-	self_test = io_read8(r12 + 0xCu);
+	self_test = link->bytes[LINK_BOARD_ERROR];
 	network_check_show_ics(ic_count, self_test);
 	device_write8(IO_1_CNT, 6u);
 	device_write8(IO_2_CNT, 0x86u);
@@ -836,7 +836,7 @@ uint32_t network_check_four_ics(uint32_t left_caller)
 	uint32_t ic_count = 0;
 	const struct text_layer_record *error_texts = NULL;
 
-	self_test = io_read8(r12 + 0xCu);
+	self_test = link->bytes[LINK_BOARD_ERROR];
 	if (self_test == 0u)
 	{
 		ic_count = 4u;
@@ -848,7 +848,7 @@ uint32_t network_check_four_ics(uint32_t left_caller)
 	clear_text_layer();
 	error_texts = communication_board_error_texts;
 	print_text_layer_list(error_texts);
-	self_test = io_read8(r12 + 0xCu);
+	self_test = link->bytes[LINK_BOARD_ERROR];
 	ic_count = 4u;
 	network_check_show_ics(ic_count, self_test);
 	device_write8(IO_1_CNT, 6u);

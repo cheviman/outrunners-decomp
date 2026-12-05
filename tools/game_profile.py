@@ -556,6 +556,9 @@ memory.DEVICES = ((0x500000, 0x10, "SPRITE_CONTROLLER"), (0x600000, 0x10000, "PA
                   (0x801000, 0x4, "LINK_REGISTERS"), (0xC00000, 0x80, "IO_CHIP_1"), (0xC80000, 0x80, "IO_CHIP_2"),
                   (0xD00000, 0x10, "INTERRUPT_CONTROLLER"), (0xD80000, 0x10, "RANDOM_NUMBERS"))
 memory.DEVICE_UNITS = {(0x600000, 19): "PALETTE_1"}
+# step 5 (h): R12's reads where it holds one number, the network check's link board (0x800000): its places as the
+# rest of the game reaches them (link->bytes[1], LINK_BOARD_FLAGS)
+memory.CONTEXT_CONSTANTS = frozenset((12,))
 # the video RAM and the sprite RAM are 16-bit words in the host's order (runtime/include/s32/machine.h): a byte
 # of the board's memories through board_byte, which finds its lane (game/support.h)
 memory.BOARD_BYTE_FUNCTION = pointers.BOARD_BYTE_FUNCTION = "board_byte"

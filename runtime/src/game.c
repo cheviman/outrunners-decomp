@@ -383,13 +383,14 @@ uint32_t device_address_of(uint32_t place)
 {
 	uint32_t device = place >> 16, offset = place & 0xFFFFu;
 
-	if (device == 0u || device >= board_device_windows_count || offset >= board_device_windows[device][1])
+	if (device == 0u || device >= board_device_windows_count
+	    || offset - (board_device_windows[device][0] & 0xFFFFu) >= board_device_windows[device][1])
 	{
 		fprintf(stderr, "No device has the place %08X (frame %llu)\n", place, (unsigned long long)frames);
 		print_recent_calls();
 		exit(3);
 	}
-	return board_device_windows[device][0] + offset;
+	return (board_device_windows[device][0] & 0xFFFF0000u) | offset;
 }
 
 /* the place of the device that the bus address 'address' is in; an address no device has stops the program */
@@ -399,7 +400,7 @@ uint32_t device_place_of(uint32_t address)
 
 	for (device = 1u; device < board_device_windows_count; device++)
 		if (address - board_device_windows[device][0] < board_device_windows[device][1])
-			return DEVICE_PLACE(device, address - board_device_windows[device][0]);
+			return DEVICE_PLACE(device, address & 0xFFFFu);
 	fprintf(stderr, "No device is at %06X (frame %llu)\n", address & 0xffffff, (unsigned long long)frames);
 	print_recent_calls();
 	exit(3);
@@ -679,6 +680,14 @@ void fill_halfwords(uint16_t *values, uint32_t count, uint32_t value)
 }
 
 /* ---- the string moves out of the program's data ---- */
+
+void copy_table_low_bytes(uint8_t *values, const void *table, uint32_t count)
+{
+	const uint16_t *halfwords = table;
+
+	for (uint32_t number = 0; number < count; number++)
+		values[number] = (uint8_t)halfwords[number];
+}
 
 /* 'count' values of 'width' bytes of a table, each one whole at its place from 'dest' (game/support.h) */
 static uint32_t copy_values(uint32_t dest, const void *table, uint32_t width, uint32_t count, int backward)
