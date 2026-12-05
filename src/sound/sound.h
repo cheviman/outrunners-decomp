@@ -59,8 +59,6 @@
 #define screen_2_music_volume_ADDRESS 0xE09Cu
 #define screen_2_pitch_bends_ADDRESS 0xE0C0u
 #define screen_2_channel_controls_ADDRESS 0xE0E0u
-#define screen_1_midi_queue_ADDRESS 0xE100u
-#define screen_2_midi_queue_ADDRESS 0xE200u
 #define voice_0_chip_channel_ADDRESS 0xE411u
 #define voice_0_note_ADDRESS 0xE412u
 #define voice_0_midi_channel_ADDRESS 0xE413u
@@ -467,6 +465,11 @@ struct tyre_noise
 	uint8_t duration;
 };
 
+struct midi_queue
+{
+	uint8_t bytes[0x100];
+};
+
 struct register_value_pair
 {
 	uint8_t register_number;
@@ -480,6 +483,7 @@ _Static_assert(sizeof(struct voice) == 0x9, "struct voice has the size of the ga
 _Static_assert(sizeof(struct sequence_player) == 0x100, "struct sequence_player has the size of the game's blocks");
 _Static_assert(sizeof(struct screen_page) == 0x100, "struct screen_page has the size of the game's blocks");
 _Static_assert(sizeof(struct tyre_noise) == 0x4, "struct tyre_noise has the size of the program ROM's records");
+_Static_assert(sizeof(struct midi_queue) == 0x100, "struct midi_queue has the size of the game's blocks");
 _Static_assert(sizeof(struct register_value_pair) == 0x2, "struct register_value_pair has the size of the program ROM's records");
 
 #define MIDI_PART(address) ((struct midi_part *)sound_ram_at(address))
@@ -487,6 +491,7 @@ _Static_assert(sizeof(struct register_value_pair) == 0x2, "struct register_value
 #define SEQUENCE_PLAYER(address) ((struct sequence_player *)sound_ram_at(address))
 #define SCREEN_PAGE(address) ((struct screen_page *)sound_ram_at(address))
 #define TYRE_NOISE(address) ((const struct tyre_noise *)sound_rom_at(address))
+#define MIDI_QUEUE(address) ((struct midi_queue *)sound_ram_at(address))
 #define REGISTER_VALUE_PAIR(address) ((const struct register_value_pair *)sound_rom_at(address))
 #define VOICE_CHIP_CODES(address) ((const uint8_t *)sound_rom_at(address))
 #define NOTE_LEVELS(address) ((const uint8_t *)sound_rom_at(address))
@@ -528,6 +533,7 @@ extern const void *tyre_noises_data;
 #define VOICE_ADDRESS(n) (0xE410u + (n) * 0x9u)    /* the 30 of them, from 0 */
 #define SEQUENCE_PLAYER_ADDRESS(n) (0xE900u + (n) * 0x100u)    /* the 16 of them, from 0 */
 #define SCREEN_PAGE_ADDRESS(n) (0xE700u + (n) * 0x100u)    /* the 2 of them, from 0 */
+#define MIDI_QUEUE_ADDRESS(n) (0xE100u + (n) * 0x100u)    /* the 2 of them, from 0 */
 
 /* The sound program's state: the RAM it shares with the V70 (8 KB at E000 of the Z80's map), laid out as
    the board has it, its variables and its arrays of structures at their places. The code reaches it
@@ -576,10 +582,7 @@ struct sound
 	uint16_t screen_2_pitch_bends;
 	uint8_t pad_E0C2[0x1E];
 	uint8_t screen_2_channel_controls[0x20];
-	uint8_t screen_1_midi_queue;
-	uint8_t pad_E101[0xFF];
-	uint8_t screen_2_midi_queue;
-	uint8_t pad_E201[0xFF];
+	struct midi_queue midi_queues[2];
 	struct midi_part midi_parts[26];
 	uint8_t pad_E404[0xC];
 	union
@@ -661,6 +664,7 @@ struct sound
 };
 #pragma pack(pop)
 _Static_assert(sizeof(struct sound) == 0x2000, "struct sound is the RAM it shares");
+_Static_assert(offsetof(struct sound, midi_queues) == 0x100, "midi_queues at its place in the RAM it shares");
 _Static_assert(offsetof(struct sound, midi_parts) == 0x300, "midi_parts at its place in the RAM it shares");
 _Static_assert(offsetof(struct sound, voices) == 0x410, "voices at its place in the RAM it shares");
 _Static_assert(offsetof(struct sound, screen_pages) == 0x700, "screen_pages at its place in the RAM it shares");
@@ -719,8 +723,8 @@ void read_midi_byte_screen_2(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte);
 
 /* sequences.c: the sequence players and the playlist: their tick, their events into the MIDI queues, the sound commands, the music's fade */
 void sequence_tick(void);
-void playlist_command(uint16_t queue_pointer, struct sequence_player *player, struct screen_page *page, uint16_t *p_playlist, uint8_t *p_playlist_byte);
-uint16_t step_player(uint16_t queue_pointer, struct sequence_player *player_address, struct screen_page *page);
+void playlist_command(struct sequence_player *player, struct screen_page *page, struct midi_queue *queue, uint16_t *p_playlist, uint8_t *p_playlist_byte);
+uint8_t step_player(struct sequence_player *player_address, struct screen_page *page, uint8_t write_index, struct midi_queue *queue);
 uint8_t chain_next_event(struct sequence_player *player, uint8_t data_byte);
 void clear_player_end_flag(struct screen_page *page);
 void poll_sound_commands(void);
@@ -730,8 +734,8 @@ void start_song(struct sequence_player *player, uint8_t song);
 void start_sequence(uint16_t header, struct sequence_player *player);
 void select_channel_player(struct sequence_player *player, uint16_t *p_header, struct sequence_player **p_player);
 struct sequence_player *clear_player(struct sequence_player *player);
-uint16_t fade_music_volume(uint16_t queue_pointer, struct sequence_player *player, struct screen_page *page);
-uint16_t fade_player_volume(uint16_t queue_pointer, struct sequence_player *player, struct screen_page *page);
+uint8_t fade_music_volume(struct sequence_player *player, struct screen_page *page, uint8_t write_index, struct midi_queue *queue);
+uint8_t fade_player_volume(struct sequence_player *player, struct screen_page *page, uint8_t write_index, struct midi_queue *queue);
 uint16_t next_sequence_byte(uint16_t position, struct sequence_player *player);
 
 /* voices.c: the YM3438's FM voices: starting a note, retuning, stopping, their volume and patches */

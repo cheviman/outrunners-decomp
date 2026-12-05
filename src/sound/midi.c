@@ -1415,7 +1415,8 @@ void set_voice_modulation_screen_1(struct voice *voice, struct midi_part *part, 
 	*p_voice = voice;
 }
 
-/* Moves screen_1_midi_read on by one and hands back the byte of screen_1_midi_queue there. */
+/* Moves screen_1_midi_read on by one and hands back the byte of screen 1's MIDI queue (midi_queues[0])
+   there. */
 void read_midi_byte_screen_1(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte)
 {
 	uint8_t midi_byte = 0;
@@ -1423,7 +1424,7 @@ void read_midi_byte_screen_1(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte)
 
 	z80_block(56, 7);
 	sound->screen_1_midi_read++;
-	midi_byte = z80_read8(sound->screen_1_midi_read | 0xE100u);
+	midi_byte = sound->midi_queues[0].bytes[sound->screen_1_midi_read];
 	midi_byte_copy = midi_byte;
 	*p_midi_byte_copy = (*p_midi_byte_copy & 0xFF00u) | midi_byte_copy;
 	*p_midi_byte = midi_byte;
@@ -2997,7 +2998,8 @@ void set_voice_modulation_screen_2(struct voice *voice, struct midi_part *part, 
 	*p_voice = voice;
 }
 
-/* Moves screen_2_midi_read on by one and hands back the byte of screen_2_midi_queue there. */
+/* Moves screen_2_midi_read on by one and hands back the byte of screen 2's MIDI queue (midi_queues[1])
+   there. */
 void read_midi_byte_screen_2(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte)
 {
 	uint8_t midi_byte = 0;
@@ -3005,7 +3007,7 @@ void read_midi_byte_screen_2(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte)
 
 	z80_block(56, 7);
 	sound->screen_2_midi_read++;
-	midi_byte = z80_read8(sound->screen_2_midi_read | 0xE200u);
+	midi_byte = sound->midi_queues[1].bytes[sound->screen_2_midi_read];
 	midi_byte_copy = midi_byte;
 	*p_midi_byte_copy = (*p_midi_byte_copy & 0xFF00u) | midi_byte_copy;
 	*p_midi_byte = midi_byte;
