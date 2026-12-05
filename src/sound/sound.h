@@ -738,8 +738,8 @@ uint16_t next_sequence_byte(uint16_t position, struct sequence_player *player);
 void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t pitch_bends);
 void retune_fm_voice(struct voice *voice, uint8_t chip_channel);
 void stop_fm_voice(struct voice *voice);
-void apply_fm_music_volume(uint8_t chip_channel, uint16_t voice_field, struct midi_part *part);
-void apply_fm_channel_volume(uint8_t chip_channel, uint16_t voice_field, struct midi_part *part);
+void apply_fm_music_volume(uint8_t chip_channel, struct voice *voice_field, struct midi_part *part);
+void apply_fm_channel_volume(uint8_t chip_channel, struct voice *voice_field, struct midi_part *part);
 void load_fm_patch(uint8_t channel_code, uint16_t *p_channel_in_part, uint16_t *p_register_list, uint16_t *p_patch_data);
 void load_fm_patch_part2(uint8_t channel_code, uint16_t *p_channel_in_part, uint16_t *p_register_list, uint16_t *p_patch_data);
 

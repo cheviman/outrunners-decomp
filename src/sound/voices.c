@@ -174,7 +174,7 @@ void stop_fm_voice(struct voice *voice)
    / 2, then the patch's operator levels without bit 7 plus note_level (write_fm_channel); those with bit
    7 are left alone. It reads the patch number from the instrument's byte 1, where every FM instrument
    has 7F (the note on reads byte 2), so the levels come from past the 32 patches of fm_patches. */
-void apply_fm_music_volume(uint8_t chip_channel, uint16_t voice_field, struct midi_part *part)
+void apply_fm_music_volume(uint8_t chip_channel, struct voice *voice_field, struct midi_part *part)
 {
 	uint8_t channel_code = 0, effective_volume = 0, entry = 0, level_register = 0, operators_left = 0, part_channel = 0, program = 0, register_number = 0, total_level = 0;
 	uint16_t fm_register = 0, instrument = 0, level_product = 0, patch_levels = 0;
@@ -185,7 +185,7 @@ void apply_fm_music_volume(uint8_t chip_channel, uint16_t voice_field, struct mi
 	channel_code = (uint8_t)chip_channel;
 	sound->fm_channel = channel_code;
 	part_channel = channel_code & 3u;
-	level_product = (uint32_t)VOICE(voice_field - 0x1u)->level << 8;
+	level_product = (uint32_t)voice_field->level << 8;
 	effective_volume = part->effective_volume;
 	level_product = multiply_bytes(effective_volume, level_product);
 	z80_block(78, 9);
@@ -229,7 +229,7 @@ void apply_fm_music_volume(uint8_t chip_channel, uint16_t voice_field, struct mi
 }
 
 /* As apply_fm_music_volume for CC 7 (part in ix), with the same patch number mistake. */
-void apply_fm_channel_volume(uint8_t chip_channel, uint16_t voice_field, struct midi_part *part)
+void apply_fm_channel_volume(uint8_t chip_channel, struct voice *voice_field, struct midi_part *part)
 {
 	uint8_t channel_code = 0, effective_volume = 0, entry = 0, level_register = 0, operators_left = 0, part_channel = 0, program = 0, register_number = 0, total_level = 0;
 	uint16_t fm_register = 0, instrument = 0, level_product = 0, patch_levels = 0;
@@ -240,7 +240,7 @@ void apply_fm_channel_volume(uint8_t chip_channel, uint16_t voice_field, struct 
 	channel_code = (uint8_t)chip_channel;
 	sound->fm_channel = channel_code;
 	part_channel = channel_code & 3u;
-	level_product = (uint32_t)VOICE(voice_field - 0x1u)->level << 8;
+	level_product = (uint32_t)voice_field->level << 8;
 	effective_volume = part->effective_volume;
 	level_product = multiply_bytes(effective_volume, level_product);
 	z80_block(78, 9);

@@ -645,6 +645,17 @@ SOUND_PAGE_STEPS = True
 # and any pointer moved by a register that holds a whole number of its records, walking them or not: the voices'
 # add ix,de with de = 9 (voice++)
 SOUND_HELD_MOVES = True
+# step 6 (g): the voices PUSH HL keeps on the stack across a loop's body are pointers (memory.STATE_SLOTS:
+# pushed_music_voice + 1, the voice popped at its MIDI channel and moved 6 on) ...
+SOUND_STATE_SLOTS = frozenset({("play_midi_message_screen_1", "voice"), ("play_midi_message_screen_2", "voice"),
+                               ("stop_flagged_voices", "voice"), ("take_voice_screen_1", "voice"),
+                               ("take_voice_screen_2", "voice")})
+# step 6 (h): take_voice's stack slot, which keeps the free voice and at another time the oldest one (at its
+# allocation_order) and then the bent pitch, a slot for each (z80/pairs.split_slot_webs)
+SOUND_SLOT_WEBS = frozenset({"take_voice_screen_1", "take_voice_screen_2"})
+# ... and so is a voice handed in at a field of its (memory.STATE_ENTRY_OFFSETS: apply_fm_channel_volume's at its
+# chip_channel, one byte in, voice_field->level where it read the byte before)
+SOUND_ENTRY_OFFSETS = True
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches

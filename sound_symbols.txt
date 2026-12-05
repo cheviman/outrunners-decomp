@@ -1135,6 +1135,7 @@ local  play_midi_message_screen_1    0445  a  sample                            
 local  play_midi_message_screen_1    0456  a  drum_note                                   # the note number on channel 15: 2A and 2C (closed and pedal hi-hat) cut the open hi-hat
 local  cut_open_hi_hat_screen_1    0464  de  voice_size  # 9, a voice's size
 local  take_voice_screen_1    04BA  de  voice_size
+local  take_voice_screen_1    04D9,04E2,04EB,04F1  hl  ordered_voice  # the voices from the first one's allocation_order (E416): the oldest found, then each one's order one down
 local  release_note_screen_1    0611,1381  de  voice_size
 local  play_midi_message_screen_1    07F4,0938,0964,0A14,1292  de  voice_size
 local  cut_open_hi_hat_screen_1    0467,0488  b  voices_left  # B: the voices left in a walk over the voices (DJNZ)
@@ -1189,7 +1190,8 @@ local  play_midi_message_screen_1    0845,08B8,09AB,09CE  b  parts_left         
 local  play_midi_message_screen_1    0848,0858,08C4,08D2  hl  scaled_part_volume          # H: the part's volume, then times volume_scale
 local  play_midi_message_screen_1    084B,0854,08C5,08CE,09B0,09B9  a  volume_scale       # FF for a part with flags bit 0, else the screen's music volume
 local  play_midi_message_screen_1    085B,0860,08D5,08DA,09C0,09C5  a  rounded_volume     # H of volume x scale, + 1 when not 0: a part's effective_volume
-local  play_midi_message_screen_1    0864,0874,087F,089B,089F,08AF,08DE,08F0,08FB,0917,091B,092B  hl  voice_field  # (also HL as the caller leaves it, whose low byte the first product takes along)
+local  play_midi_message_screen_1    0864,0874,087F,08AF,08DE,08F0,08FB,092B  hl  voice_field  # (also HL as the caller leaves it, whose low byte the first product takes along)
+local  play_midi_message_screen_1    089B,089F,0917,091B  hl  voice_level  # H: the voice's level, for multiply_bytes
 local  play_midi_message_screen_1    0880,08FC  c  voice_chip_channel                     # C: the sounding voice's chip_channel: bit 7 an FM voice, else the MultiPCM voice to select
 local  play_midi_message_screen_1    094F,0954,0959,095E  b  channels_left                # B: CC 50's 16 bytes of channel_controls, then 16 bytes of the pitch bends (half of them), cleared
 local  play_midi_message_screen_1    098D,0990,0999,09AD,09BD  hl  template_then_product  # part_templates[set], copied to the music parts, then its bank byte; then H each part's volume and its product with volume_scale
@@ -1233,6 +1235,7 @@ local  play_midi_message_screen_2    0C80  a  sample
 local  play_midi_message_screen_2    0C91  a  drum_note
 local  cut_open_hi_hat_screen_2    0C9F  de  voice_size
 local  take_voice_screen_2    0CF5  de  voice_size
+local  take_voice_screen_2    0D14,0D1D,0D26,0D2C  hl  ordered_voice
 local  release_note_screen_2    0E4E,17DB  de  voice_size
 local  play_midi_message_screen_2    1030,1174,11A0,1256,1786  de  voice_size
 local  cut_open_hi_hat_screen_2    0CA2,0CC3  b  voices_left
@@ -1287,7 +1290,8 @@ local  play_midi_message_screen_2    1081,10F4,11ED,1210  b  parts_left
 local  play_midi_message_screen_2    1084,1094,1100,110E  hl  scaled_part_volume
 local  play_midi_message_screen_2    1087,1090,1101,110A,11F2,11FB  a  volume_scale
 local  play_midi_message_screen_2    1097,109C,1111,1116,1202,1207  a  rounded_volume
-local  play_midi_message_screen_2    10A0,10B0,10BB,10D7,10DB,10EB,111A,112C,1137,1153,1157,1167  hl  voice_field
+local  play_midi_message_screen_2    10A0,10B0,10BB,10EB,111A,112C,1137,1167  hl  voice_field
+local  play_midi_message_screen_2    10D7,10DB,1153,1157  hl  voice_level  # H: the voice's level, for multiply_bytes
 local  play_midi_message_screen_2    10BC,1138  c  voice_chip_channel
 local  play_midi_message_screen_2    118B,1190,1195,119A  b  channels_left
 local  play_midi_message_screen_2    11C9,11CC,11D5,11EF,11FF  hl  template_then_product
@@ -1402,12 +1406,17 @@ local  fade_player_volume            433A,4353,4357,435A,4372,4376,437A  e  writ
 local  fade_player_volume            433A,433F,4348,4361,4364,4368,436C  hl  player  # the player, at the field read or written next
 
 # ======== stack slots ========
-local take_voice_screen_1 0004D0,0004EA s2 pushed_voice      # PUSH HL: the voice, popped into the new voice field
-local take_voice_screen_1 00058F s2 bent_pitch               # the bend table's entry plus the tune
+local take_voice_screen_1 0004D0 s2 pushed_voice      # PUSH HL: the free voice, popped into the new voice field
+local take_voice_screen_1 0004EA s20002 pushed_oldest  # PUSH HL: the oldest voice at its allocation_order, popped and moved back to its start (the slot's second web)
+local take_voice_screen_1 00058F s40002 bent_pitch               # the bend table's entry plus the tune
 local play_midi_message_screen_1 0008E3 s2 pushed_voice_field       # PUSH HL: the voice field, popped back 9 on
-local take_voice_screen_2 000D0B,000D25 s2 pushed_voice
-local take_voice_screen_2 000DCA s2 bent_pitch
+local play_midi_message_screen_1 000869 s4 pushed_music_voice       # PUSH HL: the voice at its MIDI channel, popped back 6 on: the next voice
+local take_voice_screen_2 000D0B s2 pushed_voice
+local take_voice_screen_2 000D25 s20002 pushed_oldest
+local take_voice_screen_2 000DCA s40002 bent_pitch
 local play_midi_message_screen_2 00111F s2 pushed_voice_field
+local play_midi_message_screen_2 0010A5 s4 pushed_music_voice
+local stop_flagged_voices 000A51 s4 pushed_voice                    # PUSH HL: the voice, popped back for the voice after it
 local stop_flagged_voices 000A53 s5 saved_flags                     # the voice's flags, popped into voice_flags
 local start_fm_note 0012E6 s2 channel_pitch_bend                    # the channel's pitch bend (pitch_bends)
 local step_player 004058 s2 player_page_start                       # the player's page, its low byte cleared
