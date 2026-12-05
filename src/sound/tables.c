@@ -57,6 +57,29 @@ const sound_table sound_tables[] =
 
 const size_t sound_table_count = 19;
 
+/* those of them that hold links into the program's data, which the loader makes arrays of
+   pointers of (memory.ROM_LINK_TABLES) */
+const void **const sound_link_tables[] =
+{
+	&fm_fnum_tables_data,
+	&instruments_data,
+	&pcm_pitch_tables_data,
+	&bend_range_tables_data,
+	&drum_kits_data,
+};
+
+const size_t sound_link_table_count = 5;
+
+/* how many links each of them holds (sound_symbols.txt: NAME[COUNT]) */
+const size_t sound_link_table_counts[] =
+{
+	12,    /* fm_fnum_tables */
+	128,    /* instruments */
+	12,    /* pcm_pitch_tables */
+	12,    /* bend_range_tables */
+	16,    /* drum_kits */
+};
+
 /* where each register of the board is on its bus, by its number (enum sound_register): the only
    place its address is */
 const uint32_t sound_register_addresses[SOUND_REGISTER_COUNT] =

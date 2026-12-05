@@ -30,6 +30,7 @@
 #include "s32/byte_order.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 #define INTERRUPT_CYCLES 13
 
@@ -223,12 +224,52 @@ static void on_sound_reset(bool held)
 	z80.held = held;
 }
 
+/* Makes the tables of links (sound_link_tables) arrays of pointers to what each link leads to, the program's data
+   where the chip (or the assets) has it: from each table's words as the Z80 reads them (z80_read16), as many as its
+   count; none for 0, for a place past the program ROM (the banked window's) or where no asset has data (code: what
+   the original would read there as data, none of which the program reads). The arrays are made once and filled at
+   each hook, once the tables' views are set */
+static void make_link_tables(void)
+{
+	static const void **links;
+	size_t total = 0, at = 0;
+
+	for (size_t index = 0; index < sound_link_table_count; index++)
+		total += sound_link_table_counts[index];
+	if (!links && total && !(links = malloc(total * sizeof(*links))))
+	{
+		fprintf(stderr, "No memory for the sound program's tables of links\n");
+		exit(3);
+	}
+	for (size_t index = 0; index < sound_link_table_count; index++)
+	{
+		size_t table = 0;
+		while (table < sound_table_count && sound_tables[table].data != sound_link_tables[index])
+			table++;
+		if (table == sound_table_count)
+		{
+			fprintf(stderr, "A table of links of the sound program is none of its tables\n");
+			exit(3);
+		}
+		for (size_t link = 0; link < sound_link_table_counts[index]; link++)
+		{
+			const uint16_t word = z80_read16((uint16_t)(sound_tables[table].address + link * 2));
+			links[at + link] = word == 0 || word >= 0xa000u ? NULL
+				: s32_board.sound_rom ? s32_sound_rom_at(word) : s32_board.sound_at(word);
+		}
+		*sound_link_tables[index] = &links[at];
+		at += sound_link_table_counts[index];
+	}
+}
+
 /* Hooks the sound program to the board; s32_board.sound_rom and the chips have to be set */
 void sound_cpu_attach(void)
 {
-	/* the tables the program reads by name, where the chip (or the assets) has them */
+	/* the tables the program reads by name, where the chip (or the assets) has them, those of links as arrays of
+	   pointers */
 	for (size_t index = 0; index < sound_table_count; index++)
 		*sound_tables[index].data = s32_sound_rom_at(sound_tables[index].address);
+	make_link_tables();
 	z80.clock = z80_time(s32_board.cycles);
 	s32_board.time_passes = on_time_passes;
 	s32_board.sound_irq_changed = on_sound_irq;

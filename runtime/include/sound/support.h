@@ -52,6 +52,12 @@ typedef struct
 extern const sound_table sound_tables[];
 extern const size_t sound_table_count;
 
+/* Those of them that hold 16-bit links into the program's data (tables.c, game_profile.SOUND_LINK_TABLES), which
+   sound_cpu_attach makes arrays of pointers of, as many as each one's count: pcm_pitch_tables[semitone] */
+extern const void **const sound_link_tables[];
+extern const size_t sound_link_table_count;
+extern const size_t sound_link_table_counts[];
+
 /* A table read with another width than its elements': 'offset' bytes into it */
 #define TABLE8(table, offset)  (*(const uint8_t *)((const uint8_t *)table##_data + (offset)))
 #define TABLE16(table, offset) (*(const uint16_t *)((const uint8_t *)table##_data + (offset)))

@@ -675,6 +675,24 @@ SOUND_ENTRY_OFFSETS = True
 # sequence_tick's chain of calls: the queue and the index apart, queue->bytes[write_index] (memory.STATE_QUEUE_PAIRS)
 SOUND_QUEUE_PAIRS = frozenset({("step_player", "de"), ("fade_music_volume", "de"), ("fade_player_volume", "de"),
                                ("playlist_command", "de")})
+# step 6 (t6): its tables of 16-bit links as arrays of pointers the runtime makes when it hooks the program to the
+# board (memory.ROM_LINK_TABLES for the Z80, tools/core/z80/links.py; sound_symbols.txt: ADDRESS table NAME[COUNT] u16
+# TARGET): pcm_pitch_tables[semitone][bend]
+SOUND_LINK_TABLES = frozenset({"pcm_pitch_tables", "fm_fnum_tables"})
+# ... and the semitone's run moved by the pitch bend, a signed number of steps (the runs go on below and above it, so a
+# bend reaches the neighbouring semitones: assets/sound/data/tuning.txt): pcm_pitch_tables[semitone] + (int16_t)bend
+SOUND_LINK_MOVES = {("take_voice_screen_1", "pcm_pitch_steps"): "signed",
+                    ("take_voice_screen_2", "pcm_pitch_steps"): "signed",
+                    ("retune_voice_screen_1", "pcm_pitch_steps"): "signed",
+                    ("retune_voice_screen_2", "pcm_pitch_steps"): "signed",
+                    ("start_fm_note", "fm_fnumbers"): "signed", ("retune_fm_voice", "fm_fnumbers"): "signed"}
+# step 6 (t6, b): read_table_word's calls on these tables written as its body in the caller (z80/links.inline_reads),
+# the table read by its name there: instruments[program], a link of a table of links, engine_pitches[revs] a value
+SOUND_TABLE_READERS = {"read_table_word": frozenset({"instruments", "drum_kits", "bend_range_tables", "engine_pitches"})}
+SOUND_LINK_TABLES |= frozenset({"instruments", "drum_kits", "bend_range_tables"})
+# ... a drum kit's note by the MIDI note, 0-7F (3 bytes a note): kit_note = drum_kits[kit] + note_index * 3u
+SOUND_LINK_MOVES.update({("play_midi_message_screen_1", "drum_kit_bytes"): "unsigned",
+                         ("play_midi_message_screen_2", "drum_kit_bytes"): "unsigned"})
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches

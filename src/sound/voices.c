@@ -21,7 +21,7 @@ void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t pitch_bends)
 {
 	uint8_t channel_code = 0, fm_register = 0, level_register = 0, operators_left = 0, part_channel = 0, register_number = 0, total_level = 0, value = 0, voice_note = 0;
 	uint16_t channel_in_part = 0, fm_register_2 = 0, fnumber = 0, patch_levels = 0, register_channel = 0, register_list = 0;
-	const uint16_t *run_entry = NULL;
+	const uint16_t *const *run_entry = NULL;
 	const uint16_t *fnum_entry = NULL;
 	uint8_t saved_operators_left = 0, saved_part_channel = 0;
 	uint16_t channel_pitch_bend = 0;
@@ -31,7 +31,7 @@ void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t pitch_bends)
 	pitch_bends = pitch_bends + midi_channel + midi_channel;
 	channel_pitch_bend = z80_read16(pitch_bends);
 	run_entry = &fm_fnum_tables[voice_note & 0xFu];
-	fnum_entry = rom_pointer(run_entry[0] + channel_pitch_bend + channel_pitch_bend);
+	fnum_entry = run_entry[0] + (int16_t)channel_pitch_bend;
 	fnumber = fnum_entry[0];
 	fnumber = (fnumber & 0xFFu) | ((uint32_t)(uint8_t)(((voice_note >> 1) & 0x38u) + (fnumber >> 8)) << 8);
 	channel_code = sound->fm_channel;
@@ -118,7 +118,7 @@ void retune_fm_voice(struct voice *voice, uint8_t chip_channel)
 {
 	uint8_t bend_high = 0, channel_code = 0, fm_register = 0, note = 0, part_channel = 0, value = 0;
 	uint16_t fnumber = 0;
-	const uint16_t *run_entry = NULL;
+	const uint16_t *const *run_entry = NULL;
 	const uint16_t *fnum_entry = NULL;
 	uint16_t bend = 0;
 
@@ -128,7 +128,7 @@ void retune_fm_voice(struct voice *voice, uint8_t chip_channel)
 	run_entry = &fm_fnum_tables[note & 0xFu];
 	bend = sound->pitch_bend;
 	bend_high = (uint8_t)(bend >> 8);
-	fnum_entry = rom_pointer(run_entry[0] + (((uint32_t)bend_high << 8) | (uint8_t)bend) + (((uint32_t)bend_high << 8) | (uint8_t)bend));
+	fnum_entry = run_entry[0] + (int16_t)(((uint32_t)bend_high << 8) | (uint8_t)bend);
 	fnumber = fnum_entry[0];
 	fnumber = (fnumber & 0xFFu) | ((uint32_t)(uint8_t)(((note & ~0xFu) >> 1) + (fnumber >> 8)) << 8);
 	channel_code = sound->fm_channel;
@@ -176,9 +176,10 @@ void stop_fm_voice(struct voice *voice)
    has 7F (the note on reads byte 2), so the levels come from past the 32 patches of fm_patches. */
 void apply_fm_music_volume(uint8_t chip_channel, struct voice *voice_field, struct midi_part *part)
 {
-	uint8_t channel_code = 0, effective_volume = 0, entry = 0, level_register = 0, operators_left = 0, part_channel = 0, program = 0, register_number = 0, total_level = 0;
-	uint16_t fm_register = 0, instrument = 0, level_product = 0, patch_levels = 0;
+	uint8_t channel_code = 0, effective_volume = 0, level_register = 0, operators_left = 0, part_channel = 0, patch_number = 0, program = 0, register_number = 0, total_level = 0;
+	uint16_t fm_register = 0, level_product = 0, patch_levels = 0;
 	const uint8_t *register_list = NULL;
+	const uint8_t *instrument = NULL;
 	uint8_t saved_operators_left = 0, saved_part_channel = 0;
 
 	z80_block(103, 11);
@@ -191,12 +192,12 @@ void apply_fm_music_volume(uint8_t chip_channel, struct voice *voice_field, stru
 	z80_block(78, 9);
 	sound->note_level = 0x7Fu - ((uint16_t)((uint32_t)((level_product >> 8) >> 1) << 8) >> 8);
 	program = part->program;
-	instrument = instruments_ADDRESS;
-	instrument = read_table_word(instrument, program);
+	z80_block(88, 11);
+	instrument = instruments[program];
 	z80_block(40, 4);
-	entry = z80_read8((uint16_t)(instrument + 1u));
+	patch_number = instrument[1];
 	patch_levels = fm_patches_ADDRESS;
-	patch_levels = read_table_word(patch_levels, entry);
+	patch_levels = read_table_word(patch_levels, patch_number);
 	z80_block(38, 4);
 	patch_levels += 0x15u;
 	operators_left = 4u;
@@ -231,9 +232,10 @@ void apply_fm_music_volume(uint8_t chip_channel, struct voice *voice_field, stru
 /* As apply_fm_music_volume for CC 7 (part in ix), with the same patch number mistake. */
 void apply_fm_channel_volume(uint8_t chip_channel, struct voice *voice_field, struct midi_part *part)
 {
-	uint8_t channel_code = 0, effective_volume = 0, entry = 0, level_register = 0, operators_left = 0, part_channel = 0, program = 0, register_number = 0, total_level = 0;
-	uint16_t fm_register = 0, instrument = 0, level_product = 0, patch_levels = 0;
+	uint8_t channel_code = 0, effective_volume = 0, level_register = 0, operators_left = 0, part_channel = 0, patch_number = 0, program = 0, register_number = 0, total_level = 0;
+	uint16_t fm_register = 0, level_product = 0, patch_levels = 0;
 	const uint8_t *register_list = NULL;
+	const uint8_t *instrument = NULL;
 	uint8_t saved_operators_left = 0, saved_part_channel = 0;
 
 	z80_block(103, 11);
@@ -246,12 +248,12 @@ void apply_fm_channel_volume(uint8_t chip_channel, struct voice *voice_field, st
 	z80_block(78, 9);
 	sound->note_level = 0x7Fu - ((uint16_t)((uint32_t)((level_product >> 8) >> 1) << 8) >> 8);
 	program = part->program;
-	instrument = instruments_ADDRESS;
-	instrument = read_table_word(instrument, program);
+	z80_block(88, 11);
+	instrument = instruments[program];
 	z80_block(40, 4);
-	entry = z80_read8((uint16_t)(instrument + 1u));
+	patch_number = instrument[1];
 	patch_levels = fm_patches_ADDRESS;
-	patch_levels = read_table_word(patch_levels, entry);
+	patch_levels = read_table_word(patch_levels, patch_number);
 	z80_block(38, 4);
 	patch_levels += 0x15u;
 	operators_left = 4u;
