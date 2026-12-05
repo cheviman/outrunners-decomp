@@ -427,7 +427,7 @@ void init_parts(void)
 		}
 		z80_block(52, 6);
 		part->effective_volume = rounded_volume;
-		part = part + 1;
+		part++;
 		parts_left = (uint32_t)(uint8_t)((parts_left >> 8) - 1u) << 8;
 		if (parts_left >> 8 == 0u)
 			break;

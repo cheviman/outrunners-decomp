@@ -79,6 +79,13 @@ static inline void *pointer_to(uint32_t address)
 	return (address & 0xffff) ? sound_ram_at(address) : NULL;
 }
 
+/* ... of a record one to a 256-byte page (the sequence players), for an address anywhere in its page: the record
+   (the original may hold any place of the page there, where the code puts the low byte in before it reads) */
+static inline void *record_in_page(uint32_t address)
+{
+	return pointer_to(address & 0xff00u);
+}
+
 static inline const void *rom_pointer(uint32_t address)
 {
 	return (address & 0xffff) ? s32_sound_data_at((uint16_t)address) : NULL;

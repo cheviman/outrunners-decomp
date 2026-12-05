@@ -990,14 +990,16 @@ param  take_sound_command        a   command
 param  take_sound_command        de  player_address
 param  take_sound_command        hl  page  screen_page
 param  start_sound               a   command
-param  start_sound               de  player_address
+param  start_sound               de  player  sequence_player
 param  start_song                a   song
 param  start_song                de  player  sequence_player
 param  start_sequence            de  header
 param  start_sequence            hl  player  sequence_player
 param  select_channel_player     de  header
-param  select_channel_player     hl  player_address
+param  select_channel_player     hl  player  sequence_player
+handback  select_channel_player  hl  player  sequence_player  # moved by pages, the field kept
 param  clear_player              hl  player  sequence_player
+handback  clear_player  hl  player  sequence_player  # at its start
 param  fade_music_volume         hl  player  sequence_player
 param  fade_music_volume         de  queue_pointer
 param  fade_music_volume         iy  page  screen_page
@@ -1095,6 +1097,7 @@ local  step_player                   40AA  t1  controller           # the contro
 local  start_sound                   4217  t1  swapped_player       # the player, before "ex de,hl" puts it in hl
 local  start_sound                   4211,4214  hl  command_header  # the command's header (sound_commands)
 local  start_sound                   4217,4246,424A,427E,4290,42A1  de  header
+local  start_sound                   4252  de  playlist_player  # the player whose playlist start_song starts
 local  start_sound                   4218  a   header_flags
 local  start_sound                   4274,4298  a   priority        # the header's low four bits, against the player's
 local  start_song                    423E  t1  swapped_player
@@ -1391,9 +1394,12 @@ local  step_player                   41AD  e  playlist_player_low               
 local  step_player                   41DD,41E7  a  meta_51_value                          # the meta 51 event's value byte, negated with bit 7 set when its bit 7 is set
 local  poll_sound_commands           41F5,4203  a  command                                # screen_1_command
 local  start_sequence                4259  a  bank                                        # the sequence's bank (byte 1)
+local  start_sequence                4257,425C,4261,4264,4268  hl  player  # the player, at the field written next
 local  select_channel_player         42D0  h  player_page                                 # H: the player's page, EC + (the effect's channel - 0A) from the first channel player
 local  fade_music_volume             42E2,42FB,42FF,4302,431B,431F,4323,432A,432E,4332  e  write_index  # E: where the next byte goes in the MIDI queue, one on per byte queued
+local  fade_music_volume             42E2,42E7,42F0,4309,430C,4310,4315  hl  player  # the player, at the field read or written next
 local  fade_player_volume            433A,4353,4357,435A,4372,4376,437A  e  write_index
+local  fade_player_volume            433A,433F,4348,4361,4364,4368,436C  hl  player  # the player, at the field read or written next
 
 # ======== stack slots ========
 local take_voice_screen_1 0004D0,0004EA s2 pushed_voice      # PUSH HL: the voice, popped into the new voice field

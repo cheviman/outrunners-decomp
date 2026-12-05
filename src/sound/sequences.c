@@ -18,9 +18,9 @@
    screen's MIDI queue holds 64 messages or more. */
 void sequence_tick(void)
 {
-	uint16_t chained_queue_pointer = 0, first_player = 0;
+	uint16_t chained_queue_pointer = 0;
 	struct screen_page *page = NULL, *screen_page = NULL;
-	struct sequence_player *player_address = NULL;
+	struct sequence_player *first_player = NULL, *player_address = NULL;
 	uint8_t countdown = 0;
 
 	z80_block(31, 3);
@@ -38,11 +38,11 @@ void sequence_tick(void)
 			return;
 		}
 		z80_block(54, 5);
-		first_player = SEQUENCE_PLAYER_ADDRESS(9);
+		first_player = &sound->sequence_players[9];
 		chained_queue_pointer = 0xE200u | sound->screen_pages[1].midi_write;
 		chained_queue_pointer = fade_player_volume(chained_queue_pointer, first_player, page);
 		z80_block(24, 2);
-		chained_queue_pointer = step_player(chained_queue_pointer, pointer_to(first_player), page);
+		chained_queue_pointer = step_player(chained_queue_pointer, first_player, page);
 		z80_block(27, 2);
 		player_address = &sound->sequence_players[10];
 		chained_queue_pointer = step_player(chained_queue_pointer, player_address, page);
@@ -75,11 +75,11 @@ void sequence_tick(void)
 			return;
 		}
 		z80_block(54, 5);
-		first_player = SEQUENCE_PLAYER_ADDRESS(8);
+		first_player = &sound->sequence_players[8];
 		chained_queue_pointer = 0xE200u | sound->screen_pages[1].midi_write;
 		chained_queue_pointer = fade_music_volume(chained_queue_pointer, first_player, page);
 		z80_block(24, 2);
-		step_player(chained_queue_pointer, pointer_to(first_player), page);
+		step_player(chained_queue_pointer, first_player, page);
 		z80_block(10, 1);
 		return;
 	}
@@ -94,11 +94,11 @@ void sequence_tick(void)
 			return;
 		}
 		z80_block(54, 5);
-		first_player = SEQUENCE_PLAYER_ADDRESS(1);
+		first_player = &sound->sequence_players[1];
 		chained_queue_pointer = 0xE100u | sound->screen_pages[0].midi_write;
 		chained_queue_pointer = fade_player_volume(chained_queue_pointer, first_player, page);
 		z80_block(24, 2);
-		chained_queue_pointer = step_player(chained_queue_pointer, pointer_to(first_player), page);
+		chained_queue_pointer = step_player(chained_queue_pointer, first_player, page);
 		z80_block(27, 2);
 		player_address = &sound->sequence_players[2];
 		chained_queue_pointer = step_player(chained_queue_pointer, player_address, page);
@@ -134,11 +134,11 @@ void sequence_tick(void)
 		return;
 	}
 	z80_block(54, 5);
-	first_player = SEQUENCE_PLAYER_ADDRESS(0);
+	first_player = &sound->sequence_players[0];
 	chained_queue_pointer = 0xE100u | sound->screen_pages[0].midi_write;
 	chained_queue_pointer = fade_music_volume(chained_queue_pointer, first_player, page);
 	z80_block(24, 2);
-	step_player(chained_queue_pointer, pointer_to(first_player), page);
+	step_player(chained_queue_pointer, first_player, page);
 	z80_block(10, 1);
 }
 
@@ -181,7 +181,7 @@ void playlist_command(uint16_t queue_pointer, uint16_t player, struct screen_pag
 	case 0x003FE6u:
 		z80_block(117, 15);
 		saved_player = player;
-		cleared_player = pointer_to(saved_player);
+		cleared_player = record_in_page(saved_player);
 		playlist_byte = 0u;
 		cleared_player->flags = 0u;
 		move_block(address_of(cleared_player), (uint16_t)(address_of(cleared_player) + 1u), 0x30u, 1u);
@@ -226,8 +226,8 @@ uint16_t step_player(uint16_t queue_pointer, struct sequence_player *player_addr
 {
 	uint32_t carry = 0;
 	uint8_t control_value = 0, controller_number = 0, data_byte = 0, delta_byte = 0, delta_time_left_high = 0, delta_time_left_low = 0, delta_time_low = 0, meta_51_value = 0, meta_bytes_left = 0, meta_type = 0, new_delta_high = 0, playlist_byte = 0, playlist_player_low = 0, queued_byte = 0, status = 0, sysex_byte = 0, sysex_bytes_left = 0, system_status = 0, volume_value = 0, write_index = 0, zero_delta = 0;
-	uint16_t delta_time_at = 0, playlist = 0, playlist_player = 0, position = 0, sequence_player = 0;
-	struct sequence_player *player = NULL;
+	uint16_t playlist = 0, playlist_player = 0, position = 0;
+	struct sequence_player *delta_time_at = NULL, *player = NULL, *sequence_player = NULL;
 	uint8_t queue_page = 0, saved_write_index = 0;
 	uint16_t player_page_start = 0, stack = 0;
 	uint8_t controller = 0;
@@ -241,33 +241,32 @@ uint16_t step_player(uint16_t queue_pointer, struct sequence_player *player_addr
 		return queue_pointer;
 	}
 	z80_block(49, 8);
-	sequence_player = IN_PAGE(address_of(player_address), 7u);
-	delta_time_low = SEQUENCE_PLAYER(sequence_player - 0x7u)->delta_time_low;
-	sequence_player = IN_PAGE(sequence_player, (uint8_t)(sequence_player - 1u));
-	delta_time_left = (((uint32_t)z80_read8(sequence_player) << 8) | delta_time_low) - 1u;
+	sequence_player = player_address;
+	delta_time_low = sequence_player->delta_time_low;
+	delta_time_left = (((uint32_t)sequence_player->delta_time_high << 8) | delta_time_low) - 1u;
 	delta_time_left_high = (uint8_t)(delta_time_left >> 8);
 	delta_time_left_low = (uint8_t)delta_time_left;
 	zero_delta = 0u;
 	if (0u != delta_time_left_low)
 	{
 		z80_block(35, 5);
-		delta_time_at = IN_PAGE(sequence_player, 7u);
-		z80_write8(delta_time_at, delta_time_left_low);
-		z80_write8(IN_PAGE(delta_time_at, (uint8_t)(delta_time_at - 1u)), delta_time_left_high);
+		delta_time_at = sequence_player;
+		delta_time_at->delta_time_low = delta_time_left_low;
+		delta_time_at->delta_time_high = delta_time_left_high;
 		return queue_pointer;
 	}
 	z80_block(14, 2);
 	if (zero_delta != delta_time_left_high)
 	{
 		z80_block(35, 5);
-		delta_time_at = IN_PAGE(sequence_player, 7u);
-		z80_write8(delta_time_at, delta_time_left_low);
-		z80_write8(IN_PAGE(delta_time_at, (uint8_t)(delta_time_at - 1u)), delta_time_left_high);
+		delta_time_at = sequence_player;
+		delta_time_at->delta_time_low = delta_time_left_low;
+		delta_time_at->delta_time_high = delta_time_left_high;
 		return queue_pointer;
 	}
 	z80_block(32, 4);
-	player_page_start = sequence_player & ~0xFFu;
-	player = pointer_to(player_page_start);
+	player_page_start = address_of(&sequence_player->delta_time_high) & ~0xFFu;
+	player = record_in_page(player_page_start);
 	for (;;)
 	{
 		z80_block(68, 7);
@@ -662,19 +661,20 @@ void take_sound_command(uint16_t player_address, struct screen_page *page, uint8
    and E0-FB playlists, 1E stops the music, 1F silences the screen, 20-8F an effect note on channel E,
    90-BF the channel players' effects, C0-CF sequences, D0-DB a sound set (CC 20), DC-DF and FC-FE
    channel A's and stop controls. */
-void start_sound(uint16_t player_address, uint8_t command)
+void start_sound(uint16_t player, uint8_t command)
 {
 	uint8_t header_flags = 0, priority = 0, song = 0;
-	uint16_t command_header = 0, header = 0, player = 0, sequence_player = 0;
+	uint16_t command_header = 0, header = 0;
+	struct sequence_player *playlist_player = NULL, *sequence_player = NULL;
 	uint16_t swapped_player = 0;
 
 	z80_block(27, 2);
 	command_header = sound_commands_ADDRESS;
 	command_header = read_table_word(command_header, command);
 	z80_block(29, 5);
-	swapped_player = player_address;
+	swapped_player = player;
 	header = command_header;
-	sequence_player = swapped_player;
+	sequence_player = record_in_page(swapped_player);
 	header_flags = z80_read8(header);
 	if (header_flags >> 7 != 0u)
 	{
@@ -682,56 +682,48 @@ void start_sound(uint16_t player_address, uint8_t command)
 		if (((header_flags >> 6) & 1u) != 0u)
 		{
 			z80_block(29, 4);
-			sequence_player = (sequence_player & 0xFFu) | ((uint32_t)(uint8_t)((sequence_player >> 8) + 1u) << 8);
-			sequence_player = (sequence_player & 0xFFu) | ((uint32_t)(uint8_t)((sequence_player >> 8) + 1u) << 8);
-			sequence_player = (sequence_player & 0xFFu) | ((uint32_t)(uint8_t)((sequence_player >> 8) + 1u) << 8);
-			select_channel_player(&header, &sequence_player);
+			sequence_player++;
+			sequence_player++;
+			sequence_player++;
+			select_channel_player(sequence_player, &header, &sequence_player);
 			z80_block(46, 7);
 			priority = z80_read8(header) & 0xFu;
-			if (priority < (z80_read8(sequence_player) & 0xFu))
+			if (priority < (sequence_player->flags & 0xFu))
 			{
 				z80_block(10, 1);
 				return;
 			}
 			z80_block(17, 1);
-			sequence_player = address_of(clear_player(pointer_to(sequence_player)));
+			sequence_player = clear_player(sequence_player);
 			z80_block(87, 12);
 			header++;
-			SEQUENCE_PLAYER(sequence_player)->flags = priority;
-			sequence_player = IN_PAGE(sequence_player, 2u);
-			SEQUENCE_PLAYER(sequence_player - 0x2u)->position_low = (uint8_t)header;
-			sequence_player = IN_PAGE(sequence_player, (uint8_t)(sequence_player + 1u));
-			SEQUENCE_PLAYER(sequence_player - 0x3u)->position_high = header >> 8;
-			sequence_player = IN_PAGE(sequence_player, 7u);
-			SEQUENCE_PLAYER(sequence_player - 0x7u)->delta_time_low = 1u;
-			sequence_player &= ~0xFFu;
-			SEQUENCE_PLAYER(sequence_player)->flags |= 0x80u;
+			sequence_player->flags = priority;
+			sequence_player->position_low = (uint8_t)header;
+			sequence_player->position_high = header >> 8;
+			sequence_player->delta_time_low = 1u;
+			sequence_player->flags |= 0x80u;
 			return;
 		}
 		z80_block(10, 1);
 		z80_block(54, 9);
-		sequence_player = (sequence_player & 0xFFu) | ((uint32_t)(uint8_t)((sequence_player >> 8) + 1u) << 8);
-		sequence_player = (sequence_player & 0xFFu) | ((uint32_t)(uint8_t)((sequence_player >> 8) + 1u) << 8);
+		sequence_player++;
+		sequence_player++;
 		priority = z80_read8(header) & 0xFu;
-		if (priority < (z80_read8(sequence_player) & 0xFu))
+		if (priority < (sequence_player->flags & 0xFu))
 		{
 			z80_block(10, 1);
 			return;
 		}
 		z80_block(17, 1);
-		sequence_player = address_of(clear_player(pointer_to(sequence_player)));
+		sequence_player = clear_player(sequence_player);
 		z80_block(7, 1);
-		SEQUENCE_PLAYER(sequence_player)->flags = priority;
+		sequence_player->flags = priority;
 		z80_block(80, 11);
 		header++;
-		sequence_player = IN_PAGE(sequence_player, 2u);
-		SEQUENCE_PLAYER(sequence_player - 0x2u)->position_low = (uint8_t)header;
-		sequence_player = IN_PAGE(sequence_player, (uint8_t)(sequence_player + 1u));
-		SEQUENCE_PLAYER(sequence_player - 0x3u)->position_high = header >> 8;
-		sequence_player = IN_PAGE(sequence_player, 7u);
-		SEQUENCE_PLAYER(sequence_player - 0x7u)->delta_time_low = 1u;
-		sequence_player &= ~0xFFu;
-		SEQUENCE_PLAYER(sequence_player)->flags |= 0x80u;
+		sequence_player->position_low = (uint8_t)header;
+		sequence_player->position_high = header >> 8;
+		sequence_player->delta_time_low = 1u;
+		sequence_player->flags |= 0x80u;
 		return;
 	}
 	z80_block(18, 3);
@@ -739,14 +731,10 @@ void start_sound(uint16_t player_address, uint8_t command)
 	{
 		z80_block(80, 11);
 		header++;
-		sequence_player = IN_PAGE(sequence_player, 2u);
-		SEQUENCE_PLAYER(sequence_player - 0x2u)->position_low = (uint8_t)header;
-		sequence_player = IN_PAGE(sequence_player, (uint8_t)(sequence_player + 1u));
-		SEQUENCE_PLAYER(sequence_player - 0x3u)->position_high = header >> 8;
-		sequence_player = IN_PAGE(sequence_player, 7u);
-		SEQUENCE_PLAYER(sequence_player - 0x7u)->delta_time_low = 1u;
-		sequence_player &= ~0xFFu;
-		SEQUENCE_PLAYER(sequence_player)->flags |= 0x80u;
+		sequence_player->position_low = (uint8_t)header;
+		sequence_player->position_high = header >> 8;
+		sequence_player->delta_time_low = 1u;
+		sequence_player->flags |= 0x80u;
 		return;
 	}
 	z80_block(18, 3);
@@ -759,18 +747,16 @@ void start_sound(uint16_t player_address, uint8_t command)
 	if (((header_flags >> 4) & 1u) == 0u)
 		z80_block(10, 1);
 	z80_block(17, 1);
-	sequence_player = address_of(clear_player(pointer_to(sequence_player)));
+	sequence_player = clear_player(sequence_player);
 	z80_block(82, 12);
 	header++;
 	song = z80_read8(header);
-	SEQUENCE_PLAYER(sequence_player)->flags |= 0x20u;
+	sequence_player->flags |= 0x20u;
 	header++;
-	sequence_player = IN_PAGE(sequence_player, 0x20u);
-	SEQUENCE_PLAYER(sequence_player - 0x20u)->playlist_low = (uint8_t)header;
-	sequence_player++;
-	SEQUENCE_PLAYER(sequence_player - 0x21u)->playlist_high = header >> 8;
-	player = sequence_player;
-	start_song(player, song);
+	sequence_player->playlist_low = (uint8_t)header;
+	sequence_player->playlist_high = header >> 8;
+	playlist_player = sequence_player;
+	start_song((uint16_t)address_of(playlist_player), song);
 }
 
 /* Starts song 'song' (songs) on the player: start_sequence with its record. */
@@ -786,47 +772,38 @@ void start_song(uint16_t player, uint8_t song)
 	swapped_player = player;
 	header = song_record;
 	player_2 = swapped_player;
-	start_sequence(header, player_2);
+	start_sequence(header, record_in_page(player_2));
 }
 
 /* The player plays the sequence of a song record or of a sound header (its flags byte skipped): its bank
    (byte 1) and address (bytes 2-3), delta_time_low 1, flags bit 7; nothing else of the player changes. */
-void start_sequence(uint16_t header, uint16_t player)
+void start_sequence(uint16_t header, struct sequence_player *player)
 {
 	uint8_t bank = 0;
-	struct sequence_player *sequence_player = NULL;
 
 	z80_block(127, 18);
 	header++;
-	sequence_player = pointer_to(IN_PAGE(player, 0x1Bu) - 0x1Bu);
 	bank = z80_read8(header);
 	header++;
-	sequence_player->bank = bank;
-	sequence_player = pointer_to(IN_PAGE(address_of(&sequence_player->bank), 2u) - 2u);
-	sequence_player->position_low = z80_read8(header);
-	sequence_player = pointer_to(IN_PAGE(address_of(&sequence_player->position_low), (uint8_t)(address_of(&sequence_player->position_low) + 1u)) - 3u);
-	sequence_player->position_high = z80_read8((uint16_t)(header + 1u));
-	sequence_player = pointer_to(IN_PAGE(address_of(&sequence_player->position_high), 7u) - 7u);
-	sequence_player->delta_time_low = 1u;
-	sequence_player = pointer_to(address_of(&sequence_player->delta_time_low) & ~0xFFu);
-	sequence_player->flags |= 0x80u;
+	player->bank = bank;
+	player->position_low = z80_read8(header);
+	player->position_high = z80_read8((uint16_t)(header + 1u));
+	player->delta_time_low = 1u;
+	player->flags |= 0x80u;
 }
 
 /* Moves player_address from the first channel player to the one of the effect's channel: as many pages
    on as the low nibble of the header's first event (its status byte, channel A-E) less 0A. */
-void select_channel_player(uint16_t *p_header, uint16_t *p_player_address)
+void select_channel_player(struct sequence_player *player, uint16_t *p_header, struct sequence_player **p_player)
 {
 	uint16_t header = (uint16_t)*p_header;
-	uint16_t player_address = (uint16_t)*p_player_address;
-	uint8_t player_page = 0;
 
 	z80_block(55, 9);
 	header++;
-	player_page = (z80_read8(header) & 0xFu) - 0xAu + (player_address >> 8);
+	player += (int8_t)((z80_read8(header) & 0xFu) - 0xAu);
 	header--;
-	player_address = (uint32_t)player_page << 8;
 	*p_header = header;
-	*p_player_address = (*p_player_address & 0xFFu) | player_address;
+	*p_player = player;
 }
 
 /* Clears the player's bytes 00-30 (flags to playlist_high) and hands back its address. */
@@ -838,7 +815,6 @@ struct sequence_player *clear_player(struct sequence_player *player)
 	stack = address_of(player);
 	player->flags = 0u;
 	move_block(address_of(player), (uint16_t)(stack + 1u), 0x30u, 1u);
-	player = pointer_to((address_of(player) + 0x30u) & 0xFF00u);
 	return player;
 }
 
@@ -846,36 +822,31 @@ struct sequence_player *clear_player(struct sequence_player *player)
    fade_speed + 1 calls (fade_wait) fade_volume goes down by one and out as CC 10 on channel E (the
    screen's music volume); at 0 the player stops (flags bit 7), fade_speed is cleared, and CC 50 7E (the
    music's voices stop) and CC 79 0 (which nothing handles) go out on channel E. */
-uint16_t fade_music_volume(uint16_t queue_pointer, uint16_t player, struct screen_page *page)
+uint16_t fade_music_volume(uint16_t queue_pointer, struct sequence_player *player, struct screen_page *page)
 {
 	uint8_t write_index = 0;
-	struct sequence_player *sequence_player = NULL;
 
 	write_index = (uint8_t)queue_pointer;
 	z80_block(23, 4);
-	sequence_player = pointer_to(IN_PAGE(player, 0x18u) - 0x18u);
-	if (sequence_player->fade_speed == 0u)
+	if (player->fade_speed == 0u)
 	{
 		z80_cycles(6);
 		return queue_pointer;
 	}
 	z80_block(28, 4);
-	sequence_player = pointer_to(IN_PAGE(address_of(&sequence_player->fade_speed), 0x19u) - 0x19u);
-	if (sequence_player->fade_wait != 0u)
+	if (player->fade_wait != 0u)
 	{
 		z80_block(21, 2);
-		sequence_player->fade_wait--;
+		player->fade_wait--;
 		return queue_pointer;
 	}
 	z80_block(39, 5);
-	sequence_player = pointer_to(IN_PAGE(address_of(&sequence_player->fade_wait), 0x15u) - 0x15u);
-	sequence_player->fade_volume--;
-	if (sequence_player->fade_volume == 0u)
+	player->fade_volume--;
+	if (player->fade_volume == 0u)
 	{
 		z80_block(223, 31);
-		sequence_player = pointer_to(address_of(&sequence_player->fade_volume) & ~0xFFu);
-		sequence_player->flags &= 0x7Fu;
-		sequence_player->fade_speed = 0u;
+		player->flags &= 0x7Fu;
+		player->fade_speed = 0u;
 		z80_write8(IN_PAGE(queue_pointer, write_index), 0xBEu);
 		write_index++;
 		z80_write8(IN_PAGE(queue_pointer, write_index), 0x50u);
@@ -899,12 +870,11 @@ uint16_t fade_music_volume(uint16_t queue_pointer, uint16_t player, struct scree
 	write_index++;
 	z80_write8(IN_PAGE(queue_pointer, write_index), 0x10u);
 	write_index++;
-	z80_write8(IN_PAGE(queue_pointer, write_index), sequence_player->fade_volume);
+	z80_write8(IN_PAGE(queue_pointer, write_index), player->fade_volume);
 	write_index++;
 	page->midi_write = write_index;
 	page->midi_count++;
-	sequence_player = pointer_to(IN_PAGE(address_of(&sequence_player->fade_volume), 0x18u) - 0x18u);
-	SEQUENCE_PLAYER(address_of(&sequence_player->fade_volume) & ~0xFFu)->fade_wait = sequence_player->fade_speed;
+	player->fade_wait = player->fade_speed;
 	queue_pointer = (queue_pointer & ~0xFFu) | write_index;
 	return queue_pointer;
 }
@@ -912,36 +882,31 @@ uint16_t fade_music_volume(uint16_t queue_pointer, uint16_t player, struct scree
 /* The same for the player after the music player, with fade_channel_volume going out as CC 7 on channel
    A; at 0 the player is cleared (flags 0) and CC 7B 0 (all notes off) goes out on channel A. Nothing
    sets that player's fade_speed, and no command starts that player. */
-uint16_t fade_player_volume(uint16_t queue_pointer, uint16_t player, struct screen_page *page)
+uint16_t fade_player_volume(uint16_t queue_pointer, struct sequence_player *player, struct screen_page *page)
 {
 	uint8_t write_index = 0;
-	struct sequence_player *sequence_player = NULL;
 
 	write_index = (uint8_t)queue_pointer;
 	z80_block(23, 4);
-	sequence_player = pointer_to(IN_PAGE(player, 0x18u) - 0x18u);
-	if (sequence_player->fade_speed == 0u)
+	if (player->fade_speed == 0u)
 	{
 		z80_cycles(6);
 		return queue_pointer;
 	}
 	z80_block(28, 4);
-	sequence_player = pointer_to(IN_PAGE(address_of(&sequence_player->fade_speed), 0x19u) - 0x19u);
-	if (sequence_player->fade_wait != 0u)
+	if (player->fade_wait != 0u)
 	{
 		z80_block(21, 2);
-		sequence_player->fade_wait--;
+		player->fade_wait--;
 		return queue_pointer;
 	}
 	z80_block(39, 5);
-	sequence_player = pointer_to(IN_PAGE(address_of(&sequence_player->fade_wait), 0x1Au) - 0x1Au);
-	sequence_player->fade_channel_volume--;
-	if (sequence_player->fade_channel_volume == 0u)
+	player->fade_channel_volume--;
+	if (player->fade_channel_volume == 0u)
 	{
 		z80_block(138, 19);
-		sequence_player = pointer_to(address_of(&sequence_player->fade_channel_volume) & ~0xFFu);
-		sequence_player->flags = 0u;
-		sequence_player->fade_speed = 0u;
+		player->flags = 0u;
+		player->fade_speed = 0u;
 		z80_write8(IN_PAGE(queue_pointer, write_index), 0xBAu);
 		write_index++;
 		z80_write8(IN_PAGE(queue_pointer, write_index), 0x7Bu);
@@ -958,12 +923,11 @@ uint16_t fade_player_volume(uint16_t queue_pointer, uint16_t player, struct scre
 	write_index++;
 	z80_write8(IN_PAGE(queue_pointer, write_index), 7u);
 	write_index++;
-	z80_write8(IN_PAGE(queue_pointer, write_index), sequence_player->fade_channel_volume);
+	z80_write8(IN_PAGE(queue_pointer, write_index), player->fade_channel_volume);
 	write_index++;
 	page->midi_write = write_index;
 	page->midi_count++;
-	sequence_player = pointer_to(IN_PAGE(address_of(&sequence_player->fade_channel_volume), 0x18u) - 0x18u);
-	SEQUENCE_PLAYER(address_of(&sequence_player->fade_channel_volume) & ~0xFFu)->fade_wait = sequence_player->fade_speed;
+	player->fade_wait = player->fade_speed;
 	queue_pointer = (queue_pointer & ~0xFFu) | write_index;
 	return queue_pointer;
 }

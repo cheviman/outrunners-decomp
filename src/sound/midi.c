@@ -71,7 +71,7 @@ void handle_midi_message_screen_1(void)
 			}
 		}
 		z80_block(33, 4);
-		part = part + 1;
+		part++;
 		parts_left--;
 		if (parts_left == 0u)
 			break;
@@ -400,7 +400,7 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 				channel = saved_channel;
 			}
 			z80_block(33, 4);
-			voice_2 = voice_2 + 1;
+			voice_2++;
 			voices_left--;
 			if (voices_left == 0u)
 				break;
@@ -662,7 +662,7 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 					z80_cycles(5);
 				}
 				z80_block(43, 5);
-				music_part = music_part + 1;
+				music_part++;
 				parts_left = saved_parts_left - 1u;
 				if (parts_left == 0u)
 					break;
@@ -718,7 +718,7 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 					channel = (uint8_t)channel_index;
 				}
 				z80_block(23, 3);
-				voice_2 = pointer_to(address_of(voice_2) + voice_size);
+				voice_2++;
 				voices_left--;
 				if (voices_left == 0u)
 					break;
@@ -901,7 +901,7 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 				}
 				z80_block(52, 6);
 				music_part->effective_volume = rounded_volume;
-				music_part = music_part + 1;
+				music_part++;
 				parts_left--;
 				if (parts_left == 0u)
 					break;
@@ -1261,7 +1261,7 @@ void release_note_screen_1(struct midi_part *part)
 				channel = (uint8_t)channel_index;
 			}
 			z80_block(23, 3);
-			voice = pointer_to(address_of(voice) + voice_size);
+			voice++;
 			voices_left--;
 			if (voices_left == 0u)
 			{
@@ -1316,7 +1316,7 @@ void release_note_screen_1(struct midi_part *part)
 			channel = (uint8_t)channel_index;
 		}
 		z80_block(23, 3);
-		voice = pointer_to(address_of(voice) + voice_size);
+		voice++;
 		voices_left--;
 		if (voices_left == 0u)
 		{
@@ -1688,7 +1688,7 @@ void handle_midi_message_screen_2(void)
 			}
 		}
 		z80_block(33, 4);
-		part = part + 1;
+		part++;
 		parts_left--;
 		if (parts_left == 0u)
 			break;
@@ -2002,7 +2002,7 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 				channel = saved_channel;
 			}
 			z80_block(33, 4);
-			voice_2 = voice_2 + 1;
+			voice_2++;
 			voices_left--;
 			if (voices_left == 0u)
 				break;
@@ -2264,7 +2264,7 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 					z80_cycles(5);
 				}
 				z80_block(43, 5);
-				music_part = music_part + 1;
+				music_part++;
 				parts_left = saved_parts_left - 1u;
 				if (parts_left == 0u)
 					break;
@@ -2320,7 +2320,7 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 					channel = (uint8_t)channel_index;
 				}
 				z80_block(23, 3);
-				voice_2 = pointer_to(address_of(voice_2) + voice_size);
+				voice_2++;
 				voices_left--;
 				if (voices_left == 0u)
 					break;
@@ -2503,7 +2503,7 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 				}
 				z80_block(52, 6);
 				music_part->effective_volume = rounded_volume;
-				music_part = music_part + 1;
+				music_part++;
 				parts_left--;
 				if (parts_left == 0u)
 					break;
@@ -2854,7 +2854,7 @@ void release_note_screen_2(struct midi_part *part)
 				channel = (uint8_t)channel_index;
 			}
 			z80_block(23, 3);
-			voice = pointer_to(address_of(voice) + voice_size);
+			voice++;
 			voices_left--;
 			if (voices_left == 0u)
 			{
@@ -2909,7 +2909,7 @@ void release_note_screen_2(struct midi_part *part)
 			channel = (uint8_t)channel_index;
 		}
 		z80_block(23, 3);
-		voice = pointer_to(address_of(voice) + voice_size);
+		voice++;
 		voices_left--;
 		if (voices_left == 0u)
 		{

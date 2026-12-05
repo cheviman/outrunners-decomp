@@ -725,13 +725,13 @@ uint8_t chain_next_event(struct sequence_player *player, uint8_t data_byte);
 void clear_player_end_flag(struct screen_page *page);
 void poll_sound_commands(void);
 void take_sound_command(uint16_t player_address, struct screen_page *page, uint8_t command);
-void start_sound(uint16_t player_address, uint8_t command);
+void start_sound(uint16_t player, uint8_t command);
 void start_song(uint16_t player, uint8_t song);
-void start_sequence(uint16_t header, uint16_t player);
-void select_channel_player(uint16_t *p_header, uint16_t *p_player_address);
+void start_sequence(uint16_t header, struct sequence_player *player);
+void select_channel_player(struct sequence_player *player, uint16_t *p_header, struct sequence_player **p_player);
 struct sequence_player *clear_player(struct sequence_player *player);
-uint16_t fade_music_volume(uint16_t queue_pointer, uint16_t player, struct screen_page *page);
-uint16_t fade_player_volume(uint16_t queue_pointer, uint16_t player, struct screen_page *page);
+uint16_t fade_music_volume(uint16_t queue_pointer, struct sequence_player *player, struct screen_page *page);
+uint16_t fade_player_volume(uint16_t queue_pointer, struct sequence_player *player, struct screen_page *page);
 uint16_t next_sequence_byte(uint16_t position, struct sequence_player *player);
 
 /* voices.c: the YM3438's FM voices: starting a note, retuning, stopping, their volume and patches */

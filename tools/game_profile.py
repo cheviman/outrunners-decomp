@@ -636,6 +636,15 @@ SOUND_STATE = "sound"
 # sound_symbols.txt's handback lines) and by the register that holds a voice's size (add hl,de with de = 9: voice++)
 SOUND_WALK_HANDED = True
 SOUND_WALK_HELD = True
+# and the sequence players, one per 256-byte page, are pointers that walk them where the code moves within a page
+# (ld l,n; inc l; dec l) or onto the next (inc h): sequence_player->delta_time_high
+SOUND_PAGED_WALKS = True
+# ... and moved by a number of pages the code works out (add a,h; ld h,a), as many records:
+# player += (int8_t)(...), the channel player of an effect's channel
+SOUND_PAGE_STEPS = True
+# and any pointer moved by a register that holds a whole number of its records, walking them or not: the voices'
+# add ix,de with de = 9 (voice++)
+SOUND_HELD_MOVES = True
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches
