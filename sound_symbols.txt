@@ -760,7 +760,7 @@ C009  io  PCM_SET_UP_MARK       u8
 2DA5  table  drum_kits           u16
 37F3  table  engine_levels       u8
 38F3  table  engine_pitches      u16
-3DC6  table  tyre_noises         u8
+3DC6  table  tyre_noises         tyre_noise
 439B  table  songs               u16
 44DB  table  sound_commands      u16
 

@@ -125,9 +125,6 @@ extern const void *engine_levels_data;
 #define engine_pitches_ADDRESS 0x38F3u
 extern const void *engine_pitches_data;
 #define engine_pitches (*(const uint16_t *)engine_pitches_data)
-#define tyre_noises_ADDRESS 0x3DC6u
-extern const void *tyre_noises_data;
-#define tyre_noises (*(const uint8_t *)tyre_noises_data)
 #define songs_ADDRESS 0x439Bu
 extern const void *songs_data;
 #define songs (*(const uint16_t *)songs_data)
@@ -524,6 +521,9 @@ extern const void *velocity_levels_data;
 #define pcm_pitch_tables_ADDRESS 0x20AEu
 extern const void *pcm_pitch_tables_data;
 #define pcm_pitch_tables ((const uint16_t *)(pcm_pitch_tables_data))
+#define tyre_noises_ADDRESS 0x3DC6u
+extern const void *tyre_noises_data;
+#define tyre_noises ((const struct tyre_noise *)(tyre_noises_data))
 #define MIDI_PART_ADDRESS(n) (0xE300u + (n) * 0xAu)    /* the 26 of them, from 0 */
 #define VOICE_ADDRESS(n) (0xE410u + (n) * 0x9u)    /* the 30 of them, from 0 */
 #define SEQUENCE_PLAYER_ADDRESS(n) (0xE900u + (n) * 0x100u)    /* the 16 of them, from 0 */

@@ -359,7 +359,7 @@ void update_tyre_noise_screen_1(void)
 	{
 		z80_block(172, 24);
 		page = &sound->screen_pages[0];
-		noise = rom_pointer(tyre_noises_ADDRESS + (uint8_t)((noise_request - 1u) * 2u * 2u));
+		noise = &tyre_noises[(int32_t)((noise_request - 1u) & 0x3Fu)];
 		sound->screen_pages[0].tyre_noise = 0u;
 		sound->screen_pages[0].tyre_noise_time = noise->duration;
 		if (noise->sample == sound->screen_pages[0].tyre_noise_sample)
@@ -420,7 +420,7 @@ void update_tyre_noise_screen_2(void)
 	{
 		z80_block(172, 24);
 		page = &sound->screen_pages[1];
-		noise = rom_pointer(tyre_noises_ADDRESS + (uint8_t)((noise_request - 1u) * 2u * 2u));
+		noise = &tyre_noises[(int32_t)((noise_request - 1u) & 0x3Fu)];
 		sound->screen_pages[1].tyre_noise = 0u;
 		sound->screen_pages[1].tyre_noise_time = noise->duration;
 		if (noise->sample == sound->screen_pages[1].tyre_noise_sample)
