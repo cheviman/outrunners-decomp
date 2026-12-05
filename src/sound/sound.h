@@ -702,7 +702,7 @@ void cut_open_hi_hat_screen_1(uint8_t velocity_then_timeout, struct midi_part *p
 void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part);
 void release_note_screen_1(struct midi_part *part);
 void retune_voice_screen_1(struct voice *voice);
-void set_voice_modulation_screen_1(struct midi_part *part, uint16_t *p_voices_left, uint16_t *p_voice);
+void set_voice_modulation_screen_1(struct voice *voice, struct midi_part *part, uint16_t *p_voices_left, struct voice **p_voice);
 void read_midi_byte_screen_1(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte);
 void stop_flagged_voices(void);
 uint16_t multiply_bytes(uint16_t factor, uint16_t value);
@@ -714,7 +714,7 @@ void cut_open_hi_hat_screen_2(uint8_t velocity_then_timeout, struct midi_part *p
 void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part);
 void release_note_screen_2(struct midi_part *part);
 void retune_voice_screen_2(struct voice *voice);
-void set_voice_modulation_screen_2(struct midi_part *part, uint16_t *p_voices_left, uint16_t *p_voice);
+void set_voice_modulation_screen_2(struct voice *voice, struct midi_part *part, uint16_t *p_voices_left, struct voice **p_voice);
 void read_midi_byte_screen_2(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte);
 
 /* sequences.c: the sequence players and the playlist: their tick, their events into the MIDI queues, the sound commands, the music's fade */

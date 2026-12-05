@@ -927,6 +927,7 @@ param  retune_voice_screen_1     iy  voice  voice
 param  set_voice_modulation_screen_1  ix  part  midi_part
 param  set_voice_modulation_screen_1  bc  voices_left     # B: the caller's count of voices left; C then the register for write_fm_channel (pan_register) or write_pcm_register (6), and write_fm_channel hands its value back in B
 param  set_voice_modulation_screen_1  hl  voice
+handback  set_voice_modulation_screen_1  hl  voice  voice  # the voice it takes in HL, handed back where it was: the caller's walk goes on from it
 param  read_midi_byte_screen_1   a   midi_byte
 param  read_midi_byte_screen_1   bc  midi_byte_copy
 param  multiply_bytes            hl  value
@@ -945,6 +946,7 @@ param  retune_voice_screen_2     iy  voice  voice
 param  set_voice_modulation_screen_2  ix  part  midi_part
 param  set_voice_modulation_screen_2  bc  voices_left     # as screen 1's
 param  set_voice_modulation_screen_2  hl  voice
+handback  set_voice_modulation_screen_2  hl  voice  voice  # as screen 1's
 param  read_midi_byte_screen_2   a   midi_byte
 param  read_midi_byte_screen_2   bc  midi_byte_copy
 param  start_fm_note             bc  note

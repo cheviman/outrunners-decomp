@@ -632,6 +632,10 @@ SOUND_MODEL = True
 # step 6 (b): the RAM it shares as the sound program's state, one structure the C reaches through sound
 # (z80/emit.py: memory.STATE for the sound program; sound_symbols.txt's arrays its blocks)
 SOUND_STATE = "sound"
+# and its pointers that walk the voices go on across calls (the voice set_voice_modulation_screen_1 hands back:
+# sound_symbols.txt's handback lines) and by the register that holds a voice's size (add hl,de with de = 9: voice++)
+SOUND_WALK_HANDED = True
+SOUND_WALK_HELD = True
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches
