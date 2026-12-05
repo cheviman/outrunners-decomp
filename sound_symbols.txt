@@ -788,13 +788,13 @@ E02A  var  pcm_banks                     u8
 E02B  var  split_tune                    u8
 E02C  var  split_octave                  u8
 E02D  var  note_number                   u8
-E040  var  screen_1_pitch_bends          u16
-E060  var  screen_1_channel_controls     u8
+E040  var  screen_1_pitch_bends[16]      u16
+E060  var  screen_1_channel_controls[16] u8
 E082  var  screen_2_midi_read            u8
 E088  var  screen_2_midi_status          u8
 E09C  var  screen_2_music_volume         u8
-E0C0  var  screen_2_pitch_bends          u16
-E0E0  var  screen_2_channel_controls     u8
+E0C0  var  screen_2_pitch_bends[16]      u16
+E0E0  var  screen_2_channel_controls[16] u8
 E411  var  voice_0_chip_channel          u8
 E412  var  voice_0_note                  u8
 E413  var  voice_0_midi_channel          u8
@@ -1165,8 +1165,9 @@ local  take_voice_screen_1    0563  b  voice_channel                          # 
 local  play_midi_message_screen_1    12B7  b  voice_channel
 local  take_voice_screen_1    0583  de  channel_offset                        # DE = the MIDI channel (x 2 for the pitch bends): the index of the pitch bends, or for an FM note of channel_controls (and start_fm_note's midi_channel)
 local  play_midi_message_screen_1    12D2  de  channel_offset
-local  take_voice_screen_1    0585  hl  bend_entry                  # &screen_N_pitch_bends[channel] (CC 50: walks them)
-local  play_midi_message_screen_1    06B7,0956,095D  hl  bend_entry
+local  take_voice_screen_1    0585  hl  bend_entry                  # &screen_N_pitch_bends[channel] (CC 50's walk: bend_byte)
+local  play_midi_message_screen_1    06B7  hl  bend_entry
+local  play_midi_message_screen_1    0956,095D  hl  bend_byte                 # CC 50: the first 16 bytes of screen_1_pitch_bends, cleared a byte at a time (8 of the 16 halfwords)
 local  take_voice_screen_1    058D  de  tune                                       # split_tune
 local  take_voice_screen_1    0598  hl  pitch_table_entry                          # &pcm_pitch_tables[semitone]
 local  take_voice_screen_1    05C3,05C7  hl  level_product               # H: note_level, then times the part's effective_volume
@@ -1266,7 +1267,8 @@ local  play_midi_message_screen_2    17AB  b  voice_channel
 local  take_voice_screen_2    0DBE  de  channel_offset
 local  play_midi_message_screen_2    17C6  de  channel_offset
 local  take_voice_screen_2    0DC0  hl  bend_entry
-local  play_midi_message_screen_2    0EF4,1192,1199  hl  bend_entry
+local  play_midi_message_screen_2    0EF4  hl  bend_entry
+local  play_midi_message_screen_2    1192,1199  hl  bend_byte
 local  take_voice_screen_2    0DC8  de  tune
 local  take_voice_screen_2    0DD3  hl  pitch_table_entry
 local  take_voice_screen_2    0E00,0E04  hl  level_product
@@ -1427,6 +1429,18 @@ local start_fm_note 0012E6 s2 channel_pitch_bend                    # the channe
 local playlist_command 003FE7 s6 pushed_player                      # PUSH IX: the player, popped into HL to be cleared
 local step_player 004058 s2 player_start                            # PUSH HL: the player, from its page's start (ld l,0), popped into IX
 local step_player 0041AB s4 pushed_player                           # PUSH IX: the player, popped into DE for start_song or start_sound
+
+# ======== the shared RAM's arrays of values the C keeps pointers into (step 6, a6: game_profile's SOUND_VALUE_ARRAYS) ========
+# Each screen's 16 MIDI channels have a pitch bend (screen_1_pitch_bends, screen_2_pitch_bends: what a pitch bend
+# message leaves, the bend_range_tables' step, which the notes started on the channel are tuned by) and a byte of
+# controls (screen_1_channel_controls, screen_2_channel_controls: bit 7 the sustain pedal, bits 0-3 the modulation
+# depth): the code keeps the address of a channel's (play_midi_message_screen_1 06AB-06BA "ld hl,$E040 ... add hl,de;
+# ld (hl),c; inc hl; ld (hl),b", 077D-0789 and on, controls_entry; take_voice_screen_1 057E-0588; start_fm_note
+# 12E0 "add hl,de; add hl,de" from play_midi_message_screen_1's 12DD "ld hl,$E040"). CC 50 (094C-095E) walks the
+# 16 controls and then the first 16 BYTES of the pitch bends (8 of the 16 halfwords), a byte at a time: that walk
+# (bend_byte) stays the address it is, since a pointer to the halfwords cannot step one byte
+elements pitch_bend u16 ram
+elements channel_controls u8 ram
 
 # ======== source files: the files of src/sound/ and the stretches of the program each takes ========
 0000  file  main                      # the sound program's frame: the reset, the timer interrupt, sound_init and the chips set up and written

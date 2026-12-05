@@ -697,6 +697,10 @@ SOUND_LINK_MOVES.update({("play_midi_message_screen_1", "drum_kit_bytes"): "unsi
 # (sound_host->next_voice), whose address the generated sound_project puts into the shared RAM's bytes for the board
 # and the V70 (memory.STATE_HOST_LINKS; runtime/src/sound_cpu.c brackets each run of the program)
 SOUND_HOST_LINKS = frozenset({"next_voice"})
+# step 6, a6: the arrays of values of each screen's MIDI channels, its pitch bends and controls, as arrays the C keeps
+# typed pointers into (memory.STATE_VALUE_ARRAYS: uint16_t *bend_entry = &sound->screen_1_pitch_bends[channel])
+SOUND_VALUE_ARRAYS = {"screen_1_pitch_bends": "pitch_bend", "screen_2_pitch_bends": "pitch_bend",
+                      "screen_1_channel_controls": "channel_controls", "screen_2_channel_controls": "channel_controls"}
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches
