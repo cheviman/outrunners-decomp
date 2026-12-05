@@ -650,7 +650,7 @@ SOUND_HELD_MOVES = True
 SOUND_STATE_SLOTS = frozenset({("play_midi_message_screen_1", "voice"), ("play_midi_message_screen_2", "voice"),
                                ("stop_flagged_voices", "voice"), ("take_voice_screen_1", "voice"),
                                ("take_voice_screen_2", "voice"), ("playlist_command", "sequence_player"),
-                               ("step_player", "sequence_player"), ("clear_player", "sequence_player")})
+                               ("step_player", "sequence_player")})
 # step 6 (i): the players ex de,hl takes into a temporary are pointers (memory.ROM_TEMPS, which the sound program's
 # state takes too), and a parameter kept in such a slot or temporary is one (playlist_command's, start_song's) ...
 SOUND_TEMPS = frozenset({("start_song", "sequence_player"), ("start_sound", "sequence_player")})
@@ -660,6 +660,9 @@ SOUND_PAIRS_ACROSS_BLOCKS = True
 # step 6 (j): the players start_sound and take_sound_command hand each other, pointers both at once
 # (memory.STATE_PARAM_CYCLES: the closure of decompile.state_signatures only grows, so neither would be first)
 SOUND_PARAM_CYCLES = True
+# step 6 (k): LD (HL),0 then LDIR one byte on, as a memset of what it clears (memory.STATE_FILLS: sound_reset's
+# shared RAM below the V70's bookkeeping, playlist_command's halves of the players, clear_player's 31 bytes)
+SOUND_FILLS = True
 # step 6 (h): take_voice's stack slot, which keeps the free voice and at another time the oldest one (at its
 # allocation_order) and then the bent pitch, a slot for each (z80/pairs.split_slot_webs)
 SOUND_SLOT_WEBS = frozenset({"take_voice_screen_1", "take_voice_screen_2"})

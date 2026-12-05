@@ -184,8 +184,7 @@ void playlist_command(uint16_t queue_pointer, struct sequence_player *player, st
 		pushed_player = player;
 		cleared_player = pushed_player;
 		playlist_byte = 0u;
-		cleared_player->flags = 0u;
-		move_block(address_of(cleared_player), (uint16_t)(address_of(cleared_player) + 1u), 0x30u, 1u);
+		fill_block(cleared_player, 0u, 0x31u);
 		playlist = saved_playlist;
 		break;
 	case 0x003FF7u:
@@ -194,15 +193,13 @@ void playlist_command(uint16_t queue_pointer, struct sequence_player *player, st
 		{
 			z80_block(57, 7);
 			playlist_byte = 0u;
-			sound->sequence_players[8].flags = 0u;
-			move_block(SEQUENCE_PLAYER_ADDRESS(8), 0xF101u, 0x7FFu, 1u);
+			fill_block(&sound->sequence_players[8], 0u, 8u * sizeof sound->sequence_players[8]);
 		}
 		else
 		{
 			z80_block(67, 8);
 			playlist_byte = 0u;
-			sound->sequence_players[0].flags = 0u;
-			move_block(SEQUENCE_PLAYER_ADDRESS(0), 0xE901u, 0x7FFu, 1u);
+			fill_block(&sound->sequence_players[0], 0u, 8u * sizeof sound->sequence_players[0]);
 		}
 		z80_block(30, 3);
 		playlist = saved_playlist;
@@ -810,12 +807,8 @@ void select_channel_player(struct sequence_player *player, uint16_t *p_header, s
 /* Clears the player's bytes 00-30 (flags to playlist_high) and hands back its address. */
 struct sequence_player *clear_player(struct sequence_player *player)
 {
-	struct sequence_player *pushed_player = NULL;
-
 	z80_block(101, 11);
-	pushed_player = player;
-	player->flags = 0u;
-	move_block(address_of(player), (uint16_t)(address_of(pushed_player) + 1u), 0x30u, 1u);
+	fill_block(player, 0u, 0x31u);
 	return player;
 }
 

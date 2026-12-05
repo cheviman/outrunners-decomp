@@ -166,6 +166,15 @@ void move_block(uint16_t source, uint16_t destination, uint16_t count, bool upwa
 	z80.refresh += 2 * (rounds - 1);
 }
 
+void fill_block(void *place, uint8_t value, size_t count)
+{
+	uint8_t *const first = place;
+	const uint16_t address = (uint16_t)(0xe000 + (first - s32_board.shared_ram));
+
+	*first = value;
+	move_block(address, (uint16_t)(address + 1), (uint16_t)(count - 1), true);
+}
+
 void sound_invalid_jump(uint32_t address)
 {
 	if (s32_board.log)

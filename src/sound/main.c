@@ -19,8 +19,7 @@ void sound_reset(void)
 	z80_block(14, 2);
 	interrupts_off();
 	z80_block(201, 23);
-	sound->shared_ram_start = 0u;
-	move_block(shared_ram_start_ADDRESS, 0xE001u, 0x1DFFu, 1u);
+	fill_block(sound, 0u, 0x1E00u);
 	port_out(IRQ_VECTOR0_INPUT, 0u);
 	port_out(IRQ_VECTOR1_INPUT, 1u);
 	port_out(IRQ_VECTOR2_INPUT, 2u);

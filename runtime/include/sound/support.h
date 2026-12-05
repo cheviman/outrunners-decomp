@@ -151,6 +151,10 @@ extern const uint32_t sound_register_addresses[];
    round but the last takes 21 cycles more, and fetches its two opcode bytes again */
 void move_block(uint16_t source, uint16_t destination, uint16_t count, bool upward);
 
+/* LD (HL),value then LDIR with DE = HL + 1: 'count' bytes of the state from 'place' (a place of sound's), each the
+   byte before it, so all 'value', in the LDIR's time (move_block's, over the RAM it shares) */
+void fill_block(void *place, uint8_t value, size_t count);
+
 /* A jump through a table to an entry the table does not have: the original would run whatever is there */
 void sound_invalid_jump(uint32_t address);    /* the default of a switch on a jump table's index */
 
