@@ -678,6 +678,20 @@ _Static_assert(offsetof(struct sound, screen_pages) == 0x700, "screen_pages at i
 _Static_assert(offsetof(struct sound, sequence_players) == 0x900, "sequence_players at its place in the RAM it shares");
 extern struct sound *sound;
 
+/* the links into the state the C keeps as pointers where the original holds an address
+   (memory.STATE_HOST_LINKS): sound_project puts their addresses into the state's bytes, where the board
+   and the V70 read them, and sound_unproject takes them back (runtime/src/sound_cpu.c, around each run
+   of the program) */
+struct sound_host
+{
+	struct voice *next_voice;    /* E028 */
+};
+
+extern struct sound_host *sound_host;
+
+void sound_project(void);
+void sound_unproject(void);
+
 /* engine.c: the engine and tyre noise of each screen's car */
 void update_engine_screen_1(void);
 void update_engine_screen_2(void);

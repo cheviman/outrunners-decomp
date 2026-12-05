@@ -20,6 +20,7 @@ void sound_reset(void)
 	interrupts_off();
 	z80_block(201, 23);
 	fill_block(sound, 0u, 0x1E00u);
+	sound_host->next_voice = NULL;
 	port_out(IRQ_VECTOR0_INPUT, 0u);
 	port_out(IRQ_VECTOR1_INPUT, 1u);
 	port_out(IRQ_VECTOR2_INPUT, 2u);
@@ -167,7 +168,7 @@ void sound_init(void)
 	sound->screen_pages[0].midi_write = 0u;
 	sound->screen_1_midi_read = 0xFFu;
 	sound->screen_2_midi_read = 0xFFu;
-	sound->next_voice = VOICE_ADDRESS(0);
+	sound_host->next_voice = &sound->voices[0];
 	sound->screen_pages[0].tick_countdown = 1u;
 	sound->drum_timeout_wait = 0x8Cu;
 	sound->drum_timeout_spare = 0u;

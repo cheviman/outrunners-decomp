@@ -50,6 +50,10 @@ static uint64_t z80_time(uint64_t time)
 void sound_reset(void);
 void sound_irq(void);
 void sound_main_loop(void);
+/* the links into its RAM the program's C keeps as pointers (src/sound/host.c, tools/core/z80/host_links.py): their
+   addresses into the RAM's bytes, and back */
+void sound_project(void);
+void sound_unproject(void);
 
 static struct
 {
@@ -197,6 +201,10 @@ static void on_time_passes(uint64_t until)
 			z80.clock = z80_time(until);
 		return;
 	}
+	/* the program's C runs only here: before it, the links it keeps as pointers are taken from the RAM's bytes,
+	   which the V70 may have written (the memory test's patterns, put back); after it, their addresses go into
+	   them, so that the V70 and the state's hash read the original's bytes */
+	sound_unproject();
 	if (!z80.running)
 	{
 		z80.running = true;
@@ -204,6 +212,7 @@ static void on_time_passes(uint64_t until)
 	}
 	while (board_time(z80.clock) < until)
 		sound_main_loop();
+	sound_project();
 }
 
 static void on_sound_irq(bool asserted, uint8_t vector)

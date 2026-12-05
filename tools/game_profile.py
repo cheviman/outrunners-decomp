@@ -693,6 +693,10 @@ SOUND_LINK_TABLES |= frozenset({"instruments", "drum_kits", "bend_range_tables"}
 # ... a drum kit's note by the MIDI note, 0-7F (3 bytes a note): kit_note = drum_kits[kit] + note_index * 3u
 SOUND_LINK_MOVES.update({("play_midi_message_screen_1", "drum_kit_bytes"): "unsigned",
                          ("play_midi_message_screen_2", "drum_kit_bytes"): "unsigned"})
+# step 6 (v6): next_voice, the voice the free voice search starts from, a pointer the C keeps in the sound's host part
+# (sound_host->next_voice), whose address the generated sound_project puts into the shared RAM's bytes for the board
+# and the V70 (memory.STATE_HOST_LINKS; runtime/src/sound_cpu.c brackets each run of the program)
+SOUND_HOST_LINKS = frozenset({"next_voice"})
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches

@@ -1047,13 +1047,13 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 
 	drum_timeout = (uint8_t)velocity_then_timeout;
 	z80_block(33, 3);
-	voice = pointer_to(sound->next_voice);
+	voice = sound_host->next_voice;
 	voice_size = 9u;
 	voices_left = 0x18u;
 	for (;;)
 	{
 		z80_block(21, 3);
-		if ((uint8_t)address_of(voice) == 0xE8u)
+		if (voice == &sound->voices[24])
 		{
 			z80_cycles(7);
 			voice = reset_next_voice();
@@ -1064,7 +1064,7 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 		{
 			z80_block(58, 5);
 			pushed_voice = voice;
-			sound->next_voice = address_of(voice) + voice_size;
+			sound_host->next_voice = voice + 1;
 			new_voice_field = pushed_voice;
 			break;
 		}
@@ -1625,7 +1625,7 @@ struct voice *reset_next_voice(void)
 
 	z80_block(36, 3);
 	first_voice = &sound->voices[0];
-	sound->next_voice = VOICE_ADDRESS(0);
+	sound_host->next_voice = &sound->voices[0];
 	return first_voice;
 }
 
@@ -2642,13 +2642,13 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 
 	drum_timeout = (uint8_t)velocity_then_timeout;
 	z80_block(33, 3);
-	voice = pointer_to(sound->next_voice);
+	voice = sound_host->next_voice;
 	voice_size = 9u;
 	voices_left = 0x18u;
 	for (;;)
 	{
 		z80_block(21, 3);
-		if ((uint8_t)address_of(voice) == 0xE8u)
+		if (voice == &sound->voices[24])
 		{
 			z80_cycles(7);
 			voice = reset_next_voice();
@@ -2659,7 +2659,7 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 		{
 			z80_block(58, 5);
 			pushed_voice = voice;
-			sound->next_voice = address_of(voice) + voice_size;
+			sound_host->next_voice = voice + 1;
 			new_voice_field = pushed_voice;
 			break;
 		}
