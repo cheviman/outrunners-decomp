@@ -507,7 +507,7 @@ memory.NOTES = {
     "scoped": ["/* work RAM as one family of functions uses it (their scratch variables) */"],
     "tables": ["/* data in the program ROM the code reads */"],
     "hardware": ["/* the board's registers by their numbers: device_read8(NAME), device_write8(NAME, value)...; the address",
-                 "   of each is projection.c's (board_register_addresses), and device_address(NAME) where the code",
+                 "   of each is projection.c's (board_register_addresses), and register_place(NAME) where the code",
                  "   works a place out from one */"],
     "board": ["/* the board's memories the code uses as plain memory (the video RAM, the sprite RAM, the RAM the",
               "   sound program shares), by name: lvalues through board() */"],
@@ -547,6 +547,15 @@ memory.BOARD_ARRAY_HELPERS = True    # fill_halfwords and LINK_OF over the text 
 memory.ARRAY_INDEXES = {"text_layer": lambda number: f"TEXT_CELL({number % 64}, {number // 64})"}
 # step 5 (b): the board's registers by their numbers (enum board_register), their addresses only in projection.c
 memory.DEVICE_NUMBERS = True
+# step 5 (g): the C keeps places of the devices, DEVICE_PLACE(DEVICE, offset), not their addresses: each device's
+# window on the bus (runtime/src/machine.c), in the order of their numbers; the palettes in the screen's order, the
+# unit its number picks ((number << 19) | (number >> 13) | 0x600000: the screen's palette, PALETTE_1 + number)
+memory.DEVICE_PLACES = True
+memory.DEVICES = ((0x500000, 0x10, "SPRITE_CONTROLLER"), (0x600000, 0x10000, "PALETTE_1"),
+                  (0x680000, 0x10000, "PALETTE_2"), (0x610000, 0x10000, "MIXER_1"), (0x690000, 0x10000, "MIXER_2"),
+                  (0x801000, 0x4, "LINK_REGISTERS"), (0xC00000, 0x80, "IO_CHIP_1"), (0xC80000, 0x80, "IO_CHIP_2"),
+                  (0xD00000, 0x10, "INTERRUPT_CONTROLLER"), (0xD80000, 0x10, "RANDOM_NUMBERS"))
+memory.DEVICE_UNITS = {(0x600000, 19): "PALETTE_1"}
 # the video RAM and the sprite RAM are 16-bit words in the host's order (runtime/include/s32/machine.h): a byte
 # of the board's memories through board_byte, which finds its lane (game/support.h)
 memory.BOARD_BYTE_FUNCTION = pointers.BOARD_BYTE_FUNCTION = "board_byte"

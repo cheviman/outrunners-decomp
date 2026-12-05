@@ -377,6 +377,34 @@ GAME_NORETURN void board_outside(uint32_t address)
 	exit(3);
 }
 
+/* where on the bus a place of a device is (game/support.h): the device's start plus the offset; a place outside its
+   device stops the program */
+uint32_t device_address_of(uint32_t place)
+{
+	uint32_t device = place >> 16, offset = place & 0xFFFFu;
+
+	if (device == 0u || device >= board_device_windows_count || offset >= board_device_windows[device][1])
+	{
+		fprintf(stderr, "No device has the place %08X (frame %llu)\n", place, (unsigned long long)frames);
+		print_recent_calls();
+		exit(3);
+	}
+	return board_device_windows[device][0] + offset;
+}
+
+/* the place of the device that the bus address 'address' is in; an address no device has stops the program */
+uint32_t device_place_of(uint32_t address)
+{
+	uint32_t device;
+
+	for (device = 1u; device < board_device_windows_count; device++)
+		if (address - board_device_windows[device][0] < board_device_windows[device][1])
+			return DEVICE_PLACE(device, address - board_device_windows[device][0]);
+	fprintf(stderr, "No device is at %06X (frame %llu)\n", address & 0xffffff, (unsigned long long)frames);
+	print_recent_calls();
+	exit(3);
+}
+
 GAME_NORETURN void unknown_code(uint32_t address)
 {
 	fprintf(stderr, "No code at %06X (frame %llu)\n", address & 0xffffff, (unsigned long long)frames);

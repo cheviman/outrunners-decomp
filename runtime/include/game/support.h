@@ -231,6 +231,23 @@ extern const uint32_t board_register_addresses[];
 #define device_write16(name, data) mem_write16(device_address(name), data)
 #define device_write32(name, data) mem_write32(device_address(name), data)
 
+/* A place in a device of the board (ram.h's enum board_device): its number and the offset in it, never its address,
+   which only projection.c's board_device_windows has. Offsets fit in the low halfword, so a place moved within its
+   device, or with its low byte or halfword replaced (IN_PAGE, LINKED), is a place in the same device */
+#define DEVICE_PLACE(device, offset) (((uint32_t)(device) << 16) | (uint32_t)(offset))
+extern const uint32_t board_device_windows[][2];    /* (start, bytes) of each, by its number */
+extern const uint32_t board_device_windows_count;
+uint32_t device_address_of(uint32_t place);
+uint32_t device_place_of(uint32_t address);
+/* the place of a register of the board, by its number (enum board_register) */
+#define register_place(name)          device_place_of(device_address(name))
+#define device_read8_at(place)        mem_read8(device_address_of(place))
+#define device_read16_at(place)       mem_read16(device_address_of(place))
+#define device_read32_at(place)       mem_read32(device_address_of(place))
+#define device_write8_at(place, data)  mem_write8(device_address_of(place), data)
+#define device_write16_at(place, data) mem_write16(device_address_of(place), data)
+#define device_write32_at(place, data) mem_write32(device_address_of(place), data)
+
 #define DATA8(address)  (*(const uint8_t *)data_at(address))
 #define DATA16(address) (*(const uint16_t *)data_at(address))
 #define DATA32(address) (*(const uint32_t *)data_at(address))

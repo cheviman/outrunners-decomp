@@ -3,7 +3,7 @@
  *    Description: the test mode: its menu and pages (memory, volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    04-12-2026
+ *    Modified:    05-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1382,21 +1382,21 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 		cell = test_mode_draw_hex_number(position, colour, digit_count, cell);
 		controls_left--;
 	} while (controls_left != 0u);
-	port_a = device_address(IO_1_PORT_A);
-	port_b = 0xC80000u;
+	port_a = register_place(IO_1_PORT_A);
+	port_b = register_place(IO_2_PORT_A);
 	do
 	{
 		port_a = IN_PAGE(port_a, item[0]);
 		item++;
 		bit = item[0];
-		carry = (io_read32(port_a) & shl32(1u, (int)(bit))) != 0u;
+		carry = (device_read32_at(port_a) & shl32(1u, (int)(bit))) != 0u;
 		item++;
 		cell = ARRAY_LINK(video->text_layer, (item[0] | ((uint32_t)item[1] << 8u)));
 		cell_0_long = input_test_on_off_cells[carry];
 		cell[0] = (uint16_t)cell_0_long;
 		cell[1] = (uint16_t)(cell_0_long >> 16u);
 		port_b = IN_PAGE(port_b, (uint8_t)port_a);
-		carry = (io_read32(port_b) & shl32(1u, (int)(bit))) != 0u;
+		carry = (device_read32_at(port_b) & shl32(1u, (int)(bit))) != 0u;
 		item += 2;
 		cell = ARRAY_LINK(video->text_layer, (item[0] | ((uint32_t)item[1] << 8u)));
 		cell_0_long_2 = input_test_on_off_cells[carry];
@@ -1406,10 +1406,10 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 	} while ((int16_t)(item[0] | ((uint32_t)item[1] << 8u)) >= 0);
 	port_a = IN_PAGE(port_a, 8u);
 	port_b = IN_PAGE(port_b, (uint8_t)port_a);
-	test_switches = io_read8(port_a);
+	test_switches = device_read8_at(port_a);
 	port_a = IN_PAGE(port_a, 0xAu);
-	test_switches = test_switches & (io_read8(port_a) >> 4);
-	test_switches_b = io_read8(port_b) & (io_read8(IN_PAGE(port_b, (uint8_t)port_a)) >> 4);
+	test_switches = test_switches & (device_read8_at(port_a) >> 4);
+	test_switches_b = device_read8_at(port_b) & (device_read8_at(IN_PAGE(port_b, (uint8_t)port_a)) >> 4);
 	carry = (test_switches & 1u) != 0u;
 	item += 2;
 	cell = ARRAY_LINK(video->text_layer, (item[0] | ((uint32_t)item[1] << 8u)));
@@ -3749,7 +3749,7 @@ void test_mode_read_controls(void)
 	world->test_mode_page_cursor = (uint8_t)(test_mode_flags_long >> 16u);
 	world->test_mode_routine = (world->test_mode_routine & 0xFFFFFF00u) | ((test_mode_flags_long >> 24u) & 0xFFu);
 	bank_then_count = carry;
-	converter_input = device_address(ANALOG_INPUTS) + bank_then_count * 4u;
+	converter_input = register_place(ANALOG_INPUTS) + bank_then_count * 4u;
 	analog_input = pointer_to(test_mode_analog_inputs_ADDRESS + bank_then_count * 4u);
 	bank_then_count = (uint8_t)(0u - bank_then_count);
 	bank_then_count = (uint8_t)(bank_then_count + 2u);
@@ -3757,11 +3757,11 @@ void test_mode_read_controls(void)
 	do
 	{
 		reading = 0u;
-		io_write8(converter_input, 0xFFu);
+		device_write8_at(converter_input, 0xFFu);
 		bits_left = 8u;
 		do
 		{
-			converter_bits = io_read8(converter_input);
+			converter_bits = device_read8_at(converter_input);
 			carry = (uint8_t)(converter_bits * 2u) < converter_bits;
 			reading = (uint8_t)(reading * 2u + carry);
 			bits_left--;

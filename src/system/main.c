@@ -3,7 +3,7 @@
  *    Description: the machine's main program: the boot and its checks, the second task, the frame wait, the start of a game, a screen and the board, the reset
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    04-12-2026
+ *    Modified:    05-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -45,15 +45,15 @@ void boot(void)
 	mem_write8(0xE80001u, boot_e80000_bytes[1]);
 	mem_write8(0xE80002u, boot_e80000_bytes[2]);
 	mem_write8(0xE80003u, boot_e80000_bytes[3]);
-	destination = INTERRUPT_CONTROL;
+	destination = DEVICE_PLACE(INTERRUPT_CONTROLLER, 0u);
 	pair_count = 6u;
 	source = boot_interrupt_control_bytes;
 	do
 	{
-		io_write8(destination, source[0]);
+		device_write8_at(destination, source[0]);
 		source++;
 		destination++;
-		io_write8(destination, source[0]);
+		device_write8_at(destination, source[0]);
 		pair_count--;
 		source++;
 		destination++;

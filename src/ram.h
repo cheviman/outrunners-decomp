@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    04-12-2026
+ *    Modified:    05-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1022,7 +1022,7 @@ extern const void *kanji_font_data;
 #define kanji_font ((const uint8_t *)kanji_font_data)
 
 /* the board's registers by their numbers: device_read8(NAME), device_write8(NAME, value)...; the address
-   of each is projection.c's (board_register_addresses), and device_address(NAME) where the code
+   of each is projection.c's (board_register_addresses), and register_place(NAME) where the code
    works a place out from one */
 enum board_register
 {
@@ -1064,6 +1064,25 @@ enum board_register
 	IRQ_TIMER_1,
 	RANDOM_NUMBER,
 	BOARD_REGISTER_COUNT
+};
+
+/* the board's devices by their numbers: a place in one is DEVICE_PLACE(DEVICE, offset), read and
+   written through device_read8_at(place)...; where each is on the bus is projection.c's
+   (board_device_windows), the only place it is */
+enum board_device
+{
+	NO_DEVICE,
+	SPRITE_CONTROLLER,
+	PALETTE_1,
+	PALETTE_2,
+	MIXER_1,
+	MIXER_2,
+	LINK_REGISTERS,
+	IO_CHIP_1,
+	IO_CHIP_2,
+	INTERRUPT_CONTROLLER,
+	RANDOM_NUMBERS,
+	BOARD_DEVICE_COUNT
 };
 
 /* the board's memories the code uses as plain memory (the video RAM, the sprite RAM, the RAM the

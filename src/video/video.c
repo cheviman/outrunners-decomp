@@ -3,7 +3,7 @@
  *    Description: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    04-12-2026
+ *    Modified:    05-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -211,21 +211,21 @@ void init_sprite_chip(void)
 	const uint8_t *control_values = NULL;
 
 	device_write16(SPRITE_RENDER_REQUEST, sprite_control_mode);
-	control_register = SPRITE_CONTROL + 0x4u;
+	control_register = DEVICE_PLACE(SPRITE_CONTROLLER, 4u);
 	control_flip = sprite_control_flip;
 	control_values = sprite_control_rest;
 	if (game->eeprom.settings.flip_screen != 0u)
 		control_flip = control_flip ^ 3u;
-	io_write16(control_register, control_flip);
+	device_write16_at(control_register, control_flip);
 	control_register += 2u;
-	io_write16(control_register, control_values[0]);
+	device_write16_at(control_register, control_values[0]);
 	control_values++;
 	control_register += 2u;
-	io_write16(control_register, control_values[0]);
+	device_write16_at(control_register, control_values[0]);
 	control_values++;
 	control_register += 2u;
-	io_write16(control_register, control_values[0]);
-	io_write16(control_register + 2u, control_values[1]);
+	device_write16_at(control_register, control_values[0]);
+	device_write16_at(control_register + 2u, control_values[1]);
 	init_sprite_lists();
 }
 

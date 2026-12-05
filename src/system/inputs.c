@@ -3,7 +3,7 @@
  *    Description: the controls: the switches and the analog inputs (wheel, pedals), each seat's inputs and the screens' new presses
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    04-12-2026
+ *    Modified:    05-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -46,28 +46,28 @@ void read_switches_and_analog(void)
 	world->switches_released = old_switches & ~new_switches;
 	screen_turn = screen->index;
 	screen_turn = screen_turn & 1u;
-	converter = device_address(ANALOG_INPUTS) + screen_turn * 4u;
+	converter = register_place(ANALOG_INPUTS) + screen_turn * 4u;
 	raw_place = pointer_to(analog_raw_ADDRESS + screen_turn * 4u);
 	scaled_place = pointer_to(analog_inputs_ADDRESS + screen_turn * 4u);
 	inputs_left = analog_input_counts[screen_turn];
 	calibration = pointer_to(analog_calibration_addresses[screen_turn]);
 	do
 	{
-		io_write8(converter, 0xFFu);
-		reading = (uint16_t)(io_read8(converter) * 2u);
-		reading = (uint16_t)((reading & ~0xFFu) | io_read8(converter));
+		device_write8_at(converter, 0xFFu);
+		reading = (uint16_t)(device_read8_at(converter) * 2u);
+		reading = (uint16_t)((reading & ~0xFFu) | device_read8_at(converter));
 		reading = (uint16_t)(reading * 2u);
-		reading = (uint16_t)((reading & ~0xFFu) | io_read8(converter));
+		reading = (uint16_t)((reading & ~0xFFu) | device_read8_at(converter));
 		reading = (uint16_t)(reading * 2u);
-		reading = (uint16_t)((reading & ~0xFFu) | io_read8(converter));
+		reading = (uint16_t)((reading & ~0xFFu) | device_read8_at(converter));
 		reading = (uint16_t)(reading * 2u);
-		reading = (uint16_t)((reading & ~0xFFu) | io_read8(converter));
+		reading = (uint16_t)((reading & ~0xFFu) | device_read8_at(converter));
 		reading = (uint16_t)(reading * 2u);
-		reading = (uint16_t)((reading & ~0xFFu) | io_read8(converter));
+		reading = (uint16_t)((reading & ~0xFFu) | device_read8_at(converter));
 		reading = (uint16_t)(reading * 2u);
-		reading = (uint16_t)((reading & ~0xFFu) | io_read8(converter));
+		reading = (uint16_t)((reading & ~0xFFu) | device_read8_at(converter));
 		reading = (uint16_t)(reading * 2u);
-		reading = (uint16_t)((reading & ~0xFFu) | io_read8(converter));
+		reading = (uint16_t)((reading & ~0xFFu) | device_read8_at(converter));
 		reading = reading >> 7;
 		raw_place[0] = (uint8_t)reading;
 		calibration_low = calibration[0];
@@ -196,11 +196,11 @@ void queue_seat_inputs(void)
 
 	seat_screen = &game->screen_1;
 	seat_record = seat_1_buttons_ADDRESS;
-	io_chip = 0xC00000u;
+	io_chip = register_place(IO_1_PORT_A);
 	queue_screen_inputs(seat_screen, pointer_to(seat_record), io_chip);
 	seat_screen = &game->screen_2;
 	seat_record = seat_2_buttons_ADDRESS;
-	io_chip = 0xC80000u;
+	io_chip = register_place(IO_2_PORT_A);
 	queue_screen_inputs(seat_screen, pointer_to(seat_record), io_chip);
 }
 
@@ -215,7 +215,7 @@ void queue_screen_inputs(struct screen *seat_screen, struct seat_inputs *seat_re
 
 	if (game->eeprom.settings.isdn_mode != 0u)
 		seat_record = &host_of(seat_screen)->race_copy->link_inputs;
-	inputs = (uint8_t)~io_read8(io_chip + 2u);
+	inputs = (uint8_t)~device_read8_at(io_chip + 2u);
 	seat_inputs = (seat_record->buttons | ((uint32_t)seat_record->wheel << 8u) | ((uint32_t)seat_record->gas << 16u) | ((uint32_t)seat_record->brake << 24u));
 	input_write_place = seat_screen->input_write_place;
 	seat_screen->input_ring[(int32_t)input_write_place] = (uint16_t)(inputs << 8) | (uint8_t)seat_inputs;

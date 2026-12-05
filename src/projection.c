@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    04-12-2026
+ *    Modified:    05-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -361,6 +361,24 @@ const uint32_t board_register_addresses[BOARD_REGISTER_COUNT] =
 	0xD0000Au,    /* IRQ_TIMER_1 */
 	0xD80000u,    /* RANDOM_NUMBER */
 };
+
+/* where each device of the board is on its bus and how many bytes it has, by its number (enum
+   board_device): the only place it is */
+const uint32_t board_device_windows[BOARD_DEVICE_COUNT][2] =
+{
+	{0, 0},
+	{0x500000u, 0x10u},    /* SPRITE_CONTROLLER */
+	{0x600000u, 0x10000u},    /* PALETTE_1 */
+	{0x680000u, 0x10000u},    /* PALETTE_2 */
+	{0x610000u, 0x10000u},    /* MIXER_1 */
+	{0x690000u, 0x10000u},    /* MIXER_2 */
+	{0x801000u, 0x4u},    /* LINK_REGISTERS */
+	{0xC00000u, 0x80u},    /* IO_CHIP_1 */
+	{0xC80000u, 0x80u},    /* IO_CHIP_2 */
+	{0xD00000u, 0x10u},    /* INTERRUPT_CONTROLLER */
+	{0xD80000u, 0x10u},    /* RANDOM_NUMBERS */
+};
+const uint32_t board_device_windows_count = BOARD_DEVICE_COUNT;
 
 /* the families of the objects' fields that hold an address in the program ROM (memory.ROM_FIELDS), and the one
    of each function of game_functions[]: the family its name starts with, or, when that one holds no ROM
