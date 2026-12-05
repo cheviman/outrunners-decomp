@@ -724,8 +724,8 @@ uint16_t step_player(uint16_t queue_pointer, struct sequence_player *player_addr
 uint8_t chain_next_event(struct sequence_player *player, uint8_t data_byte);
 void clear_player_end_flag(struct screen_page *page);
 void poll_sound_commands(void);
-void take_sound_command(uint16_t player_address, struct screen_page *page, uint8_t command);
-void start_sound(uint16_t player, uint8_t command);
+void take_sound_command(struct sequence_player *player_address, struct screen_page *page, uint8_t command);
+void start_sound(struct sequence_player *player, uint8_t command);
 void start_song(struct sequence_player *player, uint8_t song);
 void start_sequence(uint16_t header, struct sequence_player *player);
 void select_channel_player(struct sequence_player *player, uint16_t *p_header, struct sequence_player **p_player);

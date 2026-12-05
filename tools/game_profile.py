@@ -657,6 +657,9 @@ SOUND_TEMPS = frozenset({("start_song", "sequence_player"), ("start_sound", "seq
 # ... and a byte of a split pair that holds the pair's on every way into a block is not put back there
 # (step_player's E before start_sound: z80/pairs.Splitter.same_at)
 SOUND_PAIRS_ACROSS_BLOCKS = True
+# step 6 (j): the players start_sound and take_sound_command hand each other, pointers both at once
+# (memory.STATE_PARAM_CYCLES: the closure of decompile.state_signatures only grows, so neither would be first)
+SOUND_PARAM_CYCLES = True
 # step 6 (h): take_voice's stack slot, which keeps the free voice and at another time the oldest one (at its
 # allocation_order) and then the bent pitch, a slot for each (z80/pairs.split_slot_webs)
 SOUND_SLOT_WEBS = frozenset({"take_voice_screen_1", "take_voice_screen_2"})

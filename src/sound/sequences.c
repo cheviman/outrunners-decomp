@@ -582,7 +582,7 @@ uint16_t step_player(uint16_t queue_pointer, struct sequence_player *player_addr
 		if (((player->flags >> 4) & 1u) != 0u)
 		{
 			z80_block(17, 1);
-			start_sound((uint16_t)address_of(playlist_player), playlist_byte);
+			start_sound(playlist_player, playlist_byte);
 			z80_block(20, 2);
 			queue_pointer = (uint32_t)queue_page << 8;
 			write_index = saved_write_index;
@@ -629,7 +629,7 @@ void poll_sound_commands(void)
 	{
 		z80_block(27, 2);
 		player_address = &sound->sequence_players[0];
-		take_sound_command((uint16_t)address_of(player_address), page, command);
+		take_sound_command(player_address, page, command);
 	}
 	z80_block(31, 4);
 	page = &sound->screen_pages[1];
@@ -638,13 +638,13 @@ void poll_sound_commands(void)
 	{
 		z80_block(27, 2);
 		player_address = &sound->sequence_players[8];
-		take_sound_command((uint16_t)address_of(player_address), page, command);
+		take_sound_command(player_address, page, command);
 	}
 	z80_block(10, 1);
 }
 
 /* Clears the screen's command byte and starts the command (start_sound). */
-void take_sound_command(uint16_t player_address, struct screen_page *page, uint8_t command)
+void take_sound_command(struct sequence_player *player_address, struct screen_page *page, uint8_t command)
 {
 	z80_block(10, 1);
 	page->command = 0u;
@@ -661,7 +661,7 @@ void take_sound_command(uint16_t player_address, struct screen_page *page, uint8
    and E0-FB playlists, 1E stops the music, 1F silences the screen, 20-8F an effect note on channel E,
    90-BF the channel players' effects, C0-CF sequences, D0-DB a sound set (CC 20), DC-DF and FC-FE
    channel A's and stop controls. */
-void start_sound(uint16_t player, uint8_t command)
+void start_sound(struct sequence_player *player, uint8_t command)
 {
 	uint8_t header_flags = 0, priority = 0, song = 0;
 	uint16_t command_header = 0, header = 0;
@@ -672,7 +672,7 @@ void start_sound(uint16_t player, uint8_t command)
 	command_header = sound_commands_ADDRESS;
 	command_header = read_table_word(command_header, command);
 	z80_block(29, 5);
-	swapped_player = record_in_page(player);
+	swapped_player = player;
 	header = command_header;
 	sequence_player = swapped_player;
 	header_flags = z80_read8(header);

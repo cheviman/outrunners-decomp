@@ -987,7 +987,7 @@ param  chain_next_event          a   data_byte
 param  chain_next_event          ix  player  sequence_player
 param  clear_player_end_flag     iy  page  screen_page
 param  take_sound_command        a   command
-param  take_sound_command        de  player_address
+param  take_sound_command        de  player_address  sequence_player
 param  take_sound_command        hl  page  screen_page
 param  start_sound               a   command
 param  start_sound               de  player  sequence_player
