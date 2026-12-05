@@ -488,6 +488,8 @@ _Static_assert(sizeof(struct register_value_pair) == 0x2, "struct register_value
 #define FM_FNUMBERS(address) ((const uint16_t *)sound_rom_at(address))
 #define FM_FNUMBER_RUNS(address) ((const uint16_t *)sound_rom_at(address))
 #define FM_REGISTER_NUMBERS(address) ((const uint8_t *)sound_rom_at(address))
+#define PITCH_BEND(address) ((uint16_t *)sound_ram_at(address))
+#define CHANNEL_CONTROLS(address) ((uint8_t *)sound_ram_at(address))
 #define INSTRUMENT_LINKS(address) ((const uint16_t *)sound_rom_at(address))
 #define INSTRUMENT_BYTES(address) ((const uint8_t *)sound_rom_at(address))
 #define BEND_RANGE_LINKS(address) ((const uint16_t *)sound_rom_at(address))
@@ -577,18 +579,18 @@ struct sound
 	uint8_t split_octave;
 	uint8_t note_number;
 	uint8_t pad_E02E[0x12];
-	uint16_t screen_1_pitch_bends;
-	uint8_t pad_E042[0x1E];
-	uint8_t screen_1_channel_controls[0x22];
+	uint16_t screen_1_pitch_bends[0x10];
+	uint8_t screen_1_channel_controls[0x10];
+	uint8_t pad_E070[0x12];
 	uint8_t screen_2_midi_read;
 	uint8_t pad_E083[0x5];
 	uint8_t screen_2_midi_status;
 	uint8_t pad_E089[0x13];
 	uint8_t screen_2_music_volume;
 	uint8_t pad_E09D[0x23];
-	uint16_t screen_2_pitch_bends;
-	uint8_t pad_E0C2[0x1E];
-	uint8_t screen_2_channel_controls[0x20];
+	uint16_t screen_2_pitch_bends[0x10];
+	uint8_t screen_2_channel_controls[0x10];
+	uint8_t pad_E0F0[0x10];
 	struct midi_queue midi_queues[2];
 	struct midi_part midi_parts[26];
 	uint8_t pad_E404[0xC];
@@ -760,7 +762,7 @@ uint8_t fade_player_volume(struct sequence_player *player, struct screen_page *p
 uint16_t next_sequence_byte(uint16_t position, struct sequence_player *player);
 
 /* voices.c: the YM3438's FM voices: starting a note, retuning, stopping, their volume and patches */
-void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t pitch_bends);
+void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t *pitch_bends);
 void retune_fm_voice(struct voice *voice, uint8_t chip_channel);
 void stop_fm_voice(struct voice *voice);
 void apply_fm_music_volume(uint8_t chip_channel, struct voice *voice_field, struct midi_part *part);
