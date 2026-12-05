@@ -663,6 +663,8 @@ SOUND_PARAM_CYCLES = True
 # step 6 (k): LD (HL),0 then LDIR one byte on, as a memset of what it clears (memory.STATE_FILLS: sound_reset's
 # shared RAM below the V70's bookkeeping, playlist_command's halves of the players, clear_player's 31 bytes)
 SOUND_FILLS = True
+# step 6 (l): step_player's ld l,0 then PUSH HL, the player's page, keeps the player (memory.STATE_PAGE_SLOTS)
+SOUND_PAGE_SLOTS = True
 # step 6 (h): take_voice's stack slot, which keeps the free voice and at another time the oldest one (at its
 # allocation_order) and then the bent pitch, a slot for each (z80/pairs.split_slot_webs)
 SOUND_SLOT_WEBS = frozenset({"take_voice_screen_1", "take_voice_screen_2"})

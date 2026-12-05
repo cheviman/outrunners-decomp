@@ -1420,7 +1420,7 @@ local stop_flagged_voices 000A51 s4 pushed_voice                    # PUSH HL: t
 local stop_flagged_voices 000A53 s5 saved_flags                     # the voice's flags, popped into voice_flags
 local start_fm_note 0012E6 s2 channel_pitch_bend                    # the channel's pitch bend (pitch_bends)
 local playlist_command 003FE7 s6 pushed_player                      # PUSH IX: the player, popped into HL to be cleared
-local step_player 004058 s2 player_page_start                       # the player's page, its low byte cleared
+local step_player 004058 s2 player_start                            # PUSH HL: the player, from its page's start (ld l,0), popped into IX
 local step_player 0041AB s4 pushed_player                           # PUSH IX: the player, popped into DE for start_song or start_sound
 local step_player 0041AA s10001 queue_page                          # the queue pointer's high byte, kept while the event is written
 

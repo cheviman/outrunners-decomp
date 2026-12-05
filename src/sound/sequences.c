@@ -226,9 +226,8 @@ uint16_t step_player(uint16_t queue_pointer, struct sequence_player *player_addr
 	uint8_t control_value = 0, controller_number = 0, data_byte = 0, delta_byte = 0, delta_time_left_high = 0, delta_time_left_low = 0, delta_time_low = 0, meta_51_value = 0, meta_bytes_left = 0, meta_type = 0, new_delta_high = 0, playlist_byte = 0, queued_byte = 0, status = 0, sysex_byte = 0, sysex_bytes_left = 0, system_status = 0, volume_value = 0, write_index = 0, zero_delta = 0;
 	uint16_t playlist = 0, position = 0;
 	struct sequence_player *delta_time_at = NULL, *player = NULL, *playlist_player = NULL, *sequence_player = NULL;
-	struct sequence_player *pushed_player = NULL;
+	struct sequence_player *player_start = NULL, *pushed_player = NULL;
 	uint8_t queue_page = 0, saved_write_index = 0;
-	uint16_t player_page_start = 0;
 	uint8_t controller = 0;
 	uint16_t delta_time_left = 0;
 
@@ -264,8 +263,8 @@ uint16_t step_player(uint16_t queue_pointer, struct sequence_player *player_addr
 		return queue_pointer;
 	}
 	z80_block(32, 4);
-	player_page_start = address_of(&sequence_player->delta_time_high) & ~0xFFu;
-	player = record_in_page(player_page_start);
+	player_start = sequence_player;
+	player = player_start;
 	for (;;)
 	{
 		z80_block(68, 7);
