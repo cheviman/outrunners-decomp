@@ -314,6 +314,7 @@ static uint32_t address_function(uint32_t address)
 
 /* the board's plain memories as the areas of the game's video and sound layer (memory.BOARD_AREAS):
    their bytes are the board's, which its devices read as the program runs */
+struct link_ram *link = (struct link_ram *)s32_board.comm_ram;
 struct shared_ram *shared = (struct shared_ram *)s32_board.shared_ram;
 struct sprite_ram *sprites = (struct sprite_ram *)s32_board.sprite_ram;
 struct video_ram *video = (struct video_ram *)s32_board.video_ram;
@@ -332,14 +333,6 @@ const uint32_t board_register_addresses[BOARD_REGISTER_COUNT] =
 	0x690040u,    /* MIXER_2_OFFSET_0_RED */
 	0x690044u,    /* MIXER_2_OFFSET_0_BLUE */
 	0x690048u,    /* MIXER_2_OFFSET_1_GREEN */
-	0x800000u,    /* LINK_MACHINE_COUNT */
-	0x800002u,    /* LINK_MACHINE_NUMBER */
-	0x800004u,    /* LINK_MASTER */
-	0x800006u,    /* LINK_RECORDS_SENT */
-	0x80000Au,    /* LINK_ENTRIES_CLOSED */
-	0x80000Cu,    /* LINK_BOARD_ERROR */
-	0x80000Eu,    /* LINK_SECOND_BUFFER */
-	0x800010u,    /* LINK_MESSAGE_KIND */
 	0x8006E1u,    /* LINK_ISDN_RECORDS_READY */
 	0x801000u,    /* LINK_BOARD_ON */
 	0x801002u,    /* LINK_BOARD_FLAGS */

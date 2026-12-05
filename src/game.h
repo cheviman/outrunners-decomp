@@ -567,7 +567,7 @@ uint32_t players_not_ready(void);
 struct course_record_entry *course_records_update(struct course_record_entry *record_entry);
 void link_receive_records(void);
 void link_isdn_receive_records(void);
-void link_copy_records_in(uint32_t record_count, uint32_t board_records, uint32_t race_records);
+void link_copy_records_in(uint32_t record_count, uint8_t *board_records, uint32_t race_records);
 void link_send_records(void);
 
 /* race/physics.c: the car's physics: the gears and torque curves, the controls, driving along the road, the engine, the road's drag and its edges, the wheels' effects */
@@ -819,7 +819,7 @@ uint16_t bookkeeping_checksum(uint32_t checksum, uint32_t block);
 /* system/inputs.c: the controls: the switches and the analog inputs (wheel, pedals), each seat's inputs and the screens' new presses */
 void read_switches_and_analog(void);
 void pack_seat_inputs(void);
-void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uint32_t *p_analog_place, uint32_t *p_link_place);
+void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uint8_t *link_place, uint32_t *p_analog_place, uint8_t **p_link_place);
 void queue_seat_inputs(void);
 void queue_screen_inputs(struct screen *seat_screen, struct seat_inputs *seat_record, uint32_t io_chip);
 uint32_t take_screen_inputs(void);

@@ -407,7 +407,7 @@ void game_mode_play(void)
 			if (zero)
 			{
 				if (screen->player == screen->host_player && game->eeprom.settings.isdn_mode == 0u)
-					device_write8(LINK_ENTRIES_CLOSED, 1u);
+					link->bytes[LINK_ENTRIES_CLOSED] = 1u;
 				screen->game_step++;
 			}
 		}

@@ -4721,12 +4721,13 @@ local pack_seat_inputs 000B1D,000B3F R2 port_a_on
 local pack_seat_inputs 000B35,000BB9 R0 seat_buttons
 local pack_seat_inputs 000B57 R1 other_seat_buttons
 local pack_seat_inputs 000B5A,000B79,000B7D,000B81,000B94,000BAF,000BB9 R10 analog_place
-local pack_seat_inputs 000BA1,000BAF,000BB9 R11 link_place
+local pack_seat_inputs 000BA1,000BAF,000BB9 R11 link_place link_bytes
 local pack_seat_inputs 000BA8,000BB2 R2 link_screen   # screen 1's, then screen 2's (R2 = their link_event, screen + 40)
 param link_send_seat_inputs R0 seat_buttons
 param link_send_seat_inputs R2 link_screen   # the seat's screen (R2 = its link_event, screen + 40)
 param link_send_seat_inputs R10 analog_place analog_values
-param link_send_seat_inputs R11 link_place
+param link_send_seat_inputs R11 link_place link_bytes
+handback link_send_seat_inputs R11 link_place link_bytes   # past the seat's bytes: the next seat's place
 local link_send_seat_inputs 000BC7 t1 wheel_input
 local link_send_seat_inputs 000BCD t1 gas_input
 local link_send_seat_inputs 000BD1 t1 brake_input
@@ -5819,6 +5820,7 @@ local link_receive_records 00E66C R1 record_count
 local link_receive_records 00E632,00E851,00E8D4 R1 pairs_left
 local link_receive_records 00E626,00E847,00E854,00E858,00E85C,00E860,00E864,00E868,00E86C,00E870,00E874,00E878,00E87C,00E880,00E884,00E888,00E88C,00E890,00E894,00E898,00E89C,00E8A0,00E8A4,00E8A8,00E8AC,00E8B0,00E8B4,00E8B8,00E8BC,00E8C0,00E8C4,00E8C8,00E8CC,00E8D0 R10 source race_record_words
 local link_receive_records 00E62D,00E667,00E84C,00E854,00E858,00E85C,00E860,00E864,00E868,00E86C,00E870,00E874,00E878,00E87C,00E880,00E884,00E888,00E88C,00E890,00E894,00E898,00E89C,00E8A0,00E8A4,00E8A8,00E8AC,00E8B0,00E8B4,00E8B8,00E8BC,00E8C0,00E8C4,00E8C8,00E8CC,00E8D0 R11 destination race_record_words
+local link_receive_records 00E660,00E677 R10 board_records link_bytes   # the link board's records (800020, or 800720), for link_copy_records_in
 local link_receive_records 00E657 t1 board_error
 local link_receive_records 00E66F t1 second_buffer
 local link_receive_records 00E854 t2 block_00
@@ -5888,13 +5890,13 @@ local link_receive_records 00E8D0 t4 bytes_FC
 # ======== locals (batch L3) ========
 # The link board's race records (link_isdn_receive_records, link_copy_records_in, link_send_records)
 param link_copy_records_in R1 record_count            # dbr R1 (00E840): the records to copy
-param link_copy_records_in R10 board_records          # the link board's memory (a byte in each halfword): 800600 (ISDN), 800020 or 800720
+param link_copy_records_in R10 board_records link_bytes   # the link board's memory (a byte in each halfword): 800600 (ISDN), 800020 or 800720
 param link_copy_records_in R11 race_records race_record_bytes   # where they go: 21E000 (ISDN), 20FC00 (race_copy)
 local link_isdn_receive_records 00E646 R1 record_count
-local link_isdn_receive_records 00E638 R10 board_records
+local link_isdn_receive_records 00E638 R10 board_records link_bytes
 local link_isdn_receive_records 00E63F R11 race_records
 local link_send_records 00E90D R1 record_count        # 2: this machine's two records
-local link_send_records 00E906 R11 board_records      # 800FE0 down: the link board's copy of them
+local link_send_records 00E906 R11 board_records link_bytes   # 800FE0 down: the link board's copy of them
 local link_send_records 00E8F8 t1 board_error         # "test.b 80000C": the link board's error byte
 # draw_object and its draw modes: the object's sprites go into the screen's sprite list at sprite_entry (the next
 # free 16-byte entry past sprite_list_last); the road modes take the object's segment from the road's projected
@@ -8103,6 +8105,7 @@ C00060  io  ANALOG_BANK  u8               # the A/D converter's bank of inputs f
 701FF6  io  bookkeeping_backup_seat_2_byte  u16
 701FFF  io  sound_program_hold  u8        # the sound program's main loop waits while it is not 0 (sound_main_loop); start_sound_program clears it
 # The link board (800000 on, a byte in each halfword; 801000 and 801002 its controls)
+elements link_bytes u8 board   # the link board's memory (800000-800FFF), a byte on the low lane of each halfword (runtime/src/machine.c: s32_board.comm_ram[0x800]): the race records the cabinets swap (link_send_records, link_copy_records_in), the seats' inputs on ISDN (link_send_seat_inputs), and the board's bytes symbols.txt names below; the odd byte 8006E1 is no value of it
 801000  io  LINK_BOARD_ON  u8            # 1 the link board on, 0 off (network_check, network_check_isdn)
 801002  io  LINK_BOARD_FLAGS  u8          # bit 0 this program's flag, bit 7 the board's (network_check_wait_board waits for it)
 800000  io  LINK_MACHINE_COUNT  u8        # the machines on the link, which the board writes there (network_check_join, network_check_wait_isdn); first the greeting V70
@@ -8440,9 +8443,6 @@ elements race_record_bytes u8 ram
 # and the first letter are the first one's two halves, as the V70 holds them on any processor
 field backup_course_record 00 model_and_initial u16   # the car's model (its low byte: negative, none) and the name's first letter
 field backup_course_record 02 name_rest u16           # the name's other two letters
-# The link board's race records link_receive_records hands to link_copy_records_in (800020, or 800720): a device's
-# memory, untyped
-local link_receive_records 00E660,00E677 R10 source
 # players_not_ready: the host's racer_count (1F), then the players in race order after it
 local players_not_ready 00DED9 R0 race
 local players_not_ready 00DEE0,00DEE3 R0 race race_order_players

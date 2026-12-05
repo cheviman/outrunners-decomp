@@ -491,7 +491,7 @@ void network_check_result(uint32_t machine)
 		print_text_layer(text);
 		text = machine_id_text;
 		print_text_layer(text);
-		isdn_machine_id = device_read8(LINK_MACHINE_NUMBER);
+		isdn_machine_id = link->bytes[LINK_MACHINE_NUMBER];
 		video->text_layer[TEXT_CELL(27, 14)] = (isdn_machine_id + 0x30u) | 0x6000u;
 		frames_left = 0x80u;
 		do
@@ -517,7 +517,7 @@ void network_check_result(uint32_t machine)
 		clear_text_layer();
 		return;
 	}
-	board_master = device_read8(LINK_MASTER);
+	board_master = link->bytes[LINK_MASTER];
 	if (board_master == 0u)
 	{
 		text = slave_machine_text;
@@ -526,7 +526,7 @@ void network_check_result(uint32_t machine)
 		print_text_layer(text);
 		text = machine_id_text;
 		print_text_layer(text);
-		slave_machine_id = device_read8(LINK_MACHINE_NUMBER);
+		slave_machine_id = link->bytes[LINK_MACHINE_NUMBER];
 		video->text_layer[TEXT_CELL(27, 14)] = (slave_machine_id + 0x30u) | 0x6000u;
 		frames_left = 0x80u;
 		do
@@ -544,7 +544,7 @@ void network_check_result(uint32_t machine)
 	print_text_layer(text);
 	text = machine_id_text;
 	print_text_layer(text);
-	master_machine_id = device_read8(LINK_MACHINE_NUMBER);
+	master_machine_id = link->bytes[LINK_MACHINE_NUMBER];
 	video->text_layer[TEXT_CELL(27, 14)] = (master_machine_id + 0x30u) | 0x6000u;
 	frames_left = 0x80u;
 	do
@@ -740,7 +740,7 @@ uint32_t network_check_wait_isdn(uint32_t left_caller)
 		}
 		text_record = wait_text;
 		network_check_blink_text(text_record);
-		board_machines = device_read8(LINK_MACHINE_COUNT);
+		board_machines = link->bytes[LINK_MACHINE_COUNT];
 	} while (board_machines == 0u);
 	world->link_wait_frames = 0x3Cu;
 	do
@@ -1176,7 +1176,7 @@ uint32_t race_entries_update(uint32_t entry_place)
 					SCREEN(entry_place - 0x304u)->accepted_players[5] = 0u;
 					SCREEN(entry_place - 0x304u)->accepted_players[6] = 0u;
 					SCREEN(entry_place - 0x304u)->accepted_players[7] = 0u;
-					device_write8(LINK_ENTRIES_CLOSED, 1u);
+					link->bytes[LINK_ENTRIES_CLOSED] = 1u;
 					entry_place += 4u;
 				}
 			}
@@ -1614,7 +1614,9 @@ struct course_record_entry *course_records_update(struct course_record_entry *re
    80000E is set), or link_lost when its error byte 80000C is set. */
 void link_receive_records(void)
 {
-	uint32_t destination = 0, pairs_left = 0, record_count = 0, source = 0;
+	uint32_t destination = 0, pairs_left = 0, record_count = 0;
+	uint8_t *board_records = NULL;
+	uint32_t *source = NULL;
 	uint8_t board_error = 0, second_buffer = 0;
 	uint32_t block_F0 = 0, bytes_F4 = 0, block_F8 = 0, bytes_FC = 0;
 
@@ -1622,32 +1624,32 @@ void link_receive_records(void)
 	{
 		if (world->link_failed == 0u && world->link_off == 0u)
 		{
-			board_error = device_read8(LINK_BOARD_ERROR);
+			board_error = link->bytes[LINK_BOARD_ERROR];
 			if (board_error != 0u)
 			{
 				link_lost();
 				return;
 			}
-			source = 0x800020u;
+			board_records = &link->bytes[0x10];
 			destination = RACE_COPY_1;
 			record_count = 8u;
-			second_buffer = device_read8(LINK_SECOND_BUFFER);
+			second_buffer = link->bytes[LINK_SECOND_BUFFER];
 			if (second_buffer == 0u)
 			{
-				link_copy_records_in(record_count, source, destination);
+				link_copy_records_in(record_count, board_records, destination);
 				return;
 			}
-			source += 0x700u;
-			link_copy_records_in(record_count, source, destination);
+			board_records = board_records + 896;
+			link_copy_records_in(record_count, board_records, destination);
 			return;
 		}
-		source = RACE_1;
+		source = pointer_to(RACE_1);
 		destination = RACE_COPY_1;
 		pairs_left = 1u;
 	}
 	else
 	{
-		source = address_of(&game->isdn_races[0]);
+		source = pointer_to(address_of(&game->isdn_races[0]));
 		destination = RACE_COPY_1;
 		pairs_left = 4u;
 	}
@@ -1657,18 +1659,18 @@ void link_receive_records(void)
 		{
 			block_F0 = destination;
 			destination += 8u;
-			bytes_F4 = RACE_RECORD_WORDS(source)[1];
-			RACE_RECORD_WORDS(block_F0)[0] = RACE_RECORD_WORDS(source)[0];
+			bytes_F4 = source[1];
+			RACE_RECORD_WORDS(block_F0)[0] = source[0];
 			RACE_RECORD_WORDS(block_F0)[1] = bytes_F4;
-			source += 8u;
+			source += 2;
 		}
 		block_F8 = destination;
 		destination += 8u;
-		bytes_FC = RACE_RECORD_WORDS(source)[1];
-		RACE_RECORD_WORDS(block_F8)[0] = RACE_RECORD_WORDS(source)[0];
+		bytes_FC = source[1];
+		RACE_RECORD_WORDS(block_F8)[0] = source[0];
 		RACE_RECORD_WORDS(block_F8)[1] = bytes_FC;
 		pairs_left--;
-		source += 8u;
+		source += 2;
 	} while (pairs_left != 0u);
 }
 
@@ -1676,10 +1678,11 @@ void link_receive_records(void)
    link_receive_records takes them; the link interrupt (int_vector_44) does it on the board's command 3. */
 void link_isdn_receive_records(void)
 {
-	uint32_t board_records = 0, record_count = 0;
+	uint32_t record_count = 0;
+	uint8_t *board_records = NULL;
 	struct race *race_records = NULL;
 
-	board_records = 0x800600u;
+	board_records = &link->bytes[0x300];
 	race_records = &game->isdn_races[0];
 	record_count = 8u;
 	link_copy_records_in(record_count, board_records, address_of(race_records));
@@ -1687,20 +1690,20 @@ void link_isdn_receive_records(void)
 
 /* Copies R1 race records from the link board's memory at R10 (a byte in each halfword) to R11: their
    first 70 bytes, 80 apart. */
-void link_copy_records_in(uint32_t record_count, uint32_t board_records, uint32_t race_records)
+void link_copy_records_in(uint32_t record_count, uint8_t *board_records, uint32_t race_records)
 {
 	do
 	{
 		for (uint32_t repeat = 0; repeat < 111u; repeat++)
 		{
-			RACE_RECORD_BYTES(race_records)[0] = (uint8_t)io_read16(board_records);
+			RACE_RECORD_BYTES(race_records)[0] = board_records[0];
 			race_records++;
-			board_records += 2u;
+			board_records++;
 		}
-		RACE_RECORD_BYTES(race_records)[0] = (uint8_t)io_read16(board_records);
+		RACE_RECORD_BYTES(race_records)[0] = board_records[0];
 		race_records += 0x11u;
 		record_count--;
-		board_records += 2u;
+		board_records++;
 	} while (record_count != 0u);
 }
 
@@ -1710,7 +1713,8 @@ void link_copy_records_in(uint32_t record_count, uint32_t board_records, uint32_
    nothing sets). */
 void link_send_records(void)
 {
-	uint32_t board_records = 0, record_count = 0;
+	uint32_t record_count = 0;
+	uint8_t *board_records = NULL;
 	struct race *race = NULL;
 	uint8_t board_error = 0;
 
@@ -1719,244 +1723,244 @@ void link_send_records(void)
 		world->link_wait_frames = world->link_wait_frames_start;
 		if (world->link_failed != 0u || world->link_off != 0u)
 			return;
-		board_error = device_read8(LINK_BOARD_ERROR);
+		board_error = link->bytes[LINK_BOARD_ERROR];
 		if (board_error != 0u)
 		{
 			link_lost();
 			return;
 		}
 		race = &game->race_copies[0];
-		board_records = 0x800FE0u;
+		board_records = &link->bytes[0x7F0];
 		record_count = 2u;
 		do
 		{
 			race--;
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.race_time >> 24u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.race_time >> 16u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.race_time >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.race_time);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.time_left >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.time_left);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.pass_time >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.pass_time);
-			board_records -= 2u;
-			io_write16(board_records, race->state.pass_branch);
-			board_records -= 2u;
-			io_write16(board_records, race->state.pass_order);
-			board_records -= 2u;
-			io_write16(board_records, race->state.pass_checkpoint);
-			board_records -= 2u;
-			io_write16(board_records, race->state.pass_player);
-			board_records -= 2u;
-			io_write16(board_records, race->state.pass_count);
-			board_records -= 2u;
-			io_write16(board_records, race->state.stage);
-			board_records -= 2u;
-			io_write16(board_records, race->state.pass_seen);
-			board_records -= 2u;
-			io_write16(board_records, race->state.stage_count);
-			board_records -= 2u;
-			io_write16(board_records, race->state.published);
-			board_records -= 2u;
-			io_write16(board_records, race->state.finished);
-			board_records -= 2u;
-			io_write16(board_records, race->state.started);
-			board_records -= 2u;
-			io_write16(board_records, race->state.ready);
-			board_records -= 2u;
-			io_write16(board_records, race->state.link_pad_5B);
-			board_records -= 2u;
-			io_write16(board_records, race->state.link_pad_5A);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.car_flags >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.car_flags);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.bounce_height >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.bounce_height);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.segment_pitch >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.segment_pitch);
-			board_records -= 2u;
-			io_write16(board_records, race->state.hard_acceleration);
-			board_records -= 2u;
-			io_write16(board_records, race->state.wheel_effect_2);
-			board_records -= 2u;
-			io_write16(board_records, race->state.wheel_effect_1);
-			board_records -= 2u;
-			io_write16(board_records, race->state.wheel_effect_sides);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.sideways_speed >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.sideways_speed);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.speed >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.speed);
-			board_records -= 2u;
-			io_write16(board_records, race->state.view_slot);
-			board_records -= 2u;
-			io_write16(board_records, race->state.frame);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.car_choice_and_model >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.car_choice_and_model);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.window_segment >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.window_segment);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.road_x >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.road_x);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.segment >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.segment);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.segment_fraction >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.segment_fraction);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.palette >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.palette);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.animation >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.animation);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.world_z >> 24u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.world_z >> 16u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.world_z >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.world_z);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.world_y >> 24u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.world_y >> 16u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.world_y >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.world_y);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.world_x >> 24u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.world_x >> 16u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->state.world_x >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->state.world_x);
-			board_records -= 2u;
-			io_write16(board_records, race->link_inputs.brake);
-			board_records -= 2u;
-			io_write16(board_records, race->link_inputs.gas);
-			board_records -= 2u;
-			io_write16(board_records, race->link_inputs.wheel);
-			board_records -= 2u;
-			io_write16(board_records, race->link_inputs.buttons);
-			board_records -= 2u;
-			io_write16(board_records, race->link_status);
-			board_records -= 2u;
-			io_write16(board_records, race->players_other_side);
-			board_records -= 2u;
-			io_write16(board_records, race->players_this_side);
-			board_records -= 2u;
-			io_write16(board_records, race->game_over);
-			board_records -= 2u;
-			io_write16(board_records, race->race_order[7]);
-			board_records -= 2u;
-			io_write16(board_records, race->race_order[6]);
-			board_records -= 2u;
-			io_write16(board_records, race->race_order[5]);
-			board_records -= 2u;
-			io_write16(board_records, race->race_order[4]);
-			board_records -= 2u;
-			io_write16(board_records, race->race_order[3]);
-			board_records -= 2u;
-			io_write16(board_records, race->race_order[2]);
-			board_records -= 2u;
-			io_write16(board_records, race->race_order[1]);
-			board_records -= 2u;
-			io_write16(board_records, race->race_order[0]);
-			board_records -= 2u;
-			io_write16(board_records, race->racer_count);
-			board_records -= 2u;
-			io_write16(board_records, race->entrant);
-			board_records -= 2u;
-			io_write16(board_records, race->entry_serial);
-			board_records -= 2u;
-			io_write16(board_records, race->entry_serial_seen);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->entry_frames >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->entry_frames);
-			board_records -= 2u;
-			io_write16(board_records, race->entry_request);
-			board_records -= 2u;
-			io_write16(board_records, race->record_course);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->finish_time >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->finish_time);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)(race->record_name_rest >> 8u));
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->record_name_rest);
-			board_records -= 2u;
-			io_write16(board_records, race->record_name);
-			board_records -= 2u;
-			io_write16(board_records, race->record_model);
-			board_records -= 2u;
-			io_write16(board_records, race->record_serial);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->master_time_difficulty[5]);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->master_time_difficulty[4]);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->master_time_difficulty[3]);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->master_time_difficulty[2]);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->master_time_difficulty[1]);
-			board_records -= 2u;
-			io_write16(board_records, (uint8_t)race->master_time_difficulty[0]);
-			board_records -= 2u;
-			io_write16(board_records, race->master_game_difficulty);
-			board_records -= 2u;
-			io_write16(board_records, race->master_free_play);
-			board_records -= 2u;
-			io_write16(board_records, race->master_coin_setting);
-			board_records -= 2u;
-			io_write16(board_records, race->master_bonus_adder);
-			board_records -= 2u;
-			io_write16(board_records, race->master_first_chute_multiplier);
-			board_records -= 2u;
-			io_write16(board_records, race->master_coins_per_credit);
-			board_records -= 2u;
-			io_write16(board_records, race->master_steering_wheel_reaction);
-			board_records -= 2u;
-			io_write16(board_records, race->master_advertise_sound);
-			board_records -= 2u;
-			io_write16(board_records, race->car_number);
-			board_records -= 2u;
-			io_write16(board_records, race->player);
-			board_records -= 2u;
-			io_write16(board_records, race->machine);
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.race_time >> 24u);
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.race_time >> 16u);
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.race_time >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.race_time;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.time_left >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.time_left;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.pass_time >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.pass_time;
+			board_records--;
+			board_records[0] = race->state.pass_branch;
+			board_records--;
+			board_records[0] = race->state.pass_order;
+			board_records--;
+			board_records[0] = race->state.pass_checkpoint;
+			board_records--;
+			board_records[0] = race->state.pass_player;
+			board_records--;
+			board_records[0] = race->state.pass_count;
+			board_records--;
+			board_records[0] = race->state.stage;
+			board_records--;
+			board_records[0] = race->state.pass_seen;
+			board_records--;
+			board_records[0] = race->state.stage_count;
+			board_records--;
+			board_records[0] = race->state.published;
+			board_records--;
+			board_records[0] = race->state.finished;
+			board_records--;
+			board_records[0] = race->state.started;
+			board_records--;
+			board_records[0] = race->state.ready;
+			board_records--;
+			board_records[0] = race->state.link_pad_5B;
+			board_records--;
+			board_records[0] = race->state.link_pad_5A;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.car_flags >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.car_flags;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.bounce_height >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.bounce_height;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.segment_pitch >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.segment_pitch;
+			board_records--;
+			board_records[0] = race->state.hard_acceleration;
+			board_records--;
+			board_records[0] = race->state.wheel_effect_2;
+			board_records--;
+			board_records[0] = race->state.wheel_effect_1;
+			board_records--;
+			board_records[0] = race->state.wheel_effect_sides;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.sideways_speed >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.sideways_speed;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.speed >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.speed;
+			board_records--;
+			board_records[0] = race->state.view_slot;
+			board_records--;
+			board_records[0] = race->state.frame;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.car_choice_and_model >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.car_choice_and_model;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.window_segment >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.window_segment;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.road_x >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.road_x;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.segment >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.segment;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.segment_fraction >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.segment_fraction;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.palette >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.palette;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.animation >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.animation;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.world_z >> 24u);
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.world_z >> 16u);
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.world_z >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.world_z;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.world_y >> 24u);
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.world_y >> 16u);
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.world_y >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.world_y;
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.world_x >> 24u);
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.world_x >> 16u);
+			board_records--;
+			board_records[0] = (uint8_t)(race->state.world_x >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->state.world_x;
+			board_records--;
+			board_records[0] = race->link_inputs.brake;
+			board_records--;
+			board_records[0] = race->link_inputs.gas;
+			board_records--;
+			board_records[0] = race->link_inputs.wheel;
+			board_records--;
+			board_records[0] = race->link_inputs.buttons;
+			board_records--;
+			board_records[0] = race->link_status;
+			board_records--;
+			board_records[0] = race->players_other_side;
+			board_records--;
+			board_records[0] = race->players_this_side;
+			board_records--;
+			board_records[0] = race->game_over;
+			board_records--;
+			board_records[0] = race->race_order[7];
+			board_records--;
+			board_records[0] = race->race_order[6];
+			board_records--;
+			board_records[0] = race->race_order[5];
+			board_records--;
+			board_records[0] = race->race_order[4];
+			board_records--;
+			board_records[0] = race->race_order[3];
+			board_records--;
+			board_records[0] = race->race_order[2];
+			board_records--;
+			board_records[0] = race->race_order[1];
+			board_records--;
+			board_records[0] = race->race_order[0];
+			board_records--;
+			board_records[0] = race->racer_count;
+			board_records--;
+			board_records[0] = race->entrant;
+			board_records--;
+			board_records[0] = race->entry_serial;
+			board_records--;
+			board_records[0] = race->entry_serial_seen;
+			board_records--;
+			board_records[0] = (uint8_t)(race->entry_frames >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->entry_frames;
+			board_records--;
+			board_records[0] = race->entry_request;
+			board_records--;
+			board_records[0] = race->record_course;
+			board_records--;
+			board_records[0] = (uint8_t)(race->finish_time >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->finish_time;
+			board_records--;
+			board_records[0] = (uint8_t)(race->record_name_rest >> 8u);
+			board_records--;
+			board_records[0] = (uint8_t)race->record_name_rest;
+			board_records--;
+			board_records[0] = race->record_name;
+			board_records--;
+			board_records[0] = race->record_model;
+			board_records--;
+			board_records[0] = race->record_serial;
+			board_records--;
+			board_records[0] = (uint8_t)race->master_time_difficulty[5];
+			board_records--;
+			board_records[0] = (uint8_t)race->master_time_difficulty[4];
+			board_records--;
+			board_records[0] = (uint8_t)race->master_time_difficulty[3];
+			board_records--;
+			board_records[0] = (uint8_t)race->master_time_difficulty[2];
+			board_records--;
+			board_records[0] = (uint8_t)race->master_time_difficulty[1];
+			board_records--;
+			board_records[0] = (uint8_t)race->master_time_difficulty[0];
+			board_records--;
+			board_records[0] = race->master_game_difficulty;
+			board_records--;
+			board_records[0] = race->master_free_play;
+			board_records--;
+			board_records[0] = race->master_coin_setting;
+			board_records--;
+			board_records[0] = race->master_bonus_adder;
+			board_records--;
+			board_records[0] = race->master_first_chute_multiplier;
+			board_records--;
+			board_records[0] = race->master_coins_per_credit;
+			board_records--;
+			board_records[0] = race->master_steering_wheel_reaction;
+			board_records--;
+			board_records[0] = race->master_advertise_sound;
+			board_records--;
+			board_records[0] = race->car_number;
+			board_records--;
+			board_records[0] = race->player;
+			board_records--;
+			board_records[0] = race->machine;
 			record_count--;
 		} while (record_count != 0u);
-		device_write8(LINK_RECORDS_SENT, 0xFFu);
+		link->bytes[LINK_RECORDS_SENT] = 0xFFu;
 	}
 }

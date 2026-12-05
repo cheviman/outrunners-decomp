@@ -48,9 +48,9 @@ pointers.VARIABLE_BLOCKS = {0x20E600: 0x80,      # the settings, which the test 
                             0x20E716: 0x19}      # the memory test's results, which it writes through R20
 pointers.WORK_RAM = (0x200000, 0x220000)
 # the board's devices (runtime/src/machine.c): the sprite control, the two screens' palettes and mixers, the
-# link board (its memory is a byte on each halfword), the two I/O chips, the interrupt controller, the
-# random number generator
-pointers.DEVICE_AREAS = ((0x500000, 0x500010), (0x600000, 0x700000), (0x800000, 0x801004),
+# link board's registers (its memory, a byte on each halfword, is an area: memory.HALF_AREAS), the two I/O chips,
+# the interrupt controller, the random number generator
+pointers.DEVICE_AREAS = ((0x500000, 0x500010), (0x600000, 0x700000), (0x801000, 0x801004),
                          (0xC00000, 0xD00010), (0xD80000, 0xD80010))
 pointers.BASE_KINDS = {0x208000: ("screen", 0), 0x218000: ("screen", 0)}
 pointers.PAGE_LINK_KINDS = {"screen": ("object", 0)}
@@ -512,17 +512,21 @@ memory.NOTES = {
     "board": ["/* the board's memories the code uses as plain memory (the video RAM, the sprite RAM, the RAM the",
               "   sound program shares), by name: lvalues through board() */"],
     "areas": ["/* the board's plain memories as the areas of the game's video and sound layer: the video RAM, the",
-              "   sprite RAM and the RAM the sound program shares, each a structure with its variables at their places",
+              "   sprite RAM, the RAM the sound program shares and the link board's memory, each a structure with its",
+              "   variables at their places",
               "   (memory.BOARD_AREAS); their bytes are the board's own, which its devices read as the program runs",
               "   (projection.c points them there) */"],
 }
-memory.PLAIN_HARDWARE = ("VIDEO", "SPRITE_RAM", "SOUND")
+# the link board's memory (runtime/src/machine.c: s32_board.comm_ram, a byte on the low lane of each halfword)
+memory.HARDWARE = memory.HARDWARE + [(0x800000, 0x801000, "LINK")]
+memory.PLAIN_HARDWARE = ("VIDEO", "SPRITE_RAM", "SOUND", "LINK")
 # step 5 (a): the board's memories as areas the C names its variables in (video->video_control), their bytes the
 # board's (s32/machine.h); the video RAM and the sprite RAM keep 16-bit words in the host's order: a byte there at
 # its lane (BYTE_LANES)
 memory.BOARD_AREAS = {"VIDEO": ("video", "video_ram", "s32_board.video_ram"),
                       "SPRITE_RAM": ("sprites", "sprite_ram", "s32_board.sprite_ram"),
-                      "SOUND": ("shared", "shared_ram", "s32_board.shared_ram")}
+                      "SOUND": ("shared", "shared_ram", "s32_board.shared_ram"),
+                      "LINK": ("link", "link_ram", "s32_board.comm_ram")}
 memory.LANE_AREAS = frozenset(("VIDEO", "SPRITE_RAM"))
 # (TEXT_CELL is a cell's number in video->text_layer since step 5 (d), no place)
 memory.BOARD_PLACE_NAMES = ("VIDEO_RAM", "TEXT_LAYER", "SPRITE_RAM", "SOUND_RAM")
@@ -530,9 +534,15 @@ memory.BOARD_PLACE_NAMES = ("VIDEO_RAM", "TEXT_LAYER", "SPRITE_RAM", "SOUND_RAM"
 # shares, which the C reaches by the screen's number (shared->screen_sound_pages[sound_page].engine_revs) where the
 # original keeps the number shifted to the page's offset in a variable (decompiler/block_numbers.py)
 memory.BOARD_BLOCKS = ((0x700700, "screen_sound_pages", "screen_sound_page", 2),
-                      (0x31F000, "text_layer", "text_layer_cells", 0x780))
+                      (0x31F000, "text_layer", "text_layer_cells", 0x780),
+                      (0x800000, "bytes", "link_bytes", 0x800))
 # step 5 (d): the text layer's cells by their column and row (game/support.h: TEXT_CELL(column, row), 64 a row)
 memory.BOARD_POINTERS = True
+# step 5 (f): the link board's memory, a byte for each halfword of address (link->bytes[n]: a halfword written there
+# keeps its low byte, one read is 0xFF00 and the byte), its bytes symbols.txt names by their numbers
+# (link->bytes[LINK_BOARD_ERROR]); the odd 8006E1 (LINK_ISDN_RECORDS_READY) and 801000-801003 stay registers
+memory.HALF_AREAS = frozenset(("LINK",))
+memory.ARRAY_NAMES = frozenset(("bytes",))
 memory.BOARD_ARRAY_HELPERS = True    # fill_halfwords and LINK_OF over the text layer's cells
 memory.ARRAY_INDEXES = {"text_layer": lambda number: f"TEXT_CELL({number % 64}, {number // 64})"}
 # step 5 (b): the board's registers by their numbers (enum board_register), their addresses only in projection.c

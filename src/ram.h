@@ -1036,14 +1036,6 @@ enum board_register
 	MIXER_2_OFFSET_0_RED,
 	MIXER_2_OFFSET_0_BLUE,
 	MIXER_2_OFFSET_1_GREEN,
-	LINK_MACHINE_COUNT,
-	LINK_MACHINE_NUMBER,
-	LINK_MASTER,
-	LINK_RECORDS_SENT,
-	LINK_ENTRIES_CLOSED,
-	LINK_BOARD_ERROR,
-	LINK_SECOND_BUFFER,
-	LINK_MESSAGE_KIND,
 	LINK_ISDN_RECORDS_READY,
 	LINK_BOARD_ON,
 	LINK_BOARD_FLAGS,
@@ -4815,6 +4807,7 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define COIN_CHUTE(address) ((const struct coin_chute *)data_at(address))
 #define COIN_CHUTE_VARIANT(address) ((const struct coin_chute_variant *)data_at(address))
 #define SEAT_INPUTS(address) ((struct seat_inputs *)ram(address))
+#define LINK_BYTES(address) ((uint8_t *)board_byte(address))
 #define UNPACK_REQUEST(address) ((struct unpack_request *)ram(address))
 #define PACKED_BYTES(address) ((const uint8_t *)data_at(address))
 #define TILE_PAGE_ENTRIES(address) ((const uint32_t *)data_at(address))
@@ -5462,9 +5455,31 @@ static inline struct object_area *object_area_of(const struct screen *screen)
 }
 
 /* the board's plain memories as the areas of the game's video and sound layer: the video RAM, the
-   sprite RAM and the RAM the sound program shares, each a structure with its variables at their places
+   sprite RAM, the RAM the sound program shares and the link board's memory, each a structure with its
+   variables at their places
    (memory.BOARD_AREAS); their bytes are the board's own, which its devices read as the program runs
    (projection.c points them there) */
+enum link_ram_bytes {
+	LINK_MACHINE_COUNT = 0x0,
+	LINK_MACHINE_NUMBER = 0x1,
+	LINK_MASTER = 0x2,
+	LINK_RECORDS_SENT = 0x3,
+	LINK_ENTRIES_CLOSED = 0x5,
+	LINK_BOARD_ERROR = 0x6,
+	LINK_SECOND_BUFFER = 0x7,
+	LINK_MESSAGE_KIND = 0x8,
+};
+
+#pragma pack(push, 1)
+struct link_ram
+{
+	uint8_t bytes[0x800];
+};
+#pragma pack(pop)
+_Static_assert(sizeof(struct link_ram) == 0x800, "struct link_ram is the board's memory");
+_Static_assert(offsetof(struct link_ram, bytes) == 0x0, "bytes at its place in the board's memory");
+extern struct link_ram *link;
+
 #pragma pack(push, 1)
 struct shared_ram
 {

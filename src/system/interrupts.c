@@ -239,9 +239,9 @@ void int_vector_44(void)
 	}
 	world->link_wait_count++;
 	timer_period = 1u;
-	received_kind = device_read8(LINK_MESSAGE_KIND);
+	received_kind = link->bytes[LINK_MESSAGE_KIND];
 	message_kind = received_kind;
-	device_write8(LINK_MESSAGE_KIND, 0u);
+	link->bytes[LINK_MESSAGE_KIND] = 0u;
 	if (message_kind < 4u)
 	{
 		switch (message_kind)
