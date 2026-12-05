@@ -17,7 +17,7 @@
    (fm_level_registers): a patch level with bit 7 as it is, the others plus note_level; B4 =
    voice_modulation (the output side and the modulation depth); all four operators keyed on (28 = F0 |
    fm_channel). */
-void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t pitch_bends)
+void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t *pitch_bends)
 {
 	uint8_t channel_code = 0, fm_register = 0, level_register = 0, operators_left = 0, part_channel = 0, register_number = 0, total_level = 0, value = 0, voice_note = 0;
 	uint16_t channel_in_part = 0, fm_register_2 = 0, fnumber = 0, patch_levels = 0, register_channel = 0, register_list = 0;
@@ -28,8 +28,8 @@ void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t pitch_bends)
 
 	voice_note = (uint8_t)note;
 	z80_block(242, 35);
-	pitch_bends = pitch_bends + midi_channel + midi_channel;
-	channel_pitch_bend = z80_read16(pitch_bends);
+	pitch_bends = pitch_bends + midi_channel;
+	channel_pitch_bend = pitch_bends[0];
 	run_entry = &fm_fnum_tables[voice_note & 0xFu];
 	fnum_entry = rom_pointer(run_entry[0] + channel_pitch_bend + channel_pitch_bend);
 	fnumber = fnum_entry[0];

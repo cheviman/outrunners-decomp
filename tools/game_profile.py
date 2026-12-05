@@ -671,6 +671,10 @@ SOUND_SLOT_WEBS = frozenset({"take_voice_screen_1", "take_voice_screen_2"})
 # ... and so is a voice handed in at a field of its (memory.STATE_ENTRY_OFFSETS: apply_fm_channel_volume's at its
 # chip_channel, one byte in, voice_field->level where it read the byte before)
 SOUND_ENTRY_OFFSETS = True
+# step 6, a6: the arrays of values of each screen's MIDI channels, its pitch bends and controls, as arrays the C keeps
+# typed pointers into (memory.STATE_VALUE_ARRAYS: uint16_t *bend_entry = &sound->screen_1_pitch_bends[channel])
+SOUND_VALUE_ARRAYS = {"screen_1_pitch_bends": "pitch_bend", "screen_2_pitch_bends": "pitch_bend",
+                      "screen_1_channel_controls": "channel_controls", "screen_2_channel_controls": "channel_controls"}
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches
