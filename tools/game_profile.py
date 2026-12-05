@@ -671,6 +671,10 @@ SOUND_SLOT_WEBS = frozenset({"take_voice_screen_1", "take_voice_screen_2"})
 # ... and so is a voice handed in at a field of its (memory.STATE_ENTRY_OFFSETS: apply_fm_channel_volume's at its
 # chip_channel, one byte in, voice_field->level where it read the byte before)
 SOUND_ENTRY_OFFSETS = True
+# step 6 (v6): next_voice, the voice the free voice search starts from, a pointer the C keeps in the sound's host part
+# (sound_host->next_voice), whose address the generated sound_project puts into the shared RAM's bytes for the board
+# and the V70 (memory.STATE_HOST_LINKS; runtime/src/sound_cpu.c brackets each run of the program)
+SOUND_HOST_LINKS = frozenset({"next_voice"})
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches
