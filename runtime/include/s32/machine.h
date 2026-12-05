@@ -208,6 +208,9 @@ typedef struct s32_machine
 	                                                   assets_sound_data) */
 	const uint8_t *(*sound_byte_at)(uint32_t offset);    /* the same for the Z80's bus: the byte as the chip
 	                                                   holds it (assets_sound_byte); none, sound_at's */
+	int (*sound_offset_of)(const void *pointer, uint32_t *offset);    /* back from sound_at's: the offset in the
+	                                                   chip a pointer into its data stands for, 0 where it is in
+	                                                   none (assets_sound_offset) */
 	const uint8_t *pcm_rom;                        /* 4 MB, owned by the caller; set after s32_init */
 	uint8_t (*pcm_at)(uint32_t place);              /* without pcm_rom: a byte of the 4 MB at a place (the
 	                                                   game's samples: assets_pcm_byte) */

@@ -19,7 +19,7 @@ void sound_reset(void)
 	z80_block(14, 2);
 	interrupts_off();
 	z80_block(201, 23);
-	shared_ram_start = 0u;
+	sound->shared_ram_start = 0u;
 	move_block(shared_ram_start_ADDRESS, 0xE001u, 0x1DFFu, 1u);
 	port_out(IRQ_VECTOR0_INPUT, 0u);
 	port_out(IRQ_VECTOR1_INPUT, 1u);
@@ -57,13 +57,13 @@ void sound_irq(void)
 void sound_main_loop(void)
 {
 	z80_block(27, 3);
-	if (sound_cpu_hold != 0u)
+	if (sound->sound_cpu_hold != 0u)
 	{
 		do
 		{
 			z80_block(31, 4);
 			interrupts_off();
-		} while (sound_cpu_hold != 0u);
+		} while (sound->sound_cpu_hold != 0u);
 		z80_block(4, 1);
 		interrupts_on_after_block();
 	}
@@ -98,40 +98,40 @@ void drum_timeout_tick(void)
 	uint8_t wait_ticks = 0, voices_left = 0, drum_timeout = 0;
 
 	z80_block(31, 4);
-	if ((drum_timeout_pass & 1u) == 0u)
+	if ((sound->drum_timeout_pass & 1u) == 0u)
 	{
 		z80_block(26, 3);
-		wait_ticks = drum_timeout_wait;
-		drum_timeout_wait = wait_ticks - 1u;
+		wait_ticks = sound->drum_timeout_wait;
+		sound->drum_timeout_wait = wait_ticks - 1u;
 		if (wait_ticks != 1u)
 		{
 			z80_cycles(6);
 			return;
 		}
 		z80_block(101, 10);
-		drum_timeout_wait = 0x8Cu;
-		drum_timeout_cursor = voice_0_drum_timeout_ADDRESS;
-		drum_timeout_voices_left = 0x19u;
-		drum_timeout_pass |= 1u;
+		sound->drum_timeout_wait = 0x8Cu;
+		sound->drum_timeout_cursor = voice_0_drum_timeout_ADDRESS;
+		sound->drum_timeout_voices_left = 0x19u;
+		sound->drum_timeout_pass |= 1u;
 		return;
 	}
 	z80_block(31, 3);
-	voices_left = drum_timeout_voices_left;
-	drum_timeout_voices_left = voices_left - 1u;
+	voices_left = sound->drum_timeout_voices_left;
+	sound->drum_timeout_voices_left = voices_left - 1u;
 	if (voices_left == 1u)
 	{
 		z80_block(35, 4);
-		drum_timeout_pass &= ~1u;
+		sound->drum_timeout_pass &= ~1u;
 		return;
 	}
 	z80_block(37, 3);
-	cursor = drum_timeout_cursor;
+	cursor = sound->drum_timeout_cursor;
 	drum_timeout = z80_read8(cursor);
 	z80_write8(cursor, drum_timeout - 1u);
 	if (drum_timeout != 1u)
 	{
 		z80_block(47, 4);
-		drum_timeout_cursor = cursor + 9u;
+		sound->drum_timeout_cursor = cursor + 9u;
 		return;
 	}
 	z80_block(49, 6);
@@ -148,7 +148,7 @@ void drum_timeout_tick(void)
 		}
 	}
 	z80_block(47, 4);
-	drum_timeout_cursor = cursor + 0xDu;
+	sound->drum_timeout_cursor = cursor + 0xDu;
 }
 
 /* Sets the sound up at reset: the MultiPCM (init_pcm_chip) and the YM3438 (init_fm_chip); both screens'
@@ -165,15 +165,15 @@ void sound_init(void)
 	z80_block(17, 1);
 	init_fm_chip();
 	z80_block(172, 15);
-	screen_1_midi_write = 0u;
-	screen_1_midi_read = 0xFFu;
-	screen_2_midi_read = 0xFFu;
-	next_voice = VOICE_ADDRESS(0);
-	screen_1_tick_countdown = 1u;
-	drum_timeout_wait = 0x8Cu;
-	drum_timeout_spare = 0u;
-	screen_1_music_volume = 0xFFu;
-	screen_2_music_volume = 0xFFu;
+	sound->screen_pages[0].midi_write = 0u;
+	sound->screen_1_midi_read = 0xFFu;
+	sound->screen_2_midi_read = 0xFFu;
+	sound->next_voice = VOICE_ADDRESS(0);
+	sound->screen_pages[0].tick_countdown = 1u;
+	sound->drum_timeout_wait = 0x8Cu;
+	sound->drum_timeout_spare = 0u;
+	sound->screen_1_music_volume = 0xFFu;
+	sound->screen_2_music_volume = 0xFFu;
 	init_voice_channels();
 	z80_block(17, 1);
 	init_parts();
@@ -190,17 +190,16 @@ void sound_init(void)
 void init_fm_chip(void)
 {
 	uint8_t fm_register = 0, pairs_left = 0, register_number = 0, value = 0;
-	uint16_t init_entry = 0;
+	const struct register_value_pair *init_entry = NULL;
 
 	z80_block(17, 2);
-	init_entry = fm_global_init_ADDRESS;
+	init_entry = fm_global_init;
 	pairs_left = 0xBu;
 	for (;;)
 	{
 		z80_block(43, 5);
-		register_number = REGISTER_VALUE_PAIR(init_entry)->register_number;
-		init_entry++;
-		value = REGISTER_VALUE_PAIR(init_entry - 0x1u)->value;
+		register_number = init_entry->register_number;
+		value = init_entry->value;
 		init_entry++;
 		fm_register = register_number;
 		write_fm(fm_register, value);
@@ -211,14 +210,13 @@ void init_fm_chip(void)
 		z80_cycles(5);
 	}
 	z80_block(17, 2);
-	init_entry = fm_operator_init_ADDRESS;
+	init_entry = fm_operator_init;
 	pairs_left = 0x24u;
 	for (;;)
 	{
 		z80_block(43, 5);
-		register_number = REGISTER_VALUE_PAIR(init_entry)->register_number;
-		init_entry++;
-		value = REGISTER_VALUE_PAIR(init_entry - 0x1u)->value;
+		register_number = init_entry->register_number;
+		value = init_entry->value;
 		init_entry++;
 		fm_register = register_number;
 		write_fm(fm_register, value);
@@ -243,7 +241,7 @@ uint16_t write_fm_channel(uint16_t fm_register, uint8_t value)
 
 	z80_block(39, 6);
 	saved_value = value;
-	channel_code = fm_channel;
+	channel_code = sound->fm_channel;
 	value = saved_value;
 	if (((channel_code >> 2) & 1u) != 0u)
 	{
@@ -292,17 +290,17 @@ void write_fm_part2(uint8_t fm_register, uint8_t value)
 void init_pcm_chip(void)
 {
 	uint8_t chip_code = 0, pcm_register = 0, value = 0, voices_left = 0;
-	uint16_t code_entry = 0;
+	const uint8_t *code_entry = NULL;
 
 	z80_block(55, 6);
 	sound_device_write8(PCM_SET_UP_MARK, 3u);
 	port_out(PCM_BANKS, 0x1Au);
-	code_entry = voice_chip_channels_ADDRESS;
+	code_entry = voice_chip_channels;
 	voices_left = 0x1Cu;
 	for (;;)
 	{
 		z80_block(13, 2);
-		chip_code = VOICE_CHIP_CODES(code_entry)[0];
+		chip_code = code_entry[0];
 		code_entry++;
 		do
 		{
@@ -359,20 +357,21 @@ void write_pcm_register(uint8_t pcm_register, uint8_t value)
 void init_voice_channels(void)
 {
 	uint8_t voices_left = 0;
-	uint16_t code_entry = 0, voice = 0;
+	struct voice *voice = NULL;
+	const uint8_t *code_entry = NULL;
 	uint8_t saved_voices_left = 0;
 
 	z80_block(27, 3);
-	voice = voice_0_chip_channel_ADDRESS;
-	code_entry = voice_chip_channels_ADDRESS;
+	voice = &sound->voices[0];
+	code_entry = voice_chip_channels;
 	voices_left = 0x1Eu;
 	for (;;)
 	{
 		z80_block(70, 8);
 		saved_voices_left = voices_left;
-		VOICE(voice - 0x1u)->chip_channel = VOICE_CHIP_CODES(code_entry)[0];
+		voice->chip_channel = code_entry[0];
 		code_entry++;
-		voice += 9u;
+		voice++;
 		voices_left = saved_voices_left - 1u;
 		if (voices_left == 0u)
 			break;
@@ -389,7 +388,8 @@ void init_voice_channels(void)
 void init_parts(void)
 {
 	uint8_t entry = 0, factor = 0, rounded_volume = 0, volume_scale = 0;
-	uint16_t part = 0, part_template = 0, parts_left = 0, template_then_product = 0;
+	uint16_t part_template = 0, parts_left = 0, template_then_product = 0;
+	struct midi_part *part = NULL;
 	uint16_t saved_part_template = 0;
 
 	z80_block(34, 3);
@@ -403,17 +403,17 @@ void init_parts(void)
 	template_then_product = saved_part_template;
 	move_block(template_then_product, MIDI_PART_ADDRESS(13), 0x50u, 1u);
 	move_block((uint16_t)(template_then_product + 0x51u), MIDI_PART_ADDRESS(21), 0x32u, 1u);
-	part = MIDI_PART_ADDRESS(0);
+	part = &sound->midi_parts[0];
 	parts_left = 0x1A00u;
 	for (;;)
 	{
 		z80_block(56, 6);
-		template_then_product = (uint32_t)MIDI_PART(part)->volume << 8;
+		template_then_product = (uint32_t)part->volume << 8;
 		volume_scale = 0xFFu;
-		if ((MIDI_PART(part)->flags & 1u) == 0u)
+		if ((part->flags & 1u) == 0u)
 		{
 			z80_block(13, 1);
-			volume_scale = screen_1_music_volume;
+			volume_scale = sound->screen_1_music_volume;
 		}
 		z80_block(21, 2);
 		factor = volume_scale;
@@ -426,8 +426,8 @@ void init_parts(void)
 			rounded_volume++;
 		}
 		z80_block(52, 6);
-		MIDI_PART(part)->effective_volume = rounded_volume;
-		part += 0xAu;
+		part->effective_volume = rounded_volume;
+		part = part + 1;
 		parts_left = (uint32_t)(uint8_t)((parts_left >> 8) - 1u) << 8;
 		if (parts_left >> 8 == 0u)
 			break;

@@ -20,10 +20,11 @@
 void update_engine_screen_1(void)
 {
 	uint8_t engine_revs = 0, engine_state = 0, pan = 0, pcm_register = 0, revs = 0, sample = 0, value = 0;
-	uint16_t revs_and_loudness = 0, screen_page = 0;
+	uint16_t revs_and_loudness = 0;
+	struct screen_page *screen_page = NULL;
 
 	z80_block(22, 3);
-	if (screen_1_engine_requests == 0u)
+	if (sound->screen_pages[0].engine_requests == 0u)
 	{
 		z80_cycles(6);
 		return;
@@ -35,57 +36,57 @@ void update_engine_screen_1(void)
 	} while (sound_device_read8(PCM_DATA) & 1u);
 	z80_block(51, 6);
 	sound_device_write8(PCM_VOICE_SELECT, 0x1Du);
-	engine_revs = screen_1_engine_revs;
+	engine_revs = sound->screen_pages[0].engine_revs;
 	revs = engine_revs;
 	if (engine_revs == 0u)
 	{
 		z80_block(26, 4);
-		engine_state = screen_1_engine_state;
+		engine_state = sound->screen_pages[0].engine_state;
 		if (engine_state >> 7 == 0u)
 		{
 			z80_cycles(6);
 			return;
 		}
 		z80_block(52, 6);
-		screen_1_engine_state = engine_state & 0x7Fu;
+		sound->screen_pages[0].engine_state = engine_state & 0x7Fu;
 		value = 0u;
 		pcm_register = 4u;
 		write_pcm_register(pcm_register, value);
 		z80_block(31, 4);
-		screen_1_engine_requests = 0u;
+		sound->screen_pages[0].engine_requests = 0u;
 		return;
 	}
 	z80_block(31, 4);
-	engine_state = screen_1_engine_state;
+	engine_state = sound->screen_pages[0].engine_state;
 	if (engine_state >> 7 == 0u)
 	{
 		z80_block(45, 5);
-		screen_1_engine_state = engine_state | 0x80u;
+		sound->screen_pages[0].engine_state = engine_state | 0x80u;
 		pan = 0x70u;
 		key_on_with_pan(pan);
 	}
 	z80_block(32, 4);
-	screen_page = screen_1_engine_requests_ADDRESS;
-	if ((screen_1_engine_requests >> 6) & 1u)
+	screen_page = &sound->screen_pages[0];
+	if ((sound->screen_pages[0].engine_requests >> 6) & 1u)
 	{
 		z80_block(15, 2);
-		SCREEN_PAGE(screen_page - 0x12u)->engine_requests &= 0xBFu;
+		screen_page->engine_requests &= 0xBFu;
 	}
 	z80_block(22, 3);
-	if (SCREEN_PAGE(screen_page - 0x12u)->engine_requests >> 7)
+	if (screen_page->engine_requests >> 7)
 	{
 		z80_block(45, 4);
-		SCREEN_PAGE(screen_page - 0x12u)->engine_requests &= 0x7Fu;
-		sample = screen_1_engine_sample;
+		screen_page->engine_requests &= 0x7Fu;
+		sample = sound->screen_pages[0].engine_sample;
 		set_engine_sample(sample);
 	}
 	z80_block(22, 3);
-	if (((SCREEN_PAGE(screen_page - 0x12u)->engine_requests >> 5) & 1u) != 0u)
+	if (((screen_page->engine_requests >> 5) & 1u) != 0u)
 	{
 		z80_block(62, 7);
-		SCREEN_PAGE(screen_page - 0x12u)->engine_requests &= 0xDFu;
-		screen_1_engine_requests = SCREEN_PAGE(screen_page - 0x12u)->engine_requests;
-		revs_and_loudness = ((uint32_t)revs << 8) | screen_1_engine_loudness;
+		screen_page->engine_requests &= 0xDFu;
+		sound->screen_pages[0].engine_requests = screen_page->engine_requests;
+		revs_and_loudness = ((uint32_t)revs << 8) | sound->screen_pages[0].engine_loudness;
 		set_engine_pitch(revs_and_loudness);
 		return;
 	}
@@ -97,10 +98,11 @@ void update_engine_screen_1(void)
 void update_engine_screen_2(void)
 {
 	uint8_t engine_revs = 0, engine_state = 0, pan = 0, pcm_register = 0, revs = 0, sample = 0, value = 0;
-	uint16_t revs_and_loudness = 0, screen_page = 0;
+	uint16_t revs_and_loudness = 0;
+	struct screen_page *screen_page = NULL;
 
 	z80_block(22, 3);
-	if (screen_2_engine_requests == 0u)
+	if (sound->screen_pages[1].engine_requests == 0u)
 	{
 		z80_cycles(6);
 		return;
@@ -111,60 +113,60 @@ void update_engine_screen_2(void)
 	} while (sound_device_read8(PCM_DATA) & 1u);
 	z80_block(51, 6);
 	sound_device_write8(PCM_VOICE_SELECT, 0x1Eu);
-	engine_revs = screen_2_engine_revs;
+	engine_revs = sound->screen_pages[1].engine_revs;
 	revs = engine_revs;
 	if (engine_revs == 0u)
 	{
 		z80_block(26, 4);
-		engine_state = screen_2_engine_state;
+		engine_state = sound->screen_pages[1].engine_state;
 		if (engine_state >> 7 == 0u)
 		{
 			z80_cycles(6);
 			return;
 		}
 		z80_block(52, 6);
-		screen_2_engine_state = engine_state & 0x7Fu;
+		sound->screen_pages[1].engine_state = engine_state & 0x7Fu;
 		value = 0u;
 		pcm_register = 4u;
 		write_pcm_register(pcm_register, value);
 		z80_block(31, 4);
-		screen_2_engine_requests = 0u;
+		sound->screen_pages[1].engine_requests = 0u;
 		return;
 	}
 	z80_block(31, 4);
-	engine_state = screen_2_engine_state;
+	engine_state = sound->screen_pages[1].engine_state;
 	if (engine_state >> 7 == 0u)
 	{
 		z80_block(45, 5);
-		screen_2_engine_state = engine_state | 0x80u;
+		sound->screen_pages[1].engine_state = engine_state | 0x80u;
 		pan = 0x90u;
 		key_on_with_pan(pan);
 	}
 	z80_block(32, 4);
-	screen_page = screen_2_engine_requests_ADDRESS;
-	if ((screen_2_engine_requests >> 6) & 1u)
+	screen_page = &sound->screen_pages[1];
+	if ((sound->screen_pages[1].engine_requests >> 6) & 1u)
 	{
 		z80_block(60, 7);
-		SCREEN_PAGE(screen_page - 0x12u)->engine_requests &= 0xBFu;
-		value = (uint32_t)screen_2_engine_loudness << 1;
+		screen_page->engine_requests &= 0xBFu;
+		value = (uint32_t)sound->screen_pages[1].engine_loudness << 1;
 		pcm_register = 5u;
 		write_pcm_register(pcm_register, value);
 	}
 	z80_block(22, 3);
-	if (SCREEN_PAGE(screen_page - 0x12u)->engine_requests >> 7)
+	if (screen_page->engine_requests >> 7)
 	{
 		z80_block(45, 4);
-		SCREEN_PAGE(screen_page - 0x12u)->engine_requests &= 0x7Fu;
-		sample = screen_2_engine_sample;
+		screen_page->engine_requests &= 0x7Fu;
+		sample = sound->screen_pages[1].engine_sample;
 		set_engine_sample(sample);
 	}
 	z80_block(22, 3);
-	if (((SCREEN_PAGE(screen_page - 0x12u)->engine_requests >> 5) & 1u) != 0u)
+	if (((screen_page->engine_requests >> 5) & 1u) != 0u)
 	{
 		z80_block(52, 6);
-		SCREEN_PAGE(screen_page - 0x12u)->engine_requests &= 0xDFu;
-		screen_2_engine_requests = SCREEN_PAGE(screen_page - 0x12u)->engine_requests;
-		revs_and_loudness = ((uint32_t)revs << 8) | screen_2_engine_loudness;
+		screen_page->engine_requests &= 0xDFu;
+		sound->screen_pages[1].engine_requests = screen_page->engine_requests;
+		revs_and_loudness = ((uint32_t)revs << 8) | sound->screen_pages[1].engine_loudness;
 		set_engine_pitch(revs_and_loudness);
 		return;
 	}
@@ -271,36 +273,36 @@ void engine_sweep_tick(void)
 	uint16_t lower_position = 0, higher_position = 0;
 
 	z80_block(27, 3);
-	if (engine_sweep_on == 0u)
+	if (sound->engine_sweep_on == 0u)
 	{
 		z80_block(27, 3);
-		if (engine_sweep_down == 0u)
+		if (sound->engine_sweep_down == 0u)
 		{
 			z80_block(74, 8);
-			engine_sweep_position_low = 0xC5u;
-			engine_sweep_position_high = 0x3Du;
-			engine_sweep_down = 0xFFu;
+			sound->engine_sweep_position_low = 0xC5u;
+			sound->engine_sweep_position_high = 0x3Du;
+			sound->engine_sweep_down = 0xFFu;
 			return;
 		}
 		z80_block(71, 8);
-		engine_sweep_position_low = 0x5Du;
-		engine_sweep_position_high = 0x3Bu;
-		engine_sweep_down = 0u;
+		sound->engine_sweep_position_low = 0x5Du;
+		sound->engine_sweep_position_high = 0x3Bu;
+		sound->engine_sweep_down = 0u;
 		return;
 	}
 	z80_block(27, 3);
-	wait_ticks = engine_sweep_wait;
+	wait_ticks = sound->engine_sweep_wait;
 	if (wait_ticks != 0u)
 	{
 		z80_block(27, 3);
-		engine_sweep_wait = wait_ticks - 1u;
+		sound->engine_sweep_wait = wait_ticks - 1u;
 		return;
 	}
 	z80_block(81, 9);
-	engine_sweep_wait = 0x40u;
-	sweep_low = engine_sweep_position_low;
-	sweep_high = engine_sweep_position_high;
-	if (engine_sweep_down != 0u)
+	sound->engine_sweep_wait = 0x40u;
+	sweep_low = sound->engine_sweep_position_low;
+	sweep_high = sound->engine_sweep_position_high;
+	if (sound->engine_sweep_down != 0u)
 	{
 		z80_block(6, 1);
 		lower_position = (((uint32_t)sweep_high << 8) | sweep_low) - 1u;
@@ -315,29 +317,29 @@ void engine_sweep_tick(void)
 		sweep_low = (uint8_t)higher_position;
 	}
 	z80_block(55, 7);
-	engine_sweep_position_low = sweep_low;
-	engine_sweep_position_high = sweep_high;
+	sound->engine_sweep_position_low = sweep_low;
+	sound->engine_sweep_position_high = sweep_high;
 	revs = z80_read8((uint16_t)(((uint32_t)sweep_high << 8) | sweep_low));
 	if (revs != 0u)
 	{
 		z80_block(43, 4);
-		screen_1_engine_revs = revs;
-		screen_1_engine_requests = 0x20u;
+		sound->screen_pages[0].engine_revs = revs;
+		sound->screen_pages[0].engine_requests = 0x20u;
 		return;
 	}
 	z80_block(27, 3);
-	if (engine_sweep_down == 0u)
+	if (sound->engine_sweep_down == 0u)
 	{
 		z80_block(74, 8);
-		engine_sweep_position_low = 0xC5u;
-		engine_sweep_position_high = 0x3Du;
-		engine_sweep_down = 0xFFu;
+		sound->engine_sweep_position_low = 0xC5u;
+		sound->engine_sweep_position_high = 0x3Du;
+		sound->engine_sweep_down = 0xFFu;
 		return;
 	}
 	z80_block(71, 8);
-	engine_sweep_position_low = 0x5Du;
-	engine_sweep_position_high = 0x3Bu;
-	engine_sweep_down = 0u;
+	sound->engine_sweep_position_low = 0x5Du;
+	sound->engine_sweep_position_high = 0x3Bu;
+	sound->engine_sweep_down = 0u;
 }
 
 /* Screen 1's tyre noise on MultiPCM voice 24 (selected as 1B), each main loop pass: a request
@@ -348,18 +350,19 @@ void engine_sweep_tick(void)
 void update_tyre_noise_screen_1(void)
 {
 	uint8_t noise_request = 0, pan = 0, pcm_register = 0, tyre_noise_time = 0, value = 0;
-	uint16_t noise = 0, page = 0;
+	struct screen_page *page = NULL;
+	const struct tyre_noise *noise = NULL;
 
 	z80_block(27, 3);
-	noise_request = screen_1_tyre_noise;
+	noise_request = sound->screen_pages[0].tyre_noise;
 	if (noise_request != 0u)
 	{
 		z80_block(172, 24);
-		page = SCREEN_PAGE_ADDRESS(0);
-		noise = tyre_noises_ADDRESS + (uint8_t)((noise_request - 1u) * 2u * 2u);
-		screen_1_tyre_noise = 0u;
-		screen_1_tyre_noise_time = TYRE_NOISE(noise)->duration;
-		if (TYRE_NOISE(noise)->sample == screen_1_tyre_noise_sample)
+		page = &sound->screen_pages[0];
+		noise = rom_pointer(tyre_noises_ADDRESS + (uint8_t)((noise_request - 1u) * 2u * 2u));
+		sound->screen_pages[0].tyre_noise = 0u;
+		sound->screen_pages[0].tyre_noise_time = noise->duration;
+		if (noise->sample == sound->screen_pages[0].tyre_noise_sample)
 		{
 			z80_cycles(6);
 			return;
@@ -375,23 +378,23 @@ void update_tyre_noise_screen_1(void)
 		return;
 	}
 	z80_block(42, 6);
-	page = SCREEN_PAGE_ADDRESS(0);
-	if (screen_1_tyre_noise_off != 0u)
+	page = &sound->screen_pages[0];
+	if (sound->screen_pages[0].tyre_noise_off != 0u)
 	{
 		z80_cycles(6);
 		return;
 	}
 	z80_block(27, 3);
-	tyre_noise_time = screen_1_tyre_noise_time;
+	tyre_noise_time = sound->screen_pages[0].tyre_noise_time;
 	if (tyre_noise_time != 0u)
 	{
 		z80_block(27, 3);
-		screen_1_tyre_noise_time = tyre_noise_time - 1u;
+		sound->screen_pages[0].tyre_noise_time = tyre_noise_time - 1u;
 		return;
 	}
 	z80_block(49, 6);
-	SCREEN_PAGE(page)->tyre_noise_sample = 0u;
-	SCREEN_PAGE(page)->tyre_noise_off = 0xFFu;
+	page->tyre_noise_sample = 0u;
+	page->tyre_noise_off = 0xFFu;
 	do
 	{
 		z80_block(27, 3);
@@ -408,18 +411,19 @@ void update_tyre_noise_screen_1(void)
 void update_tyre_noise_screen_2(void)
 {
 	uint8_t noise_request = 0, pan = 0, pcm_register = 0, tyre_noise_time = 0, value = 0;
-	uint16_t noise = 0, page = 0;
+	struct screen_page *page = NULL;
+	const struct tyre_noise *noise = NULL;
 
 	z80_block(27, 3);
-	noise_request = screen_2_tyre_noise;
+	noise_request = sound->screen_pages[1].tyre_noise;
 	if (noise_request != 0u)
 	{
 		z80_block(172, 24);
-		page = SCREEN_PAGE_ADDRESS(1);
-		noise = tyre_noises_ADDRESS + (uint8_t)((noise_request - 1u) * 2u * 2u);
-		screen_2_tyre_noise = 0u;
-		screen_2_tyre_noise_time = TYRE_NOISE(noise)->duration;
-		if (TYRE_NOISE(noise)->sample == screen_2_tyre_noise_sample)
+		page = &sound->screen_pages[1];
+		noise = rom_pointer(tyre_noises_ADDRESS + (uint8_t)((noise_request - 1u) * 2u * 2u));
+		sound->screen_pages[1].tyre_noise = 0u;
+		sound->screen_pages[1].tyre_noise_time = noise->duration;
+		if (noise->sample == sound->screen_pages[1].tyre_noise_sample)
 		{
 			z80_cycles(6);
 			return;
@@ -435,23 +439,23 @@ void update_tyre_noise_screen_2(void)
 		return;
 	}
 	z80_block(42, 6);
-	page = SCREEN_PAGE_ADDRESS(1);
-	if (screen_2_tyre_noise_off != 0u)
+	page = &sound->screen_pages[1];
+	if (sound->screen_pages[1].tyre_noise_off != 0u)
 	{
 		z80_cycles(6);
 		return;
 	}
 	z80_block(27, 3);
-	tyre_noise_time = screen_2_tyre_noise_time;
+	tyre_noise_time = sound->screen_pages[1].tyre_noise_time;
 	if (tyre_noise_time != 0u)
 	{
 		z80_block(27, 3);
-		screen_2_tyre_noise_time = tyre_noise_time - 1u;
+		sound->screen_pages[1].tyre_noise_time = tyre_noise_time - 1u;
 		return;
 	}
 	z80_block(49, 6);
-	SCREEN_PAGE(page)->tyre_noise_sample = 0u;
-	SCREEN_PAGE(page)->tyre_noise_off = 0xFFu;
+	page->tyre_noise_sample = 0u;
+	page->tyre_noise_off = 0xFFu;
 	do
 	{
 		z80_block(27, 3);
@@ -466,18 +470,18 @@ void update_tyre_noise_screen_2(void)
 
 /* Starts a tyre noise on the selected MultiPCM voice: the page's tyre_noise_off cleared, the noise's
    sample (register 1, also into tyre_noise_sample), level, pan, pitch (register 3) and key on. */
-void start_tyre_noise(uint8_t pan, uint16_t page, uint16_t noise)
+void start_tyre_noise(uint8_t pan, struct screen_page *page, const struct tyre_noise *noise)
 {
 	uint8_t level = 0, pcm_register = 0, pitch = 0, sample = 0, value = 0;
 
 	z80_block(85, 9);
-	SCREEN_PAGE(page)->tyre_noise_off = 0u;
-	sample = TYRE_NOISE(noise)->sample;
-	SCREEN_PAGE(page)->tyre_noise_sample = sample;
+	page->tyre_noise_off = 0u;
+	sample = noise->sample;
+	page->tyre_noise_sample = sample;
 	pcm_register = 1u;
 	write_pcm_register(pcm_register, sample);
 	z80_block(43, 4);
-	level = TYRE_NOISE(noise)->level;
+	level = noise->level;
 	pcm_register = 5u;
 	write_pcm_register(pcm_register, level);
 	z80_block(28, 3);
@@ -485,7 +489,7 @@ void start_tyre_noise(uint8_t pan, uint16_t page, uint16_t noise)
 	pcm_register = 0u;
 	write_pcm_register(pcm_register, value);
 	z80_block(43, 4);
-	pitch = TYRE_NOISE(noise)->pitch;
+	pitch = noise->pitch;
 	pcm_register = 3u;
 	write_pcm_register(pcm_register, pitch);
 	z80_block(31, 3);

@@ -1134,6 +1134,21 @@ const uint8_t *assets_sound_byte(uint32_t offset)
 	return chip_byte(&sound, find(&sound, offset));
 }
 
+int assets_sound_offset(const void *pointer, uint32_t *offset)
+{
+	/* (the sound program's pieces are few: each one in turn; just past a piece's end is its, as for the V70's) */
+	for (size_t index = 0; index < sound.count; index++)
+	{
+		const uintptr_t into = (uintptr_t)pointer - (uintptr_t)sound.pieces[index].data;
+		if (into <= sound.pieces[index].size)
+		{
+			*offset = sound.pieces[index].address + (uint32_t)into;
+			return 1;
+		}
+	}
+	return 0;
+}
+
 /* A run of native records of one kind (game_record_kinds, rom_view): the records of the kind laid one after another
    in a piece from the address 'first' on, as many as lie there as the descriptor says, each filled once from the
    piece. A link into any record of the run gets that record, so one address is one record. The runs are made as the

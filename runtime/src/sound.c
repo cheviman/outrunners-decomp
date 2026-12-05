@@ -85,6 +85,34 @@ static uint8_t sound_rom_byte(uint32_t offset)
 	return *found;
 }
 
+const void *s32_sound_data_at(uint16_t address)
+{
+	/* the program ROM's start at 0000-9FFF, the rest through its bank's window at A000-BFFF */
+	if (address < 0xa000)
+		return s32_sound_rom_at(address);
+	return s32_sound_rom_at((uint32_t)s32_board.sound_bank * 0x2000 + (address & 0x1fff));
+}
+
+uint16_t s32_sound_data_address(const void *pointer)
+{
+	uint32_t offset;
+
+	if (s32_board.sound_rom && (uintptr_t)pointer - (uintptr_t)s32_board.sound_rom <= S32_SOUND_ROM_SIZE)
+		offset = (uint32_t)((uintptr_t)pointer - (uintptr_t)s32_board.sound_rom);
+	else if (s32_board.sound_rom || !s32_board.sound_offset_of || !s32_board.sound_offset_of(pointer, &offset))
+	{
+		fprintf(stderr, "A pointer of the sound program points into none of its memories\n");
+		exit(3);
+	}
+	if (offset <= 0xa000)
+		return (uint16_t)offset;
+	if (offset >> 13 == s32_board.sound_bank)
+		return (uint16_t)(0xa000 + (offset & 0x1fff));
+	fprintf(stderr, "A pointer of the sound program points at %05X, outside the bank's window (bank %02X)\n",
+		offset, s32_board.sound_bank);
+	exit(3);
+}
+
 uint8_t s32_z80_read(uint16_t address)
 {
 	if (address < 0xa000)

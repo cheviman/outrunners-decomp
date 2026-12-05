@@ -31,143 +31,74 @@
 
 /* the sound program's variables, in the RAM it shares with the V70 (E000-FFFF) */
 #define shared_ram_start_ADDRESS 0xE000u
-#define shared_ram_start SOUND_RAM8(shared_ram_start_ADDRESS)
 #define screen_1_midi_read_ADDRESS 0xE002u
-#define screen_1_midi_read SOUND_RAM8(screen_1_midi_read_ADDRESS)
 #define screen_1_midi_status_ADDRESS 0xE008u
-#define screen_1_midi_status SOUND_RAM8(screen_1_midi_status_ADDRESS)
 #define sample_or_patch_ADDRESS 0xE00Du
-#define sample_or_patch SOUND_RAM8(sample_or_patch_ADDRESS)
 #define drum_timeout_wait_ADDRESS 0xE010u
-#define drum_timeout_wait SOUND_RAM8(drum_timeout_wait_ADDRESS)
 #define drum_timeout_spare_ADDRESS 0xE011u
-#define drum_timeout_spare SOUND_RAM8(drum_timeout_spare_ADDRESS)
 #define note_code_ADDRESS 0xE012u
-#define note_code SOUND_RAM8(note_code_ADDRESS)
 #define note_level_ADDRESS 0xE013u
-#define note_level SOUND_RAM8(note_level_ADDRESS)
 #define pitch_bend_ADDRESS 0xE014u
-#define pitch_bend SOUND_RAM16S(pitch_bend_ADDRESS)
 #define drum_timeout_pass_ADDRESS 0xE017u
-#define drum_timeout_pass SOUND_RAM8(drum_timeout_pass_ADDRESS)
 #define drum_timeout_cursor_ADDRESS 0xE018u
-#define drum_timeout_cursor SOUND_RAM16(drum_timeout_cursor_ADDRESS)
 #define drum_timeout_voices_left_ADDRESS 0xE01Au
-#define drum_timeout_voices_left SOUND_RAM8(drum_timeout_voices_left_ADDRESS)
 #define voice_modulation_ADDRESS 0xE01Bu
-#define voice_modulation SOUND_RAM8(voice_modulation_ADDRESS)
 #define screen_1_music_volume_ADDRESS 0xE01Cu
-#define screen_1_music_volume SOUND_RAM8(screen_1_music_volume_ADDRESS)
 #define drum_pitch_ADDRESS 0xE01Du
-#define drum_pitch SOUND_RAM8(drum_pitch_ADDRESS)
 #define fm_channel_ADDRESS 0xE01Eu
-#define fm_channel SOUND_RAM8(fm_channel_ADDRESS)
 #define pcm_voices_used_ADDRESS 0xE01Fu
-#define pcm_voices_used SOUND_RAM8(pcm_voices_used_ADDRESS)
 #define next_voice_ADDRESS 0xE028u
-#define next_voice SOUND_RAM16(next_voice_ADDRESS)
 #define pcm_banks_ADDRESS 0xE02Au
-#define pcm_banks SOUND_RAM8(pcm_banks_ADDRESS)
 #define split_tune_ADDRESS 0xE02Bu
-#define split_tune SOUND_RAM8(split_tune_ADDRESS)
 #define split_octave_ADDRESS 0xE02Cu
-#define split_octave SOUND_RAM8(split_octave_ADDRESS)
 #define note_number_ADDRESS 0xE02Du
-#define note_number SOUND_RAM8(note_number_ADDRESS)
 #define screen_1_pitch_bends_ADDRESS 0xE040u
-#define screen_1_pitch_bends SOUND_RAM16(screen_1_pitch_bends_ADDRESS)
 #define screen_1_channel_controls_ADDRESS 0xE060u
-#define screen_1_channel_controls ((uint8_t *)sound_ram_at(screen_1_channel_controls_ADDRESS))
 #define screen_2_midi_read_ADDRESS 0xE082u
-#define screen_2_midi_read SOUND_RAM8(screen_2_midi_read_ADDRESS)
 #define screen_2_midi_status_ADDRESS 0xE088u
-#define screen_2_midi_status SOUND_RAM8(screen_2_midi_status_ADDRESS)
 #define screen_2_music_volume_ADDRESS 0xE09Cu
-#define screen_2_music_volume SOUND_RAM8(screen_2_music_volume_ADDRESS)
 #define screen_2_pitch_bends_ADDRESS 0xE0C0u
-#define screen_2_pitch_bends SOUND_RAM16(screen_2_pitch_bends_ADDRESS)
 #define screen_2_channel_controls_ADDRESS 0xE0E0u
-#define screen_2_channel_controls ((uint8_t *)sound_ram_at(screen_2_channel_controls_ADDRESS))
 #define screen_1_midi_queue_ADDRESS 0xE100u
-#define screen_1_midi_queue SOUND_RAM8(screen_1_midi_queue_ADDRESS)
 #define screen_2_midi_queue_ADDRESS 0xE200u
-#define screen_2_midi_queue SOUND_RAM8(screen_2_midi_queue_ADDRESS)
 #define voice_0_chip_channel_ADDRESS 0xE411u
-#define voice_0_chip_channel SOUND_RAM8(voice_0_chip_channel_ADDRESS)
 #define voice_0_note_ADDRESS 0xE412u
-#define voice_0_note SOUND_RAM8(voice_0_note_ADDRESS)
 #define voice_0_midi_channel_ADDRESS 0xE413u
-#define voice_0_midi_channel SOUND_RAM8(voice_0_midi_channel_ADDRESS)
 #define voice_0_drum_timeout_ADDRESS 0xE414u
-#define voice_0_drum_timeout SOUND_RAM8(voice_0_drum_timeout_ADDRESS)
 #define voice_0_allocation_order_ADDRESS 0xE416u
-#define voice_0_allocation_order SOUND_RAM8(voice_0_allocation_order_ADDRESS)
 #define screen_1_command_ADDRESS 0xE700u
-#define screen_1_command SOUND_RAM8(screen_1_command_ADDRESS)
 #define screen_1_engine_revs_ADDRESS 0xE710u
-#define screen_1_engine_revs SOUND_RAM8(screen_1_engine_revs_ADDRESS)
 #define screen_1_engine_state_ADDRESS 0xE711u
-#define screen_1_engine_state SOUND_RAM8(screen_1_engine_state_ADDRESS)
 #define screen_1_engine_requests_ADDRESS 0xE712u
-#define screen_1_engine_requests SOUND_RAM8(screen_1_engine_requests_ADDRESS)
 #define screen_1_engine_sample_ADDRESS 0xE713u
-#define screen_1_engine_sample SOUND_RAM8(screen_1_engine_sample_ADDRESS)
 #define screen_1_engine_loudness_ADDRESS 0xE714u
-#define screen_1_engine_loudness SOUND_RAM8(screen_1_engine_loudness_ADDRESS)
 #define screen_1_tyre_noise_ADDRESS 0xE718u
-#define screen_1_tyre_noise SOUND_RAM8(screen_1_tyre_noise_ADDRESS)
 #define screen_1_tyre_noise_sample_ADDRESS 0xE719u
-#define screen_1_tyre_noise_sample SOUND_RAM8(screen_1_tyre_noise_sample_ADDRESS)
 #define screen_1_tyre_noise_time_ADDRESS 0xE71Cu
-#define screen_1_tyre_noise_time SOUND_RAM8(screen_1_tyre_noise_time_ADDRESS)
 #define screen_1_tyre_noise_off_ADDRESS 0xE71Du
-#define screen_1_tyre_noise_off SOUND_RAM8(screen_1_tyre_noise_off_ADDRESS)
 #define screen_1_tick_countdown_ADDRESS 0xE740u
-#define screen_1_tick_countdown SOUND_RAM8(screen_1_tick_countdown_ADDRESS)
 #define screen_1_midi_write_ADDRESS 0xE758u
-#define screen_1_midi_write SOUND_RAM8(screen_1_midi_write_ADDRESS)
 #define screen_1_midi_count_ADDRESS 0xE759u
-#define screen_1_midi_count SOUND_RAM8(screen_1_midi_count_ADDRESS)
 #define engine_sweep_on_ADDRESS 0xE780u
-#define engine_sweep_on SOUND_RAM8(engine_sweep_on_ADDRESS)
 #define engine_sweep_wait_ADDRESS 0xE781u
-#define engine_sweep_wait SOUND_RAM8(engine_sweep_wait_ADDRESS)
 #define engine_sweep_position_low_ADDRESS 0xE784u
-#define engine_sweep_position_low SOUND_RAM8(engine_sweep_position_low_ADDRESS)
 #define engine_sweep_position_high_ADDRESS 0xE785u
-#define engine_sweep_position_high SOUND_RAM8(engine_sweep_position_high_ADDRESS)
 #define engine_sweep_down_ADDRESS 0xE786u
-#define engine_sweep_down SOUND_RAM8(engine_sweep_down_ADDRESS)
 #define screen_2_command_ADDRESS 0xE800u
-#define screen_2_command SOUND_RAM8(screen_2_command_ADDRESS)
 #define screen_2_engine_revs_ADDRESS 0xE810u
-#define screen_2_engine_revs SOUND_RAM8(screen_2_engine_revs_ADDRESS)
 #define screen_2_engine_state_ADDRESS 0xE811u
-#define screen_2_engine_state SOUND_RAM8(screen_2_engine_state_ADDRESS)
 #define screen_2_engine_requests_ADDRESS 0xE812u
-#define screen_2_engine_requests SOUND_RAM8(screen_2_engine_requests_ADDRESS)
 #define screen_2_engine_sample_ADDRESS 0xE813u
-#define screen_2_engine_sample SOUND_RAM8(screen_2_engine_sample_ADDRESS)
 #define screen_2_engine_loudness_ADDRESS 0xE814u
-#define screen_2_engine_loudness SOUND_RAM8(screen_2_engine_loudness_ADDRESS)
 #define screen_2_tyre_noise_ADDRESS 0xE818u
-#define screen_2_tyre_noise SOUND_RAM8(screen_2_tyre_noise_ADDRESS)
 #define screen_2_tyre_noise_sample_ADDRESS 0xE819u
-#define screen_2_tyre_noise_sample SOUND_RAM8(screen_2_tyre_noise_sample_ADDRESS)
 #define screen_2_tyre_noise_time_ADDRESS 0xE81Cu
-#define screen_2_tyre_noise_time SOUND_RAM8(screen_2_tyre_noise_time_ADDRESS)
 #define screen_2_tyre_noise_off_ADDRESS 0xE81Du
-#define screen_2_tyre_noise_off SOUND_RAM8(screen_2_tyre_noise_off_ADDRESS)
 #define screen_2_midi_write_ADDRESS 0xE858u
-#define screen_2_midi_write SOUND_RAM8(screen_2_midi_write_ADDRESS)
 #define screen_2_midi_count_ADDRESS 0xE859u
-#define screen_2_midi_count SOUND_RAM8(screen_2_midi_count_ADDRESS)
 #define screen_1_music_flags_ADDRESS 0xE900u
-#define screen_1_music_flags SOUND_RAM8(screen_1_music_flags_ADDRESS)
 #define screen_2_music_flags_ADDRESS 0xF100u
-#define screen_2_music_flags SOUND_RAM8(screen_2_music_flags_ADDRESS)
 #define sound_cpu_hold_ADDRESS 0xFFFFu
-#define sound_cpu_hold SOUND_RAM8(sound_cpu_hold_ADDRESS)
 
 /* data in the program ROM the code reads */
 #define part_templates_ADDRESS 0x1847u
@@ -598,6 +529,144 @@ extern const void *pcm_pitch_tables_data;
 #define SEQUENCE_PLAYER_ADDRESS(n) (0xE900u + (n) * 0x100u)    /* the 16 of them, from 0 */
 #define SCREEN_PAGE_ADDRESS(n) (0xE700u + (n) * 0x100u)    /* the 2 of them, from 0 */
 
+/* The sound program's state: the RAM it shares with the V70 (8 KB at E000 of the Z80's map), laid out as
+   the board has it, its variables and its arrays of structures at their places. The code reaches it
+   through sound: sound->voices[n].note; its bytes are the board's (runtime/src/sound_cpu.c) */
+#pragma pack(push, 1)
+struct sound
+{
+	uint8_t shared_ram_start;
+	uint8_t pad_E001[0x1];
+	uint8_t screen_1_midi_read;
+	uint8_t pad_E003[0x5];
+	uint8_t screen_1_midi_status;
+	uint8_t pad_E009[0x4];
+	uint8_t sample_or_patch;
+	uint8_t pad_E00E[0x2];
+	uint8_t drum_timeout_wait;
+	uint8_t drum_timeout_spare;
+	uint8_t note_code;
+	uint8_t note_level;
+	int16_t pitch_bend;
+	uint8_t pad_E016[0x1];
+	uint8_t drum_timeout_pass;
+	uint16_t drum_timeout_cursor;
+	uint8_t drum_timeout_voices_left;
+	uint8_t voice_modulation;
+	uint8_t screen_1_music_volume;
+	uint8_t drum_pitch;
+	uint8_t fm_channel;
+	uint8_t pcm_voices_used;
+	uint8_t pad_E020[0x8];
+	uint16_t next_voice;
+	uint8_t pcm_banks;
+	uint8_t split_tune;
+	uint8_t split_octave;
+	uint8_t note_number;
+	uint8_t pad_E02E[0x12];
+	uint16_t screen_1_pitch_bends;
+	uint8_t pad_E042[0x1E];
+	uint8_t screen_1_channel_controls[0x22];
+	uint8_t screen_2_midi_read;
+	uint8_t pad_E083[0x5];
+	uint8_t screen_2_midi_status;
+	uint8_t pad_E089[0x13];
+	uint8_t screen_2_music_volume;
+	uint8_t pad_E09D[0x23];
+	uint16_t screen_2_pitch_bends;
+	uint8_t pad_E0C2[0x1E];
+	uint8_t screen_2_channel_controls[0x20];
+	uint8_t screen_1_midi_queue;
+	uint8_t pad_E101[0xFF];
+	uint8_t screen_2_midi_queue;
+	uint8_t pad_E201[0xFF];
+	struct midi_part midi_parts[26];
+	uint8_t pad_E404[0xC];
+	union
+	{
+		struct voice voices[30];
+		struct
+		{
+			uint8_t pad_to_voice_0_chip_channel[0x1];
+			uint8_t voice_0_chip_channel;
+			uint8_t voice_0_note;
+			uint8_t voice_0_midi_channel;
+			uint8_t voice_0_drum_timeout;
+			uint8_t pad_to_voice_0_allocation_order[0x1];
+			uint8_t voice_0_allocation_order;
+		};
+	};
+	uint8_t pad_E51E[0x1E2];
+	union
+	{
+		struct screen_page screen_pages[2];
+		struct
+		{
+			uint8_t screen_1_command;
+			uint8_t pad_to_screen_1_engine_revs[0xF];
+			uint8_t screen_1_engine_revs;
+			uint8_t screen_1_engine_state;
+			uint8_t screen_1_engine_requests;
+			uint8_t screen_1_engine_sample;
+			uint8_t screen_1_engine_loudness;
+			uint8_t pad_to_screen_1_tyre_noise[0x3];
+			uint8_t screen_1_tyre_noise;
+			uint8_t screen_1_tyre_noise_sample;
+			uint8_t pad_to_screen_1_tyre_noise_time[0x2];
+			uint8_t screen_1_tyre_noise_time;
+			uint8_t screen_1_tyre_noise_off;
+			uint8_t pad_to_screen_1_tick_countdown[0x22];
+			uint8_t screen_1_tick_countdown;
+			uint8_t pad_to_screen_1_midi_write[0x17];
+			uint8_t screen_1_midi_write;
+			uint8_t screen_1_midi_count;
+			uint8_t pad_to_engine_sweep_on[0x26];
+			uint8_t engine_sweep_on;
+			uint8_t engine_sweep_wait;
+			uint8_t pad_to_engine_sweep_position_low[0x2];
+			uint8_t engine_sweep_position_low;
+			uint8_t engine_sweep_position_high;
+			uint8_t engine_sweep_down;
+			uint8_t pad_to_screen_2_command[0x79];
+			uint8_t screen_2_command;
+			uint8_t pad_to_screen_2_engine_revs[0xF];
+			uint8_t screen_2_engine_revs;
+			uint8_t screen_2_engine_state;
+			uint8_t screen_2_engine_requests;
+			uint8_t screen_2_engine_sample;
+			uint8_t screen_2_engine_loudness;
+			uint8_t pad_to_screen_2_tyre_noise[0x3];
+			uint8_t screen_2_tyre_noise;
+			uint8_t screen_2_tyre_noise_sample;
+			uint8_t pad_to_screen_2_tyre_noise_time[0x2];
+			uint8_t screen_2_tyre_noise_time;
+			uint8_t screen_2_tyre_noise_off;
+			uint8_t pad_to_screen_2_midi_write[0x3A];
+			uint8_t screen_2_midi_write;
+			uint8_t screen_2_midi_count;
+		};
+	};
+	union
+	{
+		struct sequence_player sequence_players[16];
+		struct
+		{
+			uint8_t screen_1_music_flags;
+			uint8_t pad_to_screen_2_music_flags[0x7FF];
+			uint8_t screen_2_music_flags;
+		};
+	};
+	uint8_t pad_F900[0x6FF];
+	uint8_t sound_cpu_hold;
+};
+#pragma pack(pop)
+_Static_assert(sizeof(struct sound) == 0x2000, "struct sound is the RAM it shares");
+_Static_assert(offsetof(struct sound, midi_parts) == 0x300, "midi_parts at its place in the RAM it shares");
+_Static_assert(offsetof(struct sound, voices) == 0x410, "voices at its place in the RAM it shares");
+_Static_assert(offsetof(struct sound, screen_pages) == 0x700, "screen_pages at its place in the RAM it shares");
+_Static_assert(offsetof(struct sound, sequence_players) == 0x900, "sequence_players at its place in the RAM it shares");
+extern struct sound *sound;
+
 /* engine.c: the engine and tyre noise of each screen's car */
 void update_engine_screen_1(void);
 void update_engine_screen_2(void);
@@ -607,7 +676,7 @@ void set_engine_sample(uint8_t sample);
 void engine_sweep_tick(void);
 void update_tyre_noise_screen_1(void);
 void update_tyre_noise_screen_2(void);
-void start_tyre_noise(uint8_t pan, uint16_t page, uint16_t noise);
+void start_tyre_noise(uint8_t pan, struct screen_page *page, const struct tyre_noise *noise);
 
 /* main.c: the sound program's frame: the reset, the timer interrupt, sound_init and the chips set up and written */
 void sound_reset(void);
@@ -628,49 +697,49 @@ uint16_t read_table_word(uint16_t table, uint8_t entry);
 /* midi.c: the MIDI messages of each screen's queue for its parts: note on and off, pitch bend, controllers, programs; the voices they take */
 void handle_midi_message_screen_1(void);
 void skip_midi_data_screen_1(uint8_t first_byte);
-void play_midi_message_screen_1(uint8_t message_byte, uint16_t part);
-void cut_open_hi_hat_screen_1(uint8_t velocity_then_timeout, uint16_t part);
-void take_voice_screen_1(uint8_t velocity_then_timeout, uint16_t part);
-void release_note_screen_1(uint16_t part);
-void retune_voice_screen_1(uint16_t voice);
-void set_voice_modulation_screen_1(uint16_t part, uint16_t *p_voices_left, uint16_t *p_voice);
+void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part);
+void cut_open_hi_hat_screen_1(uint8_t velocity_then_timeout, struct midi_part *part);
+void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part);
+void release_note_screen_1(struct midi_part *part);
+void retune_voice_screen_1(struct voice *voice);
+void set_voice_modulation_screen_1(struct midi_part *part, uint16_t *p_voices_left, uint16_t *p_voice);
 void read_midi_byte_screen_1(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte);
 void stop_flagged_voices(void);
 uint16_t multiply_bytes(uint16_t factor, uint16_t value);
-uint16_t reset_next_voice(void);
+struct voice *reset_next_voice(void);
 void handle_midi_message_screen_2(void);
 void skip_midi_data_screen_2(uint8_t first_byte);
-void play_midi_message_screen_2(uint8_t message_byte, uint16_t part);
-void cut_open_hi_hat_screen_2(uint8_t velocity_then_timeout, uint16_t part);
-void take_voice_screen_2(uint8_t velocity_then_timeout, uint16_t part);
-void release_note_screen_2(uint16_t part);
-void retune_voice_screen_2(uint16_t voice);
-void set_voice_modulation_screen_2(uint16_t part, uint16_t *p_voices_left, uint16_t *p_voice);
+void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part);
+void cut_open_hi_hat_screen_2(uint8_t velocity_then_timeout, struct midi_part *part);
+void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part);
+void release_note_screen_2(struct midi_part *part);
+void retune_voice_screen_2(struct voice *voice);
+void set_voice_modulation_screen_2(struct midi_part *part, uint16_t *p_voices_left, uint16_t *p_voice);
 void read_midi_byte_screen_2(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte);
 
 /* sequences.c: the sequence players and the playlist: their tick, their events into the MIDI queues, the sound commands, the music's fade */
 void sequence_tick(void);
-void playlist_command(uint16_t queue_pointer, uint16_t player, uint16_t page, uint16_t *p_playlist, uint8_t *p_playlist_byte);
-uint16_t step_player(uint16_t queue_pointer, uint16_t player_address, uint16_t page);
-uint8_t chain_next_event(uint16_t player, uint8_t data_byte);
-void clear_player_end_flag(uint16_t page);
+void playlist_command(uint16_t queue_pointer, uint16_t player, struct screen_page *page, uint16_t *p_playlist, uint8_t *p_playlist_byte);
+uint16_t step_player(uint16_t queue_pointer, struct sequence_player *player_address, struct screen_page *page);
+uint8_t chain_next_event(struct sequence_player *player, uint8_t data_byte);
+void clear_player_end_flag(struct screen_page *page);
 void poll_sound_commands(void);
-void take_sound_command(uint16_t player_address, uint16_t page, uint8_t command);
+void take_sound_command(uint16_t player_address, struct screen_page *page, uint8_t command);
 void start_sound(uint16_t player_address, uint8_t command);
 void start_song(uint16_t player, uint8_t song);
 void start_sequence(uint16_t header, uint16_t player);
 void select_channel_player(uint16_t *p_header, uint16_t *p_player_address);
-uint16_t clear_player(uint16_t player);
-uint16_t fade_music_volume(uint16_t queue_pointer, uint16_t player, uint16_t page);
-uint16_t fade_player_volume(uint16_t queue_pointer, uint16_t player, uint16_t page);
-uint16_t next_sequence_byte(uint16_t position, uint16_t player);
+struct sequence_player *clear_player(struct sequence_player *player);
+uint16_t fade_music_volume(uint16_t queue_pointer, uint16_t player, struct screen_page *page);
+uint16_t fade_player_volume(uint16_t queue_pointer, uint16_t player, struct screen_page *page);
+uint16_t next_sequence_byte(uint16_t position, struct sequence_player *player);
 
 /* voices.c: the YM3438's FM voices: starting a note, retuning, stopping, their volume and patches */
 void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t pitch_bends);
-void retune_fm_voice(uint16_t voice, uint8_t chip_channel);
-void stop_fm_voice(uint16_t voice);
-void apply_fm_music_volume(uint8_t chip_channel, uint16_t voice_field, uint16_t part);
-void apply_fm_channel_volume(uint8_t chip_channel, uint16_t voice_field, uint16_t part);
+void retune_fm_voice(struct voice *voice, uint8_t chip_channel);
+void stop_fm_voice(struct voice *voice);
+void apply_fm_music_volume(uint8_t chip_channel, uint16_t voice_field, struct midi_part *part);
+void apply_fm_channel_volume(uint8_t chip_channel, uint16_t voice_field, struct midi_part *part);
 void load_fm_patch(uint8_t channel_code, uint16_t *p_channel_in_part, uint16_t *p_register_list, uint16_t *p_patch_data);
 void load_fm_patch_part2(uint8_t channel_code, uint16_t *p_channel_in_part, uint16_t *p_register_list, uint16_t *p_patch_data);
 

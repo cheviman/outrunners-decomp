@@ -19,42 +19,44 @@
 void handle_midi_message_screen_1(void)
 {
 	uint8_t parts_left = 0, status = 0;
-	uint16_t channel_and_index = 0, message_byte = 0, part = 0, screen_page = 0;
+	uint16_t channel_and_index = 0, message_byte = 0;
+	struct midi_part *part = NULL;
+	struct screen_page *screen_page = NULL;
 	uint8_t saved_parts_left = 0, saved_message_byte = 0;
 	uint16_t saved_channel_and_index = 0;
 
 	z80_block(26, 4);
-	screen_page = screen_1_midi_count_ADDRESS;
-	if (screen_1_midi_count == 0u)
+	screen_page = &sound->screen_pages[0];
+	if (sound->screen_pages[0].midi_count == 0u)
 	{
 		z80_cycles(6);
 		return;
 	}
 	z80_block(28, 2);
-	SCREEN_PAGE(screen_page - 0x59u)->midi_count--;
+	screen_page->midi_count--;
 	read_midi_byte_screen_1(&message_byte, &status);
 	z80_block(18, 3);
 	if (status >> 7 == 0u)
 	{
 		z80_block(13, 1);
-		status = screen_1_midi_status;
+		status = sound->screen_1_midi_status;
 	}
 	else
 	{
 		z80_block(23, 2);
-		screen_1_midi_status = status;
+		sound->screen_1_midi_status = status;
 	}
 	z80_block(49, 7);
-	channel_and_index = ((status & 0xFu) << 8) | screen_1_midi_read;
+	channel_and_index = ((status & 0xFu) << 8) | sound->screen_1_midi_read;
 	parts_left = 0xDu;
-	part = MIDI_PART_ADDRESS(0);
+	part = &sound->midi_parts[0];
 	for (;;)
 	{
 		z80_block(30, 3);
-		if (MIDI_PART(part)->flags >> 7)
+		if (part->flags >> 7)
 		{
 			z80_block(33, 4);
-			if (channel_and_index >> 8 == MIDI_PART(part)->midi_channel)
+			if (channel_and_index >> 8 == part->midi_channel)
 			{
 				z80_block(39, 3);
 				saved_parts_left = parts_left;
@@ -65,11 +67,11 @@ void handle_midi_message_screen_1(void)
 				channel_and_index = saved_channel_and_index;
 				message_byte = saved_message_byte;
 				parts_left = saved_parts_left;
-				screen_1_midi_read = (uint8_t)channel_and_index;
+				sound->screen_1_midi_read = (uint8_t)channel_and_index;
 			}
 		}
 		z80_block(33, 4);
-		part += 0xAu;
+		part = part + 1;
 		parts_left--;
 		if (parts_left == 0u)
 			break;
@@ -93,12 +95,12 @@ void skip_midi_data_screen_1(uint8_t first_byte)
 	{
 		z80_block(22, 3);
 		event = first_byte & 0xF0u;
-		screen_1_midi_read++;
+		sound->screen_1_midi_read++;
 	}
 	else
 	{
 		z80_block(30, 3);
-		event = screen_1_midi_status & ~0xFu;
+		event = sound->screen_1_midi_status & ~0xFu;
 	}
 	z80_block(12, 2);
 	if (event == 0xC0u)
@@ -113,7 +115,7 @@ void skip_midi_data_screen_1(uint8_t first_byte)
 		return;
 	}
 	z80_block(21, 2);
-	screen_1_midi_read++;
+	sound->screen_1_midi_read++;
 }
 
 /* Plays one MIDI message of screen 1's queue for part, by screen_1_midi_status: 90 note on (velocity 0:
@@ -133,18 +135,20 @@ void skip_midi_data_screen_1(uint8_t first_byte)
    notes on channels other than 15) and clears its channels' controls and half of their pitch bends, 20 a
    sound set (part_templates: the 8 music parts and screen 1's sample bank), 51 stops one note; a new
    volume reaches the sounding voices at once. C0 program change. A0 and D0 skipped. */
-void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
+void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 {
 	uint32_t carry = 0;
 	uint8_t bend = 0, bend_low = 0, bend_range = 0, bend_sign = 0, bend_steps = 0, channel = 0, channel_index = 0, channels_left = 0, chip_channel = 0, control_value = 0, controller = 0, controller_number = 0, controls = 0, depth = 0, drum_note = 0, effective_volume = 0, entry = 0, event = 0, factor = 0, first_data_byte = 0, flags = 0, ignored8 = 0, level = 0, midi_byte = 0, midi_channel = 0, midi_note = 0, modulation_depth = 0, new_banks = 0, note = 0, note_to_mark = 0, old_controls = 0, part_program = 0, parts_left = 0, pcm_register = 0, pitch_bend_high = 0, pitch_bend_low = 0, rounded_volume = 0, sample = 0, stored_note = 0, transposed_note = 0, value = 0, velocity_then_timeout = 0, velocity_then_timeout_2 = 0, voice_channel = 0, voice_chip_channel = 0, voice_note = 0, voices_left = 0, volume = 0, volume_scale = 0;
-	uint16_t bend_entry = 0, bend_index = 0, channel_offset = 0, controls_entry = 0, ignored16 = 0, instrument = 0, kept_channel = 0, kit_note = 0, level_product = 0, midi_byte_copy = 0, music_part = 0, note_index = 0, pitch_bends = 0, scaled_part_volume = 0, step_table = 0, template_then_product = 0, velocity_copy = 0, velocity_index = 0, voice = 0, voice_2 = 0, voice_field = 0, voice_size = 0, voices_left_pair = 0;
+	uint16_t bend_entry = 0, bend_index = 0, channel_offset = 0, controls_entry = 0, ignored16 = 0, instrument = 0, kept_channel = 0, kit_note = 0, level_product = 0, midi_byte_copy = 0, note_index = 0, pitch_bends = 0, scaled_part_volume = 0, step_table = 0, template_then_product = 0, velocity_copy = 0, velocity_index = 0, voice = 0, voice_field = 0, voice_size = 0, voices_left_pair = 0;
+	struct midi_part *music_part = NULL;
+	struct voice *voice_2 = NULL;
 	uint8_t saved_channel = 0, saved_parts_left = 0;
 	uint16_t pushed_voice_field = 0, saved_voice_field = 0;
 	uint8_t negated_bend = 0, negated_step = 0, modulation_wheel = 0, wheel_halved = 0, wheel_quartered = 0, part_volume = 0, music_volume = 0;
 
 	first_data_byte = (uint8_t)message_byte;
 	z80_block(37, 4);
-	event = screen_1_midi_status & ~0xFu;
+	event = sound->screen_1_midi_status & ~0xFu;
 	if (event == 0x90u)
 	{
 		z80_block(18, 3);
@@ -156,9 +160,9 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 		}
 		z80_block(109, 12);
 		midi_note = first_data_byte;
-		transposed_note = MIDI_PART(part)->transpose + first_data_byte;
-		note_number = transposed_note;
-		note_code = note_codes[transposed_note];
+		transposed_note = part->transpose + first_data_byte;
+		sound->note_number = transposed_note;
+		sound->note_code = note_codes[transposed_note];
 		read_midi_byte_screen_1(&velocity_copy, &midi_byte);
 		z80_block(14, 2);
 		if (midi_byte == 0u)
@@ -168,8 +172,8 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 		}
 		z80_block(88, 10);
 		velocity_index = midi_byte;
-		note_level = velocity_levels[velocity_index];
-		part_program = MIDI_PART(part)->program;
+		sound->note_level = velocity_levels[velocity_index];
+		part_program = part->program;
 		if (part_program < 0xF0u)
 		{
 			z80_block(27, 2);
@@ -179,7 +183,7 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 			if (((z80_read8(instrument) >> 1) & 1u) != 0u)
 			{
 				z80_block(59, 7);
-				sample_or_patch = z80_read8((uint16_t)(instrument + 2u));
+				sound->sample_or_patch = z80_read8((uint16_t)(instrument + 2u));
 				voice = VOICE_ADDRESS(24);
 				voice_size = 9u;
 				voices_left = 6u;
@@ -201,24 +205,24 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 				z80_block(182, 22);
 				VOICE(voice)->flags = 0x40u;
 				voice++;
-				fm_channel = VOICE(voice - 0x1u)->chip_channel & 7u;
+				sound->fm_channel = VOICE(voice - 0x1u)->chip_channel & 7u;
 				voice++;
-				stored_note = note_code;
+				stored_note = sound->note_code;
 				VOICE(voice - 0x2u)->note = stored_note;
 				voice_note = stored_note;
 				voice++;
-				channel = screen_1_midi_status & 0xFu;
+				channel = sound->screen_1_midi_status & 0xFu;
 				VOICE(voice - 0x3u)->midi_channel = channel;
 				voice_channel = channel;
-				level = note_level;
+				level = sound->note_level;
 				VOICE(voice - 0x3u)->level = level;
 				level_product = (uint32_t)level << 8;
-				effective_volume = MIDI_PART(part)->effective_volume;
+				effective_volume = part->effective_volume;
 				level_product = multiply_bytes(effective_volume, level_product);
 				z80_block(112, 15);
-				note_level = 0x7Fu - ((uint16_t)((uint32_t)((level_product >> 8) >> 1) << 8) >> 8);
+				sound->note_level = 0x7Fu - ((uint16_t)((uint32_t)((level_product >> 8) >> 1) << 8) >> 8);
 				channel_offset = voice_channel;
-				voice_modulation = (screen_1_channel_controls[channel_offset] & 0xFu) | 0x40u;
+				sound->voice_modulation = (sound->screen_1_channel_controls[channel_offset] & 0xFu) | 0x40u;
 				pitch_bends = screen_1_pitch_bends_ADDRESS;
 				note = voice_note;
 				start_fm_note(note, channel_offset, pitch_bends);
@@ -228,17 +232,17 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 			{
 				z80_block(44, 6);
 				instrument++;
-				if (note_number <= z80_read8(instrument))
+				if (sound->note_number <= z80_read8(instrument))
 					break;
 				z80_block(28, 4);
 				instrument += 3u;
 			}
 			z80_block(78, 9);
 			instrument++;
-			sample_or_patch = z80_read8(instrument);
+			sound->sample_or_patch = z80_read8(instrument);
 			instrument++;
-			split_tune = z80_read8(instrument);
-			split_octave = z80_read8((uint16_t)(instrument + 1u));
+			sound->split_tune = z80_read8(instrument);
+			sound->split_octave = z80_read8((uint16_t)(instrument + 1u));
 			take_voice_screen_1((uint8_t)velocity_copy, part);
 			return;
 		}
@@ -249,18 +253,18 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 		z80_block(112, 14);
 		note_index = midi_note;
 		kit_note = kit_note + note_index + note_index + note_index;
-		drum_pitch = z80_read8(kit_note);
+		sound->drum_pitch = z80_read8(kit_note);
 		kit_note++;
 		velocity_then_timeout = z80_read8(kit_note);
 		sample = z80_read8((uint16_t)(kit_note + 1u));
-		sample_or_patch = sample;
+		sound->sample_or_patch = sample;
 		if (sample == 0xFFu)
 		{
 			z80_cycles(6);
 			return;
 		}
 		z80_block(37, 4);
-		if ((screen_1_midi_status & 0xFu) != 0xFu)
+		if ((sound->screen_1_midi_status & 0xFu) != 0xFu)
 		{
 			velocity_then_timeout_2 = velocity_then_timeout;
 			take_voice_screen_1(velocity_then_timeout_2, part);
@@ -293,8 +297,8 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 			first_data_byte = (uint8_t)midi_byte_copy;
 		}
 		z80_block(96, 11);
-		note_code = note_codes[(uint8_t)(MIDI_PART(part)->transpose + first_data_byte)];
-		screen_1_midi_read++;
+		sound->note_code = note_codes[(uint8_t)(part->transpose + first_data_byte)];
+		sound->screen_1_midi_read++;
 		release_note_screen_1(part);
 		return;
 	}
@@ -349,7 +353,7 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 		}
 		z80_block(57, 6);
 		bend_index = bend;
-		bend_range = MIDI_PART(part)->bend_range;
+		bend_range = part->bend_range;
 		step_table = bend_range_tables_ADDRESS;
 		step_table = read_table_word(step_table, bend_range);
 		z80_block(36, 5);
@@ -371,21 +375,21 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 		z80_block(145, 19);
 		pitch_bend_high = bend_sign;
 		pitch_bend_low = bend_steps;
-		pitch_bend = ((uint32_t)pitch_bend_high << 8) | pitch_bend_low;
-		bend_entry = screen_1_pitch_bends_ADDRESS + (uint8_t)((screen_1_midi_status & 0xFu) * 2u);
+		sound->pitch_bend = ((uint32_t)pitch_bend_high << 8) | pitch_bend_low;
+		bend_entry = screen_1_pitch_bends_ADDRESS + (uint8_t)((sound->screen_1_midi_status & 0xFu) * 2u);
 		z80_write8(bend_entry, pitch_bend_low);
 		z80_write8((uint16_t)(bend_entry + 1u), pitch_bend_high);
-		voice_2 = VOICE_ADDRESS(0);
+		voice_2 = &sound->voices[0];
 		voices_left = 0x1Eu;
-		channel = screen_1_midi_status & 0xFu;
+		channel = sound->screen_1_midi_status & 0xFu;
 		for (;;)
 		{
 			z80_block(29, 3);
-			if (channel == VOICE(voice_2)->midi_channel)
+			if (channel == voice_2->midi_channel)
 			{
 				z80_block(48, 6);
 				saved_channel = channel;
-				flags = VOICE(voice_2)->flags;
+				flags = voice_2->flags;
 				if (((flags >> 3) & 1u) == 0u)
 				{
 					z80_block(17, 2);
@@ -399,7 +403,7 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 				channel = saved_channel;
 			}
 			z80_block(33, 4);
-			voice_2 += 9u;
+			voice_2 = voice_2 + 1;
 			voices_left--;
 			if (voices_left == 0u)
 				break;
@@ -439,8 +443,8 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 			carry = wheel_quartered & 1u;
 			depth = ((depth >> 1) | (carry << 7)) & 7u;
 			modulation_depth = depth;
-			voice_modulation = depth;
-			controls_entry = screen_1_channel_controls_ADDRESS + (screen_1_midi_status & 0xFu);
+			sound->voice_modulation = depth;
+			controls_entry = screen_1_channel_controls_ADDRESS + (sound->screen_1_midi_status & 0xFu);
 			controls = z80_read8(controls_entry);
 			old_controls = controls;
 			if ((controls & 0x7Fu) == modulation_depth)
@@ -452,7 +456,7 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 			z80_write8(controls_entry, (old_controls & 0x80u) | modulation_depth);
 			voice = voice_0_midi_channel_ADDRESS;
 			voices_left = 0x1Eu;
-			channel = screen_1_midi_status & 0xFu;
+			channel = sound->screen_1_midi_status & 0xFu;
 			for (;;)
 			{
 				z80_block(17, 2);
@@ -499,13 +503,13 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 				volume++;
 			}
 			z80_block(60, 7);
-			MIDI_PART(part)->volume = volume;
+			part->volume = volume;
 			scaled_part_volume = (uint32_t)volume << 8;
 			volume_scale = 0xFFu;
-			if ((MIDI_PART(part)->flags & 1u) == 0u)
+			if ((part->flags & 1u) == 0u)
 			{
 				z80_block(13, 1);
-				volume_scale = screen_1_music_volume;
+				volume_scale = sound->screen_1_music_volume;
 			}
 			z80_block(21, 2);
 			factor = volume_scale;
@@ -518,7 +522,7 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 				rounded_volume++;
 			}
 			z80_block(36, 4);
-			MIDI_PART(part)->effective_volume = rounded_volume;
+			part->effective_volume = rounded_volume;
 			voice_field = VOICE_ADDRESS(0);
 			voices_left = 0x1Eu;
 			for (;;)
@@ -532,7 +536,7 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 					{
 						z80_block(55, 7);
 						voice_field += 3u;
-						if ((screen_1_midi_status & 0xFu) == VOICE(voice_field - 0x3u)->midi_channel)
+						if ((sound->screen_1_midi_status & 0xFu) == VOICE(voice_field - 0x3u)->midi_channel)
 						{
 							z80_block(37, 6);
 							voice_field = voice_field - 1u - 1u;
@@ -546,7 +550,7 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 								z80_block(81, 8);
 								sound_device_write8(PCM_VOICE_SELECT, voice_chip_channel);
 								voice_field = (uint32_t)VOICE(voice_field - 0x1u)->level << 8;
-								effective_volume = MIDI_PART(part)->effective_volume;
+								effective_volume = part->effective_volume;
 								voice_field = multiply_bytes(effective_volume, voice_field);
 								z80_block(39, 5);
 								value = ~(voice_field >> 8) & 0xFEu;
@@ -585,19 +589,19 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 				volume++;
 			}
 			z80_block(34, 4);
-			screen_1_music_volume = volume;
-			music_part = MIDI_PART_ADDRESS(0);
+			sound->screen_1_music_volume = volume;
+			music_part = &sound->midi_parts[0];
 			parts_left = 8u;
 			for (;;)
 			{
 				z80_block(67, 7);
 				saved_parts_left = parts_left;
-				scaled_part_volume = (uint32_t)MIDI_PART(music_part)->volume << 8;
+				scaled_part_volume = (uint32_t)music_part->volume << 8;
 				volume_scale = 0xFFu;
-				if ((MIDI_PART(music_part)->flags & 1u) == 0u)
+				if ((music_part->flags & 1u) == 0u)
 				{
 					z80_block(13, 1);
-					volume_scale = screen_1_music_volume;
+					volume_scale = sound->screen_1_music_volume;
 				}
 				z80_block(21, 2);
 				factor = volume_scale;
@@ -610,14 +614,14 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 					rounded_volume++;
 				}
 				z80_block(36, 4);
-				MIDI_PART(music_part)->effective_volume = rounded_volume;
+				music_part->effective_volume = rounded_volume;
 				voice_field = voice_0_midi_channel_ADDRESS;
 				voices_left = 0x1Eu;
 				for (;;)
 				{
 					z80_block(51, 6);
 					saved_voice_field = voice_field;
-					if (MIDI_PART(music_part)->midi_channel == VOICE(voice_field - 0x3u)->midi_channel)
+					if (music_part->midi_channel == VOICE(voice_field - 0x3u)->midi_channel)
 					{
 						z80_block(40, 6);
 						voice_field = voice_field - 1u - 1u - 1u;
@@ -638,7 +642,7 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 									z80_block(81, 8);
 									sound_device_write8(PCM_VOICE_SELECT, voice_chip_channel);
 									voice_field = (uint32_t)VOICE(voice_field - 0x1u)->level << 8;
-									effective_volume = MIDI_PART(music_part)->effective_volume;
+									effective_volume = music_part->effective_volume;
 									voice_field = multiply_bytes(effective_volume, voice_field);
 									z80_block(39, 5);
 									value = ~(voice_field >> 8) & 0xFEu;
@@ -663,7 +667,7 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 					z80_cycles(5);
 				}
 				z80_block(43, 5);
-				music_part += 0xAu;
+				music_part = music_part + 1;
 				parts_left = saved_parts_left - 1u;
 				if (parts_left == 0u)
 					break;
@@ -679,33 +683,33 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 			if (control_value >= 0x40u)
 			{
 				z80_block(77, 9);
-				controls_entry = screen_1_channel_controls_ADDRESS + (screen_1_midi_status & 0xFu);
+				controls_entry = screen_1_channel_controls_ADDRESS + (sound->screen_1_midi_status & 0xFu);
 				z80_write8(controls_entry, z80_read8(controls_entry) | 0x80u);
 				return;
 			}
 			z80_block(51, 6);
-			voice_2 = VOICE_ADDRESS(0);
+			voice_2 = &sound->voices[0];
 			voice_size = 9u;
 			voices_left = 0x1Eu;
-			channel = screen_1_midi_status & 0xFu;
+			channel = sound->screen_1_midi_status & 0xFu;
 			for (;;)
 			{
 				z80_block(29, 3);
-				if (channel == VOICE(voice_2)->midi_channel)
+				if (channel == voice_2->midi_channel)
 				{
 					z80_block(41, 6);
 					channel_index = channel;
-					flags = VOICE(voice_2)->flags;
+					flags = voice_2->flags;
 					if ((flags >> 1) & 1u)
 					{
 						z80_block(18, 3);
 						if (((flags >> 3) & 1u) == 0u)
 						{
 							z80_block(37, 5);
-							if (VOICE(voice_2)->chip_channel >> 7 == 0u)
+							if (voice_2->chip_channel >> 7 == 0u)
 							{
 								z80_block(23, 2);
-								VOICE(voice_2)->flags |= 1u;
+								voice_2->flags |= 1u;
 							}
 							else
 							{
@@ -719,14 +723,14 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 					channel = (uint8_t)channel_index;
 				}
 				z80_block(23, 3);
-				voice_2 += voice_size;
+				voice_2 = pointer_to(address_of(voice_2) + voice_size);
 				voices_left--;
 				if (voices_left == 0u)
 					break;
 				z80_cycles(5);
 			}
 			z80_block(77, 9);
-			controls_entry = screen_1_channel_controls_ADDRESS + (screen_1_midi_status & 0xFu);
+			controls_entry = screen_1_channel_controls_ADDRESS + (sound->screen_1_midi_status & 0xFu);
 			z80_write8(controls_entry, z80_read8(controls_entry) & 0x7Fu);
 			return;
 		}
@@ -734,7 +738,7 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 		if (controller == 0x7Bu)
 		{
 			z80_block(47, 5);
-			channel = screen_1_midi_status & 0xFu;
+			channel = sound->screen_1_midi_status & 0xFu;
 			voice = VOICE_ADDRESS(0);
 			voice_size = 9u;
 			voices_left = 0x18u;
@@ -882,20 +886,20 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 			template_then_product = read_table_word(template_then_product, entry);
 			z80_block(112, 13);
 			move_block(template_then_product, MIDI_PART_ADDRESS(0), 0x50u, 1u);
-			new_banks = (pcm_banks & 0x38u) | z80_read8((uint16_t)(template_then_product + 0x50u));
+			new_banks = (sound->pcm_banks & 0x38u) | z80_read8((uint16_t)(template_then_product + 0x50u));
 			port_out(PCM_BANKS, new_banks);
-			pcm_banks = new_banks;
-			music_part = MIDI_PART_ADDRESS(0);
+			sound->pcm_banks = new_banks;
+			music_part = &sound->midi_parts[0];
 			parts_left = 8u;
 			for (;;)
 			{
 				z80_block(56, 6);
-				template_then_product = (uint32_t)MIDI_PART(music_part)->volume << 8;
+				template_then_product = (uint32_t)music_part->volume << 8;
 				volume_scale = 0xFFu;
-				if ((MIDI_PART(music_part)->flags & 1u) == 0u)
+				if ((music_part->flags & 1u) == 0u)
 				{
 					z80_block(13, 1);
-					volume_scale = screen_1_music_volume;
+					volume_scale = sound->screen_1_music_volume;
 				}
 				z80_block(21, 2);
 				factor = volume_scale;
@@ -908,8 +912,8 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 					rounded_volume++;
 				}
 				z80_block(52, 6);
-				MIDI_PART(music_part)->effective_volume = rounded_volume;
-				music_part += 0xAu;
+				music_part->effective_volume = rounded_volume;
+				music_part = music_part + 1;
 				parts_left--;
 				if (parts_left == 0u)
 					break;
@@ -947,7 +951,7 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 					{
 						z80_block(43, 5);
 						voice++;
-						if ((screen_1_midi_status & 0xFu) != VOICE(voice - 0x3u)->midi_channel)
+						if ((sound->screen_1_midi_status & 0xFu) != VOICE(voice - 0x3u)->midi_channel)
 						{
 							z80_block(6, 1);
 							voice--;
@@ -984,7 +988,7 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 			first_data_byte = (uint8_t)midi_byte_copy;
 		}
 		z80_block(29, 3);
-		MIDI_PART(part)->program = first_data_byte;
+		part->program = first_data_byte;
 		return;
 	}
 	z80_block(17, 2);
@@ -1003,43 +1007,40 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 /* A closed or pedal hi-hat (notes 2A and 2C on channel 15) stops screen 1's open hi-hat: each MultiPCM
    voice of screen 1 (flags bit 6, not bit 3) on channel 15 playing note code CA gets the stop flag (bit
    0); then take_voice_screen_1 for the new note. */
-void cut_open_hi_hat_screen_1(uint8_t velocity_then_timeout, uint16_t part)
+void cut_open_hi_hat_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 {
 	uint8_t midi_channel = 0, voices_left = 0;
-	uint16_t voice = 0, voice_size = 0;
+	uint16_t voice_size = 0;
+	struct voice *voice = NULL;
 
 	z80_block(27, 3);
-	voice = voice_0_note_ADDRESS;
+	voice = &sound->voices[0];
 	voice_size = 9u;
 	voices_left = 0x18u;
 	for (;;)
 	{
 		z80_block(24, 3);
-		if (VOICE(voice - 0x2u)->note == 0xCAu)
+		if (voice->note == 0xCAu)
 		{
 			z80_block(36, 5);
-			voice++;
-			midi_channel = VOICE(voice - 0x3u)->midi_channel;
-			voice--;
+			midi_channel = voice->midi_channel;
 			if (midi_channel == 0xFu)
 			{
 				z80_block(34, 5);
-				voice = voice - 1u - 1u;
-				if ((VOICE(voice)->flags >> 6) & 1u)
+				if ((voice->flags >> 6) & 1u)
 				{
 					z80_block(22, 3);
-					if (((VOICE(voice)->flags >> 3) & 1u) == 0u)
+					if (((voice->flags >> 3) & 1u) == 0u)
 					{
 						z80_block(15, 2);
-						VOICE(voice)->flags |= 1u;
+						voice->flags |= 1u;
 					}
 				}
 				z80_block(12, 2);
-				voice += 2u;
 			}
 		}
 		z80_block(19, 2);
-		voice += voice_size;
+		voice = pointer_to(address_of(&voice->note) + voice_size - 2u);
 		voices_left--;
 		if (voices_left == 0u)
 			break;
@@ -1055,15 +1056,18 @@ void cut_open_hi_hat_screen_1(uint8_t velocity_then_timeout, uint16_t part)
    10 and the drum_timeout for a drum note), then the pitch (an instrument's through pcm_pitch_tables,
    with its channel's pitch bend, split_tune and split_octave; a drum's drum_pitch), the sample, the
    level (x the part's effective_volume), pan 70 (right) and key on. */
-void take_voice_screen_1(uint8_t velocity_then_timeout, uint16_t part)
+void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 {
 	uint8_t channel = 0, drum_timeout = 0, effective_volume = 0, oldest_order = 0, order = 0, pcm_register = 0, stored_note = 0, value = 0, voice_channel = 0, voice_note = 0, voices_left = 0;
-	uint16_t bend_entry = 0, channel_offset = 0, level_product = 0, new_voice_field = 0, pitch = 0, pitch_entry = 0, pitch_table_entry = 0, tune = 0, voice = 0, voice_size = 0;
+	uint16_t bend_entry = 0, channel_offset = 0, level_product = 0, pitch = 0, tune = 0, voice = 0, voice_size = 0;
+	const uint16_t *pitch_table_entry = NULL;
+	const uint16_t *pitch_entry = NULL;
+	struct voice *new_voice_field = NULL;
 	uint16_t pushed_voice = 0;
 
 	drum_timeout = (uint8_t)velocity_then_timeout;
 	z80_block(33, 3);
-	voice = next_voice;
+	voice = sound->next_voice;
 	voice_size = 9u;
 	voices_left = 0x18u;
 	for (;;)
@@ -1072,7 +1076,7 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, uint16_t part)
 		if ((uint8_t)voice == 0xE8u)
 		{
 			z80_cycles(7);
-			voice = reset_next_voice();
+			voice = address_of(reset_next_voice());
 		}
 		z80_block(21, 3);
 		oldest_order = 0u;
@@ -1080,8 +1084,8 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, uint16_t part)
 		{
 			z80_block(58, 5);
 			pushed_voice = voice;
-			next_voice = voice + voice_size;
-			new_voice_field = pushed_voice;
+			sound->next_voice = voice + voice_size;
+			new_voice_field = pointer_to(pushed_voice);
 			break;
 		}
 		z80_block(19, 2);
@@ -1127,82 +1131,70 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, uint16_t part)
 			z80_cycles(5);
 		}
 		z80_block(52, 5);
-		pcm_voices_used--;
-		new_voice_field = pushed_voice - 6u;
+		sound->pcm_voices_used--;
+		new_voice_field = pointer_to(pushed_voice - 6u);
 		break;
 	}
 	z80_block(46, 5);
-	VOICE(new_voice_field)->flags = 0x40u;
-	if (MIDI_PART(part)->program < 0xF0u)
+	new_voice_field->flags = 0x40u;
+	if (part->program < 0xF0u)
 	{
 		do
 		{
 			z80_block(27, 3);
 		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(479, 64);
-		new_voice_field++;
-		sound_device_write8(PCM_VOICE_SELECT, VOICE(new_voice_field - 0x1u)->chip_channel);
-		new_voice_field++;
-		stored_note = note_code;
-		VOICE(new_voice_field - 0x2u)->note = stored_note;
+		sound_device_write8(PCM_VOICE_SELECT, new_voice_field->chip_channel);
+		stored_note = sound->note_code;
+		new_voice_field->note = stored_note;
 		voice_note = stored_note;
-		new_voice_field++;
-		channel = screen_1_midi_status & 0xFu;
-		VOICE(new_voice_field - 0x3u)->midi_channel = channel;
+		channel = sound->screen_1_midi_status & 0xFu;
+		new_voice_field->midi_channel = channel;
 		voice_channel = channel;
-		new_voice_field += 2u;
-		VOICE(new_voice_field - 0x5u)->level = note_level;
-		new_voice_field++;
-		order = pcm_voices_used;
-		VOICE(new_voice_field - 0x6u)->allocation_order = order;
-		pcm_voices_used = order + 1u;
-		new_voice_field++;
-		VOICE(new_voice_field - 0x7u)->tune = split_tune;
-		VOICE(new_voice_field - 0x7u)->octave_shift = split_octave;
+		new_voice_field->level = sound->note_level;
+		order = sound->pcm_voices_used;
+		new_voice_field->allocation_order = order;
+		sound->pcm_voices_used = order + 1u;
+		new_voice_field->tune = sound->split_tune;
+		new_voice_field->octave_shift = sound->split_octave;
 		channel_offset = (uint8_t)(voice_channel * 2u);
 		bend_entry = screen_1_pitch_bends_ADDRESS + channel_offset;
-		tune = split_tune;
+		tune = sound->split_tune;
 		pushed_voice = z80_read16(bend_entry) + tune;
-		pitch_table_entry = pcm_pitch_tables_ADDRESS + (uint8_t)((voice_note & 0xFu) * 2u);
-		pitch_entry = PCM_PITCH_RUNS(pitch_table_entry)[0] + pushed_voice + pushed_voice;
-		pitch = PCM_PITCH_STEPS(pitch_entry)[0];
+		pitch_table_entry = &pcm_pitch_tables[voice_note & 0xFu];
+		pitch_entry = rom_pointer(pitch_table_entry[0] + pushed_voice + pushed_voice);
+		pitch = pitch_entry[0];
 		pitch = (pitch & 0xFFu) | ((uint32_t)(uint8_t)((voice_note & ~0xFu) + (pitch >> 8)) << 8);
-		value = split_octave + (pitch >> 8);
+		value = sound->split_octave + (pitch >> 8);
 	}
 	else
 	{
 		z80_block(15, 2);
-		VOICE(new_voice_field)->flags |= 0x10u;
+		new_voice_field->flags |= 0x10u;
 		do
 		{
 			z80_block(27, 3);
 		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(171, 21);
-		new_voice_field++;
-		sound_device_write8(PCM_VOICE_SELECT, VOICE(new_voice_field - 0x1u)->chip_channel);
-		new_voice_field++;
-		VOICE(new_voice_field - 0x2u)->note = note_code;
-		new_voice_field++;
-		VOICE(new_voice_field - 0x3u)->midi_channel = screen_1_midi_status & 0xFu;
-		new_voice_field++;
-		VOICE(new_voice_field - 0x4u)->drum_timeout = drum_timeout;
-		new_voice_field++;
-		VOICE(new_voice_field - 0x5u)->level = note_level;
-		new_voice_field++;
-		if ((screen_1_midi_status & 0xFu) == 0xFu)
+		sound_device_write8(PCM_VOICE_SELECT, new_voice_field->chip_channel);
+		new_voice_field->note = sound->note_code;
+		new_voice_field->midi_channel = sound->screen_1_midi_status & 0xFu;
+		new_voice_field->drum_timeout = drum_timeout;
+		new_voice_field->level = sound->note_level;
+		if ((sound->screen_1_midi_status & 0xFu) == 0xFu)
 		{
 			z80_block(37, 4);
-			order = pcm_voices_used;
-			VOICE(new_voice_field - 0x6u)->allocation_order = order;
-			pcm_voices_used = order + 1u;
+			order = sound->pcm_voices_used;
+			new_voice_field->allocation_order = order;
+			sound->pcm_voices_used = order + 1u;
 		}
 		else
 		{
 			z80_block(24, 3);
-			VOICE(new_voice_field - 0x6u)->allocation_order = 0xFFu;
+			new_voice_field->allocation_order = 0xFFu;
 		}
 		z80_block(30, 3);
-		value = drum_pitch;
+		value = sound->drum_pitch;
 		pitch = 0u;
 	}
 	z80_block(24, 2);
@@ -1213,12 +1205,12 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, uint16_t part)
 	pcm_register = 2u;
 	write_pcm_register(pcm_register, value);
 	z80_block(37, 3);
-	value = sample_or_patch;
+	value = sound->sample_or_patch;
 	pcm_register = 1u;
 	write_pcm_register(pcm_register, value);
 	z80_block(53, 5);
-	level_product = (uint32_t)note_level << 8;
-	effective_volume = MIDI_PART(part)->effective_volume;
+	level_product = (uint32_t)sound->note_level << 8;
+	effective_volume = part->effective_volume;
 	level_product = multiply_bytes(effective_volume, level_product);
 	z80_block(39, 5);
 	value = ~(level_product >> 8) | 1u;
@@ -1239,13 +1231,14 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, uint16_t part)
    for an FM instrument, else a MultiPCM one; screen 1's, sounding, not held) is held (flags bit 1) while
    the channel's sustain pedal is down, else the MultiPCM voice gets the stop flag (bit 0) and the FM
    voice is freed and keyed off. */
-void release_note_screen_1(uint16_t part)
+void release_note_screen_1(struct midi_part *part)
 {
 	uint8_t channel = 0, channel_index = 0, flags = 0, fm_register = 0, program = 0, value = 0, voices_left = 0;
-	uint16_t instrument = 0, voice = 0, voice_size = 0;
+	uint16_t instrument = 0, voice_size = 0;
+	struct voice *voice = NULL;
 
 	z80_block(31, 4);
-	program = MIDI_PART(part)->program;
+	program = part->program;
 	if (program >= 0xF0u)
 	{
 		z80_cycles(6);
@@ -1258,21 +1251,21 @@ void release_note_screen_1(uint16_t part)
 	if (((z80_read8(instrument) >> 1) & 1u) != 0u)
 	{
 		z80_block(51, 6);
-		voice = VOICE_ADDRESS(24);
+		voice = &sound->voices[24];
 		voice_size = 9u;
 		voices_left = 6u;
-		channel = screen_1_midi_status & 0xFu;
+		channel = sound->screen_1_midi_status & 0xFu;
 		for (;;)
 		{
 			z80_block(29, 3);
-			if (channel == VOICE(voice)->midi_channel)
+			if (channel == voice->midi_channel)
 			{
 				z80_block(46, 5);
 				channel_index = channel;
-				if (note_code == VOICE(voice)->note)
+				if (sound->note_code == voice->note)
 				{
 					z80_block(37, 5);
-					flags = VOICE(voice)->flags;
+					flags = voice->flags;
 					if (((flags >> 1) & 1u) == 0u)
 					{
 						z80_block(18, 3);
@@ -1288,7 +1281,7 @@ void release_note_screen_1(uint16_t part)
 				channel = (uint8_t)channel_index;
 			}
 			z80_block(23, 3);
-			voice += voice_size;
+			voice = pointer_to(address_of(voice) + voice_size);
 			voices_left--;
 			if (voices_left == 0u)
 			{
@@ -1298,36 +1291,36 @@ void release_note_screen_1(uint16_t part)
 			z80_cycles(5);
 		}
 		z80_block(65, 9);
-		if (screen_1_channel_controls[channel_index] >> 7)
+		if (sound->screen_1_channel_controls[channel_index] >> 7)
 		{
 			z80_block(33, 3);
-			VOICE(voice)->flags |= 2u;
+			voice->flags |= 2u;
 			return;
 		}
 		z80_block(85, 10);
-		VOICE(voice)->flags = 0u;
-		VOICE(voice)->midi_channel = 0u;
-		value = VOICE(voice)->chip_channel & 7u;
+		voice->flags = 0u;
+		voice->midi_channel = 0u;
+		value = voice->chip_channel & 7u;
 		fm_register = 0x28u;
 		write_fm(fm_register, value);
 		return;
 	}
 	z80_block(51, 6);
-	voice = VOICE_ADDRESS(0);
+	voice = &sound->voices[0];
 	voice_size = 9u;
 	voices_left = 0x18u;
-	channel = screen_1_midi_status & 0xFu;
+	channel = sound->screen_1_midi_status & 0xFu;
 	for (;;)
 	{
 		z80_block(29, 3);
-		if (channel == VOICE(voice)->midi_channel)
+		if (channel == voice->midi_channel)
 		{
 			z80_block(46, 5);
 			channel_index = channel;
-			if (note_code == VOICE(voice)->note)
+			if (sound->note_code == voice->note)
 			{
 				z80_block(37, 5);
-				flags = VOICE(voice)->flags;
+				flags = voice->flags;
 				if (((flags >> 1) & 1u) == 0u)
 				{
 					z80_block(18, 3);
@@ -1343,7 +1336,7 @@ void release_note_screen_1(uint16_t part)
 			channel = (uint8_t)channel_index;
 		}
 		z80_block(23, 3);
-		voice += voice_size;
+		voice = pointer_to(address_of(voice) + voice_size);
 		voices_left--;
 		if (voices_left == 0u)
 		{
@@ -1353,26 +1346,28 @@ void release_note_screen_1(uint16_t part)
 		z80_cycles(5);
 	}
 	z80_block(65, 9);
-	if (screen_1_channel_controls[channel_index] >> 7 == 0u)
+	if (sound->screen_1_channel_controls[channel_index] >> 7 == 0u)
 	{
 		z80_block(33, 3);
-		VOICE(voice)->flags |= 1u;
+		voice->flags |= 1u;
 		return;
 	}
 	z80_block(33, 3);
-	VOICE(voice)->flags |= 2u;
+	voice->flags |= 2u;
 }
 
 /* Retunes a sounding voice after a pitch bend of screen 1: an FM voice through retune_fm_voice; a
    MultiPCM voice gets its note's pitch again from pcm_pitch_tables[semitone] at pitch_bend + its tune,
    its octave + octave_shift (registers 3 and 2). The same code as retune_voice_screen_2. */
-void retune_voice_screen_1(uint16_t voice)
+void retune_voice_screen_1(struct voice *voice)
 {
 	uint8_t chip_channel = 0, chip_code = 0, note = 0, pcm_register = 0, value = 0;
-	uint16_t bend = 0, pitch = 0, pitch_entry = 0, pitch_table_entry = 0, tune = 0;
+	uint16_t bend = 0, pitch = 0, tune = 0;
+	const uint16_t *pitch_table_entry = NULL;
+	const uint16_t *pitch_entry = NULL;
 
 	z80_block(37, 5);
-	chip_channel = VOICE(voice)->chip_channel;
+	chip_channel = voice->chip_channel;
 	if (chip_channel >> 7 != 0u)
 	{
 		retune_fm_voice(voice, chip_channel);
@@ -1386,15 +1381,15 @@ void retune_voice_screen_1(uint16_t voice)
 	} while (sound_device_read8(PCM_DATA) & 1u);
 	z80_block(291, 38);
 	sound_device_write8(PCM_VOICE_SELECT, chip_code);
-	note = VOICE(voice)->note;
-	pitch_table_entry = pcm_pitch_tables_ADDRESS + (uint8_t)((note & 0xFu) * 2u);
-	bend = pitch_bend;
-	pitch_entry = PCM_PITCH_RUNS(pitch_table_entry)[0] + bend + bend;
-	tune = VOICE(voice)->tune;
-	pitch_entry = pitch_entry + tune + tune;
-	pitch = PCM_PITCH_STEPS(pitch_entry)[0];
+	note = voice->note;
+	pitch_table_entry = &pcm_pitch_tables[note & 0xFu];
+	bend = sound->pitch_bend;
+	pitch_entry = rom_pointer(pitch_table_entry[0] + bend + bend);
+	tune = voice->tune;
+	pitch_entry = rom_pointer(address_of(pitch_entry) + tune + tune);
+	pitch = pitch_entry[0];
 	pitch = (pitch & 0xFFu) | ((uint32_t)(uint8_t)((note & ~0xFu) + (pitch >> 8)) << 8);
-	value = VOICE(voice)->octave_shift + (pitch >> 8);
+	value = voice->octave_shift + (pitch >> 8);
 	pcm_register = 3u;
 	write_pcm_register(pcm_register, value);
 	z80_block(21, 3);
@@ -1408,7 +1403,7 @@ void retune_voice_screen_1(uint16_t voice)
    but takes the channel from voices_left, the caller's count of voices left, instead of the voice's
    chip_channel, and write_fm_channel hands the value back where that count was, so the caller's walk
    goes on past the 30 voices. */
-void set_voice_modulation_screen_1(uint16_t part, uint16_t *p_voices_left, uint16_t *p_voice)
+void set_voice_modulation_screen_1(struct midi_part *part, uint16_t *p_voices_left, uint16_t *p_voice)
 {
 	uint16_t voices_left = (uint16_t)*p_voices_left;
 	uint16_t voice = (uint16_t)*p_voice;
@@ -1421,9 +1416,9 @@ void set_voice_modulation_screen_1(uint16_t part, uint16_t *p_voices_left, uint1
 	{
 		z80_block(79, 9);
 		count_as_channel = (uint8_t)(voices_left >> 8);
-		fm_channel = count_as_channel;
+		sound->fm_channel = count_as_channel;
 		pan_register = (count_as_channel & 3u) - 0x4Cu;
-		value = (voice_modulation & 0x3Fu) | 0x40u;
+		value = (sound->voice_modulation & 0x3Fu) | 0x40u;
 		voices_left = pan_register;
 		voices_left = write_fm_channel(voices_left, value);
 		z80_block(16, 2);
@@ -1439,7 +1434,7 @@ void set_voice_modulation_screen_1(uint16_t part, uint16_t *p_voices_left, uint1
 		z80_block(73, 7);
 		sound_device_write8(PCM_VOICE_SELECT, chip_channel);
 		lfo_register = 6u;
-		value = voice_modulation | MIDI_PART(part)->lfo_frequency;
+		value = sound->voice_modulation | part->lfo_frequency;
 		voices_left = (voices_left & ~0xFFu) | 6u;
 		write_pcm_register((uint8_t)voices_left, value);
 		z80_block(16, 2);
@@ -1457,8 +1452,8 @@ void read_midi_byte_screen_1(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte)
 	uint16_t midi_byte_copy = 0;
 
 	z80_block(56, 7);
-	screen_1_midi_read++;
-	midi_byte = z80_read8(screen_1_midi_read | 0xE100u);
+	sound->screen_1_midi_read++;
+	midi_byte = z80_read8(sound->screen_1_midi_read | 0xE100u);
 	midi_byte_copy = midi_byte;
 	*p_midi_byte_copy = (*p_midi_byte_copy & 0xFF00u) | midi_byte_copy;
 	*p_midi_byte = midi_byte;
@@ -1471,58 +1466,56 @@ void read_midi_byte_screen_1(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte)
 void stop_flagged_voices(void)
 {
 	uint8_t key_off_value = 0, midi_channel = 0, own_order = 0, pcm_register = 0, voice_flags = 0, voices_left = 0;
-	uint16_t voice = 0, voice_field = 0, voice_size = 0;
+	uint16_t voice_size = 0;
+	struct voice *voice = NULL, *voice_field = NULL;
 	uint8_t saved_flags = 0, saved_voices_left = 0;
-	uint16_t saved_voice_field = 0;
+	uint16_t stack = 0;
 
 	z80_block(27, 3);
-	voice_field = VOICE_ADDRESS(0);
+	voice_field = &sound->voices[0];
 	voice_size = 9u;
 	voices_left = 0x18u;
 	for (;;)
 	{
 		z80_block(22, 3);
-		if (VOICE(voice_field)->flags & 1u)
+		if (voice_field->flags & 1u)
 		{
 			z80_block(51, 6);
 			saved_voices_left = voices_left;
-			saved_voice_field = voice_field;
-			saved_flags = VOICE(voice_field)->flags;
-			VOICE(voice_field)->flags = 0u;
+			stack = address_of(voice_field);
+			saved_flags = voice_field->flags;
+			voice_field->flags = 0u;
 			do
 			{
 				z80_block(27, 3);
 			} while (sound_device_read8(PCM_DATA) & 1u);
 			z80_block(54, 6);
-			voice_field++;
-			sound_device_write8(PCM_VOICE_SELECT, VOICE(voice_field - 0x1u)->chip_channel);
+			sound_device_write8(PCM_VOICE_SELECT, voice_field->chip_channel);
 			key_off_value = 0u;
 			pcm_register = 4u;
 			write_pcm_register(pcm_register, key_off_value);
 			z80_block(79, 12);
-			voice_field += 2u;
-			midi_channel = VOICE(voice_field - 0x3u)->midi_channel;
-			VOICE(voice_field - 0x3u)->midi_channel = key_off_value;
-			voice_field += 3u;
+			midi_channel = voice_field->midi_channel;
+			voice_field->midi_channel = key_off_value;
 			voice_flags = saved_flags;
 			if (midi_channel == 0xFu)
 			{
 				z80_block(55, 6);
-				own_order = VOICE(voice_field - 0x6u)->allocation_order;
-				pcm_voices_used--;
-				voice = voice_0_allocation_order_ADDRESS;
+				own_order = voice_field->allocation_order;
+				sound->pcm_voices_used--;
+				voice = &sound->voices[0];
 				voice_size = 9u;
 				voices_left = 0x18u;
 				for (;;)
 				{
 					z80_block(17, 2);
-					if (own_order < VOICE(voice - 0x6u)->allocation_order)
+					if (own_order < voice->allocation_order)
 					{
 						z80_block(11, 1);
-						VOICE(voice - 0x6u)->allocation_order--;
+						voice->allocation_order--;
 					}
 					z80_block(19, 2);
-					voice += voice_size;
+					voice = pointer_to(address_of(&voice->allocation_order) + voice_size - 6u);
 					voices_left--;
 					if (voices_left == 0u)
 						break;
@@ -1535,21 +1528,21 @@ void stop_flagged_voices(void)
 				if (((voice_flags >> 4) & 1u) == 0u)
 				{
 					z80_block(55, 6);
-					own_order = VOICE(voice_field - 0x6u)->allocation_order;
-					pcm_voices_used--;
-					voice = voice_0_allocation_order_ADDRESS;
+					own_order = voice_field->allocation_order;
+					sound->pcm_voices_used--;
+					voice = &sound->voices[0];
 					voice_size = 9u;
 					voices_left = 0x18u;
 					for (;;)
 					{
 						z80_block(17, 2);
-						if (own_order < VOICE(voice - 0x6u)->allocation_order)
+						if (own_order < voice->allocation_order)
 						{
 							z80_block(11, 1);
-							VOICE(voice - 0x6u)->allocation_order--;
+							voice->allocation_order--;
 						}
 						z80_block(19, 2);
-						voice += voice_size;
+						voice = pointer_to(address_of(&voice->allocation_order) + voice_size - 6u);
 						voices_left--;
 						if (voices_left == 0u)
 							break;
@@ -1558,12 +1551,12 @@ void stop_flagged_voices(void)
 				}
 			}
 			z80_block(30, 3);
-			voice_field = saved_voice_field;
+			voice_field = pointer_to(stack);
 			voices_left = saved_voices_left;
 			voice_size = 9u;
 		}
 		z80_block(19, 2);
-		voice_field += voice_size;
+		voice_field = pointer_to(address_of(voice_field) + voice_size);
 		voices_left--;
 		if (voices_left == 0u)
 			break;
@@ -1651,13 +1644,13 @@ uint16_t multiply_bytes(uint16_t factor, uint16_t value)
 
 /* Puts next_voice back on the first voice and hands it back: the free voice search wraps after the 24
    MultiPCM voices. */
-uint16_t reset_next_voice(void)
+struct voice *reset_next_voice(void)
 {
-	uint16_t first_voice = 0;
+	struct voice *first_voice = NULL;
 
 	z80_block(36, 3);
-	first_voice = VOICE_ADDRESS(0);
-	next_voice = VOICE_ADDRESS(0);
+	first_voice = &sound->voices[0];
+	sound->next_voice = VOICE_ADDRESS(0);
 	return first_voice;
 }
 
@@ -1667,42 +1660,44 @@ uint16_t reset_next_voice(void)
 void handle_midi_message_screen_2(void)
 {
 	uint8_t parts_left = 0, status = 0;
-	uint16_t channel_and_index = 0, message_byte = 0, part = 0, screen_page = 0;
+	uint16_t channel_and_index = 0, message_byte = 0;
+	struct midi_part *part = NULL;
+	struct screen_page *screen_page = NULL;
 	uint8_t saved_parts_left = 0, saved_message_byte = 0;
 	uint16_t saved_channel_and_index = 0;
 
 	z80_block(26, 4);
-	screen_page = screen_2_midi_count_ADDRESS;
-	if (screen_2_midi_count == 0u)
+	screen_page = &sound->screen_pages[1];
+	if (sound->screen_pages[1].midi_count == 0u)
 	{
 		z80_cycles(6);
 		return;
 	}
 	z80_block(28, 2);
-	SCREEN_PAGE(screen_page - 0x59u)->midi_count--;
+	screen_page->midi_count--;
 	read_midi_byte_screen_2(&message_byte, &status);
 	z80_block(18, 3);
 	if (status >> 7 == 0u)
 	{
 		z80_block(13, 1);
-		status = screen_2_midi_status;
+		status = sound->screen_2_midi_status;
 	}
 	else
 	{
 		z80_block(23, 2);
-		screen_2_midi_status = status;
+		sound->screen_2_midi_status = status;
 	}
 	z80_block(49, 7);
-	channel_and_index = ((status & 0xFu) << 8) | screen_2_midi_read;
+	channel_and_index = ((status & 0xFu) << 8) | sound->screen_2_midi_read;
 	parts_left = 0xDu;
-	part = MIDI_PART_ADDRESS(13);
+	part = &sound->midi_parts[13];
 	for (;;)
 	{
 		z80_block(30, 3);
-		if (MIDI_PART(part)->flags >> 7)
+		if (part->flags >> 7)
 		{
 			z80_block(33, 4);
-			if (channel_and_index >> 8 == MIDI_PART(part)->midi_channel)
+			if (channel_and_index >> 8 == part->midi_channel)
 			{
 				z80_block(39, 3);
 				saved_parts_left = parts_left;
@@ -1713,11 +1708,11 @@ void handle_midi_message_screen_2(void)
 				channel_and_index = saved_channel_and_index;
 				message_byte = saved_message_byte;
 				parts_left = saved_parts_left;
-				screen_2_midi_read = (uint8_t)channel_and_index;
+				sound->screen_2_midi_read = (uint8_t)channel_and_index;
 			}
 		}
 		z80_block(33, 4);
-		part += 0xAu;
+		part = part + 1;
 		parts_left--;
 		if (parts_left == 0u)
 			break;
@@ -1738,12 +1733,12 @@ void skip_midi_data_screen_2(uint8_t first_byte)
 	{
 		z80_block(22, 3);
 		event = first_byte & 0xF0u;
-		screen_2_midi_read++;
+		sound->screen_2_midi_read++;
 	}
 	else
 	{
 		z80_block(30, 3);
-		event = screen_2_midi_status & ~0xFu;
+		event = sound->screen_2_midi_status & ~0xFu;
 	}
 	z80_block(12, 2);
 	if (event == 0xC0u)
@@ -1758,7 +1753,7 @@ void skip_midi_data_screen_2(uint8_t first_byte)
 		return;
 	}
 	z80_block(21, 2);
-	screen_2_midi_read++;
+	sound->screen_2_midi_read++;
 }
 
 /* As play_midi_message_screen_1 for screen 2's queue and parts: its voices get flags bit 3 (48), and it
@@ -1766,18 +1761,20 @@ void skip_midi_data_screen_2(uint8_t first_byte)
    on (MultiPCM register 2 bit 0) on the left (pan 90; FM B4 80); its channels' state is
    screen_2_channel_controls and screen_2_pitch_bends; CC 10 sets screen_2_music_volume and CC 20 screen
    2's sample bank (pcm_banks bits 3-5). */
-void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
+void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 {
 	uint32_t carry = 0;
 	uint8_t bend = 0, bend_low = 0, bend_range = 0, bend_sign = 0, bend_steps = 0, channel = 0, channel_index = 0, channels_left = 0, chip_channel = 0, control_value = 0, controller = 0, controller_number = 0, controls = 0, depth = 0, drum_note = 0, effective_volume = 0, entry = 0, event = 0, factor = 0, first_data_byte = 0, flags = 0, ignored8 = 0, level = 0, midi_byte = 0, midi_channel = 0, midi_note = 0, modulation_depth = 0, new_banks = 0, note = 0, note_to_mark = 0, old_controls = 0, part_program = 0, parts_left = 0, pcm_register = 0, pitch_bend_high = 0, pitch_bend_low = 0, rounded_volume = 0, sample = 0, stored_note = 0, transposed_note = 0, value = 0, velocity_then_timeout = 0, velocity_then_timeout_2 = 0, voice_channel = 0, voice_chip_channel = 0, voice_note = 0, voices_left = 0, volume = 0, volume_scale = 0;
-	uint16_t bend_entry = 0, bend_index = 0, channel_offset = 0, controls_entry = 0, ignored16 = 0, instrument = 0, kept_channel = 0, kit_note = 0, level_product = 0, midi_byte_copy = 0, music_part = 0, note_index = 0, pitch_bends = 0, scaled_part_volume = 0, step_table = 0, template_then_product = 0, velocity_copy = 0, velocity_index = 0, voice = 0, voice_2 = 0, voice_field = 0, voice_size = 0, voices_left_pair = 0;
+	uint16_t bend_entry = 0, bend_index = 0, channel_offset = 0, controls_entry = 0, ignored16 = 0, instrument = 0, kept_channel = 0, kit_note = 0, level_product = 0, midi_byte_copy = 0, note_index = 0, pitch_bends = 0, scaled_part_volume = 0, step_table = 0, template_then_product = 0, velocity_copy = 0, velocity_index = 0, voice = 0, voice_field = 0, voice_size = 0, voices_left_pair = 0;
+	struct midi_part *music_part = NULL;
+	struct voice *voice_2 = NULL;
 	uint8_t saved_channel = 0, saved_parts_left = 0;
 	uint16_t pushed_voice_field = 0, saved_voice_field = 0;
 	uint8_t negated_bend = 0, negated_step = 0, modulation_wheel = 0, wheel_halved = 0, wheel_quartered = 0, part_volume = 0, music_volume = 0;
 
 	first_data_byte = (uint8_t)message_byte;
 	z80_block(37, 4);
-	event = screen_2_midi_status & ~0xFu;
+	event = sound->screen_2_midi_status & ~0xFu;
 	if (event == 0x90u)
 	{
 		z80_block(18, 3);
@@ -1789,9 +1786,9 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 		}
 		z80_block(109, 12);
 		midi_note = first_data_byte;
-		transposed_note = MIDI_PART(part)->transpose + first_data_byte;
-		note_number = transposed_note;
-		note_code = note_codes[transposed_note];
+		transposed_note = part->transpose + first_data_byte;
+		sound->note_number = transposed_note;
+		sound->note_code = note_codes[transposed_note];
 		read_midi_byte_screen_2(&velocity_copy, &midi_byte);
 		z80_block(14, 2);
 		if (midi_byte == 0u)
@@ -1801,8 +1798,8 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 		}
 		z80_block(88, 10);
 		velocity_index = midi_byte;
-		note_level = velocity_levels[velocity_index];
-		part_program = MIDI_PART(part)->program;
+		sound->note_level = velocity_levels[velocity_index];
+		part_program = part->program;
 		if (part_program < 0xF0u)
 		{
 			z80_block(27, 2);
@@ -1812,7 +1809,7 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 			if (((z80_read8(instrument) >> 1) & 1u) != 0u)
 			{
 				z80_block(59, 7);
-				sample_or_patch = z80_read8((uint16_t)(instrument + 2u));
+				sound->sample_or_patch = z80_read8((uint16_t)(instrument + 2u));
 				voice = VOICE_ADDRESS(24);
 				voice_size = 9u;
 				voices_left = 6u;
@@ -1834,24 +1831,24 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 				z80_block(182, 22);
 				VOICE(voice)->flags = 0x48u;
 				voice++;
-				fm_channel = VOICE(voice - 0x1u)->chip_channel & 7u;
+				sound->fm_channel = VOICE(voice - 0x1u)->chip_channel & 7u;
 				voice++;
-				stored_note = note_code;
+				stored_note = sound->note_code;
 				VOICE(voice - 0x2u)->note = stored_note;
 				voice_note = stored_note;
 				voice++;
-				channel = screen_2_midi_status & 0xFu;
+				channel = sound->screen_2_midi_status & 0xFu;
 				VOICE(voice - 0x3u)->midi_channel = channel;
 				voice_channel = channel;
-				level = note_level;
+				level = sound->note_level;
 				VOICE(voice - 0x3u)->level = level;
 				level_product = (uint32_t)level << 8;
-				effective_volume = MIDI_PART(part)->effective_volume;
+				effective_volume = part->effective_volume;
 				level_product = multiply_bytes(effective_volume, level_product);
 				z80_block(122, 16);
-				note_level = 0x7Fu - ((uint16_t)((uint32_t)((level_product >> 8) >> 1) << 8) >> 8);
+				sound->note_level = 0x7Fu - ((uint16_t)((uint32_t)((level_product >> 8) >> 1) << 8) >> 8);
 				channel_offset = voice_channel;
-				voice_modulation = (screen_2_channel_controls[channel_offset] & 0xFu) | 0x80u;
+				sound->voice_modulation = (sound->screen_2_channel_controls[channel_offset] & 0xFu) | 0x80u;
 				pitch_bends = screen_2_pitch_bends_ADDRESS;
 				note = voice_note;
 				start_fm_note(note, channel_offset, pitch_bends);
@@ -1861,17 +1858,17 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 			{
 				z80_block(44, 6);
 				instrument++;
-				if (note_number <= z80_read8(instrument))
+				if (sound->note_number <= z80_read8(instrument))
 					break;
 				z80_block(28, 4);
 				instrument += 3u;
 			}
 			z80_block(78, 9);
 			instrument++;
-			sample_or_patch = z80_read8(instrument);
+			sound->sample_or_patch = z80_read8(instrument);
 			instrument++;
-			split_tune = z80_read8(instrument);
-			split_octave = z80_read8((uint16_t)(instrument + 1u));
+			sound->split_tune = z80_read8(instrument);
+			sound->split_octave = z80_read8((uint16_t)(instrument + 1u));
 			take_voice_screen_2((uint8_t)velocity_copy, part);
 			return;
 		}
@@ -1882,18 +1879,18 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 		z80_block(112, 14);
 		note_index = midi_note;
 		kit_note = kit_note + note_index + note_index + note_index;
-		drum_pitch = z80_read8(kit_note);
+		sound->drum_pitch = z80_read8(kit_note);
 		kit_note++;
 		velocity_then_timeout = z80_read8(kit_note);
 		sample = z80_read8((uint16_t)(kit_note + 1u));
-		sample_or_patch = sample;
+		sound->sample_or_patch = sample;
 		if (sample == 0xFFu)
 		{
 			z80_cycles(6);
 			return;
 		}
 		z80_block(37, 4);
-		if ((screen_2_midi_status & 0xFu) != 0xFu)
+		if ((sound->screen_2_midi_status & 0xFu) != 0xFu)
 		{
 			velocity_then_timeout_2 = velocity_then_timeout;
 			take_voice_screen_2(velocity_then_timeout_2, part);
@@ -1926,8 +1923,8 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 			first_data_byte = (uint8_t)midi_byte_copy;
 		}
 		z80_block(96, 11);
-		note_code = note_codes[(uint8_t)(MIDI_PART(part)->transpose + first_data_byte)];
-		screen_2_midi_read++;
+		sound->note_code = note_codes[(uint8_t)(part->transpose + first_data_byte)];
+		sound->screen_2_midi_read++;
 		release_note_screen_2(part);
 		return;
 	}
@@ -1982,7 +1979,7 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 		}
 		z80_block(57, 6);
 		bend_index = bend;
-		bend_range = MIDI_PART(part)->bend_range;
+		bend_range = part->bend_range;
 		step_table = bend_range_tables_ADDRESS;
 		step_table = read_table_word(step_table, bend_range);
 		z80_block(36, 5);
@@ -2004,21 +2001,21 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 		z80_block(145, 19);
 		pitch_bend_high = bend_sign;
 		pitch_bend_low = bend_steps;
-		pitch_bend = ((uint32_t)pitch_bend_high << 8) | pitch_bend_low;
-		bend_entry = screen_2_pitch_bends_ADDRESS + (uint8_t)((screen_2_midi_status & 0xFu) * 2u);
+		sound->pitch_bend = ((uint32_t)pitch_bend_high << 8) | pitch_bend_low;
+		bend_entry = screen_2_pitch_bends_ADDRESS + (uint8_t)((sound->screen_2_midi_status & 0xFu) * 2u);
 		z80_write8(bend_entry, pitch_bend_low);
 		z80_write8((uint16_t)(bend_entry + 1u), pitch_bend_high);
-		voice_2 = VOICE_ADDRESS(0);
+		voice_2 = &sound->voices[0];
 		voices_left = 0x1Eu;
-		channel = screen_2_midi_status & 0xFu;
+		channel = sound->screen_2_midi_status & 0xFu;
 		for (;;)
 		{
 			z80_block(29, 3);
-			if (channel == VOICE(voice_2)->midi_channel)
+			if (channel == voice_2->midi_channel)
 			{
 				z80_block(48, 6);
 				saved_channel = channel;
-				flags = VOICE(voice_2)->flags;
+				flags = voice_2->flags;
 				if ((flags >> 3) & 1u)
 				{
 					z80_block(17, 2);
@@ -2032,7 +2029,7 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 				channel = saved_channel;
 			}
 			z80_block(33, 4);
-			voice_2 += 9u;
+			voice_2 = voice_2 + 1;
 			voices_left--;
 			if (voices_left == 0u)
 				break;
@@ -2072,8 +2069,8 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 			carry = wheel_quartered & 1u;
 			depth = ((depth >> 1) | (carry << 7)) & 7u;
 			modulation_depth = depth;
-			voice_modulation = depth;
-			controls_entry = screen_2_channel_controls_ADDRESS + (screen_2_midi_status & 0xFu);
+			sound->voice_modulation = depth;
+			controls_entry = screen_2_channel_controls_ADDRESS + (sound->screen_2_midi_status & 0xFu);
 			controls = z80_read8(controls_entry);
 			old_controls = controls;
 			if ((controls & 0x7Fu) == modulation_depth)
@@ -2085,7 +2082,7 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 			z80_write8(controls_entry, (old_controls & 0x80u) | modulation_depth);
 			voice = voice_0_midi_channel_ADDRESS;
 			voices_left = 0x1Eu;
-			channel = screen_2_midi_status & 0xFu;
+			channel = sound->screen_2_midi_status & 0xFu;
 			for (;;)
 			{
 				z80_block(17, 2);
@@ -2132,13 +2129,13 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 				volume++;
 			}
 			z80_block(60, 7);
-			MIDI_PART(part)->volume = volume;
+			part->volume = volume;
 			scaled_part_volume = (uint32_t)volume << 8;
 			volume_scale = 0xFFu;
-			if ((MIDI_PART(part)->flags & 1u) == 0u)
+			if ((part->flags & 1u) == 0u)
 			{
 				z80_block(13, 1);
-				volume_scale = screen_2_music_volume;
+				volume_scale = sound->screen_2_music_volume;
 			}
 			z80_block(21, 2);
 			factor = volume_scale;
@@ -2151,7 +2148,7 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 				rounded_volume++;
 			}
 			z80_block(36, 4);
-			MIDI_PART(part)->effective_volume = rounded_volume;
+			part->effective_volume = rounded_volume;
 			voice_field = VOICE_ADDRESS(0);
 			voices_left = 0x1Eu;
 			for (;;)
@@ -2165,7 +2162,7 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 					{
 						z80_block(55, 7);
 						voice_field += 3u;
-						if ((screen_2_midi_status & 0xFu) == VOICE(voice_field - 0x3u)->midi_channel)
+						if ((sound->screen_2_midi_status & 0xFu) == VOICE(voice_field - 0x3u)->midi_channel)
 						{
 							z80_block(37, 6);
 							voice_field = voice_field - 1u - 1u;
@@ -2179,7 +2176,7 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 								z80_block(81, 8);
 								sound_device_write8(PCM_VOICE_SELECT, voice_chip_channel);
 								voice_field = (uint32_t)VOICE(voice_field - 0x1u)->level << 8;
-								effective_volume = MIDI_PART(part)->effective_volume;
+								effective_volume = part->effective_volume;
 								voice_field = multiply_bytes(effective_volume, voice_field);
 								z80_block(39, 5);
 								value = ~(voice_field >> 8) & 0xFEu;
@@ -2218,19 +2215,19 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 				volume++;
 			}
 			z80_block(34, 4);
-			screen_2_music_volume = volume;
-			music_part = MIDI_PART_ADDRESS(13);
+			sound->screen_2_music_volume = volume;
+			music_part = &sound->midi_parts[13];
 			parts_left = 8u;
 			for (;;)
 			{
 				z80_block(67, 7);
 				saved_parts_left = parts_left;
-				scaled_part_volume = (uint32_t)MIDI_PART(music_part)->volume << 8;
+				scaled_part_volume = (uint32_t)music_part->volume << 8;
 				volume_scale = 0xFFu;
-				if ((MIDI_PART(music_part)->flags & 1u) == 0u)
+				if ((music_part->flags & 1u) == 0u)
 				{
 					z80_block(13, 1);
-					volume_scale = screen_2_music_volume;
+					volume_scale = sound->screen_2_music_volume;
 				}
 				z80_block(21, 2);
 				factor = volume_scale;
@@ -2243,14 +2240,14 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 					rounded_volume++;
 				}
 				z80_block(36, 4);
-				MIDI_PART(music_part)->effective_volume = rounded_volume;
+				music_part->effective_volume = rounded_volume;
 				voice_field = voice_0_midi_channel_ADDRESS;
 				voices_left = 0x1Eu;
 				for (;;)
 				{
 					z80_block(51, 6);
 					saved_voice_field = voice_field;
-					if (MIDI_PART(music_part)->midi_channel == VOICE(voice_field - 0x3u)->midi_channel)
+					if (music_part->midi_channel == VOICE(voice_field - 0x3u)->midi_channel)
 					{
 						z80_block(40, 6);
 						voice_field = voice_field - 1u - 1u - 1u;
@@ -2271,7 +2268,7 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 									z80_block(81, 8);
 									sound_device_write8(PCM_VOICE_SELECT, voice_chip_channel);
 									voice_field = (uint32_t)VOICE(voice_field - 0x1u)->level << 8;
-									effective_volume = MIDI_PART(music_part)->effective_volume;
+									effective_volume = music_part->effective_volume;
 									voice_field = multiply_bytes(effective_volume, voice_field);
 									z80_block(39, 5);
 									value = ~(voice_field >> 8) & 0xFEu;
@@ -2296,7 +2293,7 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 					z80_cycles(5);
 				}
 				z80_block(43, 5);
-				music_part += 0xAu;
+				music_part = music_part + 1;
 				parts_left = saved_parts_left - 1u;
 				if (parts_left == 0u)
 					break;
@@ -2312,33 +2309,33 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 			if (control_value >= 0x40u)
 			{
 				z80_block(77, 9);
-				controls_entry = screen_2_channel_controls_ADDRESS + (screen_2_midi_status & 0xFu);
+				controls_entry = screen_2_channel_controls_ADDRESS + (sound->screen_2_midi_status & 0xFu);
 				z80_write8(controls_entry, z80_read8(controls_entry) | 0x80u);
 				return;
 			}
 			z80_block(51, 6);
-			voice_2 = VOICE_ADDRESS(0);
+			voice_2 = &sound->voices[0];
 			voice_size = 9u;
 			voices_left = 0x1Eu;
-			channel = screen_2_midi_status & 0xFu;
+			channel = sound->screen_2_midi_status & 0xFu;
 			for (;;)
 			{
 				z80_block(29, 3);
-				if (channel == VOICE(voice_2)->midi_channel)
+				if (channel == voice_2->midi_channel)
 				{
 					z80_block(41, 6);
 					channel_index = channel;
-					flags = VOICE(voice_2)->flags;
+					flags = voice_2->flags;
 					if ((flags >> 1) & 1u)
 					{
 						z80_block(18, 3);
 						if ((flags >> 3) & 1u)
 						{
 							z80_block(37, 5);
-							if (VOICE(voice_2)->chip_channel >> 7 == 0u)
+							if (voice_2->chip_channel >> 7 == 0u)
 							{
 								z80_block(23, 2);
-								VOICE(voice_2)->flags |= 1u;
+								voice_2->flags |= 1u;
 							}
 							else
 							{
@@ -2352,14 +2349,14 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 					channel = (uint8_t)channel_index;
 				}
 				z80_block(23, 3);
-				voice_2 += voice_size;
+				voice_2 = pointer_to(address_of(voice_2) + voice_size);
 				voices_left--;
 				if (voices_left == 0u)
 					break;
 				z80_cycles(5);
 			}
 			z80_block(77, 9);
-			controls_entry = screen_2_channel_controls_ADDRESS + (screen_2_midi_status & 0xFu);
+			controls_entry = screen_2_channel_controls_ADDRESS + (sound->screen_2_midi_status & 0xFu);
 			z80_write8(controls_entry, z80_read8(controls_entry) & 0x7Fu);
 			return;
 		}
@@ -2367,7 +2364,7 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 		if (controller == 0x7Bu)
 		{
 			z80_block(47, 5);
-			channel = screen_2_midi_status & 0xFu;
+			channel = sound->screen_2_midi_status & 0xFu;
 			voice = VOICE_ADDRESS(0);
 			voice_size = 9u;
 			voices_left = 0x18u;
@@ -2515,20 +2512,20 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 			template_then_product = read_table_word(template_then_product, entry);
 			z80_block(136, 19);
 			move_block(template_then_product, MIDI_PART_ADDRESS(13), 0x50u, 1u);
-			new_banks = (pcm_banks & 7u) | ((((uint32_t)z80_read8((uint16_t)(template_then_product + 0x50u)) << 1) << 1) << 1);
+			new_banks = (sound->pcm_banks & 7u) | ((((uint32_t)z80_read8((uint16_t)(template_then_product + 0x50u)) << 1) << 1) << 1);
 			port_out(PCM_BANKS, new_banks);
-			pcm_banks = new_banks;
-			music_part = MIDI_PART_ADDRESS(13);
+			sound->pcm_banks = new_banks;
+			music_part = &sound->midi_parts[13];
 			parts_left = 8u;
 			for (;;)
 			{
 				z80_block(56, 6);
-				template_then_product = (uint32_t)MIDI_PART(music_part)->volume << 8;
+				template_then_product = (uint32_t)music_part->volume << 8;
 				volume_scale = 0xFFu;
-				if ((MIDI_PART(music_part)->flags & 1u) == 0u)
+				if ((music_part->flags & 1u) == 0u)
 				{
 					z80_block(13, 1);
-					volume_scale = screen_2_music_volume;
+					volume_scale = sound->screen_2_music_volume;
 				}
 				z80_block(21, 2);
 				factor = volume_scale;
@@ -2541,8 +2538,8 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 					rounded_volume++;
 				}
 				z80_block(52, 6);
-				MIDI_PART(music_part)->effective_volume = rounded_volume;
-				music_part += 0xAu;
+				music_part->effective_volume = rounded_volume;
+				music_part = music_part + 1;
 				parts_left--;
 				if (parts_left == 0u)
 					break;
@@ -2580,7 +2577,7 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 					{
 						z80_block(43, 5);
 						voice++;
-						if ((screen_2_midi_status & 0xFu) != VOICE(voice - 0x3u)->midi_channel)
+						if ((sound->screen_2_midi_status & 0xFu) != VOICE(voice - 0x3u)->midi_channel)
 						{
 							z80_block(6, 1);
 							voice--;
@@ -2617,7 +2614,7 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 			first_data_byte = (uint8_t)midi_byte_copy;
 		}
 		z80_block(29, 3);
-		MIDI_PART(part)->program = first_data_byte;
+		part->program = first_data_byte;
 		return;
 	}
 	z80_block(17, 2);
@@ -2634,43 +2631,40 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 }
 
 /* As cut_open_hi_hat_screen_1 for screen 2's voices (flags bit 3); then take_voice_screen_2. */
-void cut_open_hi_hat_screen_2(uint8_t velocity_then_timeout, uint16_t part)
+void cut_open_hi_hat_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 {
 	uint8_t midi_channel = 0, voices_left = 0;
-	uint16_t voice = 0, voice_size = 0;
+	uint16_t voice_size = 0;
+	struct voice *voice = NULL;
 
 	z80_block(27, 3);
-	voice = voice_0_note_ADDRESS;
+	voice = &sound->voices[0];
 	voice_size = 9u;
 	voices_left = 0x18u;
 	for (;;)
 	{
 		z80_block(24, 3);
-		if (VOICE(voice - 0x2u)->note == 0xCAu)
+		if (voice->note == 0xCAu)
 		{
 			z80_block(36, 5);
-			voice++;
-			midi_channel = VOICE(voice - 0x3u)->midi_channel;
-			voice--;
+			midi_channel = voice->midi_channel;
 			if (midi_channel == 0xFu)
 			{
 				z80_block(34, 5);
-				voice = voice - 1u - 1u;
-				if ((VOICE(voice)->flags >> 6) & 1u)
+				if ((voice->flags >> 6) & 1u)
 				{
 					z80_block(22, 3);
-					if ((VOICE(voice)->flags >> 3) & 1u)
+					if ((voice->flags >> 3) & 1u)
 					{
 						z80_block(15, 2);
-						VOICE(voice)->flags |= 1u;
+						voice->flags |= 1u;
 					}
 				}
 				z80_block(12, 2);
-				voice += 2u;
 			}
 		}
 		z80_block(19, 2);
-		voice += voice_size;
+		voice = pointer_to(address_of(&voice->note) + voice_size - 2u);
 		voices_left--;
 		if (voices_left == 0u)
 			break;
@@ -2682,15 +2676,18 @@ void cut_open_hi_hat_screen_2(uint8_t velocity_then_timeout, uint16_t part)
 
 /* As take_voice_screen_1 for a note of screen 2 (play_midi_message_screen_2 and cut_open_hi_hat_screen_2
    go on to it): its voice gets flags bit 3 (48), plays the samples from 100 on and pans left (90). */
-void take_voice_screen_2(uint8_t velocity_then_timeout, uint16_t part)
+void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 {
 	uint8_t channel = 0, drum_timeout = 0, effective_volume = 0, oldest_order = 0, order = 0, pcm_register = 0, stored_note = 0, value = 0, voice_channel = 0, voice_note = 0, voices_left = 0;
-	uint16_t bend_entry = 0, channel_offset = 0, level_product = 0, new_voice_field = 0, pitch = 0, pitch_entry = 0, pitch_table_entry = 0, tune = 0, voice = 0, voice_size = 0;
+	uint16_t bend_entry = 0, channel_offset = 0, level_product = 0, pitch = 0, tune = 0, voice = 0, voice_size = 0;
+	const uint16_t *pitch_table_entry = NULL;
+	const uint16_t *pitch_entry = NULL;
+	struct voice *new_voice_field = NULL;
 	uint16_t pushed_voice = 0;
 
 	drum_timeout = (uint8_t)velocity_then_timeout;
 	z80_block(33, 3);
-	voice = next_voice;
+	voice = sound->next_voice;
 	voice_size = 9u;
 	voices_left = 0x18u;
 	for (;;)
@@ -2699,7 +2696,7 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, uint16_t part)
 		if ((uint8_t)voice == 0xE8u)
 		{
 			z80_cycles(7);
-			voice = reset_next_voice();
+			voice = address_of(reset_next_voice());
 		}
 		z80_block(21, 3);
 		oldest_order = 0u;
@@ -2707,8 +2704,8 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, uint16_t part)
 		{
 			z80_block(58, 5);
 			pushed_voice = voice;
-			next_voice = voice + voice_size;
-			new_voice_field = pushed_voice;
+			sound->next_voice = voice + voice_size;
+			new_voice_field = pointer_to(pushed_voice);
 			break;
 		}
 		z80_block(19, 2);
@@ -2754,82 +2751,70 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, uint16_t part)
 			z80_cycles(5);
 		}
 		z80_block(52, 5);
-		pcm_voices_used--;
-		new_voice_field = pushed_voice - 6u;
+		sound->pcm_voices_used--;
+		new_voice_field = pointer_to(pushed_voice - 6u);
 		break;
 	}
 	z80_block(46, 5);
-	VOICE(new_voice_field)->flags = 0x48u;
-	if (MIDI_PART(part)->program < 0xF0u)
+	new_voice_field->flags = 0x48u;
+	if (part->program < 0xF0u)
 	{
 		do
 		{
 			z80_block(27, 3);
 		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(479, 64);
-		new_voice_field++;
-		sound_device_write8(PCM_VOICE_SELECT, VOICE(new_voice_field - 0x1u)->chip_channel);
-		new_voice_field++;
-		stored_note = note_code;
-		VOICE(new_voice_field - 0x2u)->note = stored_note;
+		sound_device_write8(PCM_VOICE_SELECT, new_voice_field->chip_channel);
+		stored_note = sound->note_code;
+		new_voice_field->note = stored_note;
 		voice_note = stored_note;
-		new_voice_field++;
-		channel = screen_2_midi_status & 0xFu;
-		VOICE(new_voice_field - 0x3u)->midi_channel = channel;
+		channel = sound->screen_2_midi_status & 0xFu;
+		new_voice_field->midi_channel = channel;
 		voice_channel = channel;
-		new_voice_field += 2u;
-		VOICE(new_voice_field - 0x5u)->level = note_level;
-		new_voice_field++;
-		order = pcm_voices_used;
-		VOICE(new_voice_field - 0x6u)->allocation_order = order;
-		pcm_voices_used = order + 1u;
-		new_voice_field++;
-		VOICE(new_voice_field - 0x7u)->tune = split_tune;
-		VOICE(new_voice_field - 0x7u)->octave_shift = split_octave;
+		new_voice_field->level = sound->note_level;
+		order = sound->pcm_voices_used;
+		new_voice_field->allocation_order = order;
+		sound->pcm_voices_used = order + 1u;
+		new_voice_field->tune = sound->split_tune;
+		new_voice_field->octave_shift = sound->split_octave;
 		channel_offset = (uint8_t)(voice_channel * 2u);
 		bend_entry = screen_2_pitch_bends_ADDRESS + channel_offset;
-		tune = split_tune;
+		tune = sound->split_tune;
 		pushed_voice = z80_read16(bend_entry) + tune;
-		pitch_table_entry = pcm_pitch_tables_ADDRESS + (uint8_t)((voice_note & 0xFu) * 2u);
-		pitch_entry = PCM_PITCH_RUNS(pitch_table_entry)[0] + pushed_voice + pushed_voice;
-		pitch = PCM_PITCH_STEPS(pitch_entry)[0];
+		pitch_table_entry = &pcm_pitch_tables[voice_note & 0xFu];
+		pitch_entry = rom_pointer(pitch_table_entry[0] + pushed_voice + pushed_voice);
+		pitch = pitch_entry[0];
 		pitch = (pitch & 0xFFu) | ((uint32_t)(uint8_t)((voice_note & ~0xFu) + (pitch >> 8)) << 8);
-		value = split_octave + (pitch >> 8);
+		value = sound->split_octave + (pitch >> 8);
 	}
 	else
 	{
 		z80_block(15, 2);
-		VOICE(new_voice_field)->flags |= 0x10u;
+		new_voice_field->flags |= 0x10u;
 		do
 		{
 			z80_block(27, 3);
 		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(171, 21);
-		new_voice_field++;
-		sound_device_write8(PCM_VOICE_SELECT, VOICE(new_voice_field - 0x1u)->chip_channel);
-		new_voice_field++;
-		VOICE(new_voice_field - 0x2u)->note = note_code;
-		new_voice_field++;
-		VOICE(new_voice_field - 0x3u)->midi_channel = screen_2_midi_status & 0xFu;
-		new_voice_field++;
-		VOICE(new_voice_field - 0x4u)->drum_timeout = drum_timeout;
-		new_voice_field++;
-		VOICE(new_voice_field - 0x5u)->level = note_level;
-		new_voice_field++;
-		if ((screen_2_midi_status & 0xFu) == 0xFu)
+		sound_device_write8(PCM_VOICE_SELECT, new_voice_field->chip_channel);
+		new_voice_field->note = sound->note_code;
+		new_voice_field->midi_channel = sound->screen_2_midi_status & 0xFu;
+		new_voice_field->drum_timeout = drum_timeout;
+		new_voice_field->level = sound->note_level;
+		if ((sound->screen_2_midi_status & 0xFu) == 0xFu)
 		{
 			z80_block(37, 4);
-			order = pcm_voices_used;
-			VOICE(new_voice_field - 0x6u)->allocation_order = order;
-			pcm_voices_used = order + 1u;
+			order = sound->pcm_voices_used;
+			new_voice_field->allocation_order = order;
+			sound->pcm_voices_used = order + 1u;
 		}
 		else
 		{
 			z80_block(24, 3);
-			VOICE(new_voice_field - 0x6u)->allocation_order = 0xFFu;
+			new_voice_field->allocation_order = 0xFFu;
 		}
 		z80_block(30, 3);
-		value = drum_pitch;
+		value = sound->drum_pitch;
 		pitch = 0u;
 	}
 	z80_block(24, 2);
@@ -2840,12 +2825,12 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, uint16_t part)
 	pcm_register = 2u;
 	write_pcm_register(pcm_register, value);
 	z80_block(37, 3);
-	value = sample_or_patch;
+	value = sound->sample_or_patch;
 	pcm_register = 1u;
 	write_pcm_register(pcm_register, value);
 	z80_block(53, 5);
-	level_product = (uint32_t)note_level << 8;
-	effective_volume = MIDI_PART(part)->effective_volume;
+	level_product = (uint32_t)sound->note_level << 8;
+	effective_volume = part->effective_volume;
 	level_product = multiply_bytes(effective_volume, level_product);
 	z80_block(39, 5);
 	value = ~(level_product >> 8) | 1u;
@@ -2863,13 +2848,14 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, uint16_t part)
 
 /* As release_note_screen_1 for screen 2's voices (flags bit 3) (play_midi_message_screen_2 goes on to
    it). */
-void release_note_screen_2(uint16_t part)
+void release_note_screen_2(struct midi_part *part)
 {
 	uint8_t channel = 0, channel_index = 0, flags = 0, fm_register = 0, program = 0, value = 0, voices_left = 0;
-	uint16_t instrument = 0, voice = 0, voice_size = 0;
+	uint16_t instrument = 0, voice_size = 0;
+	struct voice *voice = NULL;
 
 	z80_block(31, 4);
-	program = MIDI_PART(part)->program;
+	program = part->program;
 	if (program >= 0xF0u)
 	{
 		z80_cycles(6);
@@ -2882,21 +2868,21 @@ void release_note_screen_2(uint16_t part)
 	if (((z80_read8(instrument) >> 1) & 1u) != 0u)
 	{
 		z80_block(51, 6);
-		voice = VOICE_ADDRESS(24);
+		voice = &sound->voices[24];
 		voice_size = 9u;
 		voices_left = 6u;
-		channel = screen_2_midi_status & 0xFu;
+		channel = sound->screen_2_midi_status & 0xFu;
 		for (;;)
 		{
 			z80_block(29, 3);
-			if (channel == VOICE(voice)->midi_channel)
+			if (channel == voice->midi_channel)
 			{
 				z80_block(46, 5);
 				channel_index = channel;
-				if (note_code == VOICE(voice)->note)
+				if (sound->note_code == voice->note)
 				{
 					z80_block(37, 5);
-					flags = VOICE(voice)->flags;
+					flags = voice->flags;
 					if (((flags >> 1) & 1u) == 0u)
 					{
 						z80_block(18, 3);
@@ -2912,7 +2898,7 @@ void release_note_screen_2(uint16_t part)
 				channel = (uint8_t)channel_index;
 			}
 			z80_block(23, 3);
-			voice += voice_size;
+			voice = pointer_to(address_of(voice) + voice_size);
 			voices_left--;
 			if (voices_left == 0u)
 			{
@@ -2922,36 +2908,36 @@ void release_note_screen_2(uint16_t part)
 			z80_cycles(5);
 		}
 		z80_block(65, 9);
-		if (screen_2_channel_controls[channel_index] >> 7)
+		if (sound->screen_2_channel_controls[channel_index] >> 7)
 		{
 			z80_block(33, 3);
-			VOICE(voice)->flags |= 2u;
+			voice->flags |= 2u;
 			return;
 		}
 		z80_block(85, 10);
-		VOICE(voice)->flags = 0u;
-		VOICE(voice)->midi_channel = 0u;
-		value = VOICE(voice)->chip_channel & 7u;
+		voice->flags = 0u;
+		voice->midi_channel = 0u;
+		value = voice->chip_channel & 7u;
 		fm_register = 0x28u;
 		write_fm(fm_register, value);
 		return;
 	}
 	z80_block(51, 6);
-	voice = VOICE_ADDRESS(0);
+	voice = &sound->voices[0];
 	voice_size = 9u;
 	voices_left = 0x18u;
-	channel = screen_2_midi_status & 0xFu;
+	channel = sound->screen_2_midi_status & 0xFu;
 	for (;;)
 	{
 		z80_block(29, 3);
-		if (channel == VOICE(voice)->midi_channel)
+		if (channel == voice->midi_channel)
 		{
 			z80_block(46, 5);
 			channel_index = channel;
-			if (note_code == VOICE(voice)->note)
+			if (sound->note_code == voice->note)
 			{
 				z80_block(37, 5);
-				flags = VOICE(voice)->flags;
+				flags = voice->flags;
 				if (((flags >> 1) & 1u) == 0u)
 				{
 					z80_block(18, 3);
@@ -2967,7 +2953,7 @@ void release_note_screen_2(uint16_t part)
 			channel = (uint8_t)channel_index;
 		}
 		z80_block(23, 3);
-		voice += voice_size;
+		voice = pointer_to(address_of(voice) + voice_size);
 		voices_left--;
 		if (voices_left == 0u)
 		{
@@ -2977,24 +2963,26 @@ void release_note_screen_2(uint16_t part)
 		z80_cycles(5);
 	}
 	z80_block(65, 9);
-	if (screen_2_channel_controls[channel_index] >> 7 == 0u)
+	if (sound->screen_2_channel_controls[channel_index] >> 7 == 0u)
 	{
 		z80_block(33, 3);
-		VOICE(voice)->flags |= 1u;
+		voice->flags |= 1u;
 		return;
 	}
 	z80_block(33, 3);
-	VOICE(voice)->flags |= 2u;
+	voice->flags |= 2u;
 }
 
 /* The same code as retune_voice_screen_1, for screen 2's pitch bend. */
-void retune_voice_screen_2(uint16_t voice)
+void retune_voice_screen_2(struct voice *voice)
 {
 	uint8_t chip_channel = 0, chip_code = 0, note = 0, pcm_register = 0, value = 0;
-	uint16_t bend = 0, pitch = 0, pitch_entry = 0, pitch_table_entry = 0, tune = 0;
+	uint16_t bend = 0, pitch = 0, tune = 0;
+	const uint16_t *pitch_table_entry = NULL;
+	const uint16_t *pitch_entry = NULL;
 
 	z80_block(37, 5);
-	chip_channel = VOICE(voice)->chip_channel;
+	chip_channel = voice->chip_channel;
 	if (chip_channel >> 7 != 0u)
 	{
 		retune_fm_voice(voice, chip_channel);
@@ -3008,15 +2996,15 @@ void retune_voice_screen_2(uint16_t voice)
 	} while (sound_device_read8(PCM_DATA) & 1u);
 	z80_block(287, 37);
 	sound_device_write8(PCM_VOICE_SELECT, chip_code);
-	note = VOICE(voice)->note;
-	pitch_table_entry = pcm_pitch_tables_ADDRESS + (uint8_t)((note & 0xFu) * 2u);
-	bend = pitch_bend;
-	pitch_entry = PCM_PITCH_RUNS(pitch_table_entry)[0] + bend + bend;
-	tune = VOICE(voice)->tune;
-	pitch_entry = pitch_entry + tune + tune;
-	pitch = PCM_PITCH_STEPS(pitch_entry)[0];
+	note = voice->note;
+	pitch_table_entry = &pcm_pitch_tables[note & 0xFu];
+	bend = sound->pitch_bend;
+	pitch_entry = rom_pointer(pitch_table_entry[0] + bend + bend);
+	tune = voice->tune;
+	pitch_entry = rom_pointer(address_of(pitch_entry) + tune + tune);
+	pitch = pitch_entry[0];
 	pitch = (pitch & 0xFFu) | ((uint32_t)(uint8_t)((note & ~0xFu) + (pitch >> 8)) << 8);
-	value = VOICE(voice)->octave_shift + (pitch >> 8);
+	value = voice->octave_shift + (pitch >> 8);
 	pcm_register = 3u;
 	write_pcm_register(pcm_register, value);
 	z80_block(21, 3);
@@ -3027,7 +3015,7 @@ void retune_voice_screen_2(uint16_t voice)
 
 /* As set_voice_modulation_screen_1 for screen 2 (FM: 80 | the depth, with the same mistake over the
    channel and the caller's count). */
-void set_voice_modulation_screen_2(uint16_t part, uint16_t *p_voices_left, uint16_t *p_voice)
+void set_voice_modulation_screen_2(struct midi_part *part, uint16_t *p_voices_left, uint16_t *p_voice)
 {
 	uint16_t voices_left = (uint16_t)*p_voices_left;
 	uint16_t voice = (uint16_t)*p_voice;
@@ -3040,9 +3028,9 @@ void set_voice_modulation_screen_2(uint16_t part, uint16_t *p_voices_left, uint1
 	{
 		z80_block(79, 9);
 		count_as_channel = (uint8_t)(voices_left >> 8);
-		fm_channel = count_as_channel;
+		sound->fm_channel = count_as_channel;
 		pan_register = (count_as_channel & 3u) - 0x4Cu;
-		value = (voice_modulation & 0x3Fu) | 0x80u;
+		value = (sound->voice_modulation & 0x3Fu) | 0x80u;
 		voices_left = pan_register;
 		voices_left = write_fm_channel(voices_left, value);
 		z80_block(16, 2);
@@ -3058,7 +3046,7 @@ void set_voice_modulation_screen_2(uint16_t part, uint16_t *p_voices_left, uint1
 		z80_block(73, 7);
 		sound_device_write8(PCM_VOICE_SELECT, chip_channel);
 		lfo_register = 6u;
-		value = voice_modulation | MIDI_PART(part)->lfo_frequency;
+		value = sound->voice_modulation | part->lfo_frequency;
 		voices_left = (voices_left & ~0xFFu) | 6u;
 		write_pcm_register((uint8_t)voices_left, value);
 		z80_block(16, 2);
@@ -3076,8 +3064,8 @@ void read_midi_byte_screen_2(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte)
 	uint16_t midi_byte_copy = 0;
 
 	z80_block(56, 7);
-	screen_2_midi_read++;
-	midi_byte = z80_read8(screen_2_midi_read | 0xE200u);
+	sound->screen_2_midi_read++;
+	midi_byte = z80_read8(sound->screen_2_midi_read | 0xE200u);
 	midi_byte_copy = midi_byte;
 	*p_midi_byte_copy = (*p_midi_byte_copy & 0xFF00u) | midi_byte_copy;
 	*p_midi_byte = midi_byte;

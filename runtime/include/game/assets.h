@@ -223,6 +223,10 @@ const uint8_t *assets_sound_data(uint32_t offset);
    (s32_board.sound_byte_at): on a big-endian processor a value's bytes lie the other way round in its piece */
 const uint8_t *assets_sound_byte(uint32_t offset);
 
+/* Back from assets_sound_data: the offset of the sound program's chip a pointer into one of its pieces, or just past
+   its end, stands for (1), or 0 where it points into none (s32_board.sound_offset_of) */
+int assets_sound_offset(const void *pointer, uint32_t *offset);
+
 /* The number of the loaded pieces of the programs' data, and the bytes they hold */
 size_t assets_piece_count(void);
 size_t assets_data_bytes(void);

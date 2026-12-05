@@ -620,12 +620,18 @@ SOUND_NOTES = {
     "tables": ["/* data in the program ROM the code reads */"],
     "hardware": ["/* the MultiPCM's registers, by their numbers (sound_device_read8(NAME)...; where each is on the bus",
                  "   is tables.c's sound_register_addresses) */"],
+    "state": ["/* The sound program's state: the RAM it shares with the V70 (8 KB at E000 of the Z80's map), laid out as",
+              "   the board has it, its variables and its arrays of structures at their places. The code reaches it",
+              "   through sound: sound->voices[n].note; its bytes are the board's (runtime/src/sound_cpu.c) */"],
 }
 # step 5 (m): the sound board's registers by their numbers, as the game's (memory.DEVICE_NUMBERS)
 SOUND_DEVICE_NUMBERS = True
 
 # step 6 (a): the noise report counts the sound program's memory model too (noise_report.SOUND_KINDS)
 SOUND_MODEL = True
+# step 6 (b): the RAM it shares as the sound program's state, one structure the C reaches through sound
+# (z80/emit.py: memory.STATE for the sound program; sound_symbols.txt's arrays its blocks)
+SOUND_STATE = "sound"
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches

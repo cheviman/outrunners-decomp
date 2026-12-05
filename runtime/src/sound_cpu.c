@@ -112,6 +112,9 @@ void interrupts_off(void)
 	z80.interrupts = false;
 }
 
+/* the sound program's state is the RAM it shares, as the board has it (sound/support.h) */
+struct sound *sound = (struct sound *)s32_board.shared_ram;
+
 uint8_t (z80_read8)(uint16_t address)
 {
 	return s32_z80_read(address);

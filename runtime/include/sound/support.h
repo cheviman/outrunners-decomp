@@ -30,6 +30,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* The sound program's state: the RAM it shares with the V70, one structure (sound.h's struct sound, laid out as the
+   board has it) the C reaches through sound (sound->voices[n].note); its bytes are the board's (sound_cpu.c) */
+struct sound;
+extern struct sound *sound;
+
 #define SOUND_RAM8(address)  (s32_board.shared_ram[(address) & 0x1fff])
 #define SOUND_RAM16(address) (*(uint16_t *)&s32_board.shared_ram[(address) & 0x1fff])
 /* the sound program's chip: its image, or its data from the game's assets (s32_sound_rom_at, sound.c) */
@@ -60,6 +65,34 @@ extern const size_t sound_table_count;
    (sound.h) are laid over these bytes, so the state compares byte for byte with the reference */
 #define sound_ram_at(address) ((void *)&s32_board.shared_ram[(address) & 0x1fff])
 #define sound_rom_at(address) ((const void *)s32_sound_rom_at(address))
+
+/* The program's data at an address of the Z80's map (the ROM's start, or its bank's window), and the address a
+   pointer into it stands for (sound.c) */
+const void *s32_sound_data_at(uint16_t address);
+uint16_t s32_sound_data_address(const void *pointer);
+
+/* The pointers the C keeps where the original holds an address: a place of the RAM it shares (pointer_to), of the
+   program's data, read in place (rom_pointer), none for 0; and the address a pointer stands for where the C still
+   needs the number (address_of). The game's C has its own (game/support.h): these are the sound program's */
+static inline void *pointer_to(uint32_t address)
+{
+	return (address & 0xffff) ? sound_ram_at(address) : NULL;
+}
+
+static inline const void *rom_pointer(uint32_t address)
+{
+	return (address & 0xffff) ? s32_sound_data_at((uint16_t)address) : NULL;
+}
+
+static inline uint16_t address_of(const void *pointer)
+{
+	const uintptr_t offset = (uintptr_t)pointer - (uintptr_t)s32_board.shared_ram;
+	if (pointer == NULL)
+		return 0;
+	if (offset <= S32_SHARED_RAM_SIZE)
+		return (uint16_t)(0xe000u + offset);
+	return s32_sound_data_address(pointer);
+}
 
 /* A part of a variable or field read on its own: the variable's first bytes, or bytes further in */
 /* a pointer moved to another place of its 256-byte page: the low byte replaced (the MIDI queue's next
