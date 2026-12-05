@@ -112,7 +112,7 @@ void interrupts_off(void)
 	z80.interrupts = false;
 }
 
-uint8_t z80_read8(uint16_t address)
+uint8_t (z80_read8)(uint16_t address)
 {
 	return s32_z80_read(address);
 }
@@ -123,7 +123,7 @@ uint16_t z80_read16(uint16_t address)
 	return (uint16_t)(low | s32_z80_read((uint16_t)(address + 1)) << 8);
 }
 
-void z80_write8(uint16_t address, uint8_t value)
+void (z80_write8)(uint16_t address, uint8_t value)
 {
 	s32_z80_write(address, value);
 }

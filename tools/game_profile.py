@@ -624,6 +624,9 @@ SOUND_NOTES = {
 # step 5 (m): the sound board's registers by their numbers, as the game's (memory.DEVICE_NUMBERS)
 SOUND_DEVICE_NUMBERS = True
 
+# step 6 (a): the noise report counts the sound program's memory model too (noise_report.SOUND_KINDS)
+SOUND_MODEL = True
+
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches
 # the record by the player's number, &game->race_copies[player]. The players are the profile's word: 0-7, two for each

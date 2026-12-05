@@ -70,6 +70,8 @@ static inline void mem_write64(uint32_t address, uint64_t data)
 
 void s32_memory_census(uint32_t address, int bits, int write, const char *file, int line);
 void s32_memory_census_write(FILE *output);
+/* the sound program's z80_read8 and z80_write8 (sound/support.h), at Z80 addresses */
+void s32_sound_memory_census(uint16_t address, int write, const char *file, int line);
 
 static inline uint8_t mem_read8_at(uint32_t address, const char *file, int line)
 {

@@ -78,6 +78,27 @@ void z80_write16(uint16_t address, uint16_t value);
 uint8_t port_in(uint8_t port);
 void port_out(uint8_t port, uint8_t value);
 
+#ifdef S32_MEMORY_CENSUS
+/* a development aid (runtime/src/memory_census.c): every z80_read8 and z80_write8 of the sound program's C counted
+   by its file and line (sound_cpu.c defines them as (z80_read8) and (z80_write8), past these) */
+#include "s32/bus.h"
+
+static inline uint8_t z80_read8_at(uint16_t address, const char *file, int line)
+{
+	s32_sound_memory_census(address, 0, file, line);
+	return (z80_read8)(address);
+}
+
+static inline void z80_write8_at(uint16_t address, uint8_t value, const char *file, int line)
+{
+	s32_sound_memory_census(address, 1, file, line);
+	(z80_write8)(address, value);
+}
+
+#define z80_read8(address) z80_read8_at((address), __FILE__, __LINE__)
+#define z80_write8(address, value) z80_write8_at((address), (value), __FILE__, __LINE__)
+#endif
+
 /* The sound board's registers by their numbers (enum sound_register, sound.h): where each is on the Z80's bus is
    the sound program's tables.c's (sound_register_addresses), the only place it is; the bus hands it the read or
    the write */

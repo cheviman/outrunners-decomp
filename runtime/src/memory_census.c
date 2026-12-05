@@ -3,14 +3,15 @@
  *    Description: what memory each mem_read and mem_write of the game's C reaches, by its line of C
  *    Version:     0.1.0
  *    Created:     15-10-2026
- *    Modified:    15-10-2026
+ *    Modified:    05-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
  *    A development aid. Built with S32_MEMORY_CENSUS (CMake: SONIC_MEMORY_CENSUS), the game's C counts
  *    every access it makes through mem_read/mem_write by the file and line that makes it: how many, which
- *    regions of the board they reach and the lowest and highest address. The headless port writes it
- *    (--memory-census FILE); tools/memory_census.py reads it.
+ *    regions of the board they reach and the lowest and highest address. The sound program's C, built with it
+ *    too, counts its z80_read8/z80_write8 the same way, over the Z80's map (its addresses are the Z80's). The
+ *    headless port writes it (--memory-census FILE); tools/memory_census.py reads it.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -54,7 +55,20 @@ static uint32_t region_of(uint32_t address)
 	}
 }
 
-void s32_memory_census(uint32_t address, int bits, int write, const char *file, int line)
+/* the region of the Z80's map an address of the sound program is in */
+static uint32_t sound_region_of(uint32_t address)
+{
+	address &= 0xffff;
+	if (address < 0xa000)
+		return 1u << 11;                                /* the sound program's ROM */
+	if (address < 0xc000)
+		return 1u << 12;                                /* its banked page */
+	if (address < 0xe000)
+		return 1u << 13;                                /* the MultiPCM */
+	return 1u << 14;                                    /* the RAM it shares with the V70 */
+}
+
+static void count(uint32_t address, int bits, int write, const char *file, int line, uint32_t region)
 {
 	uint32_t hash = (uint32_t)((uintptr_t)file * 2654435761u) ^ (uint32_t)line * 40503u ^ (uint32_t)(bits * 2 + write);
 	uint32_t slot;
@@ -78,17 +92,28 @@ void s32_memory_census(uint32_t address, int bits, int write, const char *file, 
 	}
 	address &= 0xffffff;
 	entries[slot].count++;
-	entries[slot].regions |= region_of(address);
+	entries[slot].regions |= region;
 	if (address < entries[slot].low)
 		entries[slot].low = address;
 	if (address > entries[slot].high)
 		entries[slot].high = address;
 }
 
+void s32_memory_census(uint32_t address, int bits, int write, const char *file, int line)
+{
+	count(address, bits, write, file, line, region_of(address));
+}
+
+void s32_sound_memory_census(uint16_t address, int write, const char *file, int line)
+{
+	count(address, 8, write, file, line, sound_region_of(address));
+}
+
 void s32_memory_census_write(FILE *output)
 {
 	static const char *const names[] = {"rom", "work_ram", "video_ram", "sprite_ram", "sprite_control",
-		"palette", "mixer", "sound_ram", "io", "interrupts", "unmapped"};
+		"palette", "mixer", "sound_ram", "io", "interrupts", "unmapped", "z80_rom", "z80_bank", "z80_pcm",
+		"z80_shared_ram"};
 
 	fprintf(output, "# FILE:LINE BITS read|write|place COUNT LOW-HIGH REGIONS (memory_census.c)\n");
 	for (uint32_t slot = 0; entries && slot < CENSUS_SLOTS; slot++)
@@ -99,7 +124,7 @@ void s32_memory_census_write(FILE *output)
 		fprintf(output, "%s:%d %d %s %llu %06X-%06X", entry->file, entry->line, entry->bits,
 			entry->write == 2 ? "place" : entry->write ? "write" : "read", (unsigned long long)entry->count,
 			entry->low, entry->high);
-		for (int region = 0; region < 11; region++)
+		for (int region = 0; region < 15; region++)
 			if (entry->regions & (1u << region))
 				fprintf(output, " %s", names[region]);
 		fputc('\n', output);
