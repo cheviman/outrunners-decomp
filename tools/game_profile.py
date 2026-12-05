@@ -671,6 +671,10 @@ SOUND_SLOT_WEBS = frozenset({"take_voice_screen_1", "take_voice_screen_2"})
 # ... and so is a voice handed in at a field of its (memory.STATE_ENTRY_OFFSETS: apply_fm_channel_volume's at its
 # chip_channel, one byte in, voice_field->level where it read the byte before)
 SOUND_ENTRY_OFFSETS = True
+# step 6 (q6): the MIDI queue the sequence players write, DE (D its page, E the index of its next byte), handed down
+# sequence_tick's chain of calls: the queue and the index apart, queue->bytes[write_index] (memory.STATE_QUEUE_PAIRS)
+SOUND_QUEUE_PAIRS = frozenset({("step_player", "de"), ("fade_music_volume", "de"), ("fade_player_volume", "de"),
+                               ("playlist_command", "de")})
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches

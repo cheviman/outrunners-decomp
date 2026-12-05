@@ -101,7 +101,7 @@ comment retune_voice_screen_1 Retunes a sounding voice after a pitch bend of scr
 comment set_voice_modulation_screen_1 CC 1 of screen 1 for a sounding voice of the channel: a MultiPCM voice gets register 6 = voice_modulation | the part's lfo_frequency. For an FM voice the program means B4 = 40 | the depth, but takes the channel from voices_left, the caller's count of voices left, instead of the voice's chip_channel, and write_fm_channel hands the value back where that count was, so the caller's walk goes on past the 30 voices.
 
 0A39  func  read_midi_byte_screen_1
-comment read_midi_byte_screen_1 Moves screen_1_midi_read on by one and hands back the byte of screen_1_midi_queue there.
+comment read_midi_byte_screen_1 Moves screen_1_midi_read on by one and hands back the byte of screen 1's MIDI queue (midi_queues[0]) there.
 
 0A43  func  stop_flagged_voices
 comment stop_flagged_voices Stops the MultiPCM voices flagged to stop (flags bit 0), first thing each main loop pass: the voice is freed (flags and midi_channel 0) and keyed off; unless it was a drum note on a channel other than 15 (which has no allocation order), pcm_voices_used goes down by one and the voices allocated after it move one down.
@@ -131,7 +131,7 @@ comment retune_voice_screen_2 The same code as retune_voice_screen_1, for screen
 comment set_voice_modulation_screen_2 As set_voice_modulation_screen_1 for screen 2 (FM: 80 | the depth, with the same mistake over the channel and the caller's count).
 
 127B  func  read_midi_byte_screen_2
-comment read_midi_byte_screen_2 Moves screen_2_midi_read on by one and hands back the byte of screen_2_midi_queue there.
+comment read_midi_byte_screen_2 Moves screen_2_midi_read on by one and hands back the byte of screen 2's MIDI queue (midi_queues[1]) there.
 
 12E0  func  start_fm_note
 comment start_fm_note The FM note on's chip side: the F-number of the note's semitone from fm_fnum_tables at the channel's pitch bend (pitch_bends[midi_channel]) and the block from its octave (A4, A0); the patch (load_fm_patch, or load_fm_patch_part2 for a channel of part II); the 4 operators' total levels (fm_level_registers): a patch level with bit 7 as it is, the others plus note_level; B4 = voice_modulation (the output side and the modulation depth); all four operators keyed on (28 = F0 | fm_channel).
@@ -188,7 +188,7 @@ comment sequence_tick The sequence players' step, on every timer tick: screen_1_
 comment playlist_command A playlist byte F0-FF, through playlist_command_table by its low nibble: F0 (and F3-FD) jumps to the playlist address that follows and hands back the byte there (the next song); F1 and F2 hand back song 90 + (playlist_choice_1 or playlist_choice_2 & 7); FE clears the player (it stops); FF clears all 8 of the screen's players (the screen by the queue's page) and hands back 0, which stops it.
 
 403E  func  step_player
-comment step_player Steps a playing sequence player (flags bit 7): its delta time (delta_time_high, delta_time_low) counts down, and at 0 the events from position on, in its bank (ROM_BANK), go into the screen's MIDI queue at queue_pointer, one more in the page's midi_count for each: a status byte is kept in running_status (a data byte reuses it); 80 note off with velocity 7F; B0 control change, controller 10's value kept in fade_volume or, while a fade runs, replaced by it; C0 and D0 two bytes; 90, A0 and E0 three. FF meta events: 2F ends the sequence, 51 its value into meta_51_value, the others are skipped; F0 and F7 system exclusive are skipped but counted as a message; F1-FE end the sequence. After an event a data byte with bit 7 (chain_next_event) or a delta of 0 reads the next one at once; else the delta (one byte, or two with bit 7: 7 bits each) waits. At the end a player with a playlist (flags bit 5) starts its next playlist entry at once (playlist_command for F0-FF; start_song, or start_sound with flags bit 4); 0, or no playlist, stops it.
+comment step_player Steps a playing sequence player (flags bit 7): its delta time (delta_time_high, delta_time_low) counts down, and at 0 the events from position on, in its bank (ROM_BANK), go into the screen's MIDI queue (queue) at write_index, one more in the page's midi_count for each: a status byte is kept in running_status (a data byte reuses it); 80 note off with velocity 7F; B0 control change, controller 10's value kept in fade_volume or, while a fade runs, replaced by it; C0 and D0 two bytes; 90, A0 and E0 three. FF meta events: 2F ends the sequence, 51 its value into meta_51_value, the others are skipped; F0 and F7 system exclusive are skipped but counted as a message; F1-FE end the sequence. After an event a data byte with bit 7 (chain_next_event) or a delta of 0 reads the next one at once; else the delta (one byte, or two with bit 7: 7 bits each) waits. At the end a player with a playlist (flags bit 5) starts its next playlist entry at once (playlist_command for F0-FF; start_song, or start_sound with flags bit 4); 0, or no playlist, stops it.
 
 4097  func  chain_next_event
 comment chain_next_event A data byte with bit 7 set: hands it back without the bit and sets the player's flags bit 6, so that the next event is read at once, with no delta time.
@@ -795,8 +795,6 @@ E088  var  screen_2_midi_status          u8
 E09C  var  screen_2_music_volume         u8
 E0C0  var  screen_2_pitch_bends          u16
 E0E0  var  screen_2_channel_controls     u8
-E100  var  screen_1_midi_queue           u8
-E200  var  screen_2_midi_queue           u8
 E411  var  voice_0_chip_channel          u8
 E412  var  voice_0_note                  u8
 E413  var  voice_0_midi_channel          u8
@@ -901,6 +899,11 @@ field  tyre_noise  00  sample              u8
 field  tyre_noise  01  pitch               u8
 field  tyre_noise  02  level               u8
 field  tyre_noise  03  duration            u8
+# step 6 (q6): the screens' MIDI queues, a page each (E100 screen 1's, E200 screen 2's): the sequence players write
+# a screen's at its page's midi_write, its MIDI handler reads it at screen_N_midi_read; the index wraps within the page
+struct  midi_queue       100
+array   midi_queue       E100  2
+field  midi_queue  00  bytes  u8[100]
 
 # ======== parameters ========
 
@@ -977,11 +980,12 @@ param  start_tyre_noise          ix  page  screen_page
 param  start_tyre_noise          iy  noise  tyre_noise
 param  playlist_command          a   playlist_byte
 param  playlist_command          hl  playlist
-param  playlist_command          de  queue_pointer
+param  playlist_command          q   queue  midi_queue
 param  playlist_command          ix  player  sequence_player
 param  playlist_command          iy  page  screen_page
 param  step_player               hl  player_address
-param  step_player               de  queue_pointer
+param  step_player               q   queue  midi_queue
+param  step_player               e   write_index
 param  step_player               iy  page  screen_page
 param  chain_next_event          a   data_byte
 param  chain_next_event          ix  player  sequence_player
@@ -1001,10 +1005,12 @@ handback  select_channel_player  hl  player  sequence_player  # moved by pages, 
 param  clear_player              hl  player  sequence_player
 handback  clear_player  hl  player  sequence_player  # at its start
 param  fade_music_volume         hl  player  sequence_player
-param  fade_music_volume         de  queue_pointer
+param  fade_music_volume         q   queue  midi_queue
+param  fade_music_volume         e   write_index
 param  fade_music_volume         iy  page  screen_page
 param  fade_player_volume        hl  player  sequence_player
-param  fade_player_volume        de  queue_pointer
+param  fade_player_volume        q   queue  midi_queue
+param  fade_player_volume        e   write_index
 param  fade_player_volume        iy  page  screen_page
 param  next_sequence_byte        hl  position
 param  next_sequence_byte        ix  player  sequence_player
@@ -1368,7 +1374,6 @@ local  update_tyre_noise_screen_1    3DF6  a  tyre_noise_time                   
 local  update_tyre_noise_screen_2    3E36  a  noise_request                               # screen_2_tyre_noise
 local  update_tyre_noise_screen_2    3E46  a  tyre_noise_time                             # screen_2_tyre_noise_time
 local  sequence_tick                 3F15,3F1B,3F32,3F38,3F73,3F79,3F92,3F98  hl  first_player  # the group's first player, the one fade_*_volume fades: the music player (E900, F100) or the first effect player (EA00, F200)
-local  sequence_tick                 3F18,3F35,3F3A,3F40,3F46,3F4C,3F52,3F58,3F76,3F95,3F9A,3FA0,3FA6,3FAC,3FB2,3FB8  de  chained_queue_pointer  # where the next byte goes in the screen's MIDI queue (D its page, E1 or E2), from one call to the next as fade_*_volume and step_player hand it back (not queue_pointer, the last call's: one name would join the two variables)
 local  sequence_tick                 3F18,3F35,3F3A,3F40,3F46,3F4C,3F52,3F58,3F76,3F95,3F9A,3FA0,3FA6,3FAC,3FB2,3FB8  e  write_index  # E: its low byte, the queue's write index
 local  playlist_command              3FC5,3FC8  hl  handler                               # playlist_command_table, then the handler (read_table_word)
 local  playlist_command              3FE9  hl  cleared_player                             # FE: the player (IX through the stack), its flags and the 30 bytes after them cleared
@@ -1422,7 +1427,6 @@ local start_fm_note 0012E6 s2 channel_pitch_bend                    # the channe
 local playlist_command 003FE7 s6 pushed_player                      # PUSH IX: the player, popped into HL to be cleared
 local step_player 004058 s2 player_start                            # PUSH HL: the player, from its page's start (ld l,0), popped into IX
 local step_player 0041AB s4 pushed_player                           # PUSH IX: the player, popped into DE for start_song or start_sound
-local step_player 0041AA s10001 queue_page                          # the queue pointer's high byte, kept while the event is written
 
 # ======== source files: the files of src/sound/ and the stretches of the program each takes ========
 0000  file  main                      # the sound program's frame: the reset, the timer interrupt, sound_init and the chips set up and written
