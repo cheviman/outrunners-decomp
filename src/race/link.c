@@ -565,7 +565,7 @@ uint32_t network_check_board_memory(uint32_t left_caller)
 	uint32_t board_memory = 0, count_then_faults = 0;
 	const struct text_layer_record *error_texts = NULL;
 
-	board_memory = 0x800000u;
+	board_memory = DEVICE_PLACE(LINK_MEMORY, 0u);
 	count_then_faults = 0x7FFu;
 	count_then_faults = network_check_memory_test(count_then_faults, board_memory);
 	outcome = 2u;
@@ -604,7 +604,7 @@ uint8_t network_check_memory_test(uint32_t count, uint32_t memory)
 		bytes_left = byte_count;
 		do
 		{
-			io_write16(cell, pattern);
+			device_write16_at(cell, pattern);
 			cell += 2u;
 			rotation = 6u;
 			written_low_15_bits = cell * 2u;
@@ -641,10 +641,10 @@ uint8_t network_check_memory_test(uint32_t count, uint32_t memory)
 		bytes_left = byte_count;
 		do
 		{
-			byte_read = io_read8(cell);
+			byte_read = device_read8_at(cell);
 			cell++;
 			if (byte_read != pattern)
-				faults = faults ^ pattern ^ io_read8(cell - 1u);
+				faults = faults ^ pattern ^ device_read8_at(cell - 1u);
 			cell++;
 			rotation = 6u;
 			read_low_15_bits = cell * 2u;

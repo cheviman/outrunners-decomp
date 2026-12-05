@@ -1077,6 +1077,7 @@ enum board_device
 	PALETTE_2,
 	MIXER_1,
 	MIXER_2,
+	LINK_MEMORY,
 	LINK_REGISTERS,
 	IO_CHIP_1,
 	IO_CHIP_2,

@@ -237,6 +237,8 @@ extern const uint32_t board_register_addresses[];
    of it), and a place moved within its device, or with its low byte or halfword replaced (IN_PAGE, LINKED), is a
    place in the same device */
 #define DEVICE_PLACE(device, offset) (((uint32_t)(device) << 16) | (uint32_t)(offset))
+/* the place at the same offset as 'place' in another device (the same colour in the first screen's palette) */
+#define PLACE_IN(device, place) DEVICE_PLACE(device, (place) & 0xFFFFu)
 extern const uint32_t board_device_windows[][2];    /* (start, bytes) of each, by its number */
 extern const uint32_t board_device_windows_count;
 uint32_t device_address_of(uint32_t place);
@@ -451,6 +453,13 @@ void copy_table_backward(uint32_t dest, const uint16_t *table, uint32_t count);
 /* copy_table into an array of bytes of a memory the board reaches on the low lane of its halfwords (the link
    board's): each of the table's 'count' halfwords as the bus writes it, its low byte one byte of the array */
 void copy_table_low_bytes(uint8_t *values, const void *table, uint32_t count);
+/* The fills and the copies out of the program's data into a device's places (DEVICE_PLACE): the helpers above at the
+   address of 'place', each giving back the place past its last value, in the same device (place_after) */
+uint32_t place_after(uint32_t place, uint32_t end);
+#define set_bytes_at(place, count, value)     place_after((place), set_bytes(device_address_of(place), (count), (value)))
+#define set_halfwords_at(place, count, value) \
+	place_after((place), set_halfwords(device_address_of(place), (count), (value)))
+#define copy_table_at(place, table, count)    place_after((place), copy_table(device_address_of(place), (table), (count)))
 
 /* MOVBSD / MOVBSU: bit strings, the offsets already split into byte address and bit */
 void move_bits_down(uint32_t source, uint32_t source_offset, uint32_t dest, uint32_t dest_offset, uint32_t length,

@@ -553,8 +553,11 @@ memory.DEVICE_NUMBERS = True
 memory.DEVICE_PLACES = True
 memory.DEVICES = ((0x500000, 0x10, "SPRITE_CONTROLLER"), (0x600000, 0x10000, "PALETTE_1"),
                   (0x680000, 0x10000, "PALETTE_2"), (0x610000, 0x10000, "MIXER_1"), (0x690000, 0x10000, "MIXER_2"),
-                  (0x801000, 0x4, "LINK_REGISTERS"), (0xC00000, 0x80, "IO_CHIP_1"), (0xC80000, 0x80, "IO_CHIP_2"),
+                  (0x800000, 0x1000, "LINK_MEMORY"), (0x801000, 0x4, "LINK_REGISTERS"),
+                  (0xC00000, 0x80, "IO_CHIP_1"), (0xC80000, 0x80, "IO_CHIP_2"),
                   (0xD00000, 0x10, "INTERRUPT_CONTROLLER"), (0xD80000, 0x10, "RANDOM_NUMBERS"))
+# step 5 (i): the link board's memory a device too, for the code that walks it by number (network_check_memory_test:
+# its places, DEVICE_PLACE(LINK_MEMORY, 0u)); the rest of the game reaches it as link->bytes[n]
 memory.DEVICE_UNITS = {(0x600000, 19): "PALETTE_1"}
 # step 5 (h): R12's reads where it holds one number, the network check's link board (0x800000): its places as the
 # rest of the game reaches them (link->bytes[1], LINK_BOARD_FLAGS)

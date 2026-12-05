@@ -681,6 +681,12 @@ void fill_halfwords(uint16_t *values, uint32_t count, uint32_t value)
 
 /* ---- the string moves out of the program's data ---- */
 
+/* the place 'end' (an address past a move from the address of 'place') is in the same device: the move's length on */
+uint32_t place_after(uint32_t place, uint32_t end)
+{
+	return place + (end - device_address_of(place));
+}
+
 void copy_table_low_bytes(uint8_t *values, const void *table, uint32_t count)
 {
 	const uint16_t *halfwords = table;

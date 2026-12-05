@@ -372,6 +372,7 @@ const uint32_t board_device_windows[BOARD_DEVICE_COUNT][2] =
 	{0x680000u, 0x10000u},    /* PALETTE_2 */
 	{0x610000u, 0x10000u},    /* MIXER_1 */
 	{0x690000u, 0x10000u},    /* MIXER_2 */
+	{0x800000u, 0x1000u},    /* LINK_MEMORY */
 	{0x801000u, 0x4u},    /* LINK_REGISTERS */
 	{0xC00000u, 0x80u},    /* IO_CHIP_1 */
 	{0xC80000u, 0x80u},    /* IO_CHIP_2 */
