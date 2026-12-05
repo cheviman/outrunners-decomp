@@ -749,17 +749,17 @@ C009  io  PCM_SET_UP_MARK       u8
 02E4  table  voice_chip_channels voice_chip_codes
 1534  table  fm_patch_registers  fm_register_numbers
 1549  table  fm_level_registers  fm_register_numbers
-1565  table  fm_fnum_tables      fm_fnumber_runs
+1565  table  fm_fnum_tables[12]    fm_fnumber_runs
 1847  table  part_templates      u16
-1BC2  table  instruments         u16
+1BC2  table  instruments[128]       instrument_links
 1F62  table  note_codes          u8
 2016  table  velocity_levels     note_levels
-20AE  table  pcm_pitch_tables    pcm_pitch_runs
-2546  table  bend_range_tables   u16
+20AE  table  pcm_pitch_tables[12]  pcm_pitch_runs
+2546  table  bend_range_tables[12]   bend_range_links
 2A5E  table  fm_patches          u16
-2DA5  table  drum_kits           u16
+2DA5  table  drum_kits[16]          drum_kit_links
 37F3  table  engine_levels       u8
-38F3  table  engine_pitches      u16
+38F3  table  engine_pitches      engine_pitch_values
 3DC6  table  tyre_noises         tyre_noise
 439B  table  songs               u16
 44DB  table  sound_commands      u16
@@ -1430,3 +1430,17 @@ local step_player 0041AA s10001 queue_page                          # the queue 
 12E0  file  voices                    # the YM3438's FM voices: starting a note, retuning, stopping, their volume and patches
 36AD  file  engine                    # the engine and tyre noise of each screen's car
 3EED  file  sequences                 # the sequence players and the playlist: their tick, their events into the MIDI queues, the sound commands, the music's fade
+
+# ======== tables of links and what they lead to (step 6, t6: game_profile.SOUND_LINK_TABLES) ========
+# a table of links' line counts its links (ADDRESS table NAME[COUNT] KIND): the runtime makes the array of pointers of
+# as many (runtime/src/sound_cpu.c make_link_tables), from the assets' sections (assets/sound/data/*.txt)
+elements instrument_links u16 instrument_bytes    # instruments (1BC2, 128 programs): by program, its record (read_table_word at play_midi_message_screen_1 0441, start_fm_note's load_fm_patch...)
+elements instrument_bytes u8            # an instrument: flags (bit 1 an FM one: then byte 1 the levels' patch, 7F, and byte 2 the patch), else from byte 1 its key splits of 4 bytes (top note, sample, tune, octave), walked while the note is above the top
+elements bend_range_links u16 bend_steps    # bend_range_tables (2546, 12 ranges): by the part's bend_range, its steps
+elements bend_steps u8                  # a bend range's steps, by the pitch bend's high bits: how many pitch steps it bends
+elements drum_kit_links u16 drum_kit_bytes    # drum_kits (2DA5, 16 kits; the last ones lead into code, which no program reads): by kit (program F0-FF), its notes
+elements drum_kit_bytes u8              # a drum kit: 3 bytes a MIDI note (pitch, velocity then timeout, sample; FF no sound)
+elements engine_pitch_values u16         # engine_pitches (38F3): by revs 00-FF, the engine sample's MultiPCM pitch (set_engine_pitch, read_table_word written in it)
+local  set_engine_pitch              376D  a  revs                                        # the revs (D), engine_pitches' entry
+local  apply_fm_music_volume         147F  a  patch_number                                # the instrument's byte 1 (7F: past the 32 patches)
+local  apply_fm_channel_volume       14CD  a  patch_number                                # the instrument's byte 1

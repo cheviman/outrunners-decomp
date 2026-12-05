@@ -195,13 +195,13 @@ void key_on_with_pan(uint8_t pan)
    and tremolo depth 1 (register 0A). */
 void set_engine_pitch(uint16_t revs_and_loudness)
 {
-	uint8_t entry = 0, pcm_register = 0, random_amount = 0, random_lfo = 0, random_sign = 0, refresh_value = 0, value = 0;
+	uint8_t pcm_register = 0, random_amount = 0, random_lfo = 0, random_sign = 0, refresh_value = 0, revs = 0, value = 0;
 	uint16_t pitch = 0;
 
 	z80_block(31, 3);
-	entry = (uint8_t)(revs_and_loudness >> 8);
-	pitch = engine_pitches_ADDRESS;
-	pitch = read_table_word(pitch, entry);
+	revs = (uint8_t)(revs_and_loudness >> 8);
+	z80_block(88, 11);
+	pitch = engine_pitches[revs];
 	z80_block(18, 3);
 	if ((int8_t)(pitch >> 8) < 0)
 	{

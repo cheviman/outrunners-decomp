@@ -104,27 +104,15 @@
 #define part_templates_ADDRESS 0x1847u
 extern const void *part_templates_data;
 #define part_templates (*(const uint16_t *)part_templates_data)
-#define instruments_ADDRESS 0x1BC2u
-extern const void *instruments_data;
-#define instruments (*(const uint16_t *)instruments_data)
 #define note_codes_ADDRESS 0x1F62u
 extern const void *note_codes_data;
 #define note_codes ((const uint8_t *)note_codes_data)
-#define bend_range_tables_ADDRESS 0x2546u
-extern const void *bend_range_tables_data;
-#define bend_range_tables (*(const uint16_t *)bend_range_tables_data)
 #define fm_patches_ADDRESS 0x2A5Eu
 extern const void *fm_patches_data;
 #define fm_patches (*(const uint16_t *)fm_patches_data)
-#define drum_kits_ADDRESS 0x2DA5u
-extern const void *drum_kits_data;
-#define drum_kits (*(const uint16_t *)drum_kits_data)
 #define engine_levels_ADDRESS 0x37F3u
 extern const void *engine_levels_data;
 #define engine_levels ((const uint8_t *)engine_levels_data)
-#define engine_pitches_ADDRESS 0x38F3u
-extern const void *engine_pitches_data;
-#define engine_pitches (*(const uint16_t *)engine_pitches_data)
 #define songs_ADDRESS 0x439Bu
 extern const void *songs_data;
 #define songs (*(const uint16_t *)songs_data)
@@ -495,6 +483,13 @@ _Static_assert(sizeof(struct register_value_pair) == 0x2, "struct register_value
 #define FM_FNUMBERS(address) ((const uint16_t *)sound_rom_at(address))
 #define FM_FNUMBER_RUNS(address) ((const uint16_t *)sound_rom_at(address))
 #define FM_REGISTER_NUMBERS(address) ((const uint8_t *)sound_rom_at(address))
+#define INSTRUMENT_LINKS(address) ((const uint16_t *)sound_rom_at(address))
+#define INSTRUMENT_BYTES(address) ((const uint8_t *)sound_rom_at(address))
+#define BEND_RANGE_LINKS(address) ((const uint16_t *)sound_rom_at(address))
+#define BEND_STEPS(address) ((const uint8_t *)sound_rom_at(address))
+#define DRUM_KIT_LINKS(address) ((const uint16_t *)sound_rom_at(address))
+#define DRUM_KIT_BYTES(address) ((const uint8_t *)sound_rom_at(address))
+#define ENGINE_PITCH_VALUES(address) ((const uint16_t *)sound_rom_at(address))
 
 /* the program ROM's tables of records, by name: name[i].field */
 #define fm_global_init_ADDRESS 0x0234u
@@ -514,13 +509,25 @@ extern const void *fm_level_registers_data;
 #define fm_level_registers ((const uint8_t *)(fm_level_registers_data))
 #define fm_fnum_tables_ADDRESS 0x1565u
 extern const void *fm_fnum_tables_data;
-#define fm_fnum_tables ((const uint16_t *)(fm_fnum_tables_data))
+#define fm_fnum_tables ((const uint16_t *const *)fm_fnum_tables_data)
+#define instruments_ADDRESS 0x1BC2u
+extern const void *instruments_data;
+#define instruments ((const uint8_t *const *)instruments_data)
 #define velocity_levels_ADDRESS 0x2016u
 extern const void *velocity_levels_data;
 #define velocity_levels ((const uint8_t *)(velocity_levels_data))
 #define pcm_pitch_tables_ADDRESS 0x20AEu
 extern const void *pcm_pitch_tables_data;
-#define pcm_pitch_tables ((const uint16_t *)(pcm_pitch_tables_data))
+#define pcm_pitch_tables ((const uint16_t *const *)pcm_pitch_tables_data)
+#define bend_range_tables_ADDRESS 0x2546u
+extern const void *bend_range_tables_data;
+#define bend_range_tables ((const uint8_t *const *)bend_range_tables_data)
+#define drum_kits_ADDRESS 0x2DA5u
+extern const void *drum_kits_data;
+#define drum_kits ((const uint8_t *const *)drum_kits_data)
+#define engine_pitches_ADDRESS 0x38F3u
+extern const void *engine_pitches_data;
+#define engine_pitches ((const uint16_t *)(engine_pitches_data))
 #define tyre_noises_ADDRESS 0x3DC6u
 extern const void *tyre_noises_data;
 #define tyre_noises ((const struct tyre_noise *)(tyre_noises_data))
