@@ -4114,9 +4114,9 @@ field memory_test_result_text 04 character_3 u8
 01CDC8  table  memory_test_result_texts  memory_test_result_text
 local test_mode_memory_test_draw 01C95F r13 result_text memory_test_result_text
 local test_mode_memory_test_draw 01C965,01C96E,01C974 r13 result_text
-local test_mode_memory_test_words 01C9D1,01C9DA R12 tested_address
+local test_mode_memory_test_words 01C9D1,01C9DA R12 tested_address tested_work_ram_words
 local test_mode_memory_test_halfwords 01CA6E,01CA77 R12 tested_address
-local test_mode_memory_test_nibbles 01CBA0,01CBA9 R12 tested_address
+local test_mode_memory_test_nibbles 01CBA0,01CBA9 R12 tested_address tested_board_ram_halfwords
 # A text's characters, closed by 0: NOW TESTING (01CD87, test_mode_memory_test_blink "movea.b
 # 1CD87[PC], R28" 01CC8C, "mov.b [R28+], R26"), the coin assignments' " COIN    CREDIT" (01E20E,
 # test_mode_coin_assignments_draw "movea.b 1E20E[PC], R13" 01DDE9, "mov.b [R13+], R1")
@@ -6224,8 +6224,8 @@ param clear_tile_page R9 page
 local init_sprite_chip 0107D1 R0 control_flip         # sprite_control_flip, xor 3 when flip_screen
 local init_sprite_chip 0107CE R18 control_register    # 500004 on
 param unrolled_copy R0 byte_count
-param unrolled_copy R10 source
-param unrolled_copy R11 destination
+param unrolled_copy R10 source copied_words
+param unrolled_copy R11 destination copied_words
 # unrolled_copy's 64 moves of 8 bytes (0109B4-010AB0 "mov.d [R10+], [R11+]"): where each goes, and its second word
 local unrolled_copy 0109B4 t2 move_destination
 local unrolled_copy 0109B4 t4 second_word
@@ -7392,7 +7392,7 @@ local test_mode_memory_test_words 01CA28 t4 read_low_17_bits
 local test_mode_memory_test_words 01CA2F t4 read_low_14_bits
 local test_mode_memory_test_words 01CA36 t4 read_low_11_bits
 local test_mode_memory_test_words 01CA3D t4 read_low_8_bits
-local test_mode_memory_test_words 01CA0D,01CA16 R12 checked_address   # where the read back goes on, four bytes a step
+local test_mode_memory_test_words 01CA0D,01CA16 R12 checked_address tested_work_ram_words   # where the read back goes on, four bytes a step
 param test_mode_memory_test_halfwords R0 size       # the bytes to test (its low half cleared for the failed bits it hands back: failures)
 param test_mode_memory_test_halfwords R10 memory_start
 local test_mode_memory_test_halfwords 01CA62 R1 halfword_count
@@ -7501,7 +7501,7 @@ local test_mode_memory_test_nibbles 01CC49 t3 checked_address_low_9
 local test_mode_memory_test_nibbles 01CC53 t3 checked_address_low_7
 local test_mode_memory_test_nibbles 01CC5D t3 checked_address_low_5
 local test_mode_memory_test_nibbles 01CB9D,01CC17 R0 wrong_bits
-local test_mode_memory_test_nibbles 01CC06,01CC0F R12 checked_address   # where the read back goes on, two bytes a step
+local test_mode_memory_test_nibbles 01CC06,01CC0F R12 checked_address tested_board_ram_halfwords   # where the read back goes on, two bytes a step
 local test_mode_memory_test_blink 01CC80,01CC91 R26 character   # NOW TESTING's character in palette 66, xored into its cell
 local test_mode_memory_test_blink 01CC94 t2 cell
 # The volume adjustment
@@ -8712,6 +8712,9 @@ param test_mode_bookkeeping_draw_histogram R0 last_character
 # The memory test's walk of the sound RAM (test_mode_memory_test_nibbles takes the video RAM and the sprite RAM, two
 # memories; test_mode_memory_test_words the work RAM, but its read of a wrong word back, -4[R12] after the last one,
 # would be element -1 of 220000, which ram() takes as 200000: both stay untyped)
+elements tested_work_ram_words u32 ram      # the work RAM as test_mode_memory_test_words writes and reads it, a word at a time (200000-21FFFF: test_mode_memory_test passes 200000; "mov.w R3, [R12+]" 01C9DA, "cmp.w R3, [R12+]" 01CA16, "xor.w -4[R12], R0" 01CA1E)
+elements tested_board_ram_halfwords u16 board   # the video RAM and the sprite RAM as test_mode_memory_test_nibbles writes and reads them, a halfword at a time (test_mode_memory_test passes 300000 and 400000; "mov.h R3, [R12+]" 01CBA9, "cmp.h R3, [R12+]" 01CC0F, "xor.h -2[R12], R0" 01CC17)
+elements copied_words u32 ram              # what unrolled_copy moves, two words a move ("mov.d [R10+], [R11+]" 0109B4-010AB0); nothing calls it, so nothing says where: the work RAM, the only memory the program moves words of from code of its own (the board's memories are reached by halfwords)
 elements tested_sound_ram_bytes u8 board    # the sound RAM as test_mode_memory_test_bytes writes and reads it, a byte at a time (700000-701FFE: test_mode_memory_test passes 700000 and 1FFF bytes; "mov.b R3, [R12+]" 01CB0C, "cmp.b R3, [R12+]" 01CB48, "xor.b -1[R12], R0" 01CB50)
 local test_mode_memory_test_bytes 01CB03,01CB3F R12 tested_address tested_sound_ram_bytes   # "mov.w R10, R12": the RAM's start, for the writes and then for the reads
 # The volume adjustment and the input test: the calibration (volume_ranges, 20E638: a low and a high byte each) and

@@ -295,7 +295,7 @@ void init_pcm_chip(void)
 	uint16_t code_entry = 0;
 
 	z80_block(55, 6);
-	z80_write8(MULTIPCM_C009, 3u);
+	sound_device_write8(PCM_SET_UP_MARK, 3u);
 	port_out(PCM_BANKS, 0x1Au);
 	code_entry = voice_chip_channels_ADDRESS;
 	voices_left = 0x1Cu;
@@ -307,9 +307,9 @@ void init_pcm_chip(void)
 		do
 		{
 			z80_block(27, 3);
-		} while (z80_read8(pcm_data) & 1u);
+		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(48, 5);
-		z80_write8(pcm_voice_select, chip_code);
+		sound_device_write8(PCM_VOICE_SELECT, chip_code);
 		value = 0x80u;
 		pcm_register = 0u;
 		write_pcm_register(pcm_register, value);
@@ -328,12 +328,12 @@ void init_pcm_chip(void)
 		z80_cycles(5);
 	}
 	z80_block(30, 3);
-	z80_write8(MULTIPCM_C009, 3u);
+	sound_device_write8(PCM_SET_UP_MARK, 3u);
 }
 
-/* Writes value to the register pcm_register of the MultiPCM voice selected in pcm_voice_select: waits
-   while the chip is busy (pcm_data bit 0), puts the register number in pcm_register_select, waits again,
-   then the value in pcm_data. */
+/* Writes value to the register pcm_register of the MultiPCM voice selected in PCM_VOICE_SELECT: waits
+   while the chip is busy (PCM_DATA bit 0), puts the register number in PCM_REGISTER_SELECT, waits again,
+   then the value in PCM_DATA. */
 void write_pcm_register(uint8_t pcm_register, uint8_t value)
 {
 	uint8_t saved_value = 0;
@@ -343,15 +343,15 @@ void write_pcm_register(uint8_t pcm_register, uint8_t value)
 	do
 	{
 		z80_block(27, 3);
-	} while (z80_read8(pcm_data) & 1u);
+	} while (sound_device_read8(PCM_DATA) & 1u);
 	z80_block(55, 4);
-	z80_write8(pcm_register_select, pcm_register);
+	sound_device_write8(PCM_REGISTER_SELECT, pcm_register);
 	do
 	{
 		z80_block(27, 3);
-	} while (z80_read8(pcm_data) & 1u);
+	} while (sound_device_read8(PCM_DATA) & 1u);
 	z80_block(33, 3);
-	z80_write8(pcm_data, saved_value);
+	sound_device_write8(PCM_DATA, saved_value);
 }
 
 /* Gives the 30 voices their chip_channel from voice_chip_channels: voices 0-23 the MultiPCM voices

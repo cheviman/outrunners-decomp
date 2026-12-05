@@ -46,6 +46,12 @@ extern const size_t game_table_count;
 extern const void **const game_link_tables[];
 extern const size_t game_link_table_count;
 
+/* Those of the tables that hold the addresses of the board's devices (memory.DEVICE_FIELDS): the pointers
+   game_tables sets, which the loader sets again to an array of their places (DEVICE_PLACE; 0 for any value that is
+   no device's address, 0 or what follows the table), as many as the 32-bit values there */
+extern const void **const game_device_tables[];
+extern const size_t game_device_table_count;
+
 /* The record kinds of the program's data the loader makes native records of (the decompiler's registry, table.c:
    memory.ROM_LINK_RECORDS): a record of such a kind is a struct of the host's, its links the pointers the C
    keeps, its values at their C widths, filled once from the piece that holds the record; the pieces keep the
@@ -85,7 +91,8 @@ typedef enum
 	ROM_MEMBER_TOP_BYTE,
 	ROM_MEMBER_OBJECT_LINK,
 	ROM_MEMBER_LINK_SELF,
-	ROM_MEMBER_STATE_LINK
+	ROM_MEMBER_STATE_LINK,
+	ROM_MEMBER_DEVICE
 } rom_member_what;
 
 typedef struct

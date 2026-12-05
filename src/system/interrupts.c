@@ -108,15 +108,15 @@ void vblank_update_mixer(void)
 	if ((screen->flags & 1u) != 0u)
 	{
 		step_screen_fade();
-		move_halfwords(screen->mixer + 0x3Eu, address_of(&screen->mixer_values.colour_offset_select), 7u);
+		move_halfwords_at(screen->mixer + 0x3Eu, address_of(&screen->mixer_values.colour_offset_select), 7u);
 	}
 	flags = screen->flags;
 	screen->flags = flags & ~4u;
 	if ((flags & 4u) != 0u)
 	{
 		mixer = screen->mixer;
-		move_halfwords(mixer, address_of(&screen->mixer_values), 0x1Fu);
-		move_halfwords(mixer + 0x4Cu, address_of(screen) + 0x1ACu, 2u);
+		move_halfwords_at(mixer, address_of(&screen->mixer_values), 0x1Fu);
+		move_halfwords_at(mixer + 0x4Cu, address_of(screen) + 0x1ACu, 2u);
 	}
 	flags_2 = screen->flags;
 	screen->flags = flags_2 & ~8u;
@@ -125,8 +125,8 @@ void vblank_update_mixer(void)
 		mixer = screen->mixer;
 		memcpy(screen->mixer_values.registers, screen->mixer_defaults.registers, sizeof screen->mixer_values.registers);
 		move_halfwords(address_of(screen) + 0x1ACu, address_of(screen) + 0x1FCu, 2u);
-		move_halfwords(mixer, address_of(&screen->mixer_defaults), 0x1Fu);
-		move_halfwords(mixer + 0x4Cu, address_of(screen) + 0x1FCu, 2u);
+		move_halfwords_at(mixer, address_of(&screen->mixer_defaults), 0x1Fu);
+		move_halfwords_at(mixer + 0x4Cu, address_of(screen) + 0x1FCu, 2u);
 	}
 	if (screen->palette_upload_count != 0u)
 		upload_queued_palettes();

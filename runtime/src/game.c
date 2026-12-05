@@ -357,6 +357,10 @@ uint32_t address_outside(const void *pointer)
 		if (offset < sizeof outside_copy[copy])
 			return outside_address[copy] + (uint32_t)offset;
 	}
+	/* one past the work RAM's last byte, where a walk over it ends (the memory test's words: C lets a pointer be
+	   there), and no memory of the board's starts */
+	if (place == (uintptr_t)game + S32_WORK_RAM_SIZE)
+		return 0x200000u + S32_WORK_RAM_SIZE;
 	fprintf(stderr, "A pointer into the game's state points outside it (frame %llu)\n", (unsigned long long)frames);
 	print_recent_calls();
 	exit(3);
@@ -379,31 +383,51 @@ GAME_NORETURN void board_outside(uint32_t address)
 
 /* where on the bus a place of a device is (game/support.h): the device's start plus the offset; a place outside its
    device stops the program */
-uint32_t device_address_of(uint32_t place)
+uint32_t device_address_if_any(uint32_t place)
 {
 	uint32_t device = place >> 16, offset = place & 0xFFFFu;
 
 	if (device == 0u || device >= board_device_windows_count
 	    || offset - (board_device_windows[device][0] & 0xFFFFu) >= board_device_windows[device][1])
+		return 0u;
+	return (board_device_windows[device][0] & 0xFFFF0000u) | offset;
+}
+
+uint32_t device_address_of(uint32_t place)
+{
+	uint32_t address = device_address_if_any(place);
+
+	if (address == 0u)
 	{
 		fprintf(stderr, "No device has the place %08X (frame %llu)\n", place, (unsigned long long)frames);
 		print_recent_calls();
 		exit(3);
 	}
-	return (board_device_windows[device][0] & 0xFFFF0000u) | offset;
+	return address;
 }
 
 /* the place of the device that the bus address 'address' is in; an address no device has stops the program */
-uint32_t device_place_of(uint32_t address)
+uint32_t device_place_if_any(uint32_t address)
 {
 	uint32_t device;
 
 	for (device = 1u; device < board_device_windows_count; device++)
 		if (address - board_device_windows[device][0] < board_device_windows[device][1])
 			return DEVICE_PLACE(device, address & 0xFFFFu);
-	fprintf(stderr, "No device is at %06X (frame %llu)\n", address & 0xffffff, (unsigned long long)frames);
-	print_recent_calls();
-	exit(3);
+	return 0u;
+}
+
+uint32_t device_place_of(uint32_t address)
+{
+	uint32_t place = device_place_if_any(address);
+
+	if (place == 0u)
+	{
+		fprintf(stderr, "No device is at %06X (frame %llu)\n", address & 0xffffff, (unsigned long long)frames);
+		print_recent_calls();
+		exit(3);
+	}
+	return place;
 }
 
 GAME_NORETURN void unknown_code(uint32_t address)

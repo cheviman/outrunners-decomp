@@ -287,7 +287,7 @@ void eeprom_read_word(uint8_t command, uint32_t eeprom_port, uint32_t lines_port
 	do
 	{
 		lines = eeprom_set_lines(lines, lines_port);
-		eeprom_word = (eeprom_word & ~0xFFu) | io_read8(eeprom_port);
+		eeprom_word = (eeprom_word & ~0xFFu) | device_read8_at(eeprom_port);
 		eeprom_word = eeprom_word * 2u;
 		lines ^= 0x40u;
 		lines = eeprom_set_lines(lines, lines_port);
@@ -338,7 +338,7 @@ uint8_t eeprom_write_word(uint16_t eeprom_word, uint8_t lines, uint8_t command, 
 	{
 		lines |= 0x20u;
 		lines = eeprom_set_lines(lines, lines_port);
-		data_out = io_read8(eeprom_port);
+		data_out = device_read8_at(eeprom_port);
 		lines ^= 0x40u;
 		lines = eeprom_set_lines(lines, lines_port);
 	} while ((int8_t)data_out >= 0);
@@ -390,7 +390,7 @@ void eeprom_begin(uint32_t *p_lines, uint32_t *p_eeprom_port, uint32_t *p_lines_
 	uint8_t lines_now = 0;
 
 	*p_lines_port = register_place(IO_2_PORT_H);
-	*p_eeprom_port = device_address(IO_2_PORT_F);
+	*p_eeprom_port = register_place(IO_2_PORT_F);
 	lines_now = device_read8(IO_2_PORT_H);
 	interrupts_off();
 	*p_lines = (*p_lines & 0xFFFFFF00u) | lines_now;

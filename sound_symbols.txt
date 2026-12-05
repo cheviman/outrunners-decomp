@@ -15,7 +15,7 @@
 #   ADDRESS  var    NAME TYPE [STRUCT]   a variable in the shared RAM (TYPE: u8 s8 u16 s16); a struct name
 #                                        after the type: it holds the address of one
 #   ADDRESS  table  NAME TYPE            data in the program ROM the code reads by index, TYPE per element
-#   ADDRESS  io     NAME TYPE            a place of the MultiPCM's window, read and written through the bus
+#   ADDRESS  io     NAME TYPE            a register of the MultiPCM's window, read and written by its number
 #   ADDRESS  port   NAME                 an I/O port
 #   struct   NAME   SIZE                 a structure in the shared RAM (SIZE in hexadecimal)
 #   array    STRUCT FIRST COUNT          COUNT of them one after another from FIRST (COUNT in decimal)
@@ -71,7 +71,7 @@ comment write_fm_part2 Writes value to the YM3438's register fm_register on part
 comment init_pcm_chip Sets the MultiPCM up: 3 into its place C009 before and after (what for is not known: the chip as MAME has it ignores it), PCM_BANKS 1A (the first sample window on bank 2, the second on bank 3), then for the first 28 entries of voice_chip_channels: the voice selected, pan 80, keyed off, level FE (silent). The last 4 of those 28 are YM3438 codes (80-82, 84), so MultiPCM voices 0-2 and 4 are set up twice and voices 24-27 (the tyre noises' and the engines') not at all.
 
 02CA  func  write_pcm_register
-comment write_pcm_register Writes value to the register pcm_register of the MultiPCM voice selected in pcm_voice_select: waits while the chip is busy (pcm_data bit 0), puts the register number in pcm_register_select, waits again, then the value in pcm_data.
+comment write_pcm_register Writes value to the register pcm_register of the MultiPCM voice selected in PCM_VOICE_SELECT: waits while the chip is busy (PCM_DATA bit 0), puts the register number in PCM_REGISTER_SELECT, waits again, then the value in PCM_DATA.
 
 0302  func  init_voice_channels
 comment init_voice_channels Gives the 30 voices their chip_channel from voice_chip_channels: voices 0-23 the MultiPCM voices (00-06, 08-0E, 10-16, 18-1A), voices 24-29 the YM3438's channels (80-82 on part I, 84-86 on part II).
@@ -735,10 +735,12 @@ comment sound_main_loop One pass of the main loop: waits, interrupts off, while 
 
 # ======== the MultiPCM's places (io) ========
 
-C000  io  pcm_data              u8
-C001  io  pcm_voice_select      u8
-C002  io  pcm_register_select   u8
-# C009 left unnamed: init_pcm_chip writes 3 there before and after its loop (0294, 02C6); the chip as MAME has it ignores offset 9, so what it is for is not known.
+C000  io  PCM_DATA              u8
+C001  io  PCM_VOICE_SELECT      u8
+C002  io  PCM_REGISTER_SELECT   u8
+# init_pcm_chip writes 3 here before and after its loop (0294, 02C6), a mark of the chip's set up; the chip as MAME
+# has it ignores this place of its window, so what it does is not known
+C009  io  PCM_SET_UP_MARK       u8
 
 # ======== tables of the program ROM ========
 
@@ -1189,7 +1191,7 @@ local  play_midi_message_screen_1    098D,0990,0999,09AD,09BD  hl  template_then
 local  play_midi_message_screen_1    09A1  a  new_banks                                   # pcm_banks with the set's bank byte: PCM_BANKS
 local  play_midi_message_screen_1    09D9  c  note_to_mark                                # C: note_codes[CC 51's value], compared with each sounding voice's note
 local  play_midi_message_screen_1    12BA  a  level                                       # note_level: the FM voice's level
-local  retune_voice_screen_1         06EB  c  chip_code                                   # C: the voice's chip_channel, selected in pcm_voice_select
+local  retune_voice_screen_1         06EB  c  chip_code                                   # C: the voice's chip_channel, selected in PCM_VOICE_SELECT
 local  retune_voice_screen_1         0704  hl  pitch_table_entry                          # &pcm_pitch_tables[semitone]
 local  retune_voice_screen_1         0709  de  bend                                       # pitch_bend
 local  retune_voice_screen_1         071A,071F  hl  pitch                                 # the MultiPCM pitch of the run, then with the octave in its high byte
@@ -1338,7 +1340,6 @@ local  load_fm_patch_part2           151B,151E,152C  hl  patch_data
 local  load_fm_patch_part2           1524,1531  b  registers_left
 local  load_fm_patch_part2           1528  a  register_number
 local  load_fm_patch_part2           152A  c  patch_register
-local  update_engine_screen_1        36B2  hl  pcm_data_at                                # &pcm_data, read for the busy bit
 local  update_engine_screen_1        36BF  a  engine_revs                                 # screen_1_engine_revs
 local  update_engine_screen_1        36C2  d  revs                                        # D: the revs, for set_engine_pitch
 local  update_engine_screen_1        36C7,37C3  a  engine_state                           # screen_1_engine_state

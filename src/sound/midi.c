@@ -542,9 +542,9 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 								do
 								{
 									z80_block(27, 3);
-								} while (z80_read8(pcm_data) & 1u);
+								} while (sound_device_read8(PCM_DATA) & 1u);
 								z80_block(81, 8);
-								z80_write8(pcm_voice_select, voice_chip_channel);
+								sound_device_write8(PCM_VOICE_SELECT, voice_chip_channel);
 								voice_field = (uint32_t)VOICE(voice_field - 0x1u)->level << 8;
 								effective_volume = MIDI_PART(part)->effective_volume;
 								voice_field = multiply_bytes(effective_volume, voice_field);
@@ -634,9 +634,9 @@ void play_midi_message_screen_1(uint8_t message_byte, uint16_t part)
 									do
 									{
 										z80_block(27, 3);
-									} while (z80_read8(pcm_data) & 1u);
+									} while (sound_device_read8(PCM_DATA) & 1u);
 									z80_block(81, 8);
-									z80_write8(pcm_voice_select, voice_chip_channel);
+									sound_device_write8(PCM_VOICE_SELECT, voice_chip_channel);
 									voice_field = (uint32_t)VOICE(voice_field - 0x1u)->level << 8;
 									effective_volume = MIDI_PART(music_part)->effective_volume;
 									voice_field = multiply_bytes(effective_volume, voice_field);
@@ -1138,10 +1138,10 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, uint16_t part)
 		do
 		{
 			z80_block(27, 3);
-		} while (z80_read8(pcm_data) & 1u);
+		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(479, 64);
 		new_voice_field++;
-		z80_write8(pcm_voice_select, VOICE(new_voice_field - 0x1u)->chip_channel);
+		sound_device_write8(PCM_VOICE_SELECT, VOICE(new_voice_field - 0x1u)->chip_channel);
 		new_voice_field++;
 		stored_note = note_code;
 		VOICE(new_voice_field - 0x2u)->note = stored_note;
@@ -1176,10 +1176,10 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, uint16_t part)
 		do
 		{
 			z80_block(27, 3);
-		} while (z80_read8(pcm_data) & 1u);
+		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(171, 21);
 		new_voice_field++;
-		z80_write8(pcm_voice_select, VOICE(new_voice_field - 0x1u)->chip_channel);
+		sound_device_write8(PCM_VOICE_SELECT, VOICE(new_voice_field - 0x1u)->chip_channel);
 		new_voice_field++;
 		VOICE(new_voice_field - 0x2u)->note = note_code;
 		new_voice_field++;
@@ -1383,9 +1383,9 @@ void retune_voice_screen_1(uint16_t voice)
 	do
 	{
 		z80_block(27, 3);
-	} while (z80_read8(pcm_data) & 1u);
+	} while (sound_device_read8(PCM_DATA) & 1u);
 	z80_block(291, 38);
-	z80_write8(pcm_voice_select, chip_code);
+	sound_device_write8(PCM_VOICE_SELECT, chip_code);
 	note = VOICE(voice)->note;
 	pitch_table_entry = pcm_pitch_tables_ADDRESS + (uint8_t)((note & 0xFu) * 2u);
 	bend = pitch_bend;
@@ -1435,9 +1435,9 @@ void set_voice_modulation_screen_1(uint16_t part, uint16_t *p_voices_left, uint1
 		do
 		{
 			z80_block(27, 3);
-		} while (z80_read8(pcm_data) & 1u);
+		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(73, 7);
-		z80_write8(pcm_voice_select, chip_channel);
+		sound_device_write8(PCM_VOICE_SELECT, chip_channel);
 		lfo_register = 6u;
 		value = voice_modulation | MIDI_PART(part)->lfo_frequency;
 		voices_left = (voices_left & ~0xFFu) | 6u;
@@ -1492,10 +1492,10 @@ void stop_flagged_voices(void)
 			do
 			{
 				z80_block(27, 3);
-			} while (z80_read8(pcm_data) & 1u);
+			} while (sound_device_read8(PCM_DATA) & 1u);
 			z80_block(54, 6);
 			voice_field++;
-			z80_write8(pcm_voice_select, VOICE(voice_field - 0x1u)->chip_channel);
+			sound_device_write8(PCM_VOICE_SELECT, VOICE(voice_field - 0x1u)->chip_channel);
 			key_off_value = 0u;
 			pcm_register = 4u;
 			write_pcm_register(pcm_register, key_off_value);
@@ -2175,9 +2175,9 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 								do
 								{
 									z80_block(27, 3);
-								} while (z80_read8(pcm_data) & 1u);
+								} while (sound_device_read8(PCM_DATA) & 1u);
 								z80_block(81, 8);
-								z80_write8(pcm_voice_select, voice_chip_channel);
+								sound_device_write8(PCM_VOICE_SELECT, voice_chip_channel);
 								voice_field = (uint32_t)VOICE(voice_field - 0x1u)->level << 8;
 								effective_volume = MIDI_PART(part)->effective_volume;
 								voice_field = multiply_bytes(effective_volume, voice_field);
@@ -2267,9 +2267,9 @@ void play_midi_message_screen_2(uint8_t message_byte, uint16_t part)
 									do
 									{
 										z80_block(27, 3);
-									} while (z80_read8(pcm_data) & 1u);
+									} while (sound_device_read8(PCM_DATA) & 1u);
 									z80_block(81, 8);
-									z80_write8(pcm_voice_select, voice_chip_channel);
+									sound_device_write8(PCM_VOICE_SELECT, voice_chip_channel);
 									voice_field = (uint32_t)VOICE(voice_field - 0x1u)->level << 8;
 									effective_volume = MIDI_PART(music_part)->effective_volume;
 									voice_field = multiply_bytes(effective_volume, voice_field);
@@ -2765,10 +2765,10 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, uint16_t part)
 		do
 		{
 			z80_block(27, 3);
-		} while (z80_read8(pcm_data) & 1u);
+		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(479, 64);
 		new_voice_field++;
-		z80_write8(pcm_voice_select, VOICE(new_voice_field - 0x1u)->chip_channel);
+		sound_device_write8(PCM_VOICE_SELECT, VOICE(new_voice_field - 0x1u)->chip_channel);
 		new_voice_field++;
 		stored_note = note_code;
 		VOICE(new_voice_field - 0x2u)->note = stored_note;
@@ -2803,10 +2803,10 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, uint16_t part)
 		do
 		{
 			z80_block(27, 3);
-		} while (z80_read8(pcm_data) & 1u);
+		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(171, 21);
 		new_voice_field++;
-		z80_write8(pcm_voice_select, VOICE(new_voice_field - 0x1u)->chip_channel);
+		sound_device_write8(PCM_VOICE_SELECT, VOICE(new_voice_field - 0x1u)->chip_channel);
 		new_voice_field++;
 		VOICE(new_voice_field - 0x2u)->note = note_code;
 		new_voice_field++;
@@ -3005,9 +3005,9 @@ void retune_voice_screen_2(uint16_t voice)
 	do
 	{
 		z80_block(27, 3);
-	} while (z80_read8(pcm_data) & 1u);
+	} while (sound_device_read8(PCM_DATA) & 1u);
 	z80_block(287, 37);
-	z80_write8(pcm_voice_select, chip_code);
+	sound_device_write8(PCM_VOICE_SELECT, chip_code);
 	note = VOICE(voice)->note;
 	pitch_table_entry = pcm_pitch_tables_ADDRESS + (uint8_t)((note & 0xFu) * 2u);
 	bend = pitch_bend;
@@ -3054,9 +3054,9 @@ void set_voice_modulation_screen_2(uint16_t part, uint16_t *p_voices_left, uint1
 		do
 		{
 			z80_block(27, 3);
-		} while (z80_read8(pcm_data) & 1u);
+		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(73, 7);
-		z80_write8(pcm_voice_select, chip_channel);
+		sound_device_write8(PCM_VOICE_SELECT, chip_channel);
 		lfo_register = 6u;
 		value = voice_modulation | MIDI_PART(part)->lfo_frequency;
 		voices_left = (voices_left & ~0xFFu) | 6u;

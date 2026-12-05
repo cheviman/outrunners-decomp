@@ -274,14 +274,14 @@ void init_mixer(void)
 	const struct hidden_layer_pair *hidden_layer_pair = NULL;
 
 	mixer = screen->mixer;
-	copy_table_backward(mixer, mixer_register_defaults, 0x28u);
+	copy_table_backward_at(mixer, mixer_register_defaults, 0x28u);
 	copy_table(address_of(&screen->mixer_values), mixer_register_defaults, 0x28u);
 	copy_table(address_of(&screen->mixer_defaults), mixer_register_defaults, 0x28u);
 	hidden_layer_pair = &hidden_layer_pairs[screen->index];
 	first_layer = hidden_layer_pair->first_layer;
 	second_layer = hidden_layer_pair->second_layer;
-	io_write16(mixer + first_layer * 2u, 0u);
-	io_write16(mixer + second_layer * 2u, 0u);
+	device_write16_at(mixer + first_layer * 2u, 0u);
+	device_write16_at(mixer + second_layer * 2u, 0u);
 	screen->mixer_values.registers[(int32_t)first_layer] = 0u;
 	screen->mixer_values.registers[(int32_t)second_layer] = 0u;
 	screen->mixer_defaults.registers[(int32_t)first_layer] = 0u;
@@ -334,13 +334,13 @@ void unrolled_copy(uint16_t byte_count, uint32_t source, uint32_t destination)
 	{
 		move_destination = destination;
 		destination += 8u;
-		second_word = mem_read32(source + 4u);
-		mem_write32(move_destination, mem_read32(source));
-		mem_write32(move_destination + 4u, second_word);
+		second_word = COPIED_WORDS(source)[1];
+		COPIED_WORDS(move_destination)[0] = COPIED_WORDS(source)[0];
+		COPIED_WORDS(move_destination)[1] = second_word;
 		source += 8u;
 	}
-	second_word_64 = mem_read32(source + 4u);
-	mem_write32(destination, mem_read32(source));
-	mem_write32(destination + 4u, second_word_64);
+	second_word_64 = COPIED_WORDS(source)[1];
+	COPIED_WORDS(destination)[0] = COPIED_WORDS(source)[0];
+	COPIED_WORDS(destination)[1] = second_word_64;
 	world_ram_end();
 }

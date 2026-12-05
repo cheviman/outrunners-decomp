@@ -49,9 +49,9 @@ pointers.VARIABLE_BLOCKS = {0x20E600: 0x80,      # the settings, which the test 
 pointers.WORK_RAM = (0x200000, 0x220000)
 # the board's devices (runtime/src/machine.c): the sprite control, the two screens' palettes and mixers, the
 # link board's registers (its memory, a byte on each halfword, is an area: memory.HALF_AREAS), the two I/O chips,
-# the interrupt controller, the random number generator
+# the interrupt controller, the random number generator, and where the boot writes and the board maps nothing
 pointers.DEVICE_AREAS = ((0x500000, 0x500010), (0x600000, 0x700000), (0x801000, 0x801004),
-                         (0xC00000, 0xD00010), (0xD80000, 0xD80010))
+                         (0xC00000, 0xD00010), (0xD80000, 0xD80010), (0xE00000, 0xE00010), (0xE80000, 0xE80004))
 pointers.BASE_KINDS = {0x208000: ("screen", 0), 0x218000: ("screen", 0)}
 pointers.PAGE_LINK_KINDS = {"screen": ("object", 0)}
 pointers.NESTED = {"screen": ((0x1000, 0x200, "car"),)
@@ -555,25 +555,30 @@ memory.DEVICES = ((0x500000, 0x10, "SPRITE_CONTROLLER"), (0x600000, 0x10000, "PA
                   (0x680000, 0x10000, "PALETTE_2"), (0x610000, 0x10000, "MIXER_1"), (0x690000, 0x10000, "MIXER_2"),
                   (0x800000, 0x1000, "LINK_MEMORY"), (0x801000, 0x4, "LINK_REGISTERS"),
                   (0xC00000, 0x80, "IO_CHIP_1"), (0xC80000, 0x80, "IO_CHIP_2"),
-                  (0xD00000, 0x10, "INTERRUPT_CONTROLLER"), (0xD80000, 0x10, "RANDOM_NUMBERS"))
+                  (0xD00000, 0x10, "INTERRUPT_CONTROLLER"), (0xD80000, 0x10, "RANDOM_NUMBERS"),
+                  (0xE00000, 0x10, "UNMAPPED_E00000"), (0xE80000, 0x4, "UNMAPPED_E80000"))
+# step 5 (l): where the boot writes and this board maps nothing (boot_e00000_bytes, boot_e80000_bytes) as devices of
+# their own: the C keeps those writes, as the reference does them, at places of devices that take nothing
 # step 5 (i): the link board's memory a device too, for the code that walks it by number (network_check_memory_test:
 # its places, DEVICE_PLACE(LINK_MEMORY, 0u)); the rest of the game reaches it as link->bytes[n]
 memory.DEVICE_UNITS = {(0x600000, 19): "PALETTE_1"}
 # step 5 (h): R12's reads where it holds one number, the network check's link board (0x800000): its places as the
 # rest of the game reaches them (link->bytes[1], LINK_BOARD_FLAGS)
 memory.CONTEXT_CONSTANTS = frozenset((12,))
+# step 5 (j): what holds a device's address in the original holds its place in the C: the screen's fields set at boot
+# from screen_hardware_records (native records now, their members the loader's places) and the route map's sea colour,
+# from its table of the two palettes' places
+memory.ROM_LINK_RECORDS |= frozenset(("screen_hardware",))
+memory.DEVICE_FIELDS = frozenset(("screen.palette_ram", "screen.mixer", "screen.io_chip",
+                                  "object.route_map.sea_colour_address", "screen_hardware.palette_ram",
+                                  "screen_hardware.mixer", "screen_hardware.io_chip",
+                                  "route_map_sea_colour_addresses"))
+# step 5 (k): R12's global holds a place where what is written into it is one: the EEPROM's data port (eeprom_begin
+# hands it back) and the network check's link board, which no read of it takes as an address
+memory.CONTEXT_PLACES = frozenset((12,))
 # the video RAM and the sprite RAM are 16-bit words in the host's order (runtime/include/s32/machine.h): a byte
 # of the board's memories through board_byte, which finds its lane (game/support.h)
 memory.BOARD_BYTE_FUNCTION = pointers.BOARD_BYTE_FUNCTION = "board_byte"
-# the routines that work on memory by its address, whatever is there (noise_report.py: their mem_access is
-# the original's): function -> why
-MEMORY_ROUTINES = {
-    "test_mode_memory_test_words": "the memory test: writes and reads back every word of a memory it is given",
-    "test_mode_memory_test_nibbles": "the memory test: every halfword of a memory it is given, a nibble at a time",
-    "test_mode_memory_test_bytes": "the memory test: every byte of a memory it is given",
-    "unrolled_copy": "copies any number of bytes from any address to any other",
-    "boot": "writes the register values at 0000A4 to E00000 and E80000, which this board does not map",
-}
 # the census of the program's access widths (width_census.py): the board's memories it looks at, as the bus
 # decodes them (first address, past the last, its name, the size that repeats in that range; the program's data
 # by rom.canonical_address), and the routines whose accesses say nothing of how the game lays out what they
@@ -613,8 +618,11 @@ SOUND_NOTES = {
     "variables": ["/* the sound program's variables, in the RAM it shares with the V70 (E000-FFFF) */"],
     "scoped": ["/* shared RAM as one family of functions uses it */"],
     "tables": ["/* data in the program ROM the code reads */"],
-    "hardware": ["/* the banked page of the sound ROM and the MultiPCM (read and written through the bus) */"],
+    "hardware": ["/* the MultiPCM's registers, by their numbers (sound_device_read8(NAME)...; where each is on the bus",
+                 "   is tables.c's sound_register_addresses) */"],
 }
+# step 5 (m): the sound board's registers by their numbers, as the game's (memory.DEVICE_NUMBERS)
+SOUND_DEVICE_NUMBERS = True
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches

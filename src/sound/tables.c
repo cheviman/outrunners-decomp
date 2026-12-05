@@ -1,6 +1,6 @@
 /**
  *    Name:        tables.c
- *    Description: the tables the sound program reads by name, which the board sets
+ *    Description: the tables the sound program reads by name, which the board sets, and where its registers are
  *    Version:     0.1.0
  *    Created:     13-10-2026
  *    Modified:    05-12-2026
@@ -56,3 +56,14 @@ const sound_table sound_tables[] =
 };
 
 const size_t sound_table_count = 19;
+
+/* where each register of the board is on its bus, by its number (enum sound_register): the only
+   place its address is */
+const uint32_t sound_register_addresses[SOUND_REGISTER_COUNT] =
+{
+	0,
+	0xC000u,    /* PCM_DATA */
+	0xC001u,    /* PCM_VOICE_SELECT */
+	0xC002u,    /* PCM_REGISTER_SELECT */
+	0xC009u,    /* PCM_SET_UP_MARK */
+};

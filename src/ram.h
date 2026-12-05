@@ -1083,6 +1083,8 @@ enum board_device
 	IO_CHIP_2,
 	INTERRUPT_CONTROLLER,
 	RANDOM_NUMBERS,
+	UNMAPPED_E00000,
+	UNMAPPED_E80000,
 	BOARD_DEVICE_COUNT
 };
 
@@ -3819,15 +3821,6 @@ struct sprite_list_switch
 	uint32_t next_limit;
 };
 
-struct screen_hardware
-{
-	uint16_t sprite_screen_bit;
-	uint32_t palette_ram;
-	uint32_t mixer;
-	uint32_t io_chip;
-	uint8_t pad_0E[0x2];
-};
-
 struct hidden_layer_pair
 {
 	uint8_t first_layer;
@@ -4385,6 +4378,14 @@ struct course_entry
 	const struct course_entry *branch_courses[0x2];
 };
 
+struct screen_hardware
+{
+	uint16_t sprite_screen_bit;
+	uint32_t palette_ram;
+	uint32_t mixer;
+	uint32_t io_chip;
+};
+
 struct screen_view_default
 {
 	const uint16_t *draw_distances;
@@ -4563,6 +4564,7 @@ enum rom_record_kind
 	ROM_RECORD_stage_roadside_surfaces,
 	ROM_RECORD_sprite_animation,
 	ROM_RECORD_course_entry,
+	ROM_RECORD_screen_hardware,
 	ROM_RECORD_screen_view_default,
 	ROM_RECORD_background_registers,
 	ROM_RECORD_background_setup,
@@ -4645,7 +4647,6 @@ _Static_assert(sizeof(struct sprite_size_step) == 0xC, "struct sprite_size_step 
 _Static_assert(sizeof(struct checkpoint_board_place) == 0x4, "struct checkpoint_board_place has the size of the program ROM's records");
 _Static_assert(sizeof(struct sprite_list_switch) == 0x14, "struct sprite_list_switch has the size of the program ROM's records");
 _Static_assert(sizeof(struct item_hit_box) == 0x8, "struct item_hit_box has the size of the program ROM's records");
-_Static_assert(sizeof(struct screen_hardware) == 0x10, "struct screen_hardware has the size of the program ROM's records");
 _Static_assert(sizeof(struct hidden_layer_pair) == 0x2, "struct hidden_layer_pair has the size of the program ROM's records");
 _Static_assert(sizeof(struct screen_fade_start) == 0x4, "struct screen_fade_start has the size of the program ROM's records");
 _Static_assert(sizeof(struct stored_duration) == 0x5, "struct stored_duration has the size of the game's blocks");
@@ -4769,7 +4770,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define ROAD_ROW_SIZE_STEPS_POINTER(address) ((const uint32_t *)data_at(address))
 #define ROAD_ROW_SIZE_SHIFTS(address) ((const int8_t *)data_at(address))
 #define ROAD_ROW_SIZE_SHIFTS_POINTER(address) ((const uint32_t *)data_at(address))
-#define SCREEN_HARDWARE(address) ((const struct screen_hardware *)data_at(address))
 #define SCREEN_HARDWARE_POINTER(address) ((const uint32_t *)data_at(address))
 #define DRAW_DISTANCE_LIST(address) ((const uint16_t *)data_at(address))
 #define SPRITE_CONTROL_VALUES(address) ((const uint8_t *)data_at(address))
@@ -4917,6 +4917,9 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define LCD_CHARACTERS(address) ((uint8_t *)ram(address))
 #define SETTINGS_WORDS(address) ((uint16_t *)ram(address))
 #define TIME_DIGIT(address) ((struct time_digit *)ram(address))
+#define TESTED_WORK_RAM_WORDS(address) ((uint32_t *)ram(address))
+#define TESTED_BOARD_RAM_HALFWORDS(address) ((uint16_t *)board(address))
+#define COPIED_WORDS(address) ((uint32_t *)ram(address))
 #define TESTED_SOUND_RAM_BYTES(address) ((uint8_t *)board_byte(address))
 #define TIME_DIFFICULTY_SECONDS(address) ((uint8_t *)ram(address))
 #define BACKED_UP_SETTING(address) ((struct backed_up_setting *)ram(address))

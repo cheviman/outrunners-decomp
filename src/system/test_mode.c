@@ -616,7 +616,8 @@ uint32_t test_mode_memory_test_words(uint32_t byte_count, uint32_t memory_start)
 	world_ram_begin();
 	uint32_t carry = 0;
 	uint8_t rotation = 0;
-	uint32_t address_bits = 0, checked_address = 0, expected = 0, failures = 0, pattern = 0, tested_address = 0, word_count = 0, words_left = 0;
+	uint32_t address_bits = 0, expected = 0, failures = 0, pattern = 0, word_count = 0, words_left = 0;
+	uint32_t *checked_address = NULL, *tested_address = NULL;
 	uint32_t low_17_bits = 0, low_14_bits = 0, low_11_bits = 0, low_8_bits = 0, found = 0, read_low_17_bits = 0, read_low_14_bits = 0, read_low_11_bits = 0, read_low_8_bits = 0;
 
 	word_count = byte_count >> 2;
@@ -624,15 +625,15 @@ uint32_t test_mode_memory_test_words(uint32_t byte_count, uint32_t memory_start)
 	failures = 0u;
 	do
 	{
-		tested_address = memory_start;
+		tested_address = pointer_to(memory_start);
 		expected = pattern;
 		words_left = word_count;
 		do
 		{
-			mem_write32(tested_address, expected);
-			tested_address += 4u;
+			tested_address[0] = expected;
+			tested_address++;
 			rotation = 6u;
-			low_17_bits = tested_address << 15;
+			low_17_bits = address_of(tested_address) << 15;
 			address_bits = low_17_bits;
 			if (low_17_bits != 0u)
 			{
@@ -661,17 +662,17 @@ uint32_t test_mode_memory_test_words(uint32_t byte_count, uint32_t memory_start)
 			expected = rotate_by(expected, rotation, 32);
 			words_left--;
 		} while (words_left != 0u);
-		checked_address = memory_start;
+		checked_address = pointer_to(memory_start);
 		expected = pattern;
 		words_left = word_count;
 		do
 		{
-			found = mem_read32(checked_address);
-			checked_address += 4u;
+			found = checked_address[0];
+			checked_address++;
 			if (found != expected)
-				failures = failures ^ expected ^ mem_read32(checked_address - 4u);
+				failures = failures ^ expected ^ checked_address[-1];
 			rotation = 6u;
-			read_low_17_bits = checked_address << 15;
+			read_low_17_bits = address_of(checked_address) << 15;
 			address_bits = read_low_17_bits;
 			if (read_low_17_bits != 0u)
 			{
@@ -928,7 +929,7 @@ uint16_t test_mode_memory_test_nibbles(uint32_t size, uint32_t ram_start)
 		halfwords_left = halfword_count;
 		do
 		{
-			mem_write16(tested_address, pattern);
+			TESTED_BOARD_RAM_HALFWORDS(tested_address)[0] = pattern;
 			tested_address += 2u;
 			turn = 9u;
 			address_low_17 = tested_address << 15;
@@ -983,10 +984,10 @@ uint16_t test_mode_memory_test_nibbles(uint32_t size, uint32_t ram_start)
 		halfwords_left = halfword_count;
 		do
 		{
-			read_halfword = mem_read16(checked_address);
+			read_halfword = TESTED_BOARD_RAM_HALFWORDS(checked_address)[0];
 			checked_address += 2u;
 			if (read_halfword != pattern)
-				wrong_bits = wrong_bits ^ pattern ^ mem_read16(checked_address - 2u);
+				wrong_bits = wrong_bits ^ pattern ^ TESTED_BOARD_RAM_HALFWORDS(checked_address - 0x2u)[0];
 			turn = 9u;
 			checked_address_low_17 = checked_address << 15;
 			address_bits = checked_address_low_17;

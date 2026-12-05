@@ -378,8 +378,26 @@ const uint32_t board_device_windows[BOARD_DEVICE_COUNT][2] =
 	{0xC80000u, 0x80u},    /* IO_CHIP_2 */
 	{0xD00000u, 0x10u},    /* INTERRUPT_CONTROLLER */
 	{0xD80000u, 0x10u},    /* RANDOM_NUMBERS */
+	{0xE00000u, 0x10u},    /* UNMAPPED_E00000 */
+	{0xE80000u, 0x4u},    /* UNMAPPED_E80000 */
 };
 const uint32_t board_device_windows_count = BOARD_DEVICE_COUNT;
+
+/* a device's place in a field of the state's as the address the original holds there, for the state's
+   hash, and back (memory.DEVICE_FIELDS); anything else, 0 and what other members of a union hold
+   there, as it is */
+static uint32_t device_field_address(uint32_t place)
+{
+	const uint32_t address = device_address_if_any(place);
+	return address != 0u ? address : place;
+}
+
+/* and back: a device's address as its place, anything else as it is */
+static uint32_t device_field_place(uint32_t address)
+{
+	const uint32_t place = device_place_if_any(address);
+	return place != 0u ? place : address;
+}
 
 /* the families of the objects' fields that hold an address in the program ROM (memory.ROM_FIELDS), and the one
    of each function of game_functions[]: the family its name starts with, or, when that one holds no ROM
@@ -1429,6 +1447,19 @@ static void spare_object_project(struct object *object, const union object_host 
 		object->race_car.spray_1_places = linked.race_car.spray_1_places;
 }
 
+/* an object's fields that hold a device's place, by its handler's family, through 'convert' (memory.DEVICE_FIELDS) */
+static void object_devices(struct object *object, uint32_t (*convert)(uint32_t))
+{
+	switch (object_family(object))
+	{
+	case OBJECT_FAMILY_route_map:
+		object->route_map.sea_colour_address = convert(object->route_map.sea_colour_address);
+		break;
+	default:
+		break;
+	}
+}
+
 /* the host part of an object of the state's (host_of): its union object_host in struct world, by its place */
 union object_host *object_host(const struct object *object)
 {
@@ -2435,6 +2466,18 @@ void world_project(void)
 		game->test_mode_prompt_text = rom_address(world->test_mode_prompt_text, 0u);
 	else if (world->test_mode_blink_address != NULL)
 		game->test_mode_prompt_text = address_of(world->test_mode_blink_address);
+	game->screen_1.io_chip = device_field_address(game->screen_1.io_chip);
+	game->screen_2.io_chip = device_field_address(game->screen_2.io_chip);
+	game->screen_1.mixer = device_field_address(game->screen_1.mixer);
+	game->screen_2.mixer = device_field_address(game->screen_2.mixer);
+	game->screen_1.palette_ram = device_field_address(game->screen_1.palette_ram);
+	game->screen_2.palette_ram = device_field_address(game->screen_2.palette_ram);
+	object_devices(&game->object_area_1.spare_object, device_field_address);
+	for (size_t index = 0; index < 0x7C; index++)
+		object_devices(&game->object_area_1.objects[index], device_field_address);
+	object_devices(&game->object_area_2.spare_object, device_field_address);
+	for (size_t index = 0; index < 0x7C; index++)
+		object_devices(&game->object_area_2.objects[index], device_field_address);
 	game->object_area_1.spare_object.handler = function_address(game->object_area_1.spare_object.handler);
 	for (size_t index = 0; index < 0x7C; index++)
 		game->object_area_1.objects[index].handler = function_address(game->object_area_1.objects[index].handler);
@@ -2452,6 +2495,18 @@ void world_unproject(void)
 	game->object_area_2.spare_object.handler = address_function(game->object_area_2.spare_object.handler);
 	for (size_t index = 0; index < 0x7C; index++)
 		game->object_area_2.objects[index].handler = address_function(game->object_area_2.objects[index].handler);
+	game->screen_1.io_chip = device_field_place(game->screen_1.io_chip);
+	game->screen_2.io_chip = device_field_place(game->screen_2.io_chip);
+	game->screen_1.mixer = device_field_place(game->screen_1.mixer);
+	game->screen_2.mixer = device_field_place(game->screen_2.mixer);
+	game->screen_1.palette_ram = device_field_place(game->screen_1.palette_ram);
+	game->screen_2.palette_ram = device_field_place(game->screen_2.palette_ram);
+	object_devices(&game->object_area_1.spare_object, device_field_place);
+	for (size_t index = 0; index < 0x7C; index++)
+		object_devices(&game->object_area_1.objects[index], device_field_place);
+	object_devices(&game->object_area_2.spare_object, device_field_place);
+	for (size_t index = 0; index < 0x7C; index++)
+		object_devices(&game->object_area_2.objects[index], device_field_place);
 	memset(&world->object_area_1_spare_object, 0, sizeof world->object_area_1_spare_object);
 	for (size_t index = 0; index < 0x7C; index++)
 		object_unproject(&game->object_area_1.objects[index], &world->object_area_1_objects[index]);

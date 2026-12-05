@@ -243,6 +243,9 @@ extern const uint32_t board_device_windows[][2];    /* (start, bytes) of each, b
 extern const uint32_t board_device_windows_count;
 uint32_t device_address_of(uint32_t place);
 uint32_t device_place_of(uint32_t address);
+/* the same, 0 where there is none (the loader's tables, the projection's fields: memory.DEVICE_FIELDS) */
+uint32_t device_address_if_any(uint32_t place);
+uint32_t device_place_if_any(uint32_t address);
 /* the place of a register of the board, by its number (enum board_register) */
 #define register_place(name)          device_place_of(device_address(name))
 #define device_read8_at(place)        mem_read8(device_address_of(place))
@@ -460,6 +463,13 @@ uint32_t place_after(uint32_t place, uint32_t end);
 #define set_halfwords_at(place, count, value) \
 	place_after((place), set_halfwords(device_address_of(place), (count), (value)))
 #define copy_table_at(place, table, count)    place_after((place), copy_table(device_address_of(place), (table), (count)))
+#define copy_table_backward_at(place, table, count) copy_table_backward(device_address_of(place), (table), (count))
+/* the copies into a device's places whose ends nothing reads */
+#define move_bytes_at(place, source, count)     move_bytes(device_address_of(place), (source), (count))
+#define move_halfwords_at(place, source, count) move_halfwords(device_address_of(place), (source), (count))
+#define move_bytes_backward_at(place, source, count) move_bytes_backward(device_address_of(place), (source), (count))
+#define move_halfwords_backward_at(place, source, count) \
+	move_halfwords_backward(device_address_of(place), (source), (count))
 
 /* MOVBSD / MOVBSU: bit strings, the offsets already split into byte address and bit */
 void move_bits_down(uint32_t source, uint32_t source_offset, uint32_t dest, uint32_t dest_offset, uint32_t length,

@@ -201,7 +201,7 @@ void network_check_again(void)
 		return;
 	}
 	device_write16(LINK_BOARD_ON, 0u);
-	r12 = 0x800000u;
+	r12 = DEVICE_PLACE(LINK_MEMORY, 0u);
 	delay = BOARD_OFF_LOOPS;
 	do
 	{
@@ -235,7 +235,7 @@ void network_check(void)
 	uint32_t board_flags_greeted = 0, board_flags_role = 0, board_flags_status = 0;
 
 	device_write16(LINK_BOARD_ON, 0u);
-	r12 = 0x800000u;
+	r12 = DEVICE_PLACE(LINK_MEMORY, 0u);
 	set_halfwords(machine_count_ADDRESS, 0x20u, 0u);
 	memset(&link->bytes[LINK_MACHINE_COUNT], 0u, 8u);
 	memset(game->races, 0, sizeof game->races);

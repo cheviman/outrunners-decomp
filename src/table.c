@@ -1991,7 +1991,7 @@ const unsigned game_link_table_kinds[] =
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
-	ROM_RECORD_NONE,
+	ROM_RECORD_screen_hardware,
 	ROM_RECORD_object_start_list,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
@@ -2322,6 +2322,14 @@ static const rom_record_member route_map_registers_members[] =
 	{ 0x3Cu, offsetof(struct route_map_registers, second_tile_bank_address), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 };
 
+static const rom_record_member screen_hardware_members[] =
+{
+	{ 0x00u, offsetof(struct screen_hardware, sprite_screen_bit), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
+	{ 0x02u, offsetof(struct screen_hardware, palette_ram), ROM_MEMBER_DEVICE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x06u, offsetof(struct screen_hardware, mixer), ROM_MEMBER_DEVICE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x0Au, offsetof(struct screen_hardware, io_chip), ROM_MEMBER_DEVICE, 4u, 1u, ROM_RECORD_NONE },
+};
+
 static const rom_record_member screen_view_default_members[] =
 {
 	{ 0x00u, offsetof(struct screen_view_default, draw_distances), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
@@ -2431,6 +2439,7 @@ const rom_record_kind game_record_kinds[ROM_RECORD_COUNT] =
 	[ROM_RECORD_road_palette_record] = { "road_palette_record", 0x4u, sizeof(struct road_palette_record), road_palette_record_members, 2u, NULL },
 	[ROM_RECORD_road_surface_layer_setup] = { "road_surface_layer_setup", 0x20u, sizeof(struct road_surface_layer_setup), road_surface_layer_setup_members, 9u, NULL },
 	[ROM_RECORD_route_map_registers] = { "route_map_registers", 0x40u, sizeof(struct route_map_registers), route_map_registers_members, 16u, NULL },
+	[ROM_RECORD_screen_hardware] = { "screen_hardware", 0x10u, sizeof(struct screen_hardware), screen_hardware_members, 4u, NULL },
 	[ROM_RECORD_screen_view_default] = { "screen_view_default", 0x1Au, sizeof(struct screen_view_default), screen_view_default_members, 5u, NULL },
 	[ROM_RECORD_song_title_record] = { "song_title_record", 0x2u, sizeof(struct song_title_record), song_title_record_members, 2u, NULL },
 	[ROM_RECORD_sprite_animation] = { "sprite_animation", 0x4u, sizeof(struct sprite_animation), sprite_animation_members, 3u, NULL },
@@ -2477,6 +2486,15 @@ const game_record_table game_record_tables[] =
 };
 
 const size_t game_record_table_count = 24;
+
+/* those of them that hold the addresses of the board's devices, which the loader makes arrays of
+   their places of (memory.DEVICE_FIELDS: DEVICE_PLACE, 0 as it is) */
+const void **const game_device_tables[] =
+{
+	&route_map_sea_colour_addresses_data,
+};
+
+const size_t game_device_table_count = 1;
 
 /* the code at the reset vector */
 void game_entry(void)

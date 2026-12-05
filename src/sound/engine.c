@@ -20,7 +20,7 @@
 void update_engine_screen_1(void)
 {
 	uint8_t engine_revs = 0, engine_state = 0, pan = 0, pcm_register = 0, revs = 0, sample = 0, value = 0;
-	uint16_t pcm_data_at = 0, revs_and_loudness = 0, screen_page = 0;
+	uint16_t revs_and_loudness = 0, screen_page = 0;
 
 	z80_block(22, 3);
 	if (screen_1_engine_requests == 0u)
@@ -29,13 +29,12 @@ void update_engine_screen_1(void)
 		return;
 	}
 	z80_block(10, 1);
-	pcm_data_at = pcm_data;
 	do
 	{
 		z80_block(21, 3);
-	} while (z80_read8(pcm_data_at) & 1u);
+	} while (sound_device_read8(PCM_DATA) & 1u);
 	z80_block(51, 6);
-	z80_write8(pcm_voice_select, 0x1Du);
+	sound_device_write8(PCM_VOICE_SELECT, 0x1Du);
 	engine_revs = screen_1_engine_revs;
 	revs = engine_revs;
 	if (engine_revs == 0u)
@@ -109,9 +108,9 @@ void update_engine_screen_2(void)
 	do
 	{
 		z80_block(27, 3);
-	} while (z80_read8(pcm_data) & 1u);
+	} while (sound_device_read8(PCM_DATA) & 1u);
 	z80_block(51, 6);
-	z80_write8(pcm_voice_select, 0x1Eu);
+	sound_device_write8(PCM_VOICE_SELECT, 0x1Eu);
 	engine_revs = screen_2_engine_revs;
 	revs = engine_revs;
 	if (engine_revs == 0u)
@@ -368,9 +367,9 @@ void update_tyre_noise_screen_1(void)
 		do
 		{
 			z80_block(27, 3);
-		} while (z80_read8(pcm_data) & 1u);
+		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(37, 4);
-		z80_write8(pcm_voice_select, 0x1Bu);
+		sound_device_write8(PCM_VOICE_SELECT, 0x1Bu);
 		pan = 0x70u;
 		start_tyre_noise(pan, page, noise);
 		return;
@@ -396,9 +395,9 @@ void update_tyre_noise_screen_1(void)
 	do
 	{
 		z80_block(27, 3);
-	} while (z80_read8(pcm_data) & 1u);
+	} while (sound_device_read8(PCM_DATA) & 1u);
 	z80_block(51, 5);
-	z80_write8(pcm_voice_select, 0x1Bu);
+	sound_device_write8(PCM_VOICE_SELECT, 0x1Bu);
 	value = 0u;
 	pcm_register = 4u;
 	write_pcm_register(pcm_register, value);
@@ -428,9 +427,9 @@ void update_tyre_noise_screen_2(void)
 		do
 		{
 			z80_block(27, 3);
-		} while (z80_read8(pcm_data) & 1u);
+		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(37, 4);
-		z80_write8(pcm_voice_select, 0x1Cu);
+		sound_device_write8(PCM_VOICE_SELECT, 0x1Cu);
 		pan = 0x90u;
 		start_tyre_noise(pan, page, noise);
 		return;
@@ -456,9 +455,9 @@ void update_tyre_noise_screen_2(void)
 	do
 	{
 		z80_block(27, 3);
-	} while (z80_read8(pcm_data) & 1u);
+	} while (sound_device_read8(PCM_DATA) & 1u);
 	z80_block(51, 5);
-	z80_write8(pcm_voice_select, 0x1Cu);
+	sound_device_write8(PCM_VOICE_SELECT, 0x1Cu);
 	value = 0u;
 	pcm_register = 4u;
 	write_pcm_register(pcm_register, value);

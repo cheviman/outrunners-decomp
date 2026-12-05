@@ -1493,6 +1493,11 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			pointer = number <= 0xffffffu && (number & 0xf00000u) == 0x200000u ? ram(number) : NULL;
 			memcpy(into, &pointer, sizeof(pointer));
 			break;
+		case ROM_MEMBER_DEVICE:
+			/* (a device's address: its place, DEVICE_PLACE; 0 for any other value) */
+			number = device_place_if_any(word_at(holder, at));
+			memcpy(into, &number, sizeof(number));
+			break;
 		}
 	}
 	return 1;
@@ -1613,6 +1618,40 @@ static int read_links(const void **table, unsigned kind)
 	return 1;
 }
 
+/* Makes a table of the devices' addresses (game_device_tables) an array of their places, as many as the 32-bit values
+   at its address in its piece */
+static int read_device_places(const void **table)
+{
+	uint32_t address, place, count = 0;
+	const piece *holder;
+	uint32_t *places;
+
+	if (!program_data_address(*table, &address) || !find(&program, address))
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
+		return 0;
+	}
+	holder = &program.pieces[program.last];
+	place = address - holder->address;
+	while (holder->units && place + count * 4 + 4 <= holder->size && holder->units[place + count * 4] == UNIT(4, 0))
+		count++;
+	if (count == 0)
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets have no addresses in the table at %06X",
+			(unsigned)address);
+		return 0;
+	}
+	if (!(places = malloc(count * sizeof(*places))))
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
+		return 0;
+	}
+	for (uint32_t index = 0; index < count; index++)
+		places[index] = device_place_if_any(word_at(holder, place + index * 4));
+	*table = places;
+	return 1;
+}
+
 /* The address of the program's data a pointer into a native record (rom_view) stands for (1): the record's, or a
    member's where it points at one (address_of(&setup->video_register_bits)); 0 where it points into no record. For
    a record of several sizes, the record's only */
@@ -1649,7 +1688,8 @@ static int view_address(const void *pointer, uint32_t *address)
 		{
 			const rom_record_member *found = &kind->members[member];
 
-			if ((found->what == ROM_MEMBER_VALUE || found->what == ROM_MEMBER_FUNCTION) && within >= found->place
+			if ((found->what == ROM_MEMBER_VALUE || found->what == ROM_MEMBER_FUNCTION
+			     || found->what == ROM_MEMBER_DEVICE) && within >= found->place
 			    && within < found->place + (size_t)found->width * found->count)
 			{
 				*address += found->offset + (within - (uint32_t)found->place);
@@ -1696,6 +1736,9 @@ const char *assets_load(const char *folder)
 	}
 	for (size_t index = 0; index < game_link_table_count; index++)
 		if (!read_links(game_link_tables[index], game_link_table_kinds[index]))
+			return assets_problem;
+	for (size_t index = 0; index < game_device_table_count; index++)
+		if (!read_device_places(game_device_tables[index]))
 			return assets_problem;
 	for (size_t index = 0; index < game_record_table_count; index++)
 	{

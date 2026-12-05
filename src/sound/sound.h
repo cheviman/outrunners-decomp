@@ -204,11 +204,17 @@ extern const void *songs_data;
 extern const void *sound_commands_data;
 #define sound_commands (*(const uint16_t *)sound_commands_data)
 
-/* the banked page of the sound ROM and the MultiPCM (read and written through the bus) */
-#define pcm_data 0xC000u
-#define pcm_voice_select 0xC001u
-#define pcm_register_select 0xC002u
-#define MULTIPCM_C009 0xC009u
+/* the MultiPCM's registers, by their numbers (sound_device_read8(NAME)...; where each is on the bus
+   is tables.c's sound_register_addresses) */
+enum sound_register
+{
+	NO_SOUND_REGISTER,
+	PCM_DATA,
+	PCM_VOICE_SELECT,
+	PCM_REGISTER_SELECT,
+	PCM_SET_UP_MARK,
+	SOUND_REGISTER_COUNT
+};
 
 /* data in the program ROM sound_symbols.txt labels */
 #define unused_restart_entries_ADDRESS 0x0004u

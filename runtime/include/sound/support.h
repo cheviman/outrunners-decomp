@@ -78,6 +78,14 @@ void z80_write16(uint16_t address, uint16_t value);
 uint8_t port_in(uint8_t port);
 void port_out(uint8_t port, uint8_t value);
 
+/* The sound board's registers by their numbers (enum sound_register, sound.h): where each is on the Z80's bus is
+   the sound program's tables.c's (sound_register_addresses), the only place it is; the bus hands it the read or
+   the write */
+extern const uint32_t sound_register_addresses[];
+#define sound_register_address(name)       ((uint16_t)sound_register_addresses[name])
+#define sound_device_read8(name)           z80_read8(sound_register_address(name))
+#define sound_device_write8(name, value)   z80_write8(sound_register_address(name), value)
+
 /* LDIR and LDDR: 'count' bytes (0 is 65536) from 'source' to 'destination', upward or downward; every
    round but the last takes 21 cycles more, and fetches its two opcode bytes again */
 void move_block(uint16_t source, uint16_t destination, uint16_t count, bool upward);

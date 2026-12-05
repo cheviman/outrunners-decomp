@@ -29,22 +29,22 @@ void boot(void)
 
 	set_interrupt_table(vector_table);
 	source = boot_e00000_bytes;
-	destination = 0xE00000u;
+	destination = DEVICE_PLACE(UNMAPPED_E00000, 0u);
 	pair_count = 8u;
 	do
 	{
-		mem_write8(destination, source[0]);
+		device_write8_at(destination, source[0]);
 		source++;
 		destination++;
-		mem_write8(destination, source[0]);
+		device_write8_at(destination, source[0]);
 		pair_count--;
 		source++;
 		destination++;
 	} while (pair_count != 0u);
-	mem_write8(0xE80000u, boot_e80000_bytes[0]);
-	mem_write8(0xE80001u, boot_e80000_bytes[1]);
-	mem_write8(0xE80002u, boot_e80000_bytes[2]);
-	mem_write8(0xE80003u, boot_e80000_bytes[3]);
+	device_write8_at(DEVICE_PLACE(UNMAPPED_E80000, 0u), boot_e80000_bytes[0]);
+	device_write8_at(DEVICE_PLACE(UNMAPPED_E80000, 1u), boot_e80000_bytes[1]);
+	device_write8_at(DEVICE_PLACE(UNMAPPED_E80000, 2u), boot_e80000_bytes[2]);
+	device_write8_at(DEVICE_PLACE(UNMAPPED_E80000, 3u), boot_e80000_bytes[3]);
 	destination = DEVICE_PLACE(INTERRUPT_CONTROLLER, 0u);
 	pair_count = 6u;
 	source = boot_interrupt_control_bytes;

@@ -89,7 +89,7 @@ void route_map_update(void)
 			return;
 		case 1:
 			current_object->route_map.sea_colour_address = route_map_sea_colour_addresses[screen->index];
-			io_write16(current_object->route_map.sea_colour_address, 0u);
+			device_write16_at(current_object->route_map.sea_colour_address, 0u);
 			host_of(current_object)->route_map.zoom_x_address[0] = 0x200u;
 			host_of(current_object)->route_map.zoom_y_address[0] = 0x200u;
 			host_of(current_object)->route_map.zoom_center_x_address[0] = 0xA0u;
@@ -113,7 +113,7 @@ void route_map_update(void)
 			{
 				host_of(current_object)->route_map.second_pages_address[0] = 0u;
 				host_of(current_object)->route_map.second_pages_address[1] = 0u;
-				io_write16(current_object->route_map.sea_colour_address, 0x7EE0u);
+				device_write16_at(current_object->route_map.sea_colour_address, 0x7EE0u);
 				current_object->route_map.timer = 9u;
 				current_object->state++;
 			}
@@ -605,7 +605,7 @@ void route_map_update(void)
 			}
 			return;
 		case 17:
-			io_write16(current_object->route_map.sea_colour_address, 0u);
+			device_write16_at(current_object->route_map.sea_colour_address, 0u);
 			object = start_object();
 			object->handler = FUNCTION_route_map_direction_sign_show;
 			legs_left = current_object->route_map.stage;
