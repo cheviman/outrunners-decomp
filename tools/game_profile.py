@@ -649,7 +649,14 @@ SOUND_HELD_MOVES = True
 # pushed_music_voice + 1, the voice popped at its MIDI channel and moved 6 on) ...
 SOUND_STATE_SLOTS = frozenset({("play_midi_message_screen_1", "voice"), ("play_midi_message_screen_2", "voice"),
                                ("stop_flagged_voices", "voice"), ("take_voice_screen_1", "voice"),
-                               ("take_voice_screen_2", "voice")})
+                               ("take_voice_screen_2", "voice"), ("playlist_command", "sequence_player"),
+                               ("step_player", "sequence_player"), ("clear_player", "sequence_player")})
+# step 6 (i): the players ex de,hl takes into a temporary are pointers (memory.ROM_TEMPS, which the sound program's
+# state takes too), and a parameter kept in such a slot or temporary is one (playlist_command's, start_song's) ...
+SOUND_TEMPS = frozenset({("start_song", "sequence_player"), ("start_sound", "sequence_player")})
+# ... and a byte of a split pair that holds the pair's on every way into a block is not put back there
+# (step_player's E before start_sound: z80/pairs.Splitter.same_at)
+SOUND_PAIRS_ACROSS_BLOCKS = True
 # step 6 (h): take_voice's stack slot, which keeps the free voice and at another time the oldest one (at its
 # allocation_order) and then the bent pitch, a slot for each (z80/pairs.split_slot_webs)
 SOUND_SLOT_WEBS = frozenset({"take_voice_screen_1", "take_voice_screen_2"})

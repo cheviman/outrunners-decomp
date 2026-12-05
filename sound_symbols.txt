@@ -1393,7 +1393,7 @@ local  step_player                   415F,416C,4171,4175  a  delta_byte         
 local  step_player                   4170  c  new_delta_high                              # C: the high byte of a two-byte delta time ((first & 7F) >> 1)
 local  step_player                   4194,4198,419D  hl  playlist                         # the player's playlist, one byte on (and past a command's operands)
 local  step_player                   4197,419D  a  playlist_byte                          # the playlist's next byte: a song, or a sound command with flags bit 4; F0-FF a playlist_command, 0 the end
-local  step_player                   41AD  de  playlist_player                            # the player (IX through the stack), for start_song or start_sound
+local  step_player                   41AD  de  playlist_player  sequence_player           # the player (IX through the stack), for start_song or start_sound
 local  step_player                   41AD  e  playlist_player_low                         # E: the player's low byte (00)
 local  step_player                   41DD,41E7  a  meta_51_value                          # the meta 51 event's value byte, negated with bit 7 set when its bit 7 is set
 local  poll_sound_commands           41F5,4203  a  command                                # screen_1_command
@@ -1419,7 +1419,10 @@ local play_midi_message_screen_2 0010A5 s4 pushed_music_voice
 local stop_flagged_voices 000A51 s4 pushed_voice                    # PUSH HL: the voice, popped back for the voice after it
 local stop_flagged_voices 000A53 s5 saved_flags                     # the voice's flags, popped into voice_flags
 local start_fm_note 0012E6 s2 channel_pitch_bend                    # the channel's pitch bend (pitch_bends)
+local playlist_command 003FE7 s6 pushed_player                      # PUSH IX: the player, popped into HL to be cleared
+local clear_player 0042D4 s4 pushed_player                          # PUSH HL: the player, popped into DE one byte on, where LDIR copies the cleared byte
 local step_player 004058 s2 player_page_start                       # the player's page, its low byte cleared
+local step_player 0041AB s4 pushed_player                           # PUSH IX: the player, popped into DE for start_song or start_sound
 local step_player 0041AA s10001 queue_page                          # the queue pointer's high byte, kept while the event is written
 
 # ======== source files: the files of src/sound/ and the stretches of the program each takes ========

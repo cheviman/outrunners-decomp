@@ -719,14 +719,14 @@ void read_midi_byte_screen_2(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte);
 
 /* sequences.c: the sequence players and the playlist: their tick, their events into the MIDI queues, the sound commands, the music's fade */
 void sequence_tick(void);
-void playlist_command(uint16_t queue_pointer, uint16_t player, struct screen_page *page, uint16_t *p_playlist, uint8_t *p_playlist_byte);
+void playlist_command(uint16_t queue_pointer, struct sequence_player *player, struct screen_page *page, uint16_t *p_playlist, uint8_t *p_playlist_byte);
 uint16_t step_player(uint16_t queue_pointer, struct sequence_player *player_address, struct screen_page *page);
 uint8_t chain_next_event(struct sequence_player *player, uint8_t data_byte);
 void clear_player_end_flag(struct screen_page *page);
 void poll_sound_commands(void);
 void take_sound_command(uint16_t player_address, struct screen_page *page, uint8_t command);
 void start_sound(uint16_t player, uint8_t command);
-void start_song(uint16_t player, uint8_t song);
+void start_song(struct sequence_player *player, uint8_t song);
 void start_sequence(uint16_t header, struct sequence_player *player);
 void select_channel_player(struct sequence_player *player, uint16_t *p_header, struct sequence_player **p_player);
 struct sequence_player *clear_player(struct sequence_player *player);

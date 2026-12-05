@@ -1383,7 +1383,7 @@ void retune_voice_screen_1(struct voice *voice)
 void set_voice_modulation_screen_1(struct voice *voice, struct midi_part *part, uint16_t *p_voices_left, struct voice **p_voice)
 {
 	uint16_t voices_left = (uint16_t)*p_voices_left;
-	uint8_t chip_channel = 0, count_as_channel = 0, lfo_register = 0, pan_register = 0, value = 0;
+	uint8_t chip_channel = 0, count_as_channel = 0, pan_register = 0, value = 0;
 
 	z80_block(31, 5);
 	chip_channel = voice->chip_channel;
@@ -1397,7 +1397,6 @@ void set_voice_modulation_screen_1(struct voice *voice, struct midi_part *part, 
 		voices_left = pan_register;
 		voices_left = write_fm_channel(voices_left, value);
 		z80_block(16, 2);
-		voices_left = (voices_left & ~0xFFu) | pan_register;
 	}
 	else
 	{
@@ -1407,12 +1406,10 @@ void set_voice_modulation_screen_1(struct voice *voice, struct midi_part *part, 
 		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(73, 7);
 		sound_device_write8(PCM_VOICE_SELECT, chip_channel);
-		lfo_register = 6u;
 		value = sound->voice_modulation | part->lfo_frequency;
 		voices_left = (voices_left & ~0xFFu) | 6u;
 		write_pcm_register((uint8_t)voices_left, value);
 		z80_block(16, 2);
-		voices_left = (voices_left & ~0xFFu) | lfo_register;
 	}
 	*p_voices_left = voices_left;
 	*p_voice = voice;
@@ -2968,7 +2965,7 @@ void retune_voice_screen_2(struct voice *voice)
 void set_voice_modulation_screen_2(struct voice *voice, struct midi_part *part, uint16_t *p_voices_left, struct voice **p_voice)
 {
 	uint16_t voices_left = (uint16_t)*p_voices_left;
-	uint8_t chip_channel = 0, count_as_channel = 0, lfo_register = 0, pan_register = 0, value = 0;
+	uint8_t chip_channel = 0, count_as_channel = 0, pan_register = 0, value = 0;
 
 	z80_block(31, 5);
 	chip_channel = voice->chip_channel;
@@ -2982,7 +2979,6 @@ void set_voice_modulation_screen_2(struct voice *voice, struct midi_part *part, 
 		voices_left = pan_register;
 		voices_left = write_fm_channel(voices_left, value);
 		z80_block(16, 2);
-		voices_left = (voices_left & ~0xFFu) | pan_register;
 	}
 	else
 	{
@@ -2992,12 +2988,10 @@ void set_voice_modulation_screen_2(struct voice *voice, struct midi_part *part, 
 		} while (sound_device_read8(PCM_DATA) & 1u);
 		z80_block(73, 7);
 		sound_device_write8(PCM_VOICE_SELECT, chip_channel);
-		lfo_register = 6u;
 		value = sound->voice_modulation | part->lfo_frequency;
 		voices_left = (voices_left & ~0xFFu) | 6u;
 		write_pcm_register((uint8_t)voices_left, value);
 		z80_block(16, 2);
-		voices_left = (voices_left & ~0xFFu) | lfo_register;
 	}
 	*p_voices_left = voices_left;
 	*p_voice = voice;

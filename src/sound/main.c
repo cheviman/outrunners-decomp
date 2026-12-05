@@ -221,7 +221,6 @@ void init_fm_chip(void)
 		fm_register = register_number;
 		write_fm(fm_register, value);
 		z80_block(67, 6);
-		fm_register = register_number;
 		write_fm_part2(fm_register, value);
 		z80_block(8, 1);
 		pairs_left--;

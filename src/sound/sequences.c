@@ -146,13 +146,14 @@ void sequence_tick(void)
    playlist address that follows and hands back the byte there (the next song); F1 and F2 hand back song
    90 + (playlist_choice_1 or playlist_choice_2 & 7); FE clears the player (it stops); FF clears all 8 of
    the screen's players (the screen by the queue's page) and hands back 0, which stops it. */
-void playlist_command(uint16_t queue_pointer, uint16_t player, struct screen_page *page, uint16_t *p_playlist, uint8_t *p_playlist_byte)
+void playlist_command(uint16_t queue_pointer, struct sequence_player *player, struct screen_page *page, uint16_t *p_playlist, uint8_t *p_playlist_byte)
 {
 	uint16_t playlist = (uint16_t)*p_playlist;
 	uint8_t playlist_byte = (uint8_t)*p_playlist_byte;
 	uint16_t handler = 0;
 	struct sequence_player *cleared_player = NULL;
-	uint16_t saved_playlist = 0, saved_player = 0;
+	struct sequence_player *pushed_player = NULL;
+	uint16_t saved_playlist = 0;
 
 	z80_block(45, 4);
 	saved_playlist = playlist;
@@ -180,8 +181,8 @@ void playlist_command(uint16_t queue_pointer, uint16_t player, struct screen_pag
 		break;
 	case 0x003FE6u:
 		z80_block(117, 15);
-		saved_player = player;
-		cleared_player = record_in_page(saved_player);
+		pushed_player = player;
+		cleared_player = pushed_player;
 		playlist_byte = 0u;
 		cleared_player->flags = 0u;
 		move_block(address_of(cleared_player), (uint16_t)(address_of(cleared_player) + 1u), 0x30u, 1u);
@@ -225,11 +226,12 @@ void playlist_command(uint16_t queue_pointer, uint16_t player, struct screen_pag
 uint16_t step_player(uint16_t queue_pointer, struct sequence_player *player_address, struct screen_page *page)
 {
 	uint32_t carry = 0;
-	uint8_t control_value = 0, controller_number = 0, data_byte = 0, delta_byte = 0, delta_time_left_high = 0, delta_time_left_low = 0, delta_time_low = 0, meta_51_value = 0, meta_bytes_left = 0, meta_type = 0, new_delta_high = 0, playlist_byte = 0, playlist_player_low = 0, queued_byte = 0, status = 0, sysex_byte = 0, sysex_bytes_left = 0, system_status = 0, volume_value = 0, write_index = 0, zero_delta = 0;
-	uint16_t playlist = 0, playlist_player = 0, position = 0;
-	struct sequence_player *delta_time_at = NULL, *player = NULL, *sequence_player = NULL;
+	uint8_t control_value = 0, controller_number = 0, data_byte = 0, delta_byte = 0, delta_time_left_high = 0, delta_time_left_low = 0, delta_time_low = 0, meta_51_value = 0, meta_bytes_left = 0, meta_type = 0, new_delta_high = 0, playlist_byte = 0, queued_byte = 0, status = 0, sysex_byte = 0, sysex_bytes_left = 0, system_status = 0, volume_value = 0, write_index = 0, zero_delta = 0;
+	uint16_t playlist = 0, position = 0;
+	struct sequence_player *delta_time_at = NULL, *player = NULL, *playlist_player = NULL, *sequence_player = NULL;
+	struct sequence_player *pushed_player = NULL;
 	uint8_t queue_page = 0, saved_write_index = 0;
-	uint16_t player_page_start = 0, stack = 0;
+	uint16_t player_page_start = 0;
 	uint8_t controller = 0;
 	uint16_t delta_time_left = 0;
 
@@ -553,7 +555,7 @@ uint16_t step_player(uint16_t queue_pointer, struct sequence_player *player_addr
 		if (playlist_byte >= 0xF0u)
 		{
 			z80_cycles(7);
-			playlist_command(queue_pointer, (uint16_t)address_of(player), page, &playlist, &playlist_byte);
+			playlist_command(queue_pointer, player, page, &playlist, &playlist_byte);
 		}
 		z80_block(14, 2);
 		if (playlist_byte == 0u)
@@ -575,14 +577,12 @@ uint16_t step_player(uint16_t queue_pointer, struct sequence_player *player_addr
 		player->playlist_high = (uint8_t)(playlist >> 8u);
 		queue_page = queue_pointer >> 8;
 		saved_write_index = write_index;
-		stack = address_of(player);
-		playlist_player = stack;
-		playlist_player_low = (uint8_t)stack;
+		pushed_player = player;
+		playlist_player = pushed_player;
 		if (((player->flags >> 4) & 1u) != 0u)
 		{
 			z80_block(17, 1);
-			playlist_player |= playlist_player_low;
-			start_sound(playlist_player, playlist_byte);
+			start_sound((uint16_t)address_of(playlist_player), playlist_byte);
 			z80_block(20, 2);
 			queue_pointer = (uint32_t)queue_page << 8;
 			write_index = saved_write_index;
@@ -666,15 +666,15 @@ void start_sound(uint16_t player, uint8_t command)
 	uint8_t header_flags = 0, priority = 0, song = 0;
 	uint16_t command_header = 0, header = 0;
 	struct sequence_player *playlist_player = NULL, *sequence_player = NULL;
-	uint16_t swapped_player = 0;
+	struct sequence_player *swapped_player = NULL;
 
 	z80_block(27, 2);
 	command_header = sound_commands_ADDRESS;
 	command_header = read_table_word(command_header, command);
 	z80_block(29, 5);
-	swapped_player = player;
+	swapped_player = record_in_page(player);
 	header = command_header;
-	sequence_player = record_in_page(swapped_player);
+	sequence_player = swapped_player;
 	header_flags = z80_read8(header);
 	if (header_flags >> 7 != 0u)
 	{
@@ -756,14 +756,15 @@ void start_sound(uint16_t player, uint8_t command)
 	sequence_player->playlist_low = (uint8_t)header;
 	sequence_player->playlist_high = header >> 8;
 	playlist_player = sequence_player;
-	start_song((uint16_t)address_of(playlist_player), song);
+	start_song(playlist_player, song);
 }
 
 /* Starts song 'song' (songs) on the player: start_sequence with its record. */
-void start_song(uint16_t player, uint8_t song)
+void start_song(struct sequence_player *player, uint8_t song)
 {
-	uint16_t header = 0, player_2 = 0, song_record = 0;
-	uint16_t swapped_player = 0;
+	uint16_t header = 0, song_record = 0;
+	struct sequence_player *player_2 = NULL;
+	struct sequence_player *swapped_player = NULL;
 
 	z80_block(27, 2);
 	song_record = songs_ADDRESS;
@@ -772,7 +773,7 @@ void start_song(uint16_t player, uint8_t song)
 	swapped_player = player;
 	header = song_record;
 	player_2 = swapped_player;
-	start_sequence(header, record_in_page(player_2));
+	start_sequence(header, player_2);
 }
 
 /* The player plays the sequence of a song record or of a sound header (its flags byte skipped): its bank
@@ -809,12 +810,12 @@ void select_channel_player(struct sequence_player *player, uint16_t *p_header, s
 /* Clears the player's bytes 00-30 (flags to playlist_high) and hands back its address. */
 struct sequence_player *clear_player(struct sequence_player *player)
 {
-	uint16_t stack = 0;
+	struct sequence_player *pushed_player = NULL;
 
 	z80_block(101, 11);
-	stack = address_of(player);
+	pushed_player = player;
 	player->flags = 0u;
-	move_block(address_of(player), (uint16_t)(stack + 1u), 0x30u, 1u);
+	move_block(address_of(player), (uint16_t)(address_of(pushed_player) + 1u), 0x30u, 1u);
 	return player;
 }
 
