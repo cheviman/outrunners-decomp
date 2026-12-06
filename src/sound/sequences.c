@@ -155,7 +155,6 @@ void playlist_command(struct sequence_player *player, struct screen_page *page, 
 {
 	uint16_t playlist = (uint16_t)*p_playlist;
 	uint8_t playlist_byte = (uint8_t)*p_playlist_byte;
-	uint16_t handler = 0;
 	struct sequence_player *cleared_player = NULL;
 	struct sequence_player *pushed_player = NULL;
 	uint16_t saved_playlist = 0;
@@ -163,28 +162,38 @@ void playlist_command(struct sequence_player *player, struct screen_page *page, 
 	z80_block(45, 4);
 	saved_playlist = playlist;
 	playlist_byte &= 0xFu;
-	handler = playlist_command_table_ADDRESS;
-	handler = read_table_word(handler, playlist_byte);
+	z80_block(88, 11);
 	z80_block(4, 1);
-	switch (handler)
+	switch (playlist_byte)
 	{
-	case 0x003FCCu:
+	case 0:
+	case 3:
+	case 4:
+	case 5:
+	case 6:
+	case 7:
+	case 8:
+	case 9:
+	case 10:
+	case 11:
+	case 12:
+	case 13:
 		z80_block(57, 8);
 		playlist = z80_read16(saved_playlist);
 		playlist_byte = z80_read8(playlist);
 		playlist++;
 		break;
-	case 0x003FD4u:
+	case 1:
 		z80_block(53, 6);
 		playlist = saved_playlist;
 		playlist_byte = (page->playlist_choice_1 & 7u) | 0x90u;
 		break;
-	case 0x003FDDu:
+	case 2:
 		z80_block(53, 6);
 		playlist = saved_playlist;
 		playlist_byte = (page->playlist_choice_2 & 7u) | 0x90u;
 		break;
-	case 0x003FE6u:
+	case 14:
 		z80_block(117, 15);
 		pushed_player = player;
 		cleared_player = pushed_player;
@@ -192,7 +201,7 @@ void playlist_command(struct sequence_player *player, struct screen_page *page, 
 		fill_block(cleared_player, 0u, 0x31u);
 		playlist = saved_playlist;
 		break;
-	case 0x003FF7u:
+	case 15:
 		z80_block(32, 4);
 		if (queue == &sound->midi_queues[1])
 		{

@@ -697,6 +697,10 @@ SOUND_LINK_TABLES |= frozenset({"part_templates"})    # (step 6 (p))
 # (memory.STATE_ROM_MOVES, z80/rom_moves.py), init_parts' PUSH HL keeping the set
 SOUND_ROM_MOVES = True
 SOUND_STATE_SLOTS |= frozenset({("init_parts", "sound_set_bytes")})
+# step 6 (q): ... and playlist_command's jump table, whose entry the JP (HL) after the read jumps to: the switch on
+# the command's low nibble, switch (playlist_byte) with cases 0 to 15, not on code addresses (memory.INDEX_SWITCHES)
+SOUND_TABLE_READERS["read_table_word"] |= frozenset({"playlist_command_table"})
+SOUND_INDEX_SWITCHES = True
 # ... a drum kit's note by the MIDI note, 0-7F (3 bytes a note): kit_note = drum_kits[kit] + note_index * 3u
 SOUND_LINK_MOVES.update({("play_midi_message_screen_1", "drum_kit_bytes"): "unsigned",
                          ("play_midi_message_screen_2", "drum_kit_bytes"): "unsigned"})
