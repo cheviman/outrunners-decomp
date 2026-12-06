@@ -108,7 +108,8 @@ const void *s32_sound_data_in(uint16_t address, uint8_t bank)
 	return s32_board.sound_at(offset);
 }
 
-uint16_t s32_sound_data_address(const void *pointer)
+/* The offset of the chip a pointer into the program's data stands for */
+static uint32_t sound_data_offset(const void *pointer)
 {
 	uint32_t offset;
 
@@ -119,6 +120,22 @@ uint16_t s32_sound_data_address(const void *pointer)
 		fprintf(stderr, "A pointer of the sound program points into none of its memories\n");
 		exit(3);
 	}
+	return offset;
+}
+
+uint16_t s32_sound_data_word(const void *place)
+{
+	/* the two bytes as the chip holds them, the Z80's order: a piece of the assets keeps a value's bytes in the
+	   host's (sound_rom_byte) */
+	const uint32_t offset = sound_data_offset(place);
+
+	return (uint16_t)(sound_rom_byte(offset) | sound_rom_byte(offset + 1) << 8);
+}
+
+uint16_t s32_sound_data_address(const void *pointer)
+{
+	const uint32_t offset = sound_data_offset(pointer);
+
 	if (offset <= 0xa000)
 		return (uint16_t)offset;
 	/* past the fixed part, the address in the window of its bank, whichever bank the board shows now: a sequence

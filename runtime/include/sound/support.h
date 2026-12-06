@@ -73,10 +73,12 @@ extern const size_t sound_link_table_counts[];
 #define sound_rom_at(address) ((const void *)s32_sound_rom_at(address))
 
 /* The program's data at an address of the Z80's map (the ROM's start, or its bank's window), and the address a
-   pointer into it stands for (sound.c) */
+   pointer into it stands for (sound.c); the data at an address with the window's bank given; the 16 bits at a
+   place of it as the chip holds them (the Z80's order, whatever order the assets keep a value's bytes in) */
 const void *s32_sound_data_at(uint16_t address);
 uint16_t s32_sound_data_address(const void *pointer);
 const void *s32_sound_data_in(uint16_t address, uint8_t bank);
+uint16_t s32_sound_data_word(const void *place);
 
 /* The pointers the C keeps where the original holds an address: a place of the RAM it shares (pointer_to), of the
    program's data, read in place (rom_pointer), none for 0; and the address a pointer stands for where the C still
@@ -124,8 +126,7 @@ static inline const void *sound_bank_end(uint8_t bank)
    (a song's sequence, a playlist's jump) */
 static inline const void *sound_data_link(const void *place, uint8_t bank)
 {
-	const uint8_t *bytes = place;
-	return sound_place((uint16_t)(bytes[0] | bytes[1] << 8), bank);
+	return sound_place(s32_sound_data_word(place), bank);
 }
 
 static inline uint16_t address_of(const void *pointer)
