@@ -70,9 +70,11 @@ const void **const sound_link_tables[] =
 	&bend_range_tables_data,
 	&fm_patches_data,
 	&drum_kits_data,
+	&songs_data,
+	&sound_commands_data,
 };
 
-const size_t sound_link_table_count = 7;
+const size_t sound_link_table_count = 9;
 
 /* how many links each of them holds (sound_symbols.txt: NAME[COUNT]), or as many entries as the code's
    index reaches past them (SOUND_LINK_REACH) */
@@ -85,6 +87,8 @@ const size_t sound_link_table_counts[] =
 	12,    /* bend_range_tables */
 	256,    /* fm_patches: its 32 links and past them */
 	16,    /* drum_kits */
+	160,    /* songs */
+	256,    /* sound_commands */
 };
 
 /* where each register of the board is on its bus, by its number (enum sound_register): the only

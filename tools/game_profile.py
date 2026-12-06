@@ -745,6 +745,21 @@ SOUND_HOST_LINK_OFFSETS = True
 SOUND_PAIR_ACCESSES |= frozenset({"engine_sweep_position"})
 SOUND_HOST_LINKS |= frozenset({"engine_sweep_position"})
 SOUND_HOST_ROM_LINKS = True
+# step 6 (w): the songs' and the sound commands' records, read by their names (songs[song], sound_commands[command]:
+# read_table_word, every call of which is now written in its caller, kept as a function nothing calls), pointers into
+# the program's data (sound_data_bytes) as the loader's tables of links give them
+SOUND_TABLE_READERS["read_table_word"] |= frozenset({"songs", "sound_commands"})
+SOUND_LINK_TABLES |= frozenset({"songs", "sound_commands"})
+# ... the sequence players' position and playlist, places of that data a byte at a time through HL, const pointers the
+# C keeps in a host record per player (sequence_player_host(player)->position), which the projection writes as the
+# window's address and takes back with the player's bank (memory.STATE_HOST_FIELD_LINKS, z80/host_links.py)
+SOUND_HOST_FIELD_LINKS = {"sequence_player.position": "bank", "sequence_player.playlist": "bank"}
+# ... the links the data holds, read where they are: a playlist's jump (F0, in the fixed part) and a song's sequence
+# (in the bank its record gives the player), sound_data_link(place, bank) (memory.STATE_DATA_LINKS)
+SOUND_DATA_LINKS = {"playlist_command": None, "start_sequence": "sequence_player.bank"}
+# ... and next_sequence_byte's step past the window's end into the next bank: the position runs on through the data
+# to the bank's end, sound_bank_end(player->bank), and its set back to A000 goes (memory.STATE_BANK_WRAPS)
+SOUND_BANK_WRAPS = {"next_sequence_byte": "sequence_player.bank"}
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches

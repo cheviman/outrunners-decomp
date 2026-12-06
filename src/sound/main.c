@@ -23,6 +23,8 @@ void sound_reset(void)
 	sound_host->drum_timeout_cursor = NULL;
 	sound_host->engine_sweep_position = NULL;
 	sound_host->next_voice = NULL;
+	for (size_t n = 0; n < sizeof sound_host->sequence_players / sizeof sound_host->sequence_players[0]; n++)
+		sound_host->sequence_players[n] = (struct sequence_player_host){0};
 	port_out(IRQ_VECTOR0_INPUT, 0u);
 	port_out(IRQ_VECTOR1_INPUT, 1u);
 	port_out(IRQ_VECTOR2_INPUT, 2u);
@@ -436,7 +438,9 @@ void init_parts(void)
 	z80_block(10, 1);
 }
 
-/* Hands back the 16-bit entry 'entry' of the table of words at 'table'. */
+/* Hands back the 16-bit entry 'entry' of the table of words at 'table'. Every call reads a table of the
+   sound program's by its name, and the C writes the read in the caller (songs[song],
+   instruments[program]...: SOUND_TABLE_READERS): nothing calls this one. */
 uint16_t read_table_word(uint16_t table, uint8_t entry)
 {
 	uint16_t offset = 0;

@@ -76,6 +76,7 @@ extern const size_t sound_link_table_counts[];
    pointer into it stands for (sound.c) */
 const void *s32_sound_data_at(uint16_t address);
 uint16_t s32_sound_data_address(const void *pointer);
+const void *s32_sound_data_in(uint16_t address, uint8_t bank);
 
 /* The pointers the C keeps where the original holds an address: a place of the RAM it shares (pointer_to), of the
    program's data, read in place (rom_pointer), none for 0; and the address a pointer stands for where the C still
@@ -95,6 +96,36 @@ static inline void *record_in_page(uint32_t address)
 static inline const void *rom_pointer(uint32_t address)
 {
 	return (address & 0xffff) ? s32_sound_data_at((uint16_t)address) : NULL;
+}
+
+/* ... and the place an address stands for with the bank of the window given: the RAM it shares, the program's data
+   (A000-BFFF in that bank), none for 0, the PCM chip's registers or where no data is (the projection's, for the
+   links the C keeps that hold a place of the data in a bank: the sequence players') */
+static inline const void *sound_place(uint16_t address, uint8_t bank)
+{
+	if (address == 0 || (address >= 0xc000 && address < 0xe000))
+		return NULL;
+	if (address >= 0xe000)
+		return sound_ram_at(address);
+	return s32_sound_data_in(address, bank);
+}
+
+/* ... the end of the bank 'bank' of the program's data, one past its window's last byte (C000): where a pointer
+   that runs on through the data leaves the bank, which the original's window ends at (next_sequence_byte); none
+   where the bank has no data */
+static inline const void *sound_bank_end(uint8_t bank)
+{
+	const uint8_t *last = s32_sound_data_in(0xbfff, bank);
+	return last != NULL ? last + 1 : NULL;
+}
+
+/* ... and the place a link the program's data holds at 'place' leads to (its 16 bits, the Z80's order), with the
+   bank of the window given: the data's own links, read where they are, as the loader's tables of links give theirs
+   (a song's sequence, a playlist's jump) */
+static inline const void *sound_data_link(const void *place, uint8_t bank)
+{
+	const uint8_t *bytes = place;
+	return sound_place((uint16_t)(bytes[0] | bytes[1] << 8), bank);
 }
 
 static inline uint16_t address_of(const void *pointer)

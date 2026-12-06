@@ -80,7 +80,8 @@ comment init_voice_channels Gives the 30 voices their chip_channel from voice_ch
 comment init_parts Sets both screens' 13 parts from sound set 0 (part_templates[0]): its 8 music parts and, after its bank byte, the 5 parts of MIDI channels A-E (the effects' and the fades'), for screen 1 (midi_part 0-12) and screen 2 (midi_part 13-25); then every part's effective_volume: volume x (FF with flags bit 0, else screen_1_music_volume, for screen 2's parts too) / 256, + 1 if not 0. The set's bank byte does not go to PCM_BANKS here.
 
 0366  func  read_table_word
-comment read_table_word Hands back the 16-bit entry 'entry' of the table of words at 'table'.
+comment read_table_word Hands back the 16-bit entry 'entry' of the table of words at 'table'. Every call reads a table of the sound program's by its name, and the C writes the read in the caller (songs[song], instruments[program]...: SOUND_TABLE_READERS): nothing calls this one.
+result read_table_word hl word
 
 0372  func  handle_midi_message_screen_1
 comment handle_midi_message_screen_1 Takes one message off screen 1's MIDI queue each main loop pass, while screen_1_midi_count is not 0: its first byte (read_midi_byte_screen_1) is a new screen_1_midi_status, or a data byte under the last one; every part of screen 1 that plays (flags bit 7) on the message's channel gets it (play_midi_message_screen_1), each reading from the same place (screen_1_midi_read is put back after each); then skip_midi_data_screen_1 moves past the message.
@@ -224,7 +225,7 @@ comment fade_music_volume The music player's fade, while its fade_speed is set (
 comment fade_player_volume The same for the player after the music player, with fade_channel_volume going out as CC 7 on channel A; at 0 the player is cleared (flags 0) and CC 7B 0 (all notes off) goes out on channel A. Nothing sets that player's fade_speed, and no command starts that player.
 
 4387  func  next_sequence_byte
-comment next_sequence_byte Moves the sequence position on by one; past the bank window (C000) the player's bank goes one on (ROM_BANK) and the position back to A000.
+comment next_sequence_byte Moves the sequence position on by one; at the end of the player's bank (C000, the window's end) the bank goes one on (ROM_BANK) and the position runs on into the next bank's data (the original's back to A000, the window's start).
 
 comment sound_reset The sound CPU's start: interrupts off, the shared RAM E000-FDFF cleared (from shared_ram_start), the interrupt inputs mapped (IRQ_VECTOR0_INPUT-IRQ_VECTOR2_INPUT: 0 the YM3438's timers, 1 the V70's request, 2), the pending ones cleared, none masked, sound_init, then interrupts on.
 comment sound_irq The timer interrupt (the YM3438's timer A): acknowledges the pending inputs, rearms the timer (register 27 = 15), then sequence_tick, drum_timeout_tick and engine_sweep_tick.
@@ -761,8 +762,8 @@ C009  io  PCM_SET_UP_MARK       u8
 37F3  table  engine_levels       u8
 38F3  table  engine_pitches      engine_pitch_values
 3DC6  table  tyre_noises         tyre_noise
-439B  table  songs               u16
-44DB  table  sound_commands      u16
+439B  table  songs[160]          song_links
+44DB  table  sound_commands[256] sound_command_links
 
 # ======== variables in the shared RAM ========
 
@@ -863,8 +864,9 @@ field  voice  06  allocation_order      u8
 field  voice  07  tune                  u8
 field  voice  08  octave_shift          u8
 field  sequence_player  00  flags              u8
-# sequence_player 02: the position in its sequence (A000-BFFF, the bank's window), a byte at a time through HL
-field  sequence_player  02  position           u16
+# sequence_player 02: the position in its sequence (A000-BFFF, the bank's window), a byte at a time through HL; the C
+# keeps it as a pointer into the data in the player's host record (game_profile.SOUND_HOST_FIELD_LINKS), as the playlist
+field  sequence_player  02  position           u16  sound_data_bytes
 field  sequence_player  06  delta_time_high    u8
 field  sequence_player  07  delta_time_low     u8
 field  sequence_player  0A  meta_51_value      u8
@@ -875,7 +877,7 @@ field  sequence_player  19  fade_wait          u8
 field  sequence_player  1A  fade_channel_volume  u8
 field  sequence_player  1B  bank               u8
 # sequence_player 20: the playlist's next entry, a byte at a time through HL
-field  sequence_player  20  playlist           u16
+field  sequence_player  20  playlist           u16  sound_data_bytes
 field  screen_page  00  command            u8
 field  screen_page  09  playlist_choice_1  u8
 field  screen_page  0A  playlist_choice_2  u8
@@ -980,7 +982,8 @@ param  start_tyre_noise          de  pan
 param  start_tyre_noise          ix  page  screen_page
 param  start_tyre_noise          iy  noise  tyre_noise
 param  playlist_command          a   playlist_byte
-param  playlist_command          hl  playlist
+param  playlist_command          hl  playlist  sound_data_bytes
+handback  playlist_command  hl  next_playlist  sound_data_bytes  # the playlist past the byte it hands back, or where it jumped
 param  playlist_command          q   queue  midi_queue
 param  playlist_command          ix  player  sequence_player
 param  playlist_command          iy  page  screen_page
@@ -998,11 +1001,12 @@ param  start_sound               a   command
 param  start_sound               de  player  sequence_player
 param  start_song                a   song
 param  start_song                de  player  sequence_player
-param  start_sequence            de  header
+param  start_sequence            de  header  sound_data_bytes
 param  start_sequence            hl  player  sequence_player
-param  select_channel_player     de  header
+param  select_channel_player     de  header  sound_data_bytes
 param  select_channel_player     hl  player  sequence_player
 handback  select_channel_player  hl  player  sequence_player  # moved by pages, the field kept
+handback  select_channel_player  de  effect_header  sound_data_bytes  # the header, as it came
 param  clear_player              hl  player  sequence_player
 handback  clear_player  hl  player  sequence_player  # at its start
 param  fade_music_volume         hl  player  sequence_player
@@ -1013,7 +1017,8 @@ param  fade_player_volume        hl  player  sequence_player
 param  fade_player_volume        q   queue  midi_queue
 param  fade_player_volume        e   write_index
 param  fade_player_volume        iy  page  screen_page
-param  next_sequence_byte        hl  position
+param  next_sequence_byte        hl  position  sound_data_bytes
+handback  next_sequence_byte  hl  position  sound_data_bytes  # moved on by one, into the next bank at its window's end
 param  next_sequence_byte        ix  player  sequence_player
 
 # ======== local variables ========
@@ -1104,6 +1109,7 @@ local  start_sound                   4217,4246,424A,427E,4290,42A1  de  header
 local  start_sound                   4252  de  playlist_player  # the player whose playlist start_song starts
 local  start_sound                   4218  a   header_flags
 local  start_sound                   4274,4298  a   priority        # the header's low four bits, against the player's
+local  start_sound                   4247  a   song                # the playlist's first song, which start_song starts
 local  start_song                    423E  t1  swapped_player
 local  start_song                    4238,423B  hl  song_record     # the song's record (songs)
 
@@ -1465,6 +1471,9 @@ elements sound_set_links u16 sound_set_bytes    # part_templates (1847, 15 sound
 elements sound_set_bytes u8             # a sound set: the 8 music parts (50 bytes, midi_part 0-7 or 13-20), the bank byte (PCM_BANKS' window of the screen), and in set 0 the 5 parts of MIDI channels A-E (32 bytes)
 elements fm_patch_links u16 fm_patch_bytes    # fm_patches (2A5E, 32 patches): by patch number, its bytes (load_fm_patch 14FF, load_fm_patch_part2 151E: the instrument's byte 2); read past them as far as the 8-bit index reaches (game_profile.SOUND_LINK_REACH): apply_fm_music_volume 1484 and apply_fm_channel_volume 14D2 read entry 7F (the instrument's byte 1, 7F in every FM instrument), the word at 2B5C inside patch 7's bytes, F80D: sequence player 15's bytes 0D on in the RAM it shares, whose bytes 22-25 are then read as the 4 levels
 elements fm_patch_bytes u8              # a patch: the 21 values of fm_patch_registers' registers, then the 4 operators' levels (fm_level_registers': bit 7 set, the level as it is; else plus note_level)
+elements song_links u16 sound_data_bytes    # songs (439B, 160 songs): by song (start_song, a playlist's entry), its record: the bank, then the sequence's address in the bank's window (start_sequence)
+elements sound_command_links u16 sound_data_bytes    # sound_commands (44DB, 256 commands): by command (start_sound), its header: the flags, then a sequence's bank and address, a playlist, or an effect's events
+elements sound_data_bytes u8            # the program's data the songs and the commands lead into: records, headers, playlists (fixed part) and sequences (in their banks, A000-BFFF of the window; one runs on into the next bank: next_sequence_byte)
 elements engine_sweep_rev_values u8      # engine_sweep_revs (3B5D-3DC5): the revs the engine sweep plays one after another, 0 at both ends (engine_sweep_tick 3B27 "ld a,(hl)")
 elements engine_pitch_values u16         # engine_pitches (38F3): by revs 00-FF, the engine sample's MultiPCM pitch (set_engine_pitch, read_table_word written in it)
 local  set_engine_pitch              376D  a  revs                                        # the revs (D), engine_pitches' entry

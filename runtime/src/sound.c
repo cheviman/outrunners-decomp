@@ -93,6 +93,21 @@ const void *s32_sound_data_at(uint16_t address)
 	return s32_sound_rom_at((uint32_t)s32_board.sound_bank * 0x2000 + (address & 0x1fff));
 }
 
+const void *s32_sound_data_in(uint16_t address, uint8_t bank)
+{
+	/* as s32_sound_data_at, the window's bank given; none where the chip (or no asset) has no data, and none for the
+	   window onto the chip's first 40 KB (a bank below 5): its place stands for the fixed address there, so the C
+	   keeps the window's number as it is */
+	const uint32_t offset = (address < 0xa000 ? address : (uint32_t)bank * 0x2000 + (address & 0x1fff))
+		% S32_SOUND_ROM_SIZE;
+
+	if (address >= 0xa000 && offset < 0xa000)
+		return NULL;
+	if (s32_board.sound_rom)
+		return &s32_board.sound_rom[offset];
+	return s32_board.sound_at(offset);
+}
+
 uint16_t s32_sound_data_address(const void *pointer)
 {
 	uint32_t offset;
@@ -106,11 +121,9 @@ uint16_t s32_sound_data_address(const void *pointer)
 	}
 	if (offset <= 0xa000)
 		return (uint16_t)offset;
-	if (offset >> 13 == s32_board.sound_bank)
-		return (uint16_t)(0xa000 + (offset & 0x1fff));
-	fprintf(stderr, "A pointer of the sound program points at %05X, outside the bank's window (bank %02X)\n",
-		offset, s32_board.sound_bank);
-	exit(3);
+	/* past the fixed part, the address in the window of its bank, whichever bank the board shows now: a sequence
+	   player's position, whose bank its record keeps (the projection's) */
+	return (uint16_t)(0xa000 + (offset & 0x1fff));
 }
 
 uint8_t s32_z80_read(uint16_t address)
