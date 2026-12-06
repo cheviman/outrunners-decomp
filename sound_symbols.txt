@@ -324,7 +324,7 @@ comment sound_main_loop One pass of the main loop: waits, interrupts off, while 
 
 # ======== data ========
 
-3B5D  data  engine_sweep_revs
+3B5D  table  engine_sweep_revs[617]   engine_sweep_rev_values
 479F  data  playlist_stop_music
 47A3  data  playlist_silence_screen
 595D  data  stop_music_sequence
@@ -815,8 +815,7 @@ E758  var  screen_1_midi_write           u8
 E759  var  screen_1_midi_count           u8
 E780  var  engine_sweep_on               u8
 E781  var  engine_sweep_wait             u8
-E784  var  engine_sweep_position_low     u8
-E785  var  engine_sweep_position_high    u8
+E784  var  engine_sweep_position         u16  engine_sweep_rev_values    # its place in engine_sweep_revs (3B5D-3DC5): a link the C keeps (SOUND_HOST_LINKS)
 E786  var  engine_sweep_down             u8
 E800  var  screen_2_command              u8
 E810  var  screen_2_engine_revs          u8
@@ -1093,12 +1092,9 @@ local  retune_fm_voice               1408,141F  d  part_channel     # the channe
 local  retune_fm_voice               1400  a   channel_code         # fm_channel: bit 2 picks the chip's part
 local  retune_fm_voice               13EA  hl  run_entry            # fm_fnum_tables' entry for the note's semitone
 local  retune_fm_voice               13F8,13FF  hl  fnumber         # the F-number, then with the block (the note's octave) in bits 11-13
-local  engine_sweep_tick             3B1E  p1  lower_position
-local  engine_sweep_tick             3B1A  p1  higher_position
 local  engine_sweep_tick             3AFA  a   wait_ticks           # engine_sweep_wait
 local  engine_sweep_tick             3B27  a   revs                 # the revs at the position (engine_sweep_revs; 0 at its ends)
-local  engine_sweep_tick             3B12,3B1A,3B1E  h  sweep_high  # the position in engine_sweep_revs, high byte and low byte
-local  engine_sweep_tick             3B0E,3B1A,3B1E  l  sweep_low
+local  engine_sweep_tick             3B0E,3B1A,3B1E  hl  position     # the place in engine_sweep_revs
 local  sequence_tick                 3EF0  t1  countdown            # screen_1_tick_countdown before it is counted down
 local  step_player                   4046  p1  delta_time_left      # the player's delta time less one tick
 local  step_player                   40AA  t1  controller           # the control change's controller number (10: the music volume)
@@ -1469,6 +1465,7 @@ elements sound_set_links u16 sound_set_bytes    # part_templates (1847, 15 sound
 elements sound_set_bytes u8             # a sound set: the 8 music parts (50 bytes, midi_part 0-7 or 13-20), the bank byte (PCM_BANKS' window of the screen), and in set 0 the 5 parts of MIDI channels A-E (32 bytes)
 elements fm_patch_links u16 fm_patch_bytes    # fm_patches (2A5E, 32 patches): by patch number, its bytes (load_fm_patch 14FF, load_fm_patch_part2 151E: the instrument's byte 2); read past them as far as the 8-bit index reaches (game_profile.SOUND_LINK_REACH): apply_fm_music_volume 1484 and apply_fm_channel_volume 14D2 read entry 7F (the instrument's byte 1, 7F in every FM instrument), the word at 2B5C inside patch 7's bytes, F80D: sequence player 15's bytes 0D on in the RAM it shares, whose bytes 22-25 are then read as the 4 levels
 elements fm_patch_bytes u8              # a patch: the 21 values of fm_patch_registers' registers, then the 4 operators' levels (fm_level_registers': bit 7 set, the level as it is; else plus note_level)
+elements engine_sweep_rev_values u8      # engine_sweep_revs (3B5D-3DC5): the revs the engine sweep plays one after another, 0 at both ends (engine_sweep_tick 3B27 "ld a,(hl)")
 elements engine_pitch_values u16         # engine_pitches (38F3): by revs 00-FF, the engine sample's MultiPCM pitch (set_engine_pitch, read_table_word written in it)
 local  set_engine_pitch              376D  a  revs                                        # the revs (D), engine_pitches' entry
 local  apply_fm_music_volume         147F  a  patch_number                                # the instrument's byte 1 (7F: past the 32 patches)

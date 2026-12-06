@@ -79,8 +79,7 @@
 #define screen_1_midi_count_ADDRESS 0xE759u
 #define engine_sweep_on_ADDRESS 0xE780u
 #define engine_sweep_wait_ADDRESS 0xE781u
-#define engine_sweep_position_low_ADDRESS 0xE784u
-#define engine_sweep_position_high_ADDRESS 0xE785u
+#define engine_sweep_position_ADDRESS 0xE784u
 #define engine_sweep_down_ADDRESS 0xE786u
 #define screen_2_command_ADDRESS 0xE800u
 #define screen_2_engine_revs_ADDRESS 0xE810u
@@ -137,7 +136,6 @@ enum sound_register
 #define unused_loop_1285_ADDRESS 0x1285u
 #define unused_fm_fnum_pointers_ADDRESS 0x154Du
 #define unused_pcm_pitch_pointers_ADDRESS 0x2096u
-#define engine_sweep_revs_ADDRESS 0x3B5Du
 #define playlist_command_table_ADDRESS 0x401Eu
 #define unused_lowest_flags_player_ADDRESS 0x42B2u
 #define unused_return_4382_ADDRESS 0x4382u
@@ -492,6 +490,7 @@ _Static_assert(sizeof(struct register_value_pair) == 0x2, "struct register_value
 #define SOUND_SET_BYTES(address) ((const uint8_t *)sound_rom_at(address))
 #define FM_PATCH_LINKS(address) ((const uint16_t *)sound_rom_at(address))
 #define FM_PATCH_BYTES(address) ((const uint8_t *)sound_rom_at(address))
+#define ENGINE_SWEEP_REV_VALUES(address) ((const uint8_t *)sound_rom_at(address))
 #define ENGINE_PITCH_VALUES(address) ((const uint16_t *)sound_rom_at(address))
 
 /* the program ROM's tables of records, by name: name[i].field */
@@ -537,6 +536,9 @@ extern const void *drum_kits_data;
 #define engine_pitches_ADDRESS 0x38F3u
 extern const void *engine_pitches_data;
 #define engine_pitches ((const uint16_t *)(engine_pitches_data))
+#define engine_sweep_revs_ADDRESS 0x3B5Du
+extern const void *engine_sweep_revs_data;
+#define engine_sweep_revs ((const uint8_t *)(engine_sweep_revs_data))
 #define tyre_noises_ADDRESS 0x3DC6u
 extern const void *tyre_noises_data;
 #define tyre_noises ((const struct tyre_noise *)(tyre_noises_data))
@@ -637,9 +639,8 @@ struct sound
 			uint8_t pad_to_engine_sweep_on[0x26];
 			uint8_t engine_sweep_on;
 			uint8_t engine_sweep_wait;
-			uint8_t pad_to_engine_sweep_position_low[0x2];
-			uint8_t engine_sweep_position_low;
-			uint8_t engine_sweep_position_high;
+			uint8_t pad_to_engine_sweep_position[0x2];
+			uint16_t engine_sweep_position;
 			uint8_t engine_sweep_down;
 			uint8_t pad_to_screen_2_command[0x79];
 			uint8_t screen_2_command;
@@ -690,6 +691,7 @@ struct sound_host
 {
 	struct voice *drum_timeout_cursor;    /* E018: 4 bytes into it */
 	struct voice *next_voice;    /* E028 */
+	const uint8_t *engine_sweep_position;    /* E784: into engine_sweep_revs */
 };
 
 extern struct sound_host *sound_host;

@@ -269,8 +269,8 @@ void set_engine_sample(uint8_t sample)
    engine_sweep_down and the position over every tick. */
 void engine_sweep_tick(void)
 {
-	uint8_t revs = 0, sweep_high = 0, sweep_low = 0, wait_ticks = 0;
-	uint16_t lower_position = 0, higher_position = 0;
+	uint8_t revs = 0, wait_ticks = 0;
+	const uint8_t *position = NULL;
 
 	z80_block(27, 3);
 	if (sound->engine_sweep_on == 0u)
@@ -279,14 +279,12 @@ void engine_sweep_tick(void)
 		if (sound->engine_sweep_down == 0u)
 		{
 			z80_block(74, 8);
-			sound->engine_sweep_position_low = 0xC5u;
-			sound->engine_sweep_position_high = 0x3Du;
+			sound_host->engine_sweep_position = &engine_sweep_revs[0x268u];
 			sound->engine_sweep_down = 0xFFu;
 			return;
 		}
 		z80_block(71, 8);
-		sound->engine_sweep_position_low = 0x5Du;
-		sound->engine_sweep_position_high = 0x3Bu;
+		sound_host->engine_sweep_position = engine_sweep_revs;
 		sound->engine_sweep_down = 0u;
 		return;
 	}
@@ -300,26 +298,20 @@ void engine_sweep_tick(void)
 	}
 	z80_block(81, 9);
 	sound->engine_sweep_wait = 0x40u;
-	sweep_low = sound->engine_sweep_position_low;
-	sweep_high = sound->engine_sweep_position_high;
+	position = sound_host->engine_sweep_position;
 	if (sound->engine_sweep_down != 0u)
 	{
 		z80_block(6, 1);
-		lower_position = (((uint32_t)sweep_high << 8) | sweep_low) - 1u;
-		sweep_high = (uint8_t)(lower_position >> 8);
-		sweep_low = (uint8_t)lower_position;
+		position--;
 	}
 	else
 	{
 		z80_block(16, 2);
-		higher_position = (((uint32_t)sweep_high << 8) | sweep_low) + 1u;
-		sweep_high = (uint8_t)(higher_position >> 8);
-		sweep_low = (uint8_t)higher_position;
+		position++;
 	}
 	z80_block(55, 7);
-	sound->engine_sweep_position_low = sweep_low;
-	sound->engine_sweep_position_high = sweep_high;
-	revs = z80_read8((uint16_t)(((uint32_t)sweep_high << 8) | sweep_low));
+	sound_host->engine_sweep_position = position;
+	revs = position[0];
 	if (revs != 0u)
 	{
 		z80_block(43, 4);
@@ -331,14 +323,12 @@ void engine_sweep_tick(void)
 	if (sound->engine_sweep_down == 0u)
 	{
 		z80_block(74, 8);
-		sound->engine_sweep_position_low = 0xC5u;
-		sound->engine_sweep_position_high = 0x3Du;
+		sound_host->engine_sweep_position = &engine_sweep_revs[0x268u];
 		sound->engine_sweep_down = 0xFFu;
 		return;
 	}
 	z80_block(71, 8);
-	sound->engine_sweep_position_low = 0x5Du;
-	sound->engine_sweep_position_high = 0x3Bu;
+	sound_host->engine_sweep_position = engine_sweep_revs;
 	sound->engine_sweep_down = 0u;
 }
 

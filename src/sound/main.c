@@ -21,6 +21,7 @@ void sound_reset(void)
 	z80_block(201, 23);
 	fill_block(sound, 0u, 0x1E00u);
 	sound_host->drum_timeout_cursor = NULL;
+	sound_host->engine_sweep_position = NULL;
 	sound_host->next_voice = NULL;
 	port_out(IRQ_VECTOR0_INPUT, 0u);
 	port_out(IRQ_VECTOR1_INPUT, 1u);

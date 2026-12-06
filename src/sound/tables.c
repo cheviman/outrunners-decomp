@@ -27,6 +27,7 @@ const void *fm_patches_data;
 const void *drum_kits_data;
 const void *engine_levels_data;
 const void *engine_pitches_data;
+const void *engine_sweep_revs_data;
 const void *tyre_noises_data;
 const void *songs_data;
 const void *sound_commands_data;
@@ -50,12 +51,13 @@ const sound_table sound_tables[] =
 	{ "drum_kits", 0x2DA5u, &drum_kits_data },
 	{ "engine_levels", 0x37F3u, &engine_levels_data },
 	{ "engine_pitches", 0x38F3u, &engine_pitches_data },
+	{ "engine_sweep_revs", 0x3B5Du, &engine_sweep_revs_data },
 	{ "tyre_noises", 0x3DC6u, &tyre_noises_data },
 	{ "songs", 0x439Bu, &songs_data },
 	{ "sound_commands", 0x44DBu, &sound_commands_data },
 };
 
-const size_t sound_table_count = 19;
+const size_t sound_table_count = 20;
 
 /* those of them that hold links into the program's data, which the loader makes arrays of
    pointers of (memory.ROM_LINK_TABLES) */

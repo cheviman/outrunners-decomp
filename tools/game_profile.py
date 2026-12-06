@@ -739,6 +739,12 @@ SOUND_VALUE_ARRAYS = {"screen_1_pitch_bends": "pitch_bend", "screen_2_pitch_bend
 # voice (cursor->drum_timeout, cursor->flags, cursor + 1), the projection adds the 4
 SOUND_HOST_LINKS |= frozenset({"drum_timeout_cursor"})
 SOUND_HOST_LINK_OFFSETS = True
+# step 6 (v): the engine sweep's position, a 16-bit place (a byte at a time through HL) that holds a place of
+# engine_sweep_revs, the program's data: a link the C keeps as a pointer into the data in the host part, which the
+# runtime turns into the address and back around each run (memory.STATE_HOST_ROM_LINKS, z80/host_links.py)
+SOUND_PAIR_ACCESSES |= frozenset({"engine_sweep_position"})
+SOUND_HOST_LINKS |= frozenset({"engine_sweep_position"})
+SOUND_HOST_ROM_LINKS = True
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches
