@@ -386,28 +386,28 @@ void init_voice_channels(void)
    not go to PCM_BANKS here. */
 void init_parts(void)
 {
-	uint8_t entry = 0, factor = 0, rounded_volume = 0, volume_scale = 0;
-	uint16_t part_template = 0, parts_left = 0, template_then_product = 0;
+	uint8_t factor = 0, rounded_volume = 0, volume_scale = 0;
+	uint16_t parts_left = 0, volume_product = 0;
 	struct midi_part *part = NULL;
-	uint16_t saved_part_template = 0;
+	const uint8_t *sound_set = NULL;
+	const uint8_t *pushed_sound_set = NULL;
 
 	z80_block(34, 3);
-	entry = 0u;
-	part_template = part_templates_ADDRESS;
-	part_template = read_table_word(part_template, entry);
+	z80_block(88, 11);
+	sound_set = part_templates[0];
 	z80_block(178, 21);
-	saved_part_template = part_template;
-	move_block(part_template, MIDI_PART_ADDRESS(0), 0x50u, 1u);
-	move_block((uint16_t)(part_template + 0x51u), MIDI_PART_ADDRESS(8), 0x32u, 1u);
-	template_then_product = saved_part_template;
-	move_block(template_then_product, MIDI_PART_ADDRESS(13), 0x50u, 1u);
-	move_block((uint16_t)(template_then_product + 0x51u), MIDI_PART_ADDRESS(21), 0x32u, 1u);
+	pushed_sound_set = sound_set;
+	move_from_rom(&sound->midi_parts[0], sound_set, 0x50u);
+	move_from_rom(&sound->midi_parts[8], sound_set + 0x51u, 0x32u);
+	sound_set = pushed_sound_set;
+	move_from_rom(&sound->midi_parts[13], sound_set, 0x50u);
+	move_from_rom(&sound->midi_parts[21], sound_set + 0x51u, 0x32u);
 	part = &sound->midi_parts[0];
 	parts_left = 0x1A00u;
 	for (;;)
 	{
 		z80_block(56, 6);
-		template_then_product = (uint32_t)part->volume << 8;
+		volume_product = (uint32_t)part->volume << 8;
 		volume_scale = 0xFFu;
 		if ((part->flags & 1u) == 0u)
 		{
@@ -416,9 +416,9 @@ void init_parts(void)
 		}
 		z80_block(21, 2);
 		factor = volume_scale;
-		template_then_product = multiply_bytes(factor, template_then_product);
+		volume_product = multiply_bytes(factor, volume_product);
 		z80_block(18, 3);
-		rounded_volume = (uint8_t)(template_then_product >> 8);
+		rounded_volume = (uint8_t)(volume_product >> 8);
 		if (rounded_volume != 0u)
 		{
 			z80_block(4, 1);

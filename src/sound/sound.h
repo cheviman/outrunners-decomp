@@ -99,9 +99,6 @@
 #define sound_cpu_hold_ADDRESS 0xFFFFu
 
 /* data in the program ROM the code reads */
-#define part_templates_ADDRESS 0x1847u
-extern const void *part_templates_data;
-#define part_templates (*(const uint16_t *)part_templates_data)
 #define note_codes_ADDRESS 0x1F62u
 extern const void *note_codes_data;
 #define note_codes ((const uint8_t *)note_codes_data)
@@ -496,6 +493,8 @@ _Static_assert(sizeof(struct register_value_pair) == 0x2, "struct register_value
 #define BEND_STEPS(address) ((const uint8_t *)sound_rom_at(address))
 #define DRUM_KIT_LINKS(address) ((const uint16_t *)sound_rom_at(address))
 #define DRUM_KIT_BYTES(address) ((const uint8_t *)sound_rom_at(address))
+#define SOUND_SET_LINKS(address) ((const uint16_t *)sound_rom_at(address))
+#define SOUND_SET_BYTES(address) ((const uint8_t *)sound_rom_at(address))
 #define ENGINE_PITCH_VALUES(address) ((const uint16_t *)sound_rom_at(address))
 
 /* the program ROM's tables of records, by name: name[i].field */
@@ -517,6 +516,9 @@ extern const void *fm_level_registers_data;
 #define fm_fnum_tables_ADDRESS 0x1565u
 extern const void *fm_fnum_tables_data;
 #define fm_fnum_tables ((const uint16_t *const *)fm_fnum_tables_data)
+#define part_templates_ADDRESS 0x1847u
+extern const void *part_templates_data;
+#define part_templates ((const uint8_t *const *)part_templates_data)
 #define instruments_ADDRESS 0x1BC2u
 extern const void *instruments_data;
 #define instruments ((const uint8_t *const *)instruments_data)

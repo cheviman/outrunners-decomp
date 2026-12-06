@@ -161,6 +161,10 @@ void move_block(uint16_t source, uint16_t destination, uint16_t count, bool upwa
    byte before it, so all 'value', in the LDIR's time (move_block's, over the RAM it shares) */
 void fill_block(void *place, uint8_t value, size_t count);
 
+/* LDIR from the program's ROM into the state: 'count' bytes (1 to 65535) of the ROM's data at 'source' to 'place'
+   (a place of sound's), in the LDIR's time (move_block's) */
+void move_from_rom(void *place, const uint8_t *source, uint16_t count);
+
 /* A jump through a table to an entry the table does not have: the original would run whatever is there */
 void sound_invalid_jump(uint32_t address);    /* the default of a switch on a jump table's index */
 

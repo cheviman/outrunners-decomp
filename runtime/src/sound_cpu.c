@@ -31,6 +31,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define INTERRUPT_CYCLES 13
 
@@ -178,6 +179,16 @@ void fill_block(void *place, uint8_t value, size_t count)
 
 	*first = value;
 	move_block(address, (uint16_t)(address + 1), (uint16_t)(count - 1), true);
+}
+
+void move_from_rom(void *place, const uint8_t *source, uint16_t count)
+{
+	const uint32_t rounds = count;
+
+	memcpy(place, source, rounds);    /* (bytes of the ROM into the RAM it shares: the Z80's order, a byte each) */
+	s32_order_bytes(place, rounds);
+	z80.clock += 21 * (uint64_t)(rounds - 1);
+	z80.refresh += 2 * (rounds - 1);
 }
 
 void sound_invalid_jump(uint32_t address)

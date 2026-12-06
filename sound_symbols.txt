@@ -750,7 +750,7 @@ C009  io  PCM_SET_UP_MARK       u8
 1534  table  fm_patch_registers  fm_register_numbers
 1549  table  fm_level_registers  fm_register_numbers
 1565  table  fm_fnum_tables[12]    fm_fnumber_runs
-1847  table  part_templates      u16
+1847  table  part_templates[15]     sound_set_links
 1BC2  table  instruments[128]       instrument_links
 1F62  table  note_codes          u8
 2016  table  velocity_levels     note_levels
@@ -1115,8 +1115,8 @@ local  start_song                    4238,423B  hl  song_record     # the song's
 local  init_fm_chip                  01F0,01F9,01FE,020F  b  pairs_left                   # B: the register/value pairs of fm_global_init (11) and fm_operator_init (36) left (DJNZ at 01F9, 020F)
 local  init_pcm_chip                 029E,02C2  b  voices_left                            # B: the 28 entries of voice_chip_channels set up (DJNZ at 02C2)
 local  init_voice_channels           0308,0313  b  voices_left                            # B: the 30 voices whose chip_channel is set (DJNZ at 0313)
-local  init_parts                    0318,031B  hl  part_template                         # part_templates[0]: sound set 0's parts, copied to both screens'
-local  init_parts                    032D,0336,033A,0342,0352  hl  template_then_product  # the template again (POP HL), past its parts; then H the part's volume and its product with volume_scale
+local  init_parts                    0318,031B,032D,0336,033A  hl  sound_set  sound_set_bytes  # part_templates[0]: sound set 0's parts, copied to both screens' (again after POP HL)
+local  init_parts                    0342,0352  hl  volume_product            # H the part's volume and its product with volume_scale
 local  init_parts                    0340,0363  bc  parts_left                            # B: the 26 parts (DJNZ at 0363)
 local  init_parts                    0345,034E  a  volume_scale                           # FF for a part with flags bit 0, else screen_1_music_volume
 local  init_parts                    0355,035A  a  rounded_volume                         # H of volume x scale, + 1 when not 0: the part's effective_volume
@@ -1201,7 +1201,8 @@ local  play_midi_message_screen_1    0864,0874,087F,08AF,08DE,08F0,08FB,092B  hl
 local  play_midi_message_screen_1    089B,089F,0917,091B  hl  voice_level  # H: the voice's level, for multiply_bytes
 local  play_midi_message_screen_1    0880,08FC  c  voice_chip_channel                     # C: the sounding voice's chip_channel: bit 7 an FM voice, else the MultiPCM voice to select
 local  play_midi_message_screen_1    094F,0954,0959,095E  b  channels_left                # B: CC 50's 16 bytes of channel_controls, then 16 bytes of the pitch bends (half of them), cleared
-local  play_midi_message_screen_1    098D,0990,0999,09AD,09BD  hl  template_then_product  # part_templates[set], copied to the music parts, then its bank byte; then H each part's volume and its product with volume_scale
+local  play_midi_message_screen_1    098D,0990,0999  hl  sound_set  sound_set_bytes  # part_templates[set], copied to the music parts, then its bank byte
+local  play_midi_message_screen_1    09AD,09BD  hl  volume_product            # H each part's volume and its product with volume_scale
 local  play_midi_message_screen_1    09A1  a  new_banks                                   # pcm_banks with the set's bank byte: PCM_BANKS
 local  play_midi_message_screen_1    09D9  c  note_to_mark                                # C: note_codes[CC 51's value], compared with each sounding voice's note
 local  play_midi_message_screen_1    12BA  a  level                                       # note_level: the FM voice's level
@@ -1302,7 +1303,8 @@ local  play_midi_message_screen_2    10A0,10B0,10BB,10EB,111A,112C,1137,1167  hl
 local  play_midi_message_screen_2    10D7,10DB,1153,1157  hl  voice_level  # H: the voice's level, for multiply_bytes
 local  play_midi_message_screen_2    10BC,1138  c  voice_chip_channel
 local  play_midi_message_screen_2    118B,1190,1195,119A  b  channels_left
-local  play_midi_message_screen_2    11C9,11CC,11D5,11EF,11FF  hl  template_then_product
+local  play_midi_message_screen_2    11C9,11CC,11D5  hl  sound_set  sound_set_bytes
+local  play_midi_message_screen_2    11EF,11FF  hl  volume_product
 local  play_midi_message_screen_2    11E3  a  new_banks
 local  play_midi_message_screen_2    121B  c  note_to_mark
 local  play_midi_message_screen_2    17AE  a  level
@@ -1423,6 +1425,7 @@ local take_voice_screen_2 000D25 s20002 pushed_oldest
 local take_voice_screen_2 000DCA s40002 bent_pitch
 local play_midi_message_screen_2 00111F s2 pushed_voice_field
 local play_midi_message_screen_2 0010A5 s4 pushed_music_voice
+local init_parts 00031E s2 pushed_sound_set                      # PUSH HL: the sound set, popped for screen 2's parts
 local stop_flagged_voices 000A51 s4 pushed_voice                    # PUSH HL: the voice, popped back for the voice after it
 local stop_flagged_voices 000A53 s5 saved_flags                     # the voice's flags, popped into voice_flags
 local start_fm_note 0012E6 s2 channel_pitch_bend                    # the channel's pitch bend (pitch_bends)
@@ -1458,6 +1461,8 @@ elements bend_range_links u16 bend_steps    # bend_range_tables (2546, 12 ranges
 elements bend_steps u8                  # a bend range's steps, by the pitch bend's high bits: how many pitch steps it bends
 elements drum_kit_links u16 drum_kit_bytes    # drum_kits (2DA5, 16 kits; the last ones lead into code, which no program reads): by kit (program F0-FF), its notes
 elements drum_kit_bytes u8              # a drum kit: 3 bytes a MIDI note (pitch, velocity then timeout, sample; FF no sound)
+elements sound_set_links u16 sound_set_bytes    # part_templates (1847, 15 sound sets; sets 9, 11 and 13-14 the same records as others): by set (init_parts' 0, CC 20's value), its bytes
+elements sound_set_bytes u8             # a sound set: the 8 music parts (50 bytes, midi_part 0-7 or 13-20), the bank byte (PCM_BANKS' window of the screen), and in set 0 the 5 parts of MIDI channels A-E (32 bytes)
 elements engine_pitch_values u16         # engine_pitches (38F3): by revs 00-FF, the engine sample's MultiPCM pitch (set_engine_pitch, read_table_word written in it)
 local  set_engine_pitch              376D  a  revs                                        # the revs (D), engine_pitches' entry
 local  apply_fm_music_volume         147F  a  patch_number                                # the instrument's byte 1 (7F: past the 32 patches)
