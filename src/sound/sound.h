@@ -391,8 +391,7 @@ struct sequence_player
 {
 	uint8_t flags;
 	uint8_t pad_01[0x1];
-	uint8_t position_low;
-	uint8_t position_high;
+	uint16_t position;
 	uint8_t pad_04[0x2];
 	uint8_t delta_time_high;
 	uint8_t delta_time_low;
@@ -407,8 +406,7 @@ struct sequence_player
 	uint8_t fade_channel_volume;
 	uint8_t bank;
 	uint8_t pad_1C[0x4];
-	uint8_t playlist_low;
-	uint8_t playlist_high;
+	uint16_t playlist;
 	uint8_t pad_22[0xDE];
 };
 

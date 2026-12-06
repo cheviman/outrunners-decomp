@@ -215,7 +215,7 @@ comment start_sequence The player plays the sequence of a song record or of a so
 comment select_channel_player Moves player_address from the first channel player to the one of the effect's channel: as many pages on as the low nibble of the header's first event (its status byte, channel A-E) less 0A.
 
 42D3  func  clear_player
-comment clear_player Clears the player's bytes 00-30 (flags to playlist_high) and hands back its address.
+comment clear_player Clears the player's bytes 00-30 (flags to playlist) and hands back its address.
 
 42E2  func  fade_music_volume
 comment fade_music_volume The music player's fade, while its fade_speed is set (the V70's fade_out_music_at writes it): every fade_speed + 1 calls (fade_wait) fade_volume goes down by one and out as CC 10 on channel E (the screen's music volume); at 0 the player stops (flags bit 7), fade_speed is cleared, and CC 50 7E (the music's voices stop) and CC 79 0 (which nothing handles) go out on channel E.
@@ -864,9 +864,8 @@ field  voice  06  allocation_order      u8
 field  voice  07  tune                  u8
 field  voice  08  octave_shift          u8
 field  sequence_player  00  flags              u8
-# sequence_player 02: the position, as position_low and position_high (the code reads and writes it a byte and a halfword at a time)
-field  sequence_player  02  position_low       u8
-field  sequence_player  03  position_high      u8
+# sequence_player 02: the position in its sequence (A000-BFFF, the bank's window), a byte at a time through HL
+field  sequence_player  02  position           u16
 field  sequence_player  06  delta_time_high    u8
 field  sequence_player  07  delta_time_low     u8
 field  sequence_player  0A  meta_51_value      u8
@@ -876,9 +875,8 @@ field  sequence_player  18  fade_speed         u8
 field  sequence_player  19  fade_wait          u8
 field  sequence_player  1A  fade_channel_volume  u8
 field  sequence_player  1B  bank               u8
-# sequence_player 20: the playlist, as playlist_low and playlist_high (a byte and a halfword at a time)
-field  sequence_player  20  playlist_low       u8
-field  sequence_player  21  playlist_high      u8
+# sequence_player 20: the playlist's next entry, a byte at a time through HL
+field  sequence_player  20  playlist           u16
 field  screen_page  00  command            u8
 field  screen_page  09  playlist_choice_1  u8
 field  screen_page  0A  playlist_choice_2  u8

@@ -281,7 +281,7 @@ uint8_t step_player(struct sequence_player *player_address, struct screen_page *
 	{
 		z80_block(68, 7);
 		port_out(ROM_BANK, player->bank);
-		position = (player->position_low | ((uint32_t)player->position_high << 8u));
+		position = player->position;
 		for (;;)
 		{
 			z80_block(48, 6);
@@ -519,8 +519,7 @@ uint8_t step_player(struct sequence_player *player_address, struct screen_page *
 			{
 				z80_block(86, 9);
 				player->delta_time_low = delta_byte;
-				player->position_low = (uint8_t)position;
-				player->position_high = (uint8_t)(position >> 8u);
+				player->position = position;
 				page->midi_write = write_index;
 				return write_index;
 			}
@@ -540,8 +539,7 @@ uint8_t step_player(struct sequence_player *player_address, struct screen_page *
 			player->delta_time_high = new_delta_high;
 			z80_block(86, 9);
 			player->delta_time_low = delta_byte;
-			player->position_low = (uint8_t)position;
-			player->position_high = (uint8_t)(position >> 8u);
+			player->position = position;
 			page->midi_write = write_index;
 			return write_index;
 		}
@@ -560,7 +558,7 @@ uint8_t step_player(struct sequence_player *player_address, struct screen_page *
 			return write_index;
 		}
 		z80_block(62, 6);
-		playlist = (player->playlist_low | ((uint32_t)player->playlist_high << 8u));
+		playlist = player->playlist;
 		playlist_byte = z80_read8(playlist);
 		playlist = next_sequence_byte(playlist, player);
 		z80_block(17, 2);
@@ -584,8 +582,7 @@ uint8_t step_player(struct sequence_player *player_address, struct screen_page *
 			return write_index;
 		}
 		z80_block(104, 11);
-		player->playlist_low = (uint8_t)playlist;
-		player->playlist_high = (uint8_t)(playlist >> 8u);
+		player->playlist = playlist;
 		pushed_player = player;
 		playlist_player = pushed_player;
 		if (((player->flags >> 4) & 1u) != 0u)
@@ -701,10 +698,8 @@ void start_sound(struct sequence_player *player, uint8_t command)
 			z80_block(17, 1);
 			sequence_player = clear_player(sequence_player);
 			z80_block(87, 12);
-			header++;
 			sequence_player->flags = priority;
-			sequence_player->position_low = (uint8_t)header;
-			sequence_player->position_high = header >> 8;
+			sequence_player->position = header + 1u;
 			sequence_player->delta_time_low = 1u;
 			sequence_player->flags |= 0x80u;
 			return;
@@ -724,9 +719,7 @@ void start_sound(struct sequence_player *player, uint8_t command)
 		z80_block(7, 1);
 		sequence_player->flags = priority;
 		z80_block(80, 11);
-		header++;
-		sequence_player->position_low = (uint8_t)header;
-		sequence_player->position_high = header >> 8;
+		sequence_player->position = header + 1u;
 		sequence_player->delta_time_low = 1u;
 		sequence_player->flags |= 0x80u;
 		return;
@@ -735,9 +728,7 @@ void start_sound(struct sequence_player *player, uint8_t command)
 	if (((header_flags >> 6) & 1u) != 0u)
 	{
 		z80_block(80, 11);
-		header++;
-		sequence_player->position_low = (uint8_t)header;
-		sequence_player->position_high = header >> 8;
+		sequence_player->position = header + 1u;
 		sequence_player->delta_time_low = 1u;
 		sequence_player->flags |= 0x80u;
 		return;
@@ -757,9 +748,7 @@ void start_sound(struct sequence_player *player, uint8_t command)
 	header++;
 	song = z80_read8(header);
 	sequence_player->flags |= 0x20u;
-	header++;
-	sequence_player->playlist_low = (uint8_t)header;
-	sequence_player->playlist_high = header >> 8;
+	sequence_player->playlist = header + 1u;
 	playlist_player = sequence_player;
 	start_song(playlist_player, song);
 }
@@ -785,15 +774,10 @@ void start_song(struct sequence_player *player, uint8_t song)
    (byte 1) and address (bytes 2-3), delta_time_low 1, flags bit 7; nothing else of the player changes. */
 void start_sequence(uint16_t header, struct sequence_player *player)
 {
-	uint8_t bank = 0;
-
 	z80_block(127, 18);
 	header++;
-	bank = z80_read8(header);
-	header++;
-	player->bank = bank;
-	player->position_low = z80_read8(header);
-	player->position_high = z80_read8((uint16_t)(header + 1u));
+	player->bank = z80_read8(header);
+	player->position = z80_read16((uint16_t)(header + 1u));
 	player->delta_time_low = 1u;
 	player->flags |= 0x80u;
 }
@@ -812,7 +796,7 @@ void select_channel_player(struct sequence_player *player, uint16_t *p_header, s
 	*p_player = player;
 }
 
-/* Clears the player's bytes 00-30 (flags to playlist_high) and hands back its address. */
+/* Clears the player's bytes 00-30 (flags to playlist) and hands back its address. */
 struct sequence_player *clear_player(struct sequence_player *player)
 {
 	z80_block(101, 11);

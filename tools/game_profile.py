@@ -719,6 +719,10 @@ SOUND_LINK_REACH = {"fm_patches": 0x100}
 # ... and load_fm_patch's register_list and patch_data, results only it hands back, typed pointers (handback lines
 # of registers it does not take: memory.RESULT_HANDBACKS)
 SOUND_RESULT_HANDBACKS = True
+# step 6 (u): the 16-bit places the Z80 reads and writes a byte at a time through a register pair with nothing
+# between (ld l,(ix+2); ld h,(ix+3); ld l,$02; ld (hl),e; inc l; ld (hl),d), one access of the pair each in the C:
+# player->position, player->playlist (memory.STATE_PAIR_ACCESSES, z80/pair_accesses.py)
+SOUND_PAIR_ACCESSES = frozenset({"sequence_player.position", "sequence_player.playlist"})
 # ... a drum kit's note by the MIDI note, 0-7F (3 bytes a note): kit_note = drum_kits[kit] + note_index * 3u
 SOUND_LINK_MOVES.update({("play_midi_message_screen_1", "drum_kit_bytes"): "unsigned",
                          ("play_midi_message_screen_2", "drum_kit_bytes"): "unsigned"})
