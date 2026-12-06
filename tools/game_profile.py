@@ -705,6 +705,10 @@ SOUND_INDEX_SWITCHES = True
 # (memory.CONSTANTS_ACROSS): skip_midi_data_screen_N's increments of screen_N_midi_read by name, with no
 # local holding its address, and the pages' fields at a page's start by the page
 SOUND_CONSTANTS_ACROSS = True
+# step 6 (s): CC 50's walk of the first 16 bytes of the pitch bends (halfwords) as a byte offset into them, its
+# stores set_halfword_byte(sound->screen_1_pitch_bends, bend_byte, 0u), each byte where the Z80 has it
+# (memory.STATE_BYTE_WALKS, z80/byte_walks.py)
+SOUND_BYTE_WALKS = True
 # ... a drum kit's note by the MIDI note, 0-7F (3 bytes a note): kit_note = drum_kits[kit] + note_index * 3u
 SOUND_LINK_MOVES.update({("play_midi_message_screen_1", "drum_kit_bytes"): "unsigned",
                          ("play_midi_message_screen_2", "drum_kit_bytes"): "unsigned"})

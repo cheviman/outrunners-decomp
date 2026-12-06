@@ -165,6 +165,16 @@ void fill_block(void *place, uint8_t value, size_t count);
    (a place of sound's), in the LDIR's time (move_block's) */
 void move_from_rom(void *place, const uint8_t *source, uint16_t count);
 
+/* The Z80's store of a byte into an array of 16-bit values of the state: byte 'offset' of the array's bytes in
+   the Z80's order (each value's low byte first) is 'value', the other byte of its value kept: the same on a
+   big-endian host */
+static inline void set_halfword_byte(uint16_t *values, uint16_t offset, uint8_t value)
+{
+	uint16_t *held = &values[offset >> 1];
+
+	*held = offset & 1u ? (uint16_t)((*held & 0x00FFu) | (uint16_t)value << 8) : (uint16_t)((*held & 0xFF00u) | value);
+}
+
 /* A jump through a table to an entry the table does not have: the original would run whatever is there */
 void sound_invalid_jump(uint32_t address);    /* the default of a switch on a jump table's index */
 

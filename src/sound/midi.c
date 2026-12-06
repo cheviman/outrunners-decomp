@@ -3,7 +3,7 @@
  *    Description: the MIDI messages of each screen's queue for its parts: note on and off, pitch bend, controllers, programs; the voices they take
  *    Version:     0.1.0
  *    Created:     13-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    06-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the Z80 sound program decompiled into C by
@@ -847,12 +847,12 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 				z80_cycles(5);
 			}
 			z80_block(17, 2);
-			bend_byte = screen_1_pitch_bends_ADDRESS;
+			bend_byte = 0u;
 			channels_left = 0x10u;
 			for (;;)
 			{
 				z80_block(24, 3);
-				z80_write8(bend_byte, 0u);
+				set_halfword_byte(sound->screen_1_pitch_bends, bend_byte, 0u);
 				bend_byte++;
 				channels_left--;
 				if (channels_left == 0u)
@@ -2445,12 +2445,12 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 				z80_cycles(5);
 			}
 			z80_block(17, 2);
-			bend_byte = screen_2_pitch_bends_ADDRESS;
+			bend_byte = 0u;
 			channels_left = 0x10u;
 			for (;;)
 			{
 				z80_block(24, 3);
-				z80_write8(bend_byte, 0u);
+				set_halfword_byte(sound->screen_2_pitch_bends, bend_byte, 0u);
 				bend_byte++;
 				channels_left--;
 				if (channels_left == 0u)
