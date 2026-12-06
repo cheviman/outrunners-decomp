@@ -686,6 +686,7 @@ extern struct sound *sound;
    of the program) */
 struct sound_host
 {
+	struct voice *drum_timeout_cursor;    /* E018: 4 bytes into it */
 	struct voice *next_voice;    /* E028 */
 };
 

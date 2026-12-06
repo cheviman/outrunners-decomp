@@ -701,6 +701,11 @@ SOUND_HOST_LINKS = frozenset({"next_voice"})
 # typed pointers into (memory.STATE_VALUE_ARRAYS: uint16_t *bend_entry = &sound->screen_1_pitch_bends[channel])
 SOUND_VALUE_ARRAYS = {"screen_1_pitch_bends": "pitch_bend", "screen_2_pitch_bends": "pitch_bend",
                       "screen_1_channel_controls": "channel_controls", "screen_2_channel_controls": "channel_controls"}
+# step 6 (o): drum_timeout_cursor, the voice drum_timeout_tick visits, a link too, whose bytes hold the address of the
+# voice's drum_timeout, 4 bytes in (sound_symbols.txt: u16 voice+4; memory.STATE_HOST_LINK_OFFSETS): the C keeps the
+# voice (cursor->drum_timeout, cursor->flags, cursor + 1), the projection adds the 4
+SOUND_HOST_LINKS |= frozenset({"drum_timeout_cursor"})
+SOUND_HOST_LINK_OFFSETS = True
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches

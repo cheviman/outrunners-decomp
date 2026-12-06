@@ -776,7 +776,7 @@ E012  var  note_code                     u8
 E013  var  note_level                    u8
 E014  var  pitch_bend                    s16
 E017  var  drum_timeout_pass             u8
-E018  var  drum_timeout_cursor           u16
+E018  var  drum_timeout_cursor           u16  voice+4    # the voice drum_timeout_tick visits next, by its drum_timeout (a link the C keeps: SOUND_HOST_LINKS)
 E01A  var  drum_timeout_voices_left      u8
 E01B  var  voice_modulation              u8
 E01C  var  screen_1_music_volume         u8
@@ -1066,7 +1066,7 @@ local  retune_fm_voice               13F4  hl  fnum_entry  fm_fnumbers
 local  drum_timeout_tick             0163  t1  wait_ticks           # drum_timeout_wait before it is counted down
 local  drum_timeout_tick             017E  t1  voices_left          # drum_timeout_voices_left before it is counted down
 local  drum_timeout_tick             018B  t1  drum_timeout         # the voice's drum_timeout before it is counted down
-local  drum_timeout_tick             0188,019A  hl  cursor          # drum_timeout_cursor: the voice's drum_timeout, then its flags (4 bytes back)
+local  drum_timeout_tick             0188,019A  hl  cursor          # drum_timeout_cursor: the voice it visits
 local  drum_timeout_tick             019B  a   voice_flags
 local  drum_timeout_tick             019C  c   saved_flags
 local  write_fm_channel              0216  t1  channel_code         # fm_channel: bit 2 picks the chip's part

@@ -15,11 +15,18 @@
 static struct sound_host first_sound_host;
 struct sound_host *sound_host = &first_sound_host;
 
-/* the record of the array at 'first' ('count' records of 'size' bytes) whose start is 'address'; none for
-   any other address */
-static void *record_at(uint16_t address, void *first, size_t size, size_t count)
+/* the address the state's bytes hold for a link: 'bias' bytes into the record 'pointer' points at; for none, what
+   the bytes hold ('held') */
+static uint16_t link_address(const void *pointer, uint16_t bias, uint16_t held)
 {
-	const uint16_t offset = (uint16_t)(address - address_of(first));
+	return pointer != NULL ? address_of(pointer) + bias : held;
+}
+
+/* the record of the array at 'first' ('count' records of 'size' bytes) whose start is 'bias' bytes before
+   'address'; none for any other address */
+static void *link_record(uint16_t address, uint16_t bias, void *first, size_t size, size_t count)
+{
+	const uint16_t offset = (uint16_t)(address - bias - address_of(first));
 
 	if (offset % size == 0 && offset / size < count)
 		return (uint8_t *)first + offset;
@@ -30,13 +37,15 @@ static void *record_at(uint16_t address, void *first, size_t size, size_t count)
    bytes stay as they are) */
 void sound_project(void)
 {
-	if (sound_host->next_voice != NULL)
-		sound->next_voice = address_of(sound_host->next_voice);
+	sound->drum_timeout_cursor = link_address(sound_host->drum_timeout_cursor, 4u, sound->drum_timeout_cursor);
+	sound->next_voice = link_address(sound_host->next_voice, 0u, sound->next_voice);
 }
 
 /* Takes each link's pointer back from the state's bytes: the record whose address they hold, or none */
 void sound_unproject(void)
 {
-	sound_host->next_voice = record_at(sound->next_voice, sound->voices, sizeof sound->voices[0],
-		sizeof sound->voices / sizeof sound->voices[0]);
+	sound_host->drum_timeout_cursor = link_record(sound->drum_timeout_cursor, 4u, sound->voices,
+		sizeof sound->voices[0], sizeof sound->voices / sizeof sound->voices[0]);
+	sound_host->next_voice = link_record(sound->next_voice, 0u, sound->voices,
+		sizeof sound->voices[0], sizeof sound->voices / sizeof sound->voices[0]);
 }

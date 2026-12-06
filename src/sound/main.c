@@ -20,6 +20,7 @@ void sound_reset(void)
 	interrupts_off();
 	z80_block(201, 23);
 	fill_block(sound, 0u, 0x1E00u);
+	sound_host->drum_timeout_cursor = NULL;
 	sound_host->next_voice = NULL;
 	port_out(IRQ_VECTOR0_INPUT, 0u);
 	port_out(IRQ_VECTOR1_INPUT, 1u);
@@ -94,7 +95,7 @@ void sound_main_loop(void)
 void drum_timeout_tick(void)
 {
 	uint8_t saved_flags = 0, voice_flags = 0;
-	uint16_t cursor = 0;
+	struct voice *cursor = NULL;
 	uint8_t wait_ticks = 0, voices_left = 0, drum_timeout = 0;
 
 	z80_block(31, 4);
@@ -110,7 +111,7 @@ void drum_timeout_tick(void)
 		}
 		z80_block(101, 10);
 		sound->drum_timeout_wait = 0x8Cu;
-		sound->drum_timeout_cursor = voice_0_drum_timeout_ADDRESS;
+		sound_host->drum_timeout_cursor = &sound->voices[0];
 		sound->drum_timeout_voices_left = 0x19u;
 		sound->drum_timeout_pass |= 1u;
 		return;
@@ -125,18 +126,17 @@ void drum_timeout_tick(void)
 		return;
 	}
 	z80_block(37, 3);
-	cursor = sound->drum_timeout_cursor;
-	drum_timeout = z80_read8(cursor);
-	z80_write8(cursor, drum_timeout - 1u);
+	cursor = sound_host->drum_timeout_cursor;
+	drum_timeout = cursor->drum_timeout;
+	cursor->drum_timeout = drum_timeout - 1u;
 	if (drum_timeout != 1u)
 	{
 		z80_block(47, 4);
-		sound->drum_timeout_cursor = cursor + 9u;
+		sound_host->drum_timeout_cursor = cursor + 1;
 		return;
 	}
 	z80_block(49, 6);
-	cursor -= 4u;
-	voice_flags = z80_read8(cursor);
+	voice_flags = cursor->flags;
 	saved_flags = voice_flags;
 	if ((voice_flags & 0x81u) == 0u)
 	{
@@ -144,11 +144,11 @@ void drum_timeout_tick(void)
 		if ((saved_flags & 0x70u) >= 0x50u)
 		{
 			z80_block(15, 2);
-			z80_write8(cursor, z80_read8(cursor) | 1u);
+			cursor->flags |= 1u;
 		}
 	}
 	z80_block(47, 4);
-	sound->drum_timeout_cursor = cursor + 0xDu;
+	sound_host->drum_timeout_cursor = cursor + 1;
 }
 
 /* Sets the sound up at reset: the MultiPCM (init_pcm_chip) and the YM3438 (init_fm_chip); both screens'
