@@ -66,12 +66,14 @@ const void **const sound_link_tables[] =
 	&instruments_data,
 	&pcm_pitch_tables_data,
 	&bend_range_tables_data,
+	&fm_patches_data,
 	&drum_kits_data,
 };
 
-const size_t sound_link_table_count = 6;
+const size_t sound_link_table_count = 7;
 
-/* how many links each of them holds (sound_symbols.txt: NAME[COUNT]) */
+/* how many links each of them holds (sound_symbols.txt: NAME[COUNT]), or as many entries as the code's
+   index reaches past them (SOUND_LINK_REACH) */
 const size_t sound_link_table_counts[] =
 {
 	12,    /* fm_fnum_tables */
@@ -79,6 +81,7 @@ const size_t sound_link_table_counts[] =
 	128,    /* instruments */
 	12,    /* pcm_pitch_tables */
 	12,    /* bend_range_tables */
+	256,    /* fm_patches: its 32 links and past them */
 	16,    /* drum_kits */
 };
 

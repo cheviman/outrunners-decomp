@@ -102,9 +102,6 @@
 #define note_codes_ADDRESS 0x1F62u
 extern const void *note_codes_data;
 #define note_codes ((const uint8_t *)note_codes_data)
-#define fm_patches_ADDRESS 0x2A5Eu
-extern const void *fm_patches_data;
-#define fm_patches (*(const uint16_t *)fm_patches_data)
 #define engine_levels_ADDRESS 0x37F3u
 extern const void *engine_levels_data;
 #define engine_levels ((const uint8_t *)engine_levels_data)
@@ -495,6 +492,8 @@ _Static_assert(sizeof(struct register_value_pair) == 0x2, "struct register_value
 #define DRUM_KIT_BYTES(address) ((const uint8_t *)sound_rom_at(address))
 #define SOUND_SET_LINKS(address) ((const uint16_t *)sound_rom_at(address))
 #define SOUND_SET_BYTES(address) ((const uint8_t *)sound_rom_at(address))
+#define FM_PATCH_LINKS(address) ((const uint16_t *)sound_rom_at(address))
+#define FM_PATCH_BYTES(address) ((const uint8_t *)sound_rom_at(address))
 #define ENGINE_PITCH_VALUES(address) ((const uint16_t *)sound_rom_at(address))
 
 /* the program ROM's tables of records, by name: name[i].field */
@@ -531,6 +530,9 @@ extern const void *pcm_pitch_tables_data;
 #define bend_range_tables_ADDRESS 0x2546u
 extern const void *bend_range_tables_data;
 #define bend_range_tables ((const uint8_t *const *)bend_range_tables_data)
+#define fm_patches_ADDRESS 0x2A5Eu
+extern const void *fm_patches_data;
+#define fm_patches ((const uint8_t *const *)fm_patches_data)
 #define drum_kits_ADDRESS 0x2DA5u
 extern const void *drum_kits_data;
 #define drum_kits ((const uint8_t *const *)drum_kits_data)
@@ -770,7 +772,7 @@ void retune_fm_voice(struct voice *voice, uint8_t chip_channel);
 void stop_fm_voice(struct voice *voice);
 void apply_fm_music_volume(uint8_t chip_channel, struct voice *voice_field, struct midi_part *part);
 void apply_fm_channel_volume(uint8_t chip_channel, struct voice *voice_field, struct midi_part *part);
-void load_fm_patch(uint8_t channel_code, uint16_t *p_channel_in_part, uint16_t *p_register_list, uint16_t *p_patch_data);
-void load_fm_patch_part2(uint8_t channel_code, uint16_t *p_channel_in_part, uint16_t *p_register_list, uint16_t *p_patch_data);
+void load_fm_patch(uint8_t channel_code, uint16_t *p_channel_in_part, const uint8_t **p_register_list, const uint8_t **p_patch_data);
+void load_fm_patch_part2(uint8_t channel_code, uint16_t *p_channel_in_part, const uint8_t **p_register_list, const uint8_t **p_patch_data);
 
 #endif

@@ -709,6 +709,16 @@ SOUND_CONSTANTS_ACROSS = True
 # stores set_halfword_byte(sound->screen_1_pitch_bends, bend_byte, 0u), each byte where the Z80 has it
 # (memory.STATE_BYTE_WALKS, z80/byte_walks.py)
 SOUND_BYTE_WALKS = True
+# step 6 (t): fm_patches, a table of links of 32 patches, read by its name (fm_patches[patch_number]) and past
+# its links as far as the reader's 8-bit index reaches: the volume functions read entry 7F (every FM
+# instrument's byte 1), whose word F80D is a place of the RAM it shares (sequence player 15's bytes), which the
+# runtime makes a pointer into it (z80/links.py, SOUND_LINK_REACH)
+SOUND_TABLE_READERS["read_table_word"] |= frozenset({"fm_patches"})
+SOUND_LINK_TABLES |= frozenset({"fm_patches"})
+SOUND_LINK_REACH = {"fm_patches": 0x100}
+# ... and load_fm_patch's register_list and patch_data, results only it hands back, typed pointers (handback lines
+# of registers it does not take: memory.RESULT_HANDBACKS)
+SOUND_RESULT_HANDBACKS = True
 # ... a drum kit's note by the MIDI note, 0-7F (3 bytes a note): kit_note = drum_kits[kit] + note_index * 3u
 SOUND_LINK_MOVES.update({("play_midi_message_screen_1", "drum_kit_bytes"): "unsigned",
                          ("play_midi_message_screen_2", "drum_kit_bytes"): "unsigned"})

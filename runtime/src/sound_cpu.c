@@ -246,9 +246,10 @@ static void on_sound_reset(bool held)
 
 /* Makes the tables of links (sound_link_tables) arrays of pointers to what each link leads to, the program's data
    where the chip (or the assets) has it: from each table's words as the Z80 reads them (z80_read16), as many as its
-   count; none for 0, for a place past the program ROM (the banked window's) or where no asset has data (code: what
-   the original would read there as data, none of which the program reads). The arrays are made once and filled at
-   each hook, once the tables' views are set */
+   count; a place of the RAM it shares where the word is one (E000-FFFF: fm_patches[0x7F], read past its links,
+   F80D), the byte the bus reads there; none for 0, for a place past the program ROM (the banked window's) or
+   where no asset has data (code: what the original would read there as data, none of which the program reads).
+   The arrays are made once and filled at each hook, once the tables' views are set */
 static void make_link_tables(void)
 {
 	static const void **links;
@@ -274,7 +275,8 @@ static void make_link_tables(void)
 		for (size_t link = 0; link < sound_link_table_counts[index]; link++)
 		{
 			const uint16_t word = z80_read16((uint16_t)(sound_tables[table].address + link * 2));
-			links[at + link] = word == 0 || word >= 0xa000u ? NULL
+			links[at + link] = word >= 0xe000u ? &s32_board.shared_ram[word & 0x1fff]
+				: word == 0 || word >= 0xa000u ? NULL
 				: s32_board.sound_rom ? s32_sound_rom_at(word) : s32_board.sound_at(word);
 		}
 		*sound_link_tables[index] = &links[at];

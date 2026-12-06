@@ -756,7 +756,7 @@ C009  io  PCM_SET_UP_MARK       u8
 2016  table  velocity_levels     note_levels
 20AE  table  pcm_pitch_tables[12]  pcm_pitch_runs
 2546  table  bend_range_tables[12]   bend_range_links
-2A5E  table  fm_patches          u16
+2A5E  table  fm_patches[32]      fm_patch_links
 2DA5  table  drum_kits[16]          drum_kit_links
 37F3  table  engine_levels       u8
 38F3  table  engine_pitches      engine_pitch_values
@@ -968,10 +968,14 @@ param  load_fm_patch             a   channel_code
 param  load_fm_patch             bc  channel_in_part
 param  load_fm_patch             de  register_list
 param  load_fm_patch             hl  patch_data
+handback  load_fm_patch  de  register_list  fm_register_numbers  # a result only (SOUND_RESULT_HANDBACKS): fm_patch_registers walked past its 21, fm_level_registers' start
+handback  load_fm_patch  hl  patch_data  fm_patch_bytes  # a result only: the patch walked past its 21 register values, its 4 levels
 param  load_fm_patch_part2       a   channel_code
 param  load_fm_patch_part2       bc  channel_in_part
 param  load_fm_patch_part2       de  register_list
 param  load_fm_patch_part2       hl  patch_data
+handback  load_fm_patch_part2  de  register_list  fm_register_numbers
+handback  load_fm_patch_part2  hl  patch_data  fm_patch_bytes
 param  key_on_with_pan           de  pan
 param  set_engine_pitch          de  revs_and_loudness
 param  set_engine_sample         a   sample
@@ -1321,8 +1325,8 @@ local  start_fm_note                 12FC,1303  hl  fnumber                     
 local  start_fm_note                 1304,133B  a  channel_code                           # fm_channel: bit 2 picks the chip's part
 local  start_fm_note                 130C,1326  de  register_channel                      # D: the channel within its part, or'ed into A4 and A0
 local  start_fm_note                 1343,1349,1362  c  part_channel                      # C: the channel within its part load_fm_patch hands back, added to each level register number; POP BC puts it back (1362)
-local  start_fm_note                 1343,1349,1351  de  register_list                    # fm_level_registers, as load_fm_patch hands it back
-local  start_fm_note                 1343,1349,1354  hl  patch_levels                     # the patch's 4 operator levels, as load_fm_patch hands them back
+local  start_fm_note                 1343,1349,1351  de  register_list  fm_register_numbers  # fm_level_registers, as load_fm_patch hands it back
+local  start_fm_note                 1343,1349,1354  hl  patch_levels  fm_patch_bytes  # the patch's 4 operator levels, as load_fm_patch hands them back
 local  start_fm_note                 134C,1363  b  operators_left                         # B: the 4 operators whose total level is written (DJNZ at 1363)
 local  start_fm_note                 1350  a  register_number                             # fm_level_registers' entry + the channel within the part
 local  start_fm_note                 1352  c  level_register                              # C: the operator's total level register
@@ -1331,7 +1335,7 @@ local  apply_fm_music_volume         145B  a  channel_code                      
 local  apply_fm_music_volume         1461,14A3  c  part_channel                           # C: the channel within its part (chip_channel & 3); POP BC puts it back (14A3)
 local  apply_fm_music_volume         1466,146A  hl  level_product                         # H: the voice's level, then times the part's effective_volume
 local  apply_fm_music_volume         1478,147B  hl  instrument                            # instruments, then instruments[the part's program]
-local  apply_fm_music_volume         1480,1483,1489,1495  hl  patch_levels                # fm_patches, then the patch, + 15: its 4 operator levels
+local  apply_fm_music_volume         1480,1483,1489,1495  hl  patch_levels  fm_patch_bytes  # fm_patches, then the patch, + 15: its 4 operator levels
 local  apply_fm_music_volume         148A,14A4  b  operators_left                         # B: the 4 operators (DJNZ at 14A4)
 local  apply_fm_music_volume         148C,1492  de  register_list                         # fm_level_registers
 local  apply_fm_music_volume         1491  a  register_number
@@ -1341,19 +1345,23 @@ local  apply_fm_channel_volume       14A9  a  channel_code
 local  apply_fm_channel_volume       14AF,14F1  c  part_channel
 local  apply_fm_channel_volume       14B4,14B8  hl  level_product
 local  apply_fm_channel_volume       14C6,14C9  hl  instrument
-local  apply_fm_channel_volume       14CE,14D1,14D7,14E3  hl  patch_levels
+local  apply_fm_channel_volume       14CE,14D1,14D7,14E3  hl  patch_levels  fm_patch_bytes
 local  apply_fm_channel_volume       14D8,14F2  b  operators_left
 local  apply_fm_channel_volume       14DA,14E0  de  register_list
 local  apply_fm_channel_volume       14DF  a  register_number
 local  apply_fm_channel_volume       14E1  c  level_register
 local  apply_fm_channel_volume       14E2,14ED  a  total_level
 local  load_fm_patch                 14F8,1511  c  part_channel                           # C: channel_code & 3, the channel within its part, added to each register number; POP BC puts it back (1511)
-local  load_fm_patch                 14FC,14FF,150D  hl  patch_data                       # fm_patches, then the patch: its first 21 bytes, one a pass; handed back past them
+local  load_fm_patch                 14FC,14FF,150D  hl  patch_data  fm_patch_bytes  # fm_patches, then the patch: its first 21 bytes, one a pass; handed back past them
+local  load_fm_patch                 14F9  a  patch_number                             # sample_or_patch: fm_patches' entry
+local  load_fm_patch                 150C  a  value                                    # the patch's byte for the register
 local  load_fm_patch                 1505,1512  b  registers_left                         # B: the 21 patch registers (DJNZ at 1512)
 local  load_fm_patch                 1509  a  register_number                             # fm_patch_registers' entry + the channel within the part
 local  load_fm_patch                 150B  c  patch_register                              # C: the register the patch byte goes to
 local  load_fm_patch_part2           1517,1530  c  part_channel
-local  load_fm_patch_part2           151B,151E,152C  hl  patch_data
+local  load_fm_patch_part2           151B,151E,152C  hl  patch_data  fm_patch_bytes
+local  load_fm_patch_part2           1518  a  patch_number
+local  load_fm_patch_part2           152B  a  value
 local  load_fm_patch_part2           1524,1531  b  registers_left
 local  load_fm_patch_part2           1528  a  register_number
 local  load_fm_patch_part2           152A  c  patch_register
@@ -1461,6 +1469,8 @@ elements drum_kit_links u16 drum_kit_bytes    # drum_kits (2DA5, 16 kits; the la
 elements drum_kit_bytes u8              # a drum kit: 3 bytes a MIDI note (pitch, velocity then timeout, sample; FF no sound)
 elements sound_set_links u16 sound_set_bytes    # part_templates (1847, 15 sound sets; sets 9, 11 and 13-14 the same records as others): by set (init_parts' 0, CC 20's value), its bytes
 elements sound_set_bytes u8             # a sound set: the 8 music parts (50 bytes, midi_part 0-7 or 13-20), the bank byte (PCM_BANKS' window of the screen), and in set 0 the 5 parts of MIDI channels A-E (32 bytes)
+elements fm_patch_links u16 fm_patch_bytes    # fm_patches (2A5E, 32 patches): by patch number, its bytes (load_fm_patch 14FF, load_fm_patch_part2 151E: the instrument's byte 2); read past them as far as the 8-bit index reaches (game_profile.SOUND_LINK_REACH): apply_fm_music_volume 1484 and apply_fm_channel_volume 14D2 read entry 7F (the instrument's byte 1, 7F in every FM instrument), the word at 2B5C inside patch 7's bytes, F80D: sequence player 15's bytes 0D on in the RAM it shares, whose bytes 22-25 are then read as the 4 levels
+elements fm_patch_bytes u8              # a patch: the 21 values of fm_patch_registers' registers, then the 4 operators' levels (fm_level_registers': bit 7 set, the level as it is; else plus note_level)
 elements engine_pitch_values u16         # engine_pitches (38F3): by revs 00-FF, the engine sample's MultiPCM pitch (set_engine_pitch, read_table_word written in it)
 local  set_engine_pitch              376D  a  revs                                        # the revs (D), engine_pitches' entry
 local  apply_fm_music_volume         147F  a  patch_number                                # the instrument's byte 1 (7F: past the 32 patches)
