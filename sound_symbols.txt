@@ -1125,7 +1125,6 @@ local  handle_midi_message_screen_1  0379,0387  a  status                       
 local  handle_midi_message_screen_1  0379,03AB  bc  message_byte                          # C: the byte read_midi_byte_screen_1 read, for play_midi_message_screen_1 and skip_midi_data_screen_1
 local  handle_midi_message_screen_1  0390,03AA  hl  channel_and_index                     # H the message's channel, L screen_1_midi_read
 local  handle_midi_message_screen_1  0391,03AB,03B5  b  parts_left                        # B: the 13 parts of screen 1 left to look at (DJNZ at 03B5)
-local  skip_midi_data_screen_1       03B7  hl  read_index_address                         # &screen_1_midi_read
 local  skip_midi_data_screen_1       03C2,03C8  a  event                                  # the status & F0
 local  play_midi_message_screen_1    03D6  a  event                                       # the MIDI status & F0: which handler
 local  play_midi_message_screen_1    0401,05E6,0661,0735,0741,03D3  c  first_data_byte    # C: the message's first data byte (note, controller, program, bend LSB): from the caller, or read here when that byte was the status
@@ -1226,7 +1225,6 @@ local  handle_midi_message_screen_2  0BB4,0BE6  bc  message_byte
 local  handle_midi_message_screen_2  0BCB,0BE5  hl  channel_and_index
 local  handle_midi_message_screen_2  0BCC,0BE6,0BF0  b  parts_left
 # skip_midi_data_screen_2: the names of skip_midi_data_screen_1's copy of the code
-local  skip_midi_data_screen_2       0BF2  hl  read_index_address
 local  skip_midi_data_screen_2       0BFD,0C03  a  event
 # play_midi_message_screen_2: the names of play_midi_message_screen_1's copy of the code
 local  play_midi_message_screen_2    0C0E,0C3C,0E23,0E9E,0F71,0F7D  c  first_data_byte

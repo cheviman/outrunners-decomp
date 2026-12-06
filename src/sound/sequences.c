@@ -31,7 +31,7 @@ void sequence_tick(void)
 	if (countdown == 1u)
 	{
 		z80_block(55, 7);
-		screen_page->tick_countdown = 4u;
+		sound->screen_pages[0].tick_countdown = 4u;
 		page = &sound->screen_pages[1];
 		if (sound->screen_pages[1].midi_count >= 0x40u)
 		{

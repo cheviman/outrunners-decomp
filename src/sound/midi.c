@@ -21,19 +21,17 @@ void handle_midi_message_screen_1(void)
 	uint8_t parts_left = 0, status = 0;
 	uint16_t channel_and_index = 0, message_byte = 0;
 	struct midi_part *part = NULL;
-	struct screen_page *screen_page = NULL;
 	uint8_t saved_parts_left = 0, saved_message_byte = 0;
 	uint16_t saved_channel_and_index = 0;
 
 	z80_block(26, 4);
-	screen_page = &sound->screen_pages[0];
 	if (sound->screen_pages[0].midi_count == 0u)
 	{
 		z80_cycles(6);
 		return;
 	}
 	z80_block(28, 2);
-	screen_page->midi_count--;
+	sound->screen_pages[0].midi_count--;
 	read_midi_byte_screen_1(&message_byte, &status);
 	z80_block(18, 3);
 	if (status >> 7 == 0u)
@@ -87,10 +85,8 @@ void handle_midi_message_screen_1(void)
 void skip_midi_data_screen_1(uint8_t first_byte)
 {
 	uint8_t event = 0;
-	uint16_t read_index_address = 0;
 
 	z80_block(28, 4);
-	read_index_address = screen_1_midi_read_ADDRESS;
 	if ((uint8_t)first_byte >> 7 != 0u)
 	{
 		z80_block(22, 3);
@@ -1638,19 +1634,17 @@ void handle_midi_message_screen_2(void)
 	uint8_t parts_left = 0, status = 0;
 	uint16_t channel_and_index = 0, message_byte = 0;
 	struct midi_part *part = NULL;
-	struct screen_page *screen_page = NULL;
 	uint8_t saved_parts_left = 0, saved_message_byte = 0;
 	uint16_t saved_channel_and_index = 0;
 
 	z80_block(26, 4);
-	screen_page = &sound->screen_pages[1];
 	if (sound->screen_pages[1].midi_count == 0u)
 	{
 		z80_cycles(6);
 		return;
 	}
 	z80_block(28, 2);
-	screen_page->midi_count--;
+	sound->screen_pages[1].midi_count--;
 	read_midi_byte_screen_2(&message_byte, &status);
 	z80_block(18, 3);
 	if (status >> 7 == 0u)
@@ -1701,10 +1695,8 @@ void handle_midi_message_screen_2(void)
 void skip_midi_data_screen_2(uint8_t first_byte)
 {
 	uint8_t event = 0;
-	uint16_t read_index_address = 0;
 
 	z80_block(28, 4);
-	read_index_address = screen_2_midi_read_ADDRESS;
 	if ((uint8_t)first_byte >> 7 != 0u)
 	{
 		z80_block(22, 3);

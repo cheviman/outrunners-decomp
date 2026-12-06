@@ -70,13 +70,13 @@ void update_engine_screen_1(void)
 	if ((sound->screen_pages[0].engine_requests >> 6) & 1u)
 	{
 		z80_block(15, 2);
-		screen_page->engine_requests &= 0xBFu;
+		sound->screen_pages[0].engine_requests &= 0xBFu;
 	}
 	z80_block(22, 3);
 	if (screen_page->engine_requests >> 7)
 	{
 		z80_block(45, 4);
-		screen_page->engine_requests &= 0x7Fu;
+		sound->screen_pages[0].engine_requests &= 0x7Fu;
 		sample = sound->screen_pages[0].engine_sample;
 		set_engine_sample(sample);
 	}
@@ -84,8 +84,8 @@ void update_engine_screen_1(void)
 	if (((screen_page->engine_requests >> 5) & 1u) != 0u)
 	{
 		z80_block(62, 7);
-		screen_page->engine_requests &= 0xDFu;
-		sound->screen_pages[0].engine_requests = screen_page->engine_requests;
+		sound->screen_pages[0].engine_requests &= 0xDFu;
+		sound->screen_pages[0].engine_requests = sound->screen_pages[0].engine_requests;
 		revs_and_loudness = ((uint32_t)revs << 8) | sound->screen_pages[0].engine_loudness;
 		set_engine_pitch(revs_and_loudness);
 		return;
@@ -147,7 +147,7 @@ void update_engine_screen_2(void)
 	if ((sound->screen_pages[1].engine_requests >> 6) & 1u)
 	{
 		z80_block(60, 7);
-		screen_page->engine_requests &= 0xBFu;
+		sound->screen_pages[1].engine_requests &= 0xBFu;
 		value = (uint32_t)sound->screen_pages[1].engine_loudness << 1;
 		pcm_register = 5u;
 		write_pcm_register(pcm_register, value);
@@ -156,7 +156,7 @@ void update_engine_screen_2(void)
 	if (screen_page->engine_requests >> 7)
 	{
 		z80_block(45, 4);
-		screen_page->engine_requests &= 0x7Fu;
+		sound->screen_pages[1].engine_requests &= 0x7Fu;
 		sample = sound->screen_pages[1].engine_sample;
 		set_engine_sample(sample);
 	}
@@ -164,8 +164,8 @@ void update_engine_screen_2(void)
 	if (((screen_page->engine_requests >> 5) & 1u) != 0u)
 	{
 		z80_block(52, 6);
-		screen_page->engine_requests &= 0xDFu;
-		sound->screen_pages[1].engine_requests = screen_page->engine_requests;
+		sound->screen_pages[1].engine_requests &= 0xDFu;
+		sound->screen_pages[1].engine_requests = sound->screen_pages[1].engine_requests;
 		revs_and_loudness = ((uint32_t)revs << 8) | sound->screen_pages[1].engine_loudness;
 		set_engine_pitch(revs_and_loudness);
 		return;

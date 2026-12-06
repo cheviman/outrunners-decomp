@@ -701,6 +701,10 @@ SOUND_STATE_SLOTS |= frozenset({("init_parts", "sound_set_bytes")})
 # the command's low nibble, switch (playlist_byte) with cases 0 to 15, not on code addresses (memory.INDEX_SWITCHES)
 SOUND_TABLE_READERS["read_table_word"] |= frozenset({"playlist_command_table"})
 SOUND_INDEX_SWITCHES = True
+# step 6 (r): a register's constant the address of the memory the blocks after its block read and write at it
+# (memory.CONSTANTS_ACROSS): skip_midi_data_screen_N's increments of screen_N_midi_read by name, with no
+# local holding its address, and the pages' fields at a page's start by the page
+SOUND_CONSTANTS_ACROSS = True
 # ... a drum kit's note by the MIDI note, 0-7F (3 bytes a note): kit_note = drum_kits[kit] + note_index * 3u
 SOUND_LINK_MOVES.update({("play_midi_message_screen_1", "drum_kit_bytes"): "unsigned",
                          ("play_midi_message_screen_2", "drum_kit_bytes"): "unsigned"})
