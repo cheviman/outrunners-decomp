@@ -17,34 +17,33 @@
    low three bits. */
 uint32_t load_course_records(void)
 {
-	uint32_t backup_record = 0, courses_left = 0;
+	uint32_t courses_left = 0;
+	uint16_t *backup_record = NULL;
 	const struct course_record *course_record = NULL;
 	struct course_record_copy *record_copy = NULL;
 	uint32_t model_place = 0;
 
 	courses_left = 0xAu;
-	backup_record = address_of(&shared->bookkeeping[bookkeeping_course_records]);
+	backup_record = &shared->bookkeeping[bookkeeping_course_records];
 	course_record = default_course_records;
 	record_copy = pointer_to(course_records_ADDRESS);
 	for (;;)
 	{
-		if ((int8_t)(uint8_t)BACKUP_COURSE_RECORD(backup_record)->model_and_initial >= 0)
+		if ((int8_t)(uint8_t)backup_record[0] >= 0)
 		{
-			record_copy->model = (uint8_t)BACKUP_COURSE_RECORD(backup_record)->model_and_initial;
+			record_copy->model = (uint8_t)backup_record[0];
 			model_place = address_of(record_copy);
 			COURSE_RECORD_COPY(model_place)->model &= 7u;
+			record_copy->name[0] = (uint8_t)(backup_record[0] >> 8u);
 			backup_record++;
-			record_copy->name[0] = (uint8_t)(BACKUP_COURSE_RECORD(backup_record - 0x1u)->model_and_initial >> 8u);
+			record_copy->name[1] = (uint8_t)backup_record[0];
+			record_copy->name[2] = (uint8_t)(backup_record[0] >> 8u);
 			backup_record++;
-			record_copy->name[1] = (uint8_t)BACKUP_COURSE_RECORD(backup_record - 0x2u)->name_rest;
-			backup_record++;
-			record_copy->name[2] = (uint8_t)(BACKUP_COURSE_RECORD(backup_record - 0x3u)->name_rest >> 8u);
-			backup_record++;
-			record_copy->time = BACKUP_COURSE_RECORD(backup_record - 0x4u)->time;
+			record_copy->time = backup_record[0];
 			record_copy++;
 			course_record++;
 			courses_left--;
-			backup_record += 2u;
+			backup_record++;
 			if (courses_left == 0u)
 				return address_of(record_copy);
 			continue;
@@ -55,7 +54,7 @@ uint32_t load_course_records(void)
 		record_copy->name[2] = course_record->name[2];
 		record_copy->time = course_record->time;
 		record_copy++;
-		backup_record += 6u;
+		backup_record += 3;
 		courses_left--;
 		course_record++;
 		if (courses_left != 0u)

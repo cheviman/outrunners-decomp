@@ -4108,13 +4108,6 @@ struct tilemap_banks
 	uint8_t second_tile_bank;
 };
 
-struct backup_course_record
-{
-	uint16_t model_and_initial;
-	uint16_t name_rest;
-	uint16_t time;
-};
-
 struct race_car_rider
 {
 	uint32_t seat_places;
@@ -4650,7 +4643,6 @@ _Static_assert(sizeof(struct car_part_place) == 0x4, "struct car_part_place has 
 _Static_assert(sizeof(struct sprite_place) == 0x10, "struct sprite_place has the size of the game's blocks");
 _Static_assert(sizeof(struct tilemap_pages) == 0xC, "struct tilemap_pages has the size of the game's blocks");
 _Static_assert(sizeof(struct tilemap_banks) == 0x3, "struct tilemap_banks has the size of the game's blocks");
-_Static_assert(sizeof(struct backup_course_record) == 0x6, "struct backup_course_record has the size of the board's memory");
 _Static_assert(sizeof(struct race_car_rider) == 0x10, "struct race_car_rider has the size of the game's blocks");
 _Static_assert(sizeof(struct race_car_spray) == 0x10, "struct race_car_spray has the size of the game's blocks");
 _Static_assert(sizeof(struct bookkeeping_count8) == 0x7D, "struct bookkeeping_count8 has the size of the board's memory");
@@ -4828,7 +4820,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define CHIP_TEST_RESULTS(address) ((uint8_t *)ram(address))
 #define PROGRAM_HALFWORDS(address) ((const uint16_t *)data_at(address))
 #define ANALOG_POSITIONS(address) ((uint8_t *)ram(address))
-#define BACKUP_COURSE_RECORD(address) ((struct backup_course_record *)board(address))
 #define TILE_PIXEL_WORDS(address) ((uint16_t *)board(address))
 #define PLAYER_PLACE(address) ((uint8_t *)ram(address))
 #define RACER_NUMBERS(address) ((uint8_t *)ram(address))

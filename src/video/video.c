@@ -237,7 +237,7 @@ void init_sprite_chip(void)
    21C000 (next_sprite_place), sprite_groups 0, and sprite_lists_set_up = 1 (nothing reads it). */
 void init_sprite_lists(void)
 {
-	copy_table(address_of(&sprites->words[SPRITE_WORD(0, 0)]), sprite_ram_start_entries, 0x28u);
+	memcpy(&sprites->words[SPRITE_WORD(0, 0)], sprite_ram_start_entries, 0x50u);
 	host_of(&game->screen_1)->sprite_list_last = &sprites->words[SPRITE_WORD(SPRITE_LIST_1_A, 0)];
 	host_of(&game->screen_2)->sprite_list_last = &sprites->words[SPRITE_WORD(SPRITE_LIST_2_A, 0)];
 	host_of(&game->screen_1)->next_sprite_place = &game->screen_1.sprite_places[0];
@@ -312,8 +312,8 @@ void init_io_chips(void)
 void load_sprite_ram_tables(void)
 {
 	copy_table(address_of(&sprites->words[SPRITE_WORD(4096, 0)]), solid_colour_blocks, 0x78u);
-	copy_table(address_of(&sprites->words[SPRITE_WORD(256, 0)]), indirect_colour_tables, 0x1200u);
-	copy_table(address_of(&sprites->words[SPRITE_WORD(832, 0)]), last_colour_tables, 0xC0u);
+	memcpy(&sprites->words[SPRITE_WORD(256, 0)], indirect_colour_tables, 0x2400u);
+	memcpy(&sprites->words[SPRITE_WORD(832, 0)], last_colour_tables, 0x180u);
 }
 
 /* Unused: meant to copy R0 & 3F8 bytes from R10 to R11 by jumping into a run of 8-byte moves at 0109B4,

@@ -2167,7 +2167,7 @@ void entry_countdown_count(void)
 	divux_pair(0x1Eu, &time_shown, &remainder);
 	current_object->frame = time_shown;
 	host_of(current_object)->entry_countdown.car_ring->entry_car_ring.copies = remainder;
-	copy_table(address_of(&screen->lcd_text[2]), entry_countdown_lcd_texts[(remainder + 2u) / 5u], 0xEu);
+	memcpy(&screen->lcd_text[2], entry_countdown_lcd_texts[(remainder + 2u) / 5u], 0xEu);
 	remainder = 0u;
 	divux_pair(0xAu, &time_shown, &remainder);
 	zero = (uint32_t)(time_shown == 0u);

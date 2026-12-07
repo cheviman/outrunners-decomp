@@ -826,3 +826,10 @@ memory.BOARD_ARRAY_PARTS = True
 # step 7 (g): the test mode's pages that hold a value of their own in R20 (current_object) from where they set it
 memory.CONTEXT_WALKS = {"test_mode_bookkeeping_draw_totals": (20, 17), "test_mode_bookkeeping_draw_histogram": (20, 17),
                         "test_mode_memory_test": (20, 17)}
+memory.BOARD_ARRAY_HELD_COUNTS = True
+# step 7 (i): R20, current_object, is also where the test mode's pages keep the settings they are at (game->eeprom),
+# the bookkeeping they show (the totals' and the histogram's) and the memory test's result it is at
+memory.CONTEXT_VIEWS = {20: ("current", "object", (("eeprom_contents", "settings"), ("bookkeeping_halfwords", "bookkeeping"),
+                                                   ("chip_test_results", "chip_result")))}
+# step 7 (j): the copies of the program's data into arrays the C names as memcpy
+memory.TYPED_TABLE_COPIES = True

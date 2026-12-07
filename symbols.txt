@@ -4801,7 +4801,7 @@ local car_name_start 00198B,0019AB R0 letter_x
 local car_name_start 001990,0019B4 R1 letter_delay
 local car_name_letter_update 0019EC R9 animation
 local load_course_records 001D84,001DA7,001DC7 R0 courses_left
-local load_course_records 001D87 R10 backup_record backup_course_record   # the first course's (701F32): the reads after it are by its offset
+local load_course_records 001D87 R10 backup_record bookkeeping_halfwords   # the first course's (701F32): the reads after it are by its offset
 local load_course_records 001DA4,001DAC,001DB4,001DB8,001DBC,001DC0 R10 backup_record
 local load_course_records 001DB0 t1 model_place
 local game_mode_ranking 001E29 R19 colour_block
@@ -5804,7 +5804,7 @@ local players_not_ready 00DEE0,00DEF3 R1 racers_left
 local course_records_update 00DF1C,00DF20 R8 record_offset
 local course_records_update 00DEFD,00DF6D R9 players_left
 local course_records_update 00DEF8,00DF0B R10 seen_serials seen_record_serials
-local course_records_update 00DF45,00DF5C R13 backup_record backup_course_record
+local course_records_update 00DF45,00DF5C R13 backup_record bookkeeping_halfwords
 local course_records_update 00DF0B t1 seen_serial
 local link_receive_records 00E66C R1 record_count
 local link_receive_records 00E632,00E851,00E8D4 R1 pairs_left
@@ -7794,7 +7794,7 @@ local test_mode_bookkeeping_draw_histogram 01E8A7,01E8B1 R10 number_cell
 local test_mode_bookkeeping_draw_histogram 01E8C0,01E8C4 R10 bar_cell text_layer_cells
 local test_mode_bookkeeping_draw_histogram 01E8D7,01E965 R10 row_cell text_layer_cells
 local test_mode_bookkeeping_draw_histogram 01E893,01E8A1 R11 drawn_counts bookkeeping_halfwords
-local test_mode_bookkeeping_draw_histogram 01E8DE R11 record backup_course_record   # the first course's (701F32): the reads after it are by its offset
+local test_mode_bookkeeping_draw_histogram 01E8DE R11 record bookkeeping_halfwords   # the first course's (701F32): the reads after it are by its offset
 local test_mode_bookkeeping_draw_histogram 01E8E5,01E925,01E92B,01E931,01E93A,01E962 R11 record
 local test_mode_bookkeeping_draw_histogram 01E870,01E87E,01E89E,01E8D3 R9 stages_left
 local test_mode_bookkeeping_draw_histogram 01E8E2,01E96A R9 records_left
@@ -8414,14 +8414,6 @@ elements race_record_words u32 ram
 # A race record's bytes as the link board's memory holds them (a byte in each halfword): link_copy_records_in 00E67C
 # on "movt.hb [R10+], [R11+]", the first 70 of each record and then 11 to the next (into 20FC00, or 21E000 in ISDN mode)
 elements race_record_bytes u8 ram
-# A course's record in the backup, the sound program's RAM (701F32, ten of them, and the copy at 701FAE): as
-# course_record, the car's model, the name's three letters and the time; course_records_update 00DF4D "mov.w [R12],
-# [R13+]" copies the model and the name as one word, 00DF51 "mov.h 4[R12], [R13+]" the time. Kept as halfwords, as
-# the bookkeeping is (bookkeeping_checksum sums it by halfwords, the link moves the records by halfwords into the race
-# records, where the race's fields read them: a demo race's racer_copy segment, attract.txt frame 1657): the model
-# and the first letter are the first one's two halves, as the V70 holds them on any processor
-field backup_course_record 00 model_and_initial u16   # the car's model (its low byte: negative, none) and the name's first letter
-field backup_course_record 02 name_rest u16           # the name's other two letters
 # players_not_ready: the host's racer_count (1F), then the players in race order after it
 local players_not_ready 00DED9,00DEE0,00DEE3 R0 race race_order_players
 # ======== memory reached through pointers (batch N2) ========
@@ -8577,8 +8569,6 @@ elements chip_test_results u8 ram     # the memory test's result for a chip (mem
 elements program_halfwords u16        # the program ROM as test_mode_memory_test_checksum sums it, a halfword at a time (000000-03FFF7 and 100000-1FEFFF)
 elements analog_positions u8 ram      # a control's position as the test mode reads it from the A/D converter (test_mode_analog_inputs, 20E710 on: the two wheels, gas pedals and brakes): test_mode_read_controls writes them, the volume adjustment reads them
 # The bookkeeping in the RAM the sound program shares (701F00 on): the TIME HISTOGRAM's counts and the courses' records
-struct backup_course_record 6 board   # a course's record as the backup keeps it (701F32 on, ten: AUSTRALIA to KENYA), laid out as course_record: load_course_records copies it into course_records, test_mode_bookkeeping_draw_histogram shows it; a negative model: none
-field backup_course_record 04 time u16        # in hundredths
 scoped global test_mode_blink_prompt 20E708 test_mode_prompt_text u32 test_mode_text_bytes   # test_mode_blink_address as the prompt pages use it: a text record of the ROM (test_mode_show_exit_prompt 01F2BC, test_mode_show_continue_prompt 01F2DE), not a cell
 elements tile_pixel_words u16 board   # a tile's pixels in video RAM, by its 16-bit words: four of 4 bits a word, a row of eight two of them (test_mode_set_up_colours writes the four solid tiles from 318020 a row at a time, its two words)
 # The scenes' own (route map, car select, ranking, name entry, attract)
@@ -8593,7 +8583,7 @@ elements item_place_words u16 ram     # a turntable scenery item's place as it w
 C00050 io ANALOG_INPUTS u8               # the A/D converter's first input, the rest a register every 2 bytes: a write starts the conversion and eight reads shift the reading out, bit 7 first (test_mode_read_controls, read_switches_and_analog: C00050 + 4 * the bank)
 701F14 io bookkeeping_games_a u16        # NUMBER OF GAME(S) A, B at 701F16: the games each seat started (game_mode_play by the screen's index, bookkeeping_increment16; test_mode_bookkeeping_draw_totals)
 701F24 io bookkeeping_histogram u16      # the TIME HISTOGRAM: how many games ended at PRE-STAGE, then STAGE 1-5 and COMPLETE, seven halfwords (stage_game_counts)
-701F32 io bookkeeping_course_records u16 # the courses' records, ten of 6 bytes (backup_course_record): the first one's model and initial
+701F32 io bookkeeping_course_records u16 # the courses' records, ten of 6 bytes laid out as course_record (AUSTRALIA to KENYA; a negative model: none), kept as halfwords as the bookkeeping is: the model and the first letter, the other two letters, the time in hundredths (load_course_records copies them into course_records, course_records_update writes them, test_mode_bookkeeping_draw_histogram shows them)
 701F02 io bookkeeping_coin_credits u16   # COIN CREDIT(S): the credits the coins gave (update_coins through bookkeeping_add16; test_mode_bookkeeping_draw_totals); the bookkeeping's first halfword (bookkeeping_copy, bookkeeping_checksum from here)
 701F04 io bookkeeping_service_credits u16  # SERVICE CREDIT(S) (update_coins through bookkeeping_add16; test_mode_bookkeeping_draw_totals)
 701F0A io bookkeeping_chute_b_coins u16  # COIN CHUTE B: the coins of seat B's first chute (insert_coin from 701F06 by the chute's entry; test_mode_bookkeeping_draw_totals)
@@ -8775,8 +8765,8 @@ local network_check 00D240 R12 r12 io    # wait_for_frame, the wait for the boar
 local network_check_isdn 00D2E6 R12 r12 io       # network_check_wait_isdn (then network_check_join)
 local network_check_five_ics 00D825 R12 r12 io   # network_check_four_ics (then the self-test byte again)
 # A course's record in course_records (20E300 + 6 * course: course_records_update 00DF23 "movea.b 300[R24](R8),
-# R12", the course record_course * 6), laid out as course_record (the ROM's defaults) and backup_course_record
-# (the backup's, 701F32), the name's three letters at 01-03: course_records_update writes the name as a byte and a
+# R12", the course record_course * 6), laid out as course_record (the ROM's defaults) and the backup's
+# (bookkeeping_course_records, 701F32), the name's three letters at 01-03: course_records_update writes the name as a byte and a
 # halfword (as the race record's record_name and record_name_rest) and copies the model and the name to the backup
 # as one word
 struct course_record_entry 6   # a course's record in course_records (20E300 + 6 * course) as course_records_update writes it, the name as a byte and a halfword (course_record_copy: the same record, as load_course_records copies it)
@@ -8846,7 +8836,7 @@ local race_background_update 0175BB,0175D4,0176B4,0176D4 R12 r12 object_tile_pag
 # game_mode_play waits for the screen's player in the host's race order (race_order_players, as race_cars_start)
 local game_mode_play 002F39,002F3D,002F48 R10 race race_order_players   # the host's race_copy race_order: "movz.bw [R10+], R0" (002F3D: past racer_count), "cmp.b R1, [R10+]" (002F48): each racer
 # The courses' records in work RAM (course_records, 20E300 on, ten of 6 bytes), laid out as course_record:
-# load_course_records fills them through R12 from the backup (backup_course_record) or the defaults
+# load_course_records fills them through R12 from the backup (bookkeeping_course_records) or the defaults
 # (default_course_records), a field at a time ("mov.b [R10+], [R12+]") or the model and name at once ("mov.w [R11+],
 # [R12+]" 001D9C)
 struct course_record_copy 6   # a course's record in course_records (20E300 + 6 * course) as load_course_records copies it, the name as three bytes (course_record_entry: the same record, as course_records_update writes it)

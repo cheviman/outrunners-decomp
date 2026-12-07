@@ -651,7 +651,7 @@ void lcd_race_info_update(void)
 		{
 			countdown_frames = 0u;
 			divux_pair(0x1Eu, &countdown, &countdown_frames);
-			copy_table(address_of(&screen->lcd_text[2]), lcd_countdown_bars[(countdown_frames + 2u) / 5u], 0xEu);
+			memcpy(&screen->lcd_text[2], lcd_countdown_bars[(countdown_frames + 2u) / 5u], 0xEu);
 			screen->lcd_text[9] = countdown + 0x31u;
 			return;
 		}
@@ -699,7 +699,7 @@ void lcd_race_info_update(void)
 		switch (current_object->lcd_race_info.page_step)
 		{
 		case 0:
-			copy_table(address_of(&screen->lcd_text[2]), lcd_speed_label, 0xEu);
+			memcpy(&screen->lcd_text[2], lcd_speed_label, 0xEu);
 			current_object->lcd_race_info.page_step++;
 			break;
 		case 1:
@@ -713,7 +713,7 @@ void lcd_race_info_update(void)
 		switch (current_object->lcd_race_info.page_step)
 		{
 		case 0:
-			copy_table(address_of(&screen->lcd_text[2]), lcd_maximum_label, 0xEu);
+			memcpy(&screen->lcd_text[2], lcd_maximum_label, 0xEu);
 			current_object->lcd_race_info.page_step++;
 			break;
 		case 1:
@@ -744,7 +744,7 @@ void lcd_race_info_update(void)
 			switch (current_object->lcd_race_info.page_step)
 			{
 			case 0:
-				copy_table(address_of(&screen->lcd_text[2]), lcd_speed_label, 0xEu);
+				memcpy(&screen->lcd_text[2], lcd_speed_label, 0xEu);
 				current_object->lcd_race_info.page_step++;
 				break;
 			case 1:
@@ -755,7 +755,7 @@ void lcd_race_info_update(void)
 			lcd_race_info_write_number(shown_speed, lcd_screen);
 			return;
 		}
-		copy_table(address_of(&screen->lcd_text[2]), lcd_order_label, 0xEu);
+		memcpy(&screen->lcd_text[2], lcd_order_label, 0xEu);
 		current_object->lcd_race_info.frames = 0u;
 		current_object->lcd_race_info.page_step++;
 		break;
@@ -783,7 +783,7 @@ void lcd_race_info_update(void)
 /* Writes the Time page's label on the LCD, then the time (lcd_race_info_time). */
 void lcd_race_info_time_page(void)
 {
-	copy_table(address_of(&screen->lcd_text[2]), lcd_time_label, 0xEu);
+	memcpy(&screen->lcd_text[2], lcd_time_label, 0xEu);
 	current_object->lcd_race_info.page_step++;
 	lcd_race_info_time();
 }
@@ -818,7 +818,7 @@ void lcd_race_info_time(void)
 /* Writes the Ave. page's label on the LCD, then the average speed (lcd_race_info_average). */
 void lcd_race_info_average_page(void)
 {
-	copy_table(address_of(&screen->lcd_text[2]), lcd_average_label, 0xEu);
+	memcpy(&screen->lcd_text[2], lcd_average_label, 0xEu);
 	current_object->lcd_race_info.page_step++;
 	lcd_race_info_average();
 }
@@ -888,7 +888,7 @@ void lcd_race_info_finish(void)
 	switch (current_object->state)
 	{
 	case 0:
-		copy_table(address_of(&screen->lcd_text[2]), lcd_finish_label, 0xEu);
+		memcpy(&screen->lcd_text[2], lcd_finish_label, 0xEu);
 		current_object->state++;
 		if (host_of(screen)->lcd_scroll == NULL && screen->lcd_scroll_spaces == 0u)
 			return;

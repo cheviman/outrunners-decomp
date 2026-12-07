@@ -3,7 +3,7 @@
  *    Description: the registers the whole program shares, the code calls through memory slots reach (by address), and the reset entry
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -12,7 +12,7 @@
 #include "game.h"
 
 uint32_t r12, r14, stack_pointer = 0x21F400u;
-struct object *current_object;
+union current_views current;
 struct car *player_car;
 struct screen *screen;
 

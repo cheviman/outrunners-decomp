@@ -506,7 +506,7 @@ void test_mode_memory_test(void)
 	interrupts_on();
 	test_mode_show_exit_prompt();
 	world->test_mode_routine = FUNCTION_test_mode_memory_test_run;
-	current_object = pointer_to(address_of(chip_result_place + 1));
+	current.chip_result = chip_result_place + 1;
 	test_mode_memory_test_run((uint16_t)failures);
 }
 
@@ -2028,7 +2028,7 @@ void test_mode_game_assignments_run(void)
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
-		current_object = pointer_to(address_of(&game->eeprom));
+		current.settings = &game->eeprom;
 		switch (world->test_mode_page_cursor)
 		{
 		case 0:
@@ -2077,7 +2077,7 @@ void test_mode_game_assignments_draw(uint32_t *p_character, uint32_t *p_difficul
 	uint16_t *cell = NULL, *row_cell = NULL;
 	uint32_t bar_length = 0;
 
-	current_object = pointer_to(address_of(&game->eeprom));
+	current.settings = &game->eeprom;
 	cell = &video->text_layer[TEXT_CELL(32, 5)];
 	colour = 0x64u;
 	digit_count = 2u;
@@ -2207,7 +2207,7 @@ void test_mode_game_assignments_exit(void)
 	const uint8_t *setting_places = NULL;
 
 	setting_places = game_assignments_setting_places;
-	current_object = pointer_to(address_of(&game->eeprom));
+	current.settings = &game->eeprom;
 	do
 	{
 		current_object = pointer_to(IN_PAGE(address_of(current_object), setting_places[0]));
@@ -2280,7 +2280,7 @@ void test_mode_coin_assignments_run(uint32_t item_count)
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
-		current_object = pointer_to(address_of(&game->eeprom));
+		current.settings = &game->eeprom;
 		switch (world->test_mode_page_cursor)
 		{
 		case 0:
@@ -2331,7 +2331,7 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours,
 	const uint8_t *line_text = NULL;
 	uint16_t *cell = NULL, *line_cell = NULL;
 
-	current_object = pointer_to(address_of(&game->eeprom));
+	current.settings = &game->eeprom;
 	cell = &video->text_layer[TEXT_CELL(32, 9)];
 	colours = 0x64u;
 	digit_count = 2u;
@@ -2483,7 +2483,7 @@ void test_mode_coin_assignments_manual_run(void)
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
-		current_object = pointer_to(address_of(&game->eeprom));
+		current.settings = &game->eeprom;
 		switch (world->test_mode_page_cursor)
 		{
 		case 0:
@@ -2526,7 +2526,7 @@ uint16_t test_mode_coin_assignments_manual_draw(uint32_t item_count)
 	uint16_t *cell = NULL;
 	uint32_t saved_leftover_coins = 0;
 
-	current_object = pointer_to(address_of(&game->eeprom));
+	current.settings = &game->eeprom;
 	cell = &video->text_layer[TEXT_CELL(23, 8)];
 	coins_for_credit = game->eeprom.settings.coins_per_credit;
 	item_count = (item_count & ~0xFFFFu) | 0x6464u;
@@ -2731,7 +2731,7 @@ void test_mode_network_assignments_start(void)
 	character = test_mode_clear_text();
 	text = network_assignments_page_text;
 	test_mode_draw_texts(character, text);
-	current_object = pointer_to(address_of(&game->eeprom));
+	current.settings = &game->eeprom;
 	if (game->eeprom.settings.stand_alone != 0u)
 	{
 		cell = &video->text_layer[TEXT_CELL(8, 12)];
@@ -2783,7 +2783,7 @@ void test_mode_network_assignments_run(void)
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
-		current_object = pointer_to(address_of(&game->eeprom));
+		current.settings = &game->eeprom;
 		switch (world->test_mode_page_cursor)
 		{
 		case 0:
@@ -2823,7 +2823,7 @@ uint16_t test_mode_network_assignments_draw(void)
 	const uint8_t *text = NULL;
 	uint16_t *cell = NULL;
 
-	current_object = pointer_to(address_of(&game->eeprom));
+	current.settings = &game->eeprom;
 	stand_alone_bit = game->eeprom.settings.stand_alone;
 	stand_alone_bit = stand_alone_bit & 1u;
 	text = communication_texts[stand_alone_bit];
@@ -3056,7 +3056,7 @@ uint16_t test_mode_bookkeeping_draw_totals(void)
 	total_games = game_count;
 	if (game_count == 0u)
 	{
-		current_object = pointer_to(address_of(bookkeeping_block));
+		current.bookkeeping = bookkeeping_block;
 		return games_a;
 	}
 	time_cell = &video->text_layer[TEXT_CELL(26, 20)];
@@ -3067,7 +3067,7 @@ uint16_t test_mode_bookkeeping_draw_totals(void)
 	test_mode_draw_minutes_seconds(time_cell, &longest_time, &time_cell);
 	time_cell = &video->text_layer[TEXT_CELL(26, 22)];
 	shortest_time = bookkeeping_block[17];
-	current_object = pointer_to(address_of(bookkeeping_block));
+	current.bookkeeping = bookkeeping_block;
 	test_mode_draw_minutes_seconds(time_cell, &shortest_time, &time_cell);
 	return shortest_time;
 }
@@ -3081,8 +3081,8 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 {
 	uint32_t carry = 0;
 	uint16_t character = 0, stage_games = 0, zero_character = 0;
-	uint32_t bar_blocks = 0, bar_scale = 0, car_then_time = 0, colour = 0, digit_count = 0, divisor = 0, games = 0, largest_count = 0, record = 0, records_left = 0, rest_time = 0, stages_left = 0;
-	uint16_t *bookkeeping_block = NULL, *drawn_counts = NULL, *stage_counts = NULL;
+	uint32_t bar_blocks = 0, bar_scale = 0, car_then_time = 0, colour = 0, digit_count = 0, divisor = 0, games = 0, largest_count = 0, records_left = 0, rest_time = 0, stages_left = 0;
+	uint16_t *bookkeeping_block = NULL, *drawn_counts = NULL, *record = NULL, *stage_counts = NULL;
 	const uint8_t *colour_name = NULL;
 	uint16_t *bar_cell = NULL, *cell = NULL, *number_cell = NULL, *row_cell = NULL;
 	const struct time_digit_step *digit_step = NULL;
@@ -3133,14 +3133,13 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 		cell += 64;
 	} while (stages_left != 0u);
 	row_cell = &video->text_layer[TEXT_CELL(19, 14)];
-	record = address_of(bookkeeping_block) + 0x32u;
+	record = bookkeeping_block + 25;
 	records_left = 0xAu;
 	do
 	{
-		car_then_time = (uint8_t)BACKUP_COURSE_RECORD(record)->model_and_initial;
-		record++;
+		car_then_time = (uint8_t)record[0];
 		if ((int8_t)car_then_time < 0)
-			record += 5u;
+			record += 3;
 		else
 		{
 			cell = row_cell;
@@ -3166,22 +3165,21 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 			character = (uint16_t)((character & ~0xFFu) | colour_name[1]);
 			cell++;
 			cell[0] = character;
-			character = (uint16_t)((character & ~0xFFu) | (uint8_t)(BACKUP_COURSE_RECORD(record - 0x1u)->model_and_initial >> 8u));
+			character = (uint16_t)((character & ~0xFFu) | (uint8_t)(record[0] >> 8u));
 			cell += 2;
 			cell[0] = character;
 			record++;
-			character = (uint16_t)((character & ~0xFFu) | (uint8_t)BACKUP_COURSE_RECORD(record - 0x2u)->name_rest);
+			character = (uint16_t)((character & ~0xFFu) | (uint8_t)record[0]);
+			cell++;
+			cell[0] = character;
+			character = (uint16_t)((character & ~0xFFu) | (uint8_t)(record[0] >> 8u));
 			cell++;
 			cell[0] = character;
 			record++;
-			character = (uint16_t)((character & ~0xFFu) | (uint8_t)(BACKUP_COURSE_RECORD(record - 0x3u)->name_rest >> 8u));
-			cell++;
-			cell[0] = character;
-			record++;
-			car_then_time = BACKUP_COURSE_RECORD(record - 0x4u)->time;
+			car_then_time = record[0];
 			zero_character = 0x6430u;
 			digit_step = time_digit_steps;
-			record += 2u;
+			record++;
 			cell += 2;
 			do
 			{
@@ -3197,7 +3195,7 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 		records_left--;
 		row_cell += 64;
 	} while (records_left != 0u);
-	current_object = pointer_to(address_of(bookkeeping_block));
+	current.bookkeeping = bookkeeping_block;
 	*p_last_character = car_then_time;
 	*p_cell = address_of(cell);
 }

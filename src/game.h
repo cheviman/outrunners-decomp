@@ -17,7 +17,8 @@
 
 /* registers the whole program shares */
 extern uint32_t r12, r14, stack_pointer;
-extern struct object *current_object;
+extern union current_views { struct object *object; struct eeprom_contents *settings; uint16_t *bookkeeping; uint8_t *chip_result; } current;
+#define current_object (current.object)
 extern struct car *player_car;
 extern struct screen *screen;
 
