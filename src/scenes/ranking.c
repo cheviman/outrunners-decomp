@@ -314,12 +314,12 @@ void ranking_course_banner_update(void)
 void ranking_record_start(void)
 {
 	uint8_t character_index = 0, initial = 0;
-	uint32_t characters_left = 0, record_offset = 0, record_time = 0, text_place = 0;
+	uint32_t characters_left = 0, record_offset = 0, record_time = 0;
 	uint8_t *initial_place = NULL;
-	struct object *object = NULL;
+	struct object *object = NULL, *text_place = NULL;
 	uint8_t second_initial = 0;
 
-	text_place = address_of(&current_object->list_data);
+	text_place = current_object;
 	record_offset = current_object->ranking_record.course;
 	record_offset = (uint8_t)(record_offset * 6u);
 	initial_place = pointer_to(course_records_ADDRESS + 0x1u + record_offset);
@@ -327,24 +327,20 @@ void ranking_record_start(void)
 	initial_place++;
 	if (initial == 0x2Du)
 		initial = 0x2Eu;
-	OBJECT(text_place - 0x80u)->ranking_record.text[0] = initial;
+	text_place->ranking_record.text[0] = initial;
 	second_initial = initial_place[0];
 	initial_place++;
 	initial = second_initial;
-	text_place++;
 	if (initial == 0x2Du)
 		initial = 0x2Eu;
-	OBJECT(text_place - 0x81u)->ranking_record.text[1] = initial;
+	text_place->ranking_record.text[1] = initial;
 	initial = initial_place[0];
-	text_place++;
 	if (initial == 0x2Du)
 		initial = 0x2Eu;
-	OBJECT(text_place - 0x82u)->ranking_record.text[2] = initial;
-	text_place++;
-	OBJECT(text_place - 0x83u)->ranking_record.text[3] = 0u;
+	text_place->ranking_record.text[2] = initial;
+	text_place->ranking_record.text[3] = 0u;
 	record_time = game->course_record_times[record_offset >> 1];
-	text_place++;
-	time_to_text(record_time, text_place);
+	time_to_text(record_time, &text_place->ranking_record.text[4]);
 	characters_left = 0xBu;
 	character_index = 0u;
 	do

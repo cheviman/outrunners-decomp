@@ -1985,17 +1985,13 @@ scoped object place_number 10 frames u8
 scoped object place_number 12 blink_timer u8
 scoped object lap_timer 0A checkpoints u8
 scoped object lap_timer 10 split_frames u16
-scoped object lap_timer 80 text_x u16
-scoped object lap_timer 82 text_y u16
-scoped object lap_timer 84 text_attribute u16
+scoped object lap_timer 80 text time_text   # the lap's time, drawn with draw_text
 scoped object start_message 10 frames u8
 scoped object extend_time_message 10 frames u8
 scoped object extend_time_message 12 blink u8
 scoped object goal 10 timer u16
 scoped object goal 1C position s16
-scoped object goal 80 text_x u16
-scoped object goal 82 text_y u16
-scoped object goal 84 text_attribute u16
+scoped object goal 80 text time_text   # the finish time, drawn with draw_text
 scoped object race_result 10 frames u16
 scoped object branch_arrow 10 leave_segment u16
 scoped object branch_arrow 18 palette_list u32 object_palette_steps
@@ -2012,6 +2008,7 @@ scoped object checkpoint_board 18 checkpoint_count u32 checkpoint_counts
 scoped object checkpoint_board 1C leader_time u16
 scoped object checkpoint_board 80 car_sprites u32[8]   # each player's small car image (checkpoint_board_car_sprites by the car the player chose: state 0): its animation in the low half, its palette in the high one
 scoped object checkpoint_board A0 row_offsets u16[8]   # how far each row is slid, by its player (100 as it comes in, 10 less a frame)
+scoped object checkpoint_board B0 row_times row_time[8]   # each row's time text, by its player (time_to_text, checkpoint_board_gap_time)
 scoped object race_car_occupant 09 occupant u8
 scoped object race_car_occupant 0A body_back u8
 scoped object race_car_occupant 14 car u16 object.race_car
@@ -2268,14 +2265,8 @@ scoped object name_entry 12 spin_frames u16
 scoped object name_entry 2C wheel_angle u16
 scoped object name_entry 98 turn_steps s8
 scoped object name_entry 99 turn_delay s8
-scoped object name_entry 9A name_x u16
-scoped object name_entry 9C name_y u16
-scoped object name_entry 9E name_attribute u16
-scoped object name_entry A0 name u8[4]   # the letters entered (read and cleared as one word: AS32; its bytes 1-2 are the record's record_name_rest)
-scoped object name_entry A4 time_x u16
-scoped object name_entry A6 time_y u16
-scoped object name_entry A8 time_attribute u16
-scoped object name_entry AA time_text u8
+scoped object name_entry 9A name name_text   # the letters entered (read and cleared as one word: AS32; letters 1-2 are the record's record_name_rest)
+scoped object name_entry A4 time time_text   # the player's time
 scoped object name_entry_letter 09 index u8
 scoped object name_entry_letter 12 spin_frames u16
 scoped object name_entry_letter 1C width_factor s32
@@ -5602,7 +5593,7 @@ local lap_timer_update 00C442,00C54C R0 checkpoint_signal
 local lap_timer_update 00C4D3,00C4E0,00C4FC,00C50A R0 lap_time
 local lap_timer_update 00C527,00C52B,00C52E,00C531 R0 checkpoint_signal
 local lap_timer_update 00C4C0,00C4EA,00C4F6 R1 checkpoints
-local lap_timer_update 00C4B8 R10 time_text
+local lap_timer_update 00C4B8 R10 time_text object_text_characters
 local lap_timer_update 00C4B3,00C541 R19 text
 local lap_timer_update 00C45C R9 animation
 local stage_indicator_start 00C553 R9 animation
@@ -5681,7 +5672,7 @@ param checkpoint_board_leader_time R0 time
 param checkpoint_board_leader_time R1 player
 local checkpoint_board_leader_time 00CE9C R10 time_text
 param time_to_text_thousandths R0 time
-param time_to_text_thousandths R10 text
+param time_to_text_thousandths R10 text object_text_characters
 param time_to_text R0 time
 param time_to_text R10 text object_text_characters
 local time_to_text 00CEB2,00CEB5,00CEBE,00CEC1,00CECF,00CED2,00CEDB,00CEDE R1 digit
@@ -8696,6 +8687,18 @@ elements music_fade_delays u8 board           # byte 18 of a screen's first musi
 elements lcd_characters u8 ram                # the LCD's text (screen lcd_text, F10 on), a character each: lcd_race_info_update writes the order page's car numbers from F18
 elements settings_words u16 ram               # the settings (20E600 on) as the EEPROM holds them, a word each (eeprom_read_settings "mov.h R0, [R11+]" 00034C, eeprom_write_settings "mov.h [R10+], R0" 0003AD)
 # The time digits (time_digits_draw): three records of 8 bytes in the object, the units at 80, the tens at 88, the hundreds at 90
+struct time_text E          # a time as an object draws it (draw_text_at): its place, its attribute, then the characters
+field time_text 00 x u16
+field time_text 02 y u16
+field time_text 04 attribute u16
+field time_text 06 characters u8[8]   # time_to_text's M'SS"HH, closed by 0
+struct name_text A          # the name entry's letters as it draws them (draw_text_at): its place, its attribute, the letters
+field name_text 00 x u16
+field name_text 02 y u16
+field name_text 04 attribute u16
+field name_text 06 letters u8[4]
+struct row_time 8          # a row's time on the checkpoint board, as draw_text_at draws it
+field row_time 00 characters u8[8]
 struct time_digit 8           # a digit of the time (time_digits units_flip-units_remaining, tens_..., hundreds_...)
 field time_digit 00 flip s8               # 0 still; 1 squeezing shut (the width 40 less a frame), FF opening again as the new digit
 field time_digit 01 digit u8              # the digit shown

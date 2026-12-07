@@ -1167,6 +1167,27 @@ enum board_device
 
 /* the game's structures in work RAM */
 #pragma pack(push, 1)
+struct time_text
+{
+	uint16_t x;
+	uint16_t y;
+	uint16_t attribute;
+	uint8_t characters[0x8];
+};
+
+struct row_time
+{
+	uint8_t characters[0x8];
+};
+
+struct name_text
+{
+	uint16_t x;
+	uint16_t y;
+	uint16_t attribute;
+	uint8_t letters[0x4];
+};
+
 struct time_digit
 {
 	int8_t flip;
@@ -1464,7 +1485,7 @@ struct object
 			uint8_t pad_1E[0x62];
 			uint32_t car_sprites[0x8];
 			uint16_t row_offsets[0x8];
-			uint8_t pad_B0[0x40];
+			struct row_time row_times[0x8];
 			uint8_t row_steps[0x8];
 		} checkpoint_board;
 		struct
@@ -1677,9 +1698,7 @@ struct object
 			uint8_t pad_12[0xA];
 			int16_t position;
 			uint8_t pad_1E[0x62];
-			uint16_t text_x;
-			uint16_t text_y;
-			uint16_t text_attribute;
+			struct time_text text;
 		} goal;
 		struct
 		{
@@ -1762,9 +1781,7 @@ struct object
 			uint8_t pad_0B[0x5];
 			uint16_t split_frames;
 			uint8_t pad_12[0x6E];
-			uint16_t text_x;
-			uint16_t text_y;
-			uint16_t text_attribute;
+			struct time_text text;
 		} lap_timer;
 		struct
 		{
@@ -1829,14 +1846,8 @@ struct object
 			uint8_t pad_2E[0x6A];
 			int8_t turn_steps;
 			int8_t turn_delay;
-			uint16_t name_x;
-			uint16_t name_y;
-			uint16_t name_attribute;
-			uint8_t name[0x4];
-			uint16_t time_x;
-			uint16_t time_y;
-			uint16_t time_attribute;
-			uint8_t time_text;
+			struct name_text name;
+			struct time_text time;
 		} name_entry;
 		struct
 		{
@@ -4691,6 +4702,9 @@ _Static_assert(sizeof(struct race_car_spray) == 0x10, "struct race_car_spray has
 _Static_assert(sizeof(struct bookkeeping_count16) == 0x7E, "struct bookkeeping_count16 has the size of the board's memory");
 _Static_assert(sizeof(struct bookkeeping_count32) == 0x80, "struct bookkeeping_count32 has the size of the board's memory");
 _Static_assert(sizeof(struct bookkeeping_count8) == 0x7D, "struct bookkeeping_count8 has the size of the board's memory");
+_Static_assert(sizeof(struct time_text) == 0xE, "struct time_text has the size of the game's blocks");
+_Static_assert(sizeof(struct name_text) == 0xA, "struct name_text has the size of the game's blocks");
+_Static_assert(sizeof(struct row_time) == 0x8, "struct row_time has the size of the game's blocks");
 _Static_assert(sizeof(struct time_digit) == 0x8, "struct time_digit has the size of the game's blocks");
 _Static_assert(sizeof(struct backed_up_setting) == 0x3D, "struct backed_up_setting has the size of the game's blocks");
 _Static_assert(sizeof(struct bookkeeping_block) == 0x7E, "struct bookkeeping_block has the size of the board's memory");
@@ -4904,6 +4918,9 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define MUSIC_FADE_DELAYS(address) ((uint8_t *)board_byte(address))
 #define LCD_CHARACTERS(address) ((uint8_t *)ram(address))
 #define SETTINGS_WORDS(address) ((uint16_t *)ram(address))
+#define TIME_TEXT(address) ((struct time_text *)ram(address))
+#define NAME_TEXT(address) ((struct name_text *)ram(address))
+#define ROW_TIME(address) ((struct row_time *)ram(address))
 #define TIME_DIGIT(address) ((struct time_digit *)ram(address))
 #define TESTED_WORK_RAM_WORDS(address) ((uint32_t *)ram(address))
 #define TESTED_BOARD_RAM_HALFWORDS(address) ((uint16_t *)board(address))

@@ -528,8 +528,8 @@ void branch_arrow_update(void);
 void checkpoint_board_update(void);
 void checkpoint_board_draw_row(uint32_t player);
 void checkpoint_board_leader_time(uint32_t time, uint32_t player);
-void time_to_text_thousandths(uint32_t time, uint32_t text);
-void time_to_text(uint32_t time, uint32_t text);
+void time_to_text_thousandths(uint32_t time, uint8_t *text);
+void time_to_text(uint32_t time, uint8_t *text);
 void checkpoint_board_gap_time(uint32_t time, uint32_t player);
 
 /* race/link.c: the link between the cabinets: the ISDN connection, the network check at boot, the race's entries and progress, the course records, the records sent and received */

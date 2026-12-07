@@ -409,9 +409,9 @@ void lap_timer_update(void)
 		current_object->y = 0x16u;
 		animation_start(animation);
 		object = current_object;
-		object->lap_timer.text_x = 0xF8u;
-		object->lap_timer.text_y = 0xEu;
-		object->lap_timer.text_attribute = 0x90u;
+		object->lap_timer.text.x = 0xF8u;
+		object->lap_timer.text.y = 0xEu;
+		object->lap_timer.text.attribute = 0x90u;
 		current_object->lap_timer.checkpoints = host_of(screen)->race_copy->state.stage_count;
 		current_object->state++;
 		return;
@@ -425,7 +425,7 @@ void lap_timer_update(void)
 			draw_object(lap_time);
 			return;
 		}
-		current_object->lap_timer.text_attribute = 0x90u;
+		current_object->lap_timer.text.attribute = 0x90u;
 		current_object->state--;
 	case 1:
 		for (;;)
@@ -444,8 +444,8 @@ void lap_timer_update(void)
 			checkpoint_time = player_car->checkpoint_time;
 			player_car->checkpoint_time = lap_time;
 			lap_time -= checkpoint_time;
-			time_to_text(lap_time, time_text);
-			current_object->lap_timer.text_attribute = 0xB0u;
+			time_to_text(lap_time, pointer_to(time_text));
+			current_object->lap_timer.text.attribute = 0xB0u;
 			current_object->lap_timer.split_frames = 0xB4u;
 			device_write8(EVENT_CODE, screen->index * 2u + (~screen->current_stage_level & 1u) + 8u);
 			split_frames = current_object->lap_timer.split_frames;
@@ -457,11 +457,11 @@ void lap_timer_update(void)
 				draw_object(lap_time);
 				return;
 			}
-			current_object->lap_timer.text_attribute = 0x90u;
+			current_object->lap_timer.text.attribute = 0x90u;
 			current_object->state--;
 		}
 		lap_time = player_car->race_time / 0xAu - player_car->checkpoint_time;
-		time_to_text(lap_time, time_text);
+		time_to_text(lap_time, pointer_to(time_text));
 		draw_text(pointer_to(text));
 		draw_object(lap_time);
 		return;
@@ -890,8 +890,8 @@ void goal_update(void)
 {
 	uint8_t dj_message = 0;
 	uint16_t sound_code = 0;
-	uint32_t animation = 0, finish_time = 0, object = 0, time_text = 0;
-	struct object *result_object = NULL;
+	uint32_t animation = 0, finish_time = 0, time_text = 0;
+	struct object *object = NULL, *result_object = NULL;
 	const struct song_title_record *song_title = NULL;
 	const struct sprite_text_record *text = NULL;
 	uint16_t timer = 0, title_timer = 0, result_timer = 0, show_timer = 0;
@@ -914,15 +914,12 @@ void goal_update(void)
 		current_object->palette = 0x4Cu;
 		current_object->x = 0xA0u;
 		current_object->y = 0x90u;
-		object = address_of(&current_object->list_data);
-		OBJECT(object - 0x80u)->goal.text_x = 0xB0u;
-		object += 2u;
-		OBJECT(object - 0x82u)->goal.text_y = 0x30u;
-		object += 2u;
-		OBJECT(object - 0x84u)->goal.text_attribute = 0x90u;
+		object = current_object;
+		object->goal.text.x = 0xB0u;
+		object->goal.text.y = 0x30u;
+		object->goal.text.attribute = 0x90u;
 		finish_time = screen->progress.checkpoint_times_by_player[screen->player + 0x28u];
-		object += 2u;
-		time_to_text(finish_time, object);
+		time_to_text(finish_time, &object->goal.text.characters[0]);
 		dj_message = 0x34u;
 		if (screen->place != 0u)
 			dj_message = 0x35u;
@@ -1443,12 +1440,12 @@ void checkpoint_board_leader_time(uint32_t time, uint32_t player)
 	uint32_t time_text = 0;
 
 	time_text = address_of(current_object) + 0xB0u + player * 2u * 4u;
-	time_to_text(time, time_text);
+	time_to_text(time, pointer_to(time_text));
 }
 
 /* Unused: time_to_text for a time in thousandths of a second: R0 / 10 (into hundredths), then
    time_to_text at R10 (it runs on into it). */
-void time_to_text_thousandths(uint32_t time, uint32_t text)
+void time_to_text_thousandths(uint32_t time, uint8_t *text)
 {
 	time = time / 0xAu;
 	time_to_text(time, text);
@@ -1456,33 +1453,33 @@ void time_to_text_thousandths(uint32_t time, uint32_t text)
 
 /* Writes the time R0 (hundredths of a second) as M'SS"HH, closed by 0, at R10. Used by lap_timer, goal,
    checkpoint_board, 001EC2 and 00270C. */
-void time_to_text(uint32_t time, uint32_t text)
+void time_to_text(uint32_t time, uint8_t *text)
 {
 	uint32_t digit = 0;
 
-	text += 7u;
-	OBJECT_TEXT_CHARACTERS(text)[0] = 0u;
+	text += 7;
+	text[0] = 0u;
 	digit = 0u;
 	divx_pair(0xAu, &time, &digit);
 	text--;
-	OBJECT_TEXT_CHARACTERS(text)[0] = digit + 0x30u;
+	text[0] = digit + 0x30u;
 	digit = 0u;
 	divx_pair(0xAu, &time, &digit);
 	text--;
-	OBJECT_TEXT_CHARACTERS(text)[0] = digit + 0x30u;
+	text[0] = digit + 0x30u;
 	text--;
-	OBJECT_TEXT_CHARACTERS(text)[0] = 0x22u;
+	text[0] = 0x22u;
 	digit = 0u;
 	divx_pair(0xAu, &time, &digit);
 	text--;
-	OBJECT_TEXT_CHARACTERS(text)[0] = digit + 0x30u;
+	text[0] = digit + 0x30u;
 	digit = 0u;
 	divx_pair(6u, &time, &digit);
 	text--;
-	OBJECT_TEXT_CHARACTERS(text)[0] = digit + 0x30u;
+	text[0] = digit + 0x30u;
 	text--;
-	OBJECT_TEXT_CHARACTERS(text)[0] = 0x27u;
-	OBJECT_TEXT_CHARACTERS(text)[-1] = time + 0x30u;
+	text[0] = 0x27u;
+	text[-1] = time + 0x30u;
 }
 
 /* Writes how far behind the first player R1 passed (R0, hundredths) into its row text, as time_to_text
