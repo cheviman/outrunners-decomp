@@ -5791,16 +5791,15 @@ local race_progress_update 00DC6F,00DCB7 R4 ahead_player
 local race_progress_update 00DBFC R5 branch
 local race_progress_update 00DD3B,00DD5C R5 checkpoint_offset
 local race_progress_update 00DC83,00DCB7 R6 next_player
+local race_progress_update 00DC65 R0 racer_count
 local race_progress_update 00DC68 t1 racer_total
 local race_progress_update 00DCB7 t1 swapped_player
 local race_progress_update 00DC7A,00DCBA R13 ahead_race
-local race_progress_update 00DCCA,00DCCE R13 order_place
-local race_progress_update 00DCD4,00DD04 R13 order_place race_order_players   # past race_order (20): the next racer's byte
+local race_progress_update 00DCCA,00DCCE,00DCD4,00DD04 R13 order_place race_order_players   # past race_order (20): the next racer's byte
 local race_progress_update 00DBA4 R2 checked_race
 local race_progress_update 00DB88,00DB8C R19 host_order
 local race_progress_update 00DBC8 R15 passing_race
-local race_progress_update 00DC61,00DC65 R16 sort_place
-local race_progress_update 00DC6F,00DC83 R16 sort_place race_order_players   # past race_order (20): the next racer's byte
+local race_progress_update 00DC61,00DC65,00DC6F,00DC83 R16 sort_place race_order_players   # past race_order (20): the next racer's byte
 local race_progress_update 00DB8C R9 host_racer_count
 local race_progress_update 00DB8F R1 host_pass_count
 param race_progress_update R12 host_record
@@ -8431,8 +8430,7 @@ elements race_record_bytes u8 ram
 field backup_course_record 00 model_and_initial u16   # the car's model (its low byte: negative, none) and the name's first letter
 field backup_course_record 02 name_rest u16           # the name's other two letters
 # players_not_ready: the host's racer_count (1F), then the players in race order after it
-local players_not_ready 00DED9 R0 race
-local players_not_ready 00DEE0,00DEE3 R0 race race_order_players
+local players_not_ready 00DED9,00DEE0,00DEE3 R0 race race_order_players
 # ======== memory reached through pointers (batch N2) ========
 # The video side (video.c, palettes.c, unpack.c, text.c, main.c, interrupts.c): what their pointers reach.
 # The screen's block: the two rings of sound requests after their places (queue_sound and the unused
@@ -8557,7 +8555,7 @@ elements fade_objects u32 ram object
 # A race's racers (the race record's racer_count, then race_order: a player each), a byte at a time: screen
 # traffic_racer_list (host_record + 1F) for traffic_spawner_update (013867 "movz.bw [R10+], R9", 01386A "movz.bw
 # [R10+], R0"), car_radio_start's walk from the host record (018F88, 018F90)
-local car_radio_start 018F88,018F90 R10 race racer_numbers   # past the count: the racers
+local car_radio_start 018F81,018F88,018F90 R10 race racer_numbers   # past the count: the racers
 # The stretches of road the race's players see (screen + F84: visible_stretch_count, then each stretch's top and
 # bottom), a halfword at a time: traffic_spawner_update 013886 "mov.h R8, [R11+]", traffic_out_of_view 013D31
 # "cmp.h [R10+], R0"
@@ -8659,9 +8657,9 @@ handback draw_object_from_road_edge_unshifted R10 sprite_entry sprite_words
 # The players in race order (race race_order, 20 on): race_cars_start, checkpoint_board_update and player_car_check_place
 # (from host_record + 1F: the count, then the players), player_car_build_hit_boxes, lcd_race_info_update walk them
 elements race_order_players u8 ram            # a race record's players in race order, a byte each (race race_order)
-local race_cars_start 009597,0095A0 R10 race race_order_players   # "movz.bw [R10+], R0" (009597: past racer_count), "movz.bw [R10+], R1" (0095A0): each racer
-local checkpoint_board_update 00CBDF,00CBE2 R10 race race_order_players   # the same walk (00CBDF past racer_count, 00CBE2 each racer)
-local player_car_check_place 007462 R10 race race_order_players   # "movz.bw [R10+], R9" (007462): past racer_count, then the players by place ([R10](R9))
+local race_cars_start 009590,009597,0095A0 R10 race race_order_players   # "movz.bw [R10+], R0" (009597: past racer_count), "movz.bw [R10+], R1" (0095A0): each racer
+local checkpoint_board_update 00CBD8,00CBDF,00CBE2 R10 race race_order_players   # the same walk (00CBDF past racer_count, 00CBE2 each racer)
+local player_car_check_place 00745B,007462 R10 race race_order_players   # "movz.bw [R10+], R9" (007462): past racer_count, then the players by place ([R10](R9))
 local player_car_build_hit_boxes 012238,01225D R10 racer_list race_order_players   # "movea.b 20[308[R25]], R10" then "movz.bw [R10+], R1" (01225D)
 # The cars' hit boxes (screen + 514 on, 12 bytes each, and the screen's car's own from 5AE): player_car_write_hit_box
 # writes a box from its record on (R11 two bytes in), player_car_build_hit_boxes the player before it
@@ -8854,7 +8852,7 @@ local goal_actor_rider_place entry R12 r12 race_car_rider   # its places by view
 # race_background_update's list of tile pages, in the object (+2C), built through R12
 local race_background_update 0175BB,0175D4,0176B4,0176D4 R12 r12 object_tile_pages   # "mov.w R10, R12" (the list), then "mov.w R1, [R12+]" a page at a time; "not.w #0, [R12]" closes it
 # game_mode_play waits for the screen's player in the host's race order (race_order_players, as race_cars_start)
-local game_mode_play 002F3D,002F48 R10 race race_order_players   # the host's race_copy race_order: "movz.bw [R10+], R0" (002F3D: past racer_count), "cmp.b R1, [R10+]" (002F48): each racer
+local game_mode_play 002F39,002F3D,002F48 R10 race race_order_players   # the host's race_copy race_order: "movz.bw [R10+], R0" (002F3D: past racer_count), "cmp.b R1, [R10+]" (002F48): each racer
 # The courses' records in work RAM (course_records, 20E300 on, ten of 6 bytes), laid out as course_record:
 # load_course_records fills them through R12 from the backup (backup_course_record) or the defaults
 # (default_course_records), a field at a time ("mov.b [R10+], [R12+]") or the model and name at once ("mov.w [R11+],

@@ -807,3 +807,9 @@ memory.STATE_WALK_HANDBACKS = True
 # step 7 (c): a race car's riders keep their car as the low half of its address, in their own page
 memory.RAM_FIELDS |= frozenset(("object.race_car_occupant.car", "object.rider_gesture.car"))
 memory.STATE_LOW_LINKS = frozenset(("object.race_car_occupant.car", "object.rider_gesture.car"))
+# step 7 (d): more links into the state kept as pointers
+memory.RAM_FIELDS |= frozenset(("screen.leader_record", "screen.traffic_racer_list", "car.window_record",
+                                "object.checkpoint_board.passing_order", "object.checkpoint_board.checkpoint_count",
+                                "object.stage_result_line.place_address", "object.car_select_entries.race_order",
+                                "object.lcd_race_info.order_list", "object.palette_fade.colour_place",
+                                "object.palette_fade.difference_place", "object.road_tiles_change.flag"))

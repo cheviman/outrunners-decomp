@@ -3,7 +3,7 @@
  *    Description: the cabinets' LCD: its driver and the race's information on it
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -656,7 +656,7 @@ void lcd_race_info_update(void)
 			return;
 		}
 		current_object->lcd_race_info.racer_count = host_of(screen)->host_record->racer_count;
-		current_object->lcd_race_info.order_list = address_of(host_of(screen)->host_record) + 0x20u;
+		host_of(current_object)->lcd_race_info.order_list = &host_of(screen)->host_record->race_order[0];
 		current_object->lcd_race_info.page_frames = 0x96u;
 		current_object->state++;
 		current_object->lcd_race_info.page_step = 0u;
@@ -763,7 +763,7 @@ void lcd_race_info_update(void)
 		break;
 	}
 	text_place = &screen->lcd_text[8];
-	order_list = pointer_to(current_object->lcd_race_info.order_list);
+	order_list = host_of(current_object)->lcd_race_info.order_list;
 	racers_left = current_object->lcd_race_info.racer_count;
 	do
 	{

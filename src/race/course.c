@@ -53,7 +53,7 @@ void player_car_extend_course(void)
 	if (player_car->at_fork == 0u)
 	{
 		window_offset = player_car->window_offset;
-		player_car->window_record = PAGE_ADD(address_of(&screen->road_segments[0]), window_offset);
+		host_of(player_car)->window_record = pointer_to(PAGE_ADD(address_of(&screen->road_segments[0]), window_offset));
 		player_car->build_end_offset = (window_offset + 0xD00u) & 0xFFFu;
 		if (player_car->build_offset != player_car->build_end_offset)
 		{

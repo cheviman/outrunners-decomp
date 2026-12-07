@@ -3,7 +3,7 @@
  *    Description: the screen's car each frame: its place, the view, the rivals' warning, the crash physics
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -74,7 +74,7 @@ void player_car_update(void)
 			host_of(player_car)->object = current_object;
 			player_car_start_course();
 			start_record = &screen->road_segments[0];
-			player_car->window_record = address_of(start_record);
+			host_of(player_car)->window_record = start_record;
 			grid_segment = 0x10u;
 			player_car->window_segment = 0u;
 			grid_place = screen->places[screen->player];
@@ -573,8 +573,9 @@ void player_car_check_place(void)
 	uint32_t zero = 0, carry = 0;
 	uint8_t sound = 0;
 	uint16_t distance_across = 0;
-	uint32_t ahead_player = 0, behind_place = 0, behind_player = 0, last_place = 0, last_player = 0, leader_player = 0, place = 0, race = 0;
+	uint32_t ahead_player = 0, behind_place = 0, behind_player = 0, last_place = 0, last_player = 0, leader_player = 0, place = 0;
 	struct race *leader_race = NULL, *passed_race = NULL;
+	uint8_t *race = NULL;
 	struct screen_lamps *lamp = NULL;
 	uint8_t old_place = 0;
 
@@ -589,7 +590,7 @@ void player_car_check_place(void)
 		screen->ahead_player = ahead_player;
 		screen->behind_player = behind_player;
 		leader_race = &game->race_copies[leader_player];
-		screen->leader_record = address_of(leader_race);
+		host_of(screen)->leader_record = leader_race;
 		host_of(screen)->last_record = &game->race_copies[last_player];
 		host_of(screen)->ahead_record = &game->race_copies[ahead_player];
 		host_of(screen)->behind_record = &game->race_copies[behind_player];
@@ -597,12 +598,12 @@ void player_car_check_place(void)
 		screen->progress.leader_stage = leader_race->state.stage;
 		return;
 	}
-	race = address_of(host_of(screen)->host_record) + 0x1Fu;
-	last_place = RACE(race - 0x1Fu)->racer_count;
+	race = &host_of(screen)->host_record->racer_count;
+	last_place = race[0];
 	last_place = (uint8_t)(last_place - 1u);
 	race++;
-	last_player = RACE_ORDER_PLAYERS(race)[(int32_t)last_place];
-	leader_player = RACE_ORDER_PLAYERS(race)[0];
+	last_player = race[(int32_t)last_place];
+	leader_player = race[0];
 	place = screen->places[screen->player];
 	if (place == 0u)
 	{
@@ -635,14 +636,14 @@ void player_car_check_place(void)
 		place = (uint8_t)(place - 1u);
 	if (behind_place != last_place)
 		behind_place = (uint8_t)(behind_place + 1u);
-	ahead_player = RACE_ORDER_PLAYERS(race)[(int32_t)place];
-	behind_player = RACE_ORDER_PLAYERS(race)[(int32_t)behind_place];
+	ahead_player = race[(int32_t)place];
+	behind_player = race[(int32_t)behind_place];
 	screen->leader_player = leader_player;
 	screen->last_player = last_player;
 	screen->ahead_player = ahead_player;
 	screen->behind_player = behind_player;
 	leader_race = &game->race_copies[leader_player];
-	screen->leader_record = address_of(leader_race);
+	host_of(screen)->leader_record = leader_race;
 	host_of(screen)->last_record = &game->race_copies[last_player];
 	host_of(screen)->ahead_record = &game->race_copies[ahead_player];
 	host_of(screen)->behind_record = &game->race_copies[behind_player];

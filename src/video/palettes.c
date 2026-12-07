@@ -3,7 +3,7 @@
  *    Description: the palettes: the boot's, the stages', the upload queue, the screen fades and the palette fades
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -439,8 +439,8 @@ struct object *start_palette_fade(uint8_t blocks, uint8_t period, const uint16_t
 	object->palette_fade.period = period;
 	host_of(object)->palette_fade.from = from;
 	host_of(object)->palette_fade.to = to;
-	object->palette_fade.colour_place = address_of(&object->width_scale);
-	object->palette_fade.difference_place = address_of(object) + 0x54u;
+	host_of(object)->palette_fade.colour_place = &object->width_scale;
+	host_of(object)->palette_fade.difference_place = pointer_to(address_of(object) + 0x54u);
 	object->palette_fade.colours_left = 0x10u;
 	return object;
 }
@@ -457,8 +457,8 @@ void palette_fade_prepare(void)
 
 	from = host_of(current_object)->palette_fade.from;
 	to = host_of(current_object)->palette_fade.to;
-	r12 = current_object->palette_fade.colour_place;
-	difference_place = pointer_to(current_object->palette_fade.difference_place);
+	r12 = address_of(host_of(current_object)->palette_fade.colour_place);
+	difference_place = host_of(current_object)->palette_fade.difference_place;
 	from_colour = from[0];
 	to_colour = to[0];
 	PALETTE_FADE_COLOURS(r12)[0] = from_colour;
@@ -483,8 +483,8 @@ void palette_fade_prepare(void)
 	}
 	host_of(current_object)->palette_fade.from = from;
 	host_of(current_object)->palette_fade.to = to;
-	current_object->palette_fade.colour_place = r12;
-	current_object->palette_fade.difference_place = address_of(difference_place);
+	host_of(current_object)->palette_fade.colour_place = pointer_to(r12);
+	host_of(current_object)->palette_fade.difference_place = difference_place;
 }
 
 /* Every period frames (delay; start_palette_fade staggers the first) moves each of the 16 colours one

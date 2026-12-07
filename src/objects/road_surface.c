@@ -3,7 +3,7 @@
  *    Description: the road's surface drawn line by line, and its tiles' changes
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -120,7 +120,7 @@ void road_surface_update(void)
 		object = start_object();
 		object->road_tiles_change.table_half = 1u;
 		host_of(object)->road_tiles_change.road = current_object;
-		object->road_tiles_change.flag = address_of(&current_object->car_colour);
+		host_of(object)->road_tiles_change.flag = &current_object->road_surface.second_tiles_flag;
 		host_of(object)->road_tiles_change.data = road_tiles_change_second_data;
 		object->handler = FUNCTION_road_tiles_change_update;
 		return;
@@ -132,7 +132,7 @@ void road_surface_update(void)
 		object = start_object();
 		object->road_tiles_change.table_half = 1u;
 		host_of(object)->road_tiles_change.road = current_object;
-		object->road_tiles_change.flag = address_of(&current_object->car_colour);
+		host_of(object)->road_tiles_change.flag = &current_object->road_surface.second_tiles_flag;
 		host_of(object)->road_tiles_change.data = road_tiles_change_second_data;
 		object->handler = FUNCTION_road_tiles_change_update;
 		return;
@@ -812,7 +812,7 @@ void road_surface_start_tiles_change(void)
 	object = start_object();
 	object->road_tiles_change.table_half = 0u;
 	host_of(object)->road_tiles_change.road = current_object;
-	object->road_tiles_change.flag = address_of(&current_object->car);
+	host_of(object)->road_tiles_change.flag = &current_object->road_surface.first_tiles_flag;
 	host_of(object)->road_tiles_change.data = road_tiles_change_first_data;
 	object->handler = FUNCTION_road_tiles_change_update;
 }
@@ -928,7 +928,7 @@ void road_tiles_change_update(void)
 		} while (byte_count != 0u);
 		current_object->state++;
 	case 3:
-		if (TILES_CHANGE_FLAGS(current_object->road_tiles_change.flag)[0] != 0u)
+		if (host_of(current_object)->road_tiles_change.flag[0] != 0u)
 			return;
 		source_slot = &current_object->road_tiles_change.source_pages[0];
 		target_slot = &current_object->road_tiles_change.target_pages[0];

@@ -3,7 +3,7 @@
  *    Description: the car radio: the songs, the DJ and his messages, the songs' titles
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -17,8 +17,9 @@
    model), notes the stage (screen route_stage), then car_radio_wait_start. */
 void car_radio_start(void)
 {
-	uint32_t player = 0, race = 0, racers_left = 0;
+	uint32_t player = 0, racers_left = 0;
 	struct object *object = NULL;
+	uint8_t *race = NULL;
 
 	object = current_object;
 	object->car_radio.car_models[0] = 0xFFu;
@@ -29,13 +30,13 @@ void car_radio_start(void)
 	object->car_radio.car_models[5] = 0xFFu;
 	object->car_radio.car_models[6] = 0xFFu;
 	object->car_radio.car_models[7] = 0xFFu;
-	race = address_of(host_of(screen)->host_record) + 0x1Fu;
-	racers_left = RACE(race - 0x1Fu)->racer_count;
+	race = &host_of(screen)->host_record->racer_count;
+	racers_left = race[0];
 	current_object->car_radio.cars_to_introduce = racers_left;
 	race++;
 	do
 	{
-		player = RACER_NUMBERS(race)[0];
+		player = race[0];
 		current_object->car_radio.car_models[world->car_numbers[player]] = (uint8_t)(game->race_copies[player].state.car_choice_and_model >> 8u);
 		racers_left--;
 		race++;

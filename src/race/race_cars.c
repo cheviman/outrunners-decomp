@@ -17,18 +17,19 @@
 void race_cars_start(void)
 {
 	uint8_t rider = 0;
-	uint32_t car_number = 0, cars_left = 0, driver_occupant = 0, model = 0, player = 0, race = 0;
+	uint32_t car_number = 0, cars_left = 0, driver_occupant = 0, model = 0, player = 0;
 	const struct car_part_place *rider_places = NULL;
 	struct object *object = NULL, *occupant = NULL;
 	struct race *record = NULL;
+	uint8_t *race = NULL;
 
-	race = address_of(host_of(screen)->host_record) + 0x1Fu;
-	cars_left = RACE(race - 0x1Fu)->racer_count;
+	race = &host_of(screen)->host_record->racer_count;
+	cars_left = race[0];
 	race++;
 	do
 	{
 		object = start_object();
-		player = RACE_ORDER_PLAYERS(race)[0];
+		player = race[0];
 		object->handler = FUNCTION_race_car_draw;
 		object->race_car.player = player;
 		record = &game->race_copies[player];

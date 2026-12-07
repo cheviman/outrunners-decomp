@@ -3,7 +3,7 @@
  *    Description: the traffic: its cars, convoys, people and their hits
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -43,7 +43,7 @@ void traffic_spawner_update(void)
 		host_of(current_object)->traffic_spawner.list = stage_road_object_lists[built_stage];
 		current_object->traffic_spawner.traffic_level = (uint8_t)(8u - host_of(screen)->host_record->racer_count + game->eeprom.settings.game_difficulty);
 		screen->traffic_draw_distance = screen->draw_distance >> 7;
-		screen->traffic_racer_list = address_of(host_of(screen)->host_record) + 0x1Fu;
+		host_of(screen)->traffic_racer_list = &host_of(screen)->host_record->racer_count;
 		screen->traffic_count = 0u;
 		current_object->state++;
 		return;
@@ -68,7 +68,7 @@ void traffic_spawner_update(void)
 			if (negative ^ overflow)
 				break;
 			object_position = (uint16_t)spawn_position;
-			if ((int16_t)RACE(screen->leader_record)->state.window_segment < (int16_t)(spawn_position - screen->traffic_draw_distance))
+			if ((int16_t)host_of(screen)->leader_record->state.window_segment < (int16_t)(spawn_position - screen->traffic_draw_distance))
 				break;
 			level = entry->level;
 			if (current_object->traffic_spawner.traffic_level < level || screen->traffic_count >= 0x20u)
@@ -86,7 +86,7 @@ void traffic_spawner_update(void)
 			host_of(current_object)->traffic_spawner.list = entry;
 			screen->traffic_count++;
 		}
-		racer_list = pointer_to(screen->traffic_racer_list);
+		racer_list = host_of(screen)->traffic_racer_list;
 		stretches = &screen->visible_stretch_count;
 		traffic_draw_distance = screen->traffic_draw_distance;
 		stretch_count = 0u;

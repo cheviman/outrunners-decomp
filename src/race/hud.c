@@ -3,7 +3,7 @@
  *    Description: the race's display: the rev meter, the speedometer, the gear, the place, the lap timer, the time left, the stage and goal messages, the race result, the checkpoint board
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1204,32 +1204,33 @@ void checkpoint_board_update(void)
 {
 	uint8_t checkpoints_passed = 0;
 	uint16_t row_offset = 0;
-	uint32_t blink_on = 0, checkpoint = 0, leave_segment = 0, player = 0, race = 0, racer = 0, racers_left = 0, row_player = 0, row_time = 0, screen_player = 0;
+	uint32_t blink_on = 0, checkpoint = 0, leave_segment = 0, player = 0, racer = 0, racers_left = 0, row_player = 0, row_time = 0, screen_player = 0;
 	uint8_t *checkpoint_count = NULL;
 	struct object *object = NULL;
+	uint8_t *race = NULL;
 	uint8_t blink_timer = 0, rows_left = 0;
 	uint16_t gap = 0, offset_before = 0;
 
 	switch (current_object->state)
 	{
 	case 0:
-		race = address_of(host_of(screen)->host_record) + 0x1Fu;
-		racers_left = RACE(race - 0x1Fu)->racer_count;
+		race = &host_of(screen)->host_record->racer_count;
+		racers_left = race[0];
 		race++;
 		do
 		{
-			racer = RACE_ORDER_PLAYERS(race)[0];
+			racer = race[0];
 			current_object->checkpoint_board.car_sprites[(int32_t)racer] = checkpoint_board_car_sprites[(uint8_t)(game->race_copies[racer].state.car_choice_and_model >> 8u)];
 			race++;
 			racers_left--;
 		} while (racers_left != 0u);
 		checkpoint_count = pointer_to(address_of(&screen->progress.checkpoints_passed[0]) + screen->player);
 		current_object->checkpoint_board.checkpoints_seen = checkpoint_count[0];
-		current_object->checkpoint_board.checkpoint_count = address_of(checkpoint_count);
+		host_of(current_object)->checkpoint_board.checkpoint_count = checkpoint_count;
 		current_object->checkpoint_board.rows_shown = 0u;
 		current_object->state++;
 	case 1:
-		checkpoints_passed = CHECKPOINT_COUNTS(current_object->checkpoint_board.checkpoint_count)[0];
+		checkpoints_passed = host_of(current_object)->checkpoint_board.checkpoint_count[0];
 		if (current_object->checkpoint_board.checkpoints_seen == checkpoints_passed)
 			return;
 		current_object->checkpoint_board.checkpoints_seen = checkpoints_passed;
@@ -1243,10 +1244,10 @@ void checkpoint_board_update(void)
 	checkpoint = current_object->checkpoint_board.checkpoint;
 	current_object->checkpoint_board.row = 0u;
 	current_object->checkpoint_board.rows_left = screen->progress.checkpoint_passes[(int32_t)checkpoint];
-	current_object->checkpoint_board.passing_order = address_of(&screen->progress.checkpoint_order[0]) + checkpoint * 2u * 4u;
+	host_of(current_object)->checkpoint_board.passing_order = pointer_to(address_of(&screen->progress.checkpoint_order[0]) + checkpoint * 2u * 4u);
 	do
 	{
-		row_player = CHECKPOINT_PASS(current_object->checkpoint_board.passing_order)->player;
+		row_player = host_of(current_object)->checkpoint_board.passing_order->player;
 		switch (current_object->checkpoint_board.row_steps[(int32_t)row_player])
 		{
 		case 0:
@@ -1359,7 +1360,7 @@ void checkpoint_board_update(void)
 		case 4:
 			break;
 		}
-		current_object->checkpoint_board.passing_order++;
+		host_of(current_object)->checkpoint_board.passing_order++;
 		current_object->checkpoint_board.row++;
 		rows_left = current_object->checkpoint_board.rows_left;
 		current_object->checkpoint_board.rows_left = rows_left - 1u;

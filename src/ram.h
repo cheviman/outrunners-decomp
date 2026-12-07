@@ -5663,7 +5663,14 @@ union object_host
 	{
 		const void *unused_0[0x5];
 		struct object *car_select;
+		uint8_t *race_order;
 	} car_select_entries;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct checkpoint_pass *passing_order;
+		uint8_t *checkpoint_count;
+	} checkpoint_board;
 	struct
 	{
 		const void *unused_0[0x5];
@@ -5726,6 +5733,11 @@ union object_host
 	} kangaroo;
 	struct
 	{
+		const void *unused_0[0x6];
+		uint8_t *order_list;
+	} lcd_race_info;
+	struct
+	{
 		const void *unused_0[0x5];
 		struct object *choice;
 		const int16_t *palette_list;
@@ -5757,6 +5769,8 @@ union object_host
 		const void *unused_0[0x6];
 		const uint16_t *from;
 		const uint16_t *to;
+		uint16_t *colour_place;
+		int8_t *difference_place;
 	} palette_fade;
 	struct
 	{
@@ -5903,6 +5917,7 @@ union object_host
 		struct object *road;
 		const void *unused_6[0x8];
 		const uint8_t *data;
+		uint8_t *flag;
 	} road_tiles_change;
 	struct
 	{
@@ -6006,6 +6021,11 @@ union object_host
 		const void *unused_0[0x6];
 		const struct sound_cue *sound_list;
 	} stage_end_sounds;
+	struct
+	{
+		const void *unused_0[0x8];
+		uint8_t *place_address;
+	} stage_result_line;
 	struct
 	{
 		const void *unused_0[0x6];
@@ -6155,6 +6175,7 @@ struct depth_list_host
 struct car_host
 {
 	struct object *object;
+	struct road_segment *window_record;
 	const struct torque_point *torque_curves;
 	const uint8_t *gear_ratios;
 	const struct car_handling *handling;
@@ -6186,6 +6207,7 @@ struct screen_host
 {
 	struct race *race_copy;
 	struct race *race;
+	struct race *leader_record;
 	struct race *last_record;
 	struct race *ahead_record;
 	struct race *behind_record;
@@ -6200,6 +6222,7 @@ struct screen_host
 	const uint8_t *dj_mouth_shapes;
 	const uint8_t *lcd_scroll_request;
 	const uint8_t *lcd_scroll;
+	uint8_t *traffic_racer_list;
 	struct depth_list_host depth_layers[0x200];
 };
 

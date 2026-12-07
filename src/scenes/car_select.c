@@ -3,7 +3,7 @@
  *    Description: the car select: the attendant and the turntable, the cars, the transmission, the flags of the other cabinets' choices, the countdown and the entry traffic
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1734,7 +1734,7 @@ void car_select_entries_run(void)
 	switch (current_object->state)
 	{
 	case 0:
-		current_object->car_select_entries.race_order = address_of(host_of(screen)->host_record) + 0x1Fu;
+		host_of(current_object)->car_select_entries.race_order = &host_of(screen)->host_record->racer_count;
 		current_object->car_select_entries.shown_players &= 0xFFFFFF00u;
 		current_object->car_select_entries.frames = 0u;
 		current_object->state++;
@@ -1780,7 +1780,7 @@ void car_select_entries_run(void)
 		screen->lcd_text[(int32_t)(own_number + 8u)] ^= current_object->car_select_entries.digit_toggle;
 		current_object->car_select_entries.blink_timer = 8u;
 	}
-	racer_place = pointer_to(current_object->car_select_entries.race_order);
+	racer_place = host_of(current_object)->car_select_entries.race_order;
 	racers_left = racer_place[0];
 	racer_place++;
 	do

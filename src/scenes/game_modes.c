@@ -3,7 +3,7 @@
  *    Description: the game modes: the title, the power on, the car presentation, the demo race, the ranking and the game itself
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -366,11 +366,12 @@ void game_mode_play(void)
 {
 	uint32_t zero = 0;
 	uint8_t model = 0, player = 0, sound_code = 0, stage = 0;
-	uint32_t bookkeeping_entry = 0, demo_record = 0, index = 0, race = 0, racers_left = 0, stage_level = 0, time_played = 0;
+	uint32_t bookkeeping_entry = 0, demo_record = 0, index = 0, racers_left = 0, stage_level = 0, time_played = 0;
 	const struct demo_race_choice *demo_race_choice = NULL;
 	struct object *car = NULL, *object = NULL;
 	const uint32_t *handler_list = NULL;
 	const struct palette_block *colour_block = NULL;
+	uint8_t *race = NULL;
 	struct screen_lamps *lamp_place = NULL;
 	const struct song_title_record *song_title = NULL;
 	uint8_t racer = 0;
@@ -391,15 +392,15 @@ void game_mode_play(void)
 	case 1:
 		if ((screen->flags & 1u) == 0u)
 		{
-			race = address_of(&game->race_copies[screen->host_player].racer_count);
-			racers_left = RACE(race - 0x1Fu)->racer_count;
+			race = pointer_to(address_of(&game->race_copies[screen->host_player].racer_count));
+			racers_left = race[0];
 			race++;
 			if (racers_left == 0u)
 				return;
 			player = screen->player;
 			do
 			{
-				racer = RACE_ORDER_PLAYERS(race)[0];
+				racer = race[0];
 				zero = (uint8_t)(racer - player) == 0u;
 				race++;
 				racers_left--;

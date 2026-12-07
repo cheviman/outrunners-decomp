@@ -3,7 +3,7 @@
  *    Description: the route map after the race: the car, the signs, the landmarks, the legs of the route, the stage results and the GAME OVER banner
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -945,7 +945,7 @@ void stage_result_line_draw(void)
 		current_object->flags_high = 0u;
 		return;
 	}
-	current_object->stage_result_line.place_address = address_of(&screen->places[0]) + player;
+	host_of(current_object)->stage_result_line.place_address = pointer_to(address_of(&screen->places[0]) + player);
 	stage_result_text = &stage_result_labels[(int32_t)current_object->stage_result_line.stage];
 	attribute = stage_result_text->attribute;
 	text_place = (0x40u + (current_object->stage_result_line.stage << 4)) << 16;
@@ -979,7 +979,7 @@ void stage_result_line_draw(void)
 	current_object->height_scale = 0x160u;
 	animation = PLACE_NUMBER;
 	animation_start(animation);
-	final_place = ~~PLAYER_PLACE(current_object->stage_result_line.place_address)[0];
+	final_place = ~~host_of(current_object)->stage_result_line.place_address[0];
 	current_object->frame = final_place;
 	place_palette = 0x41u;
 	if (final_place != 0u)
