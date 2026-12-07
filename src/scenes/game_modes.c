@@ -366,7 +366,8 @@ void game_mode_play(void)
 {
 	uint32_t zero = 0;
 	uint8_t model = 0, player = 0, sound_code = 0, stage = 0;
-	uint32_t bookkeeping_entry = 0, demo_record = 0, index = 0, racers_left = 0, stage_level = 0, time_played = 0;
+	uint32_t demo_record = 0, index = 0, racers_left = 0, stage_level = 0, time_played = 0;
+	uint16_t *bookkeeping_entry = NULL;
 	const struct demo_race_choice *demo_race_choice = NULL;
 	struct object *car = NULL, *object = NULL;
 	const uint32_t *handler_list = NULL;
@@ -416,8 +417,8 @@ void game_mode_play(void)
 	case 2:
 		screen->demo_flags &= ~0x100u;
 		world->wheel_motor[screen->index] = 0u;
-		screen->game_start_time = (shared->bookkeeping_total_time | ((uint32_t)shared->bookkeeping_total_time_high << 16u));
-		bookkeeping_entry = bookkeeping_games_a_ADDRESS + screen->index * 2u;
+		screen->game_start_time = (shared->bookkeeping[bookkeeping_total_time] | ((uint32_t)shared->bookkeeping[bookkeeping_total_time_high] << 16u));
+		bookkeeping_entry = &shared->bookkeeping[bookkeeping_games_a + screen->index];
 		bookkeeping_increment16(bookkeeping_entry);
 		device_write8(EVENT_CODE, game_start_c00074_bytes[screen->index]);
 		if (screen->entry_countdown_shown == 0u)
@@ -680,23 +681,23 @@ void game_mode_play(void)
 	case 17:
 		if ((screen->flags & 1u) != 0u)
 			return;
-		time_played = (shared->bookkeeping_total_time | ((uint32_t)shared->bookkeeping_total_time_high << 16u)) - screen->game_start_time;
-		bookkeeping_entry = SOUND_RAM + 0x1F18u + screen->index * 4u;
+		time_played = (shared->bookkeeping[bookkeeping_total_time] | ((uint32_t)shared->bookkeeping[bookkeeping_total_time_high] << 16u)) - screen->game_start_time;
+		bookkeeping_entry = &shared->bookkeeping[bookkeeping_play_time_a + screen->index * 2u];
 		bookkeeping_add32(bookkeeping_entry, time_played);
-		if (shared->bookkeeping_longest_play < (uint16_t)time_played)
+		if (shared->bookkeeping[bookkeeping_longest_play] < (uint16_t)time_played)
 		{
-			bookkeeping_entry = bookkeeping_longest_play_ADDRESS;
+			bookkeeping_entry = &shared->bookkeeping[bookkeeping_longest_play];
 			bookkeeping_set16(bookkeeping_entry, (uint16_t)time_played);
 		}
-		if ((uint16_t)time_played < shared->bookkeeping_shortest_play)
+		if ((uint16_t)time_played < shared->bookkeeping[bookkeeping_shortest_play])
 		{
-			bookkeeping_entry = bookkeeping_shortest_play_ADDRESS;
+			bookkeeping_entry = &shared->bookkeeping[bookkeeping_shortest_play];
 			bookkeeping_set16(bookkeeping_entry, (uint16_t)time_played);
 		}
 		stage_level = screen->current_stage_level;
 		if (host_of(screen)->race_copy->state.finished != 0u)
 			stage_level = 6u;
-		bookkeeping_entry = bookkeeping_histogram_ADDRESS + stage_level * 2u;
+		bookkeeping_entry = &shared->bookkeeping[bookkeeping_histogram + stage_level];
 		bookkeeping_increment16(bookkeeping_entry);
 		index = screen->index;
 		device_write8(EVENT_CODE, game_end_c00074_bytes[index]);

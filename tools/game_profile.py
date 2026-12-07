@@ -816,3 +816,13 @@ memory.RAM_FIELDS |= frozenset(("screen.leader_record", "screen.traffic_racer_li
 # step 7 (e): parameters that point at values of the state's RAM kept as pointers
 memory.STATE_ELEMENT_PARAMS = frozenset(("object_text_characters",))
 memory.STATE_FIELD_INDEXES = True
+# step 7 (g): the bookkeeping in the RAM the sound program shares as an array of halfwords (701F00-701FF9: the checksum,
+# the 3E halfwords it sums and their backup 7C bytes on), its values by the names symbols.txt gives them; a value of it
+# moved by a number the code works out and a word or a byte of it read as its halfwords
+memory.BOARD_BLOCKS += ((0x701F00, "bookkeeping", "bookkeeping_halfwords", 0x7D),)
+memory.ARRAY_NAMES |= {"bookkeeping"}
+memory.BOARD_ARRAY_COUNTS = True
+memory.BOARD_ARRAY_PARTS = True
+# step 7 (g): the test mode's pages that hold a value of their own in R20 (current_object) from where they set it
+memory.CONTEXT_WALKS = {"test_mode_bookkeeping_draw_totals": (20, 17), "test_mode_bookkeeping_draw_histogram": (20, 17),
+                        "test_mode_memory_test": (20, 17)}

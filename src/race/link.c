@@ -465,7 +465,7 @@ void network_check_result(uint32_t machine)
 		race->master_time_difficulty[3] = game->eeprom.settings.time_difficulty[3];
 		race->master_time_difficulty[4] = game->eeprom.settings.time_difficulty[4];
 		race->master_time_difficulty[5] = game->eeprom.settings.time_difficulty[5];
-		move_halfwords(address_of(&race->state), bookkeeping_course_records_ADDRESS, 0x1Eu);
+		move_halfwords(address_of(&race->state), address_of(&shared->bookkeeping[bookkeeping_course_records]), 0x1Eu);
 	}
 	clear_text_layer();
 	text = network_check_text;
@@ -1031,9 +1031,9 @@ void link_take_master_settings(void)
 		car_number_slot++;
 		players_left--;
 	} while (players_left != 0u);
-	move_halfwords(bookkeeping_course_records_ADDRESS, address_of(&game->race_copies[0].state), 0x1Eu);
+	move_halfwords(address_of(&shared->bookkeeping[bookkeeping_course_records]), address_of(&game->race_copies[0].state), 0x1Eu);
 	bookkeeping_update_checksum((uint16_t)players_left);
-	move_halfwords(SOUND_RAM + 0x1FAEu, address_of(&game->race_copies[0].state), 0x1Eu);
+	move_halfwords(address_of(&shared->bookkeeping[bookkeeping_backup_course_records]), address_of(&game->race_copies[0].state), 0x1Eu);
 	r12 = load_course_records();
 	race = &game->race_copies[0];
 	coins_changed = 0u;
@@ -1046,7 +1046,7 @@ void link_take_master_settings(void)
 		game->eeprom.settings.bonus_adder = race->master_bonus_adder;
 		game->eeprom.settings.free_play = race->master_free_play;
 		init_coins();
-		r12 = bookkeeping_clear_credits();
+		r12 = address_of(bookkeeping_clear_credits());
 	}
 	if (game->eeprom.settings.advertise_sound == race->master_advertise_sound && game->eeprom.settings.steering_wheel_reaction == race->master_steering_wheel_reaction && game->eeprom.settings.game_difficulty == race->master_game_difficulty && ((uint8_t)game->eeprom.settings.time_difficulty[0] | ((uint32_t)(uint8_t)game->eeprom.settings.time_difficulty[1] << 8u)) == ((uint8_t)race->master_time_difficulty[0] | ((uint32_t)(uint8_t)race->master_time_difficulty[1] << 8u)) && ((uint8_t)game->eeprom.settings.time_difficulty[2] | ((uint32_t)(uint8_t)game->eeprom.settings.time_difficulty[3] << 8u) | ((uint32_t)(uint8_t)game->eeprom.settings.time_difficulty[4] << 16u) | ((uint32_t)(uint8_t)game->eeprom.settings.time_difficulty[5] << 24u)) == ((uint8_t)race->master_time_difficulty[2] | ((uint32_t)(uint8_t)race->master_time_difficulty[3] << 8u) | ((uint32_t)(uint8_t)race->master_time_difficulty[4] << 16u) | ((uint32_t)(uint8_t)race->master_time_difficulty[5] << 24u)) && coins_changed == 0u)
 		return;
@@ -1591,13 +1591,13 @@ struct course_record_entry *course_records_update(struct course_record_entry *re
 				record_entry->model = race->record_model;
 				record_entry->name = race->record_name;
 				record_entry->name_rest = race->record_name_rest;
-				backup_record = bookkeeping_course_records_ADDRESS + record_offset;
+				backup_record = address_of(&shared->bookkeeping[bookkeeping_course_records]) + record_offset;
 				model_and_initial_long = (record_entry->model | ((uint32_t)record_entry->name << 8u) | ((uint32_t)record_entry->name_rest << 16u));
 				BACKUP_COURSE_RECORD(backup_record)->model_and_initial = (uint16_t)model_and_initial_long;
 				BACKUP_COURSE_RECORD(backup_record)->name_rest = (uint16_t)(model_and_initial_long >> 16u);
 				BACKUP_COURSE_RECORD(backup_record)->time = record_entry->time;
 				bookkeeping_update_checksum((uint16_t)ignored);
-				backup_record = SOUND_RAM + 0x1FAEu + record_offset;
+				backup_record = address_of(&shared->bookkeeping[bookkeeping_backup_course_records]) + record_offset;
 				model_and_initial_long_2 = (record_entry->model | ((uint32_t)record_entry->name << 8u) | ((uint32_t)record_entry->name_rest << 16u));
 				BACKUP_COURSE_RECORD(backup_record)->model_and_initial = (uint16_t)model_and_initial_long_2;
 				BACKUP_COURSE_RECORD(backup_record)->name_rest = (uint16_t)(model_and_initial_long_2 >> 16u);

@@ -37,7 +37,6 @@
 #define video_registers_ADDRESS 0x20E200u
 #define course_records_ADDRESS 0x20E300u
 #define test_mode_analog_inputs_ADDRESS 0x20E710u
-#define memory_test_results_ADDRESS 0x20E716u
 
 /* work RAM as one family of functions uses it (their scratch variables) */
 
@@ -1092,15 +1091,6 @@ enum board_device
    sound program shares), by name: lvalues through board() */
 #define video_control_ADDRESS 0x31FF00u
 #define nbg2_scroll_x_ADDRESS 0x31FF20u
-#define bookkeeping_stored_checksum_ADDRESS 0x701F00u
-#define bookkeeping_total_time_ADDRESS 0x701F10u
-#define bookkeeping_games_a_ADDRESS 0x701F14u
-#define bookkeeping_longest_play_ADDRESS 0x701F20u
-#define bookkeeping_shortest_play_ADDRESS 0x701F22u
-#define bookkeeping_histogram_ADDRESS 0x701F24u
-#define bookkeeping_course_records_ADDRESS 0x701F32u
-#define bookkeeping_seat_1_credits_ADDRESS 0x701F74u
-#define bookkeeping_backup_seat_1_credits_ADDRESS 0x701FF0u
 
 /* data in the program ROM symbols.txt labels */
 
@@ -4148,20 +4138,6 @@ struct race_car_spray
 	uint8_t pad_0F[0x1];
 };
 
-struct bookkeeping_count16
-{
-	uint16_t value;
-	uint8_t pad_02[0x7A];
-	uint16_t backup;
-};
-
-struct bookkeeping_count32
-{
-	uint16_t value[0x2];
-	uint8_t pad_04[0x78];
-	uint16_t backup[0x2];
-};
-
 struct bookkeeping_count8
 {
 	uint8_t value;
@@ -4174,25 +4150,6 @@ struct backed_up_setting
 	uint8_t value;
 	uint8_t pad_01[0x3B];
 	uint8_t backup;
-};
-
-struct bookkeeping_block
-{
-	uint16_t checksum;
-	uint16_t coin_credits;
-	uint16_t service_credits;
-	uint16_t chute_a_coins;
-	uint8_t pad_08[0x2];
-	uint16_t chute_b_coins;
-	uint8_t pad_0C[0x4];
-	uint16_t total_time[0x2];
-	uint16_t games_a;
-	uint16_t games_b;
-	uint16_t play_time_a[0x2];
-	uint16_t play_time_b[0x2];
-	uint16_t longest_play;
-	uint16_t shortest_play;
-	uint8_t pad_24[0x5A];
 };
 
 struct course_record_entry
@@ -4696,15 +4653,12 @@ _Static_assert(sizeof(struct tilemap_banks) == 0x3, "struct tilemap_banks has th
 _Static_assert(sizeof(struct backup_course_record) == 0x6, "struct backup_course_record has the size of the board's memory");
 _Static_assert(sizeof(struct race_car_rider) == 0x10, "struct race_car_rider has the size of the game's blocks");
 _Static_assert(sizeof(struct race_car_spray) == 0x10, "struct race_car_spray has the size of the game's blocks");
-_Static_assert(sizeof(struct bookkeeping_count16) == 0x7E, "struct bookkeeping_count16 has the size of the board's memory");
-_Static_assert(sizeof(struct bookkeeping_count32) == 0x80, "struct bookkeeping_count32 has the size of the board's memory");
 _Static_assert(sizeof(struct bookkeeping_count8) == 0x7D, "struct bookkeeping_count8 has the size of the board's memory");
 _Static_assert(sizeof(struct time_text) == 0xE, "struct time_text has the size of the game's blocks");
 _Static_assert(sizeof(struct name_text) == 0xA, "struct name_text has the size of the game's blocks");
 _Static_assert(sizeof(struct row_time) == 0x8, "struct row_time has the size of the game's blocks");
 _Static_assert(sizeof(struct time_digit) == 0x8, "struct time_digit has the size of the game's blocks");
 _Static_assert(sizeof(struct backed_up_setting) == 0x3D, "struct backed_up_setting has the size of the game's blocks");
-_Static_assert(sizeof(struct bookkeeping_block) == 0x7E, "struct bookkeeping_block has the size of the board's memory");
 _Static_assert(sizeof(struct course_record_entry) == 0x6, "struct course_record_entry has the size of the game's blocks");
 _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_copy has the size of the game's blocks");
 
@@ -4874,7 +4828,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define CHIP_TEST_RESULTS(address) ((uint8_t *)ram(address))
 #define PROGRAM_HALFWORDS(address) ((const uint16_t *)data_at(address))
 #define ANALOG_POSITIONS(address) ((uint8_t *)ram(address))
-#define STAGE_GAME_COUNTS(address) ((uint16_t *)board(address))
 #define BACKUP_COURSE_RECORD(address) ((struct backup_course_record *)board(address))
 #define TILE_PIXEL_WORDS(address) ((uint16_t *)board(address))
 #define PLAYER_PLACE(address) ((uint8_t *)ram(address))
@@ -4903,8 +4856,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define OBJECT_TEXT_CHARACTERS(address) ((uint8_t *)ram(address))
 #define CHECKPOINT_COUNTS(address) ((uint8_t *)ram(address))
 #define TORQUE_CURVE_FORCES(address) ((uint16_t *)ram(address))
-#define BOOKKEEPING_COUNT16(address) ((struct bookkeeping_count16 *)board(address))
-#define BOOKKEEPING_COUNT32(address) ((struct bookkeeping_count32 *)board(address))
 #define BOOKKEEPING_COUNT8(address) ((struct bookkeeping_count8 *)board(address))
 #define BOOKKEEPING_HALFWORDS(address) ((uint16_t *)board(address))
 #define BOOKKEEPING_WORDS(address) ((const uint16_t *)data_at(address))
@@ -4925,7 +4876,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define TESTED_SOUND_RAM_BYTES(address) ((uint8_t *)board_byte(address))
 #define TIME_DIFFICULTY_SECONDS(address) ((uint8_t *)ram(address))
 #define BACKED_UP_SETTING(address) ((struct backed_up_setting *)ram(address))
-#define BOOKKEEPING_BLOCK(address) ((struct bookkeeping_block *)board(address))
 #define COURSE_RECORD_ENTRY(address) ((struct course_record_entry *)ram(address))
 #define COURSE_RECORD_COPY(address) ((struct course_record_copy *)ram(address))
 #define BITMAP_LAYER_WORDS(address) ((uint16_t *)board(address))
@@ -5505,41 +5455,50 @@ _Static_assert(sizeof(struct link_ram) == 0x800, "struct link_ram is the board's
 _Static_assert(offsetof(struct link_ram, bytes) == 0x0, "bytes at its place in the board's memory");
 extern struct link_ram *link;
 
+enum shared_ram_bookkeeping {
+	bookkeeping_stored_checksum = 0x0,
+	bookkeeping_coin_credits = 0x1,
+	bookkeeping_service_credits = 0x2,
+	bookkeeping_chute_a_coins = 0x3,
+	bookkeeping_chute_b_coins = 0x5,
+	bookkeeping_total_time = 0x8,
+	bookkeeping_total_time_high = 0x9,
+	bookkeeping_games_a = 0xA,
+	bookkeeping_games_b = 0xB,
+	bookkeeping_play_time_a = 0xC,
+	bookkeeping_play_time_a_high = 0xD,
+	bookkeeping_play_time_b = 0xE,
+	bookkeeping_play_time_b_high = 0xF,
+	bookkeeping_longest_play = 0x10,
+	bookkeeping_shortest_play = 0x11,
+	bookkeeping_histogram = 0x12,
+	bookkeeping_course_records = 0x19,
+	bookkeeping_seat_1_credits = 0x3A,
+	bookkeeping_seat_1_byte = 0x3B,
+	bookkeeping_seat_2_credits = 0x3C,
+	bookkeeping_seat_2_byte = 0x3D,
+	bookkeeping_backup = 0x3F,
+	bookkeeping_backup_course_records = 0x57,
+	bookkeeping_backup_seat_1_credits = 0x78,
+	bookkeeping_backup_seat_1_byte = 0x79,
+	bookkeeping_backup_seat_2_credits = 0x7A,
+	bookkeeping_backup_seat_2_byte = 0x7B,
+};
+
 #pragma pack(push, 1)
 struct shared_ram
 {
 	uint8_t pad_700000[0x700];
 	struct screen_sound_page screen_sound_pages[2];
 	uint8_t pad_700900[0x1600];
-	uint16_t bookkeeping_stored_checksum;
-	uint8_t pad_701F02[0x4];
-	uint16_t bookkeeping_chute_a_coins;
-	uint8_t pad_701F08[0x8];
-	uint16_t bookkeeping_total_time;
-	uint16_t bookkeeping_total_time_high;
-	uint16_t bookkeeping_games_a;
-	uint8_t pad_701F16[0xA];
-	uint16_t bookkeeping_longest_play;
-	uint16_t bookkeeping_shortest_play;
-	uint16_t bookkeeping_histogram;
-	uint8_t pad_701F26[0xC];
-	uint16_t bookkeeping_course_records;
-	uint8_t pad_701F34[0x40];
-	uint16_t bookkeeping_seat_1_credits;
-	uint16_t bookkeeping_seat_1_byte;
-	uint16_t bookkeeping_seat_2_credits;
-	uint16_t bookkeeping_seat_2_byte;
-	uint8_t pad_701F7C[0x74];
-	uint16_t bookkeeping_backup_seat_1_credits;
-	uint16_t bookkeeping_backup_seat_1_byte;
-	uint16_t bookkeeping_backup_seat_2_credits;
-	uint16_t bookkeeping_backup_seat_2_byte;
-	uint8_t pad_701FF8[0x7];
+	uint16_t bookkeeping[0x7D];
+	uint8_t pad_701FFA[0x5];
 	uint8_t sound_program_hold;
 };
 #pragma pack(pop)
 _Static_assert(sizeof(struct shared_ram) == 0x2000, "struct shared_ram is the board's memory");
 _Static_assert(offsetof(struct shared_ram, screen_sound_pages) == 0x700, "screen_sound_pages at its place in the board's memory");
+_Static_assert(offsetof(struct shared_ram, bookkeeping) == 0x1F00, "bookkeeping at its place in the board's memory");
 extern struct shared_ram *shared;
 
 #pragma pack(push, 1)

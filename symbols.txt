@@ -4925,7 +4925,7 @@ local game_mode_play 003231 R10 song_title
 local game_mode_play 0030BE R11 demo_record
 local game_mode_play 002FC1,0030EE,003249 R19 colour_block
 local game_mode_play 00336A,003375 R6 stage_level
-local game_mode_play 002F8C,003330,003347,00335D,003378 R7 bookkeeping_entry
+local game_mode_play 002F8C,003330,003347,00335D,003378 R7 bookkeeping_entry bookkeeping_halfwords
 local game_mode_play 003327 R9 time_played
 local route_map_update 00360F R0 setup_base                              # the screen's first background setup: 10 by screen, 5 by branch
 local route_map_update 0037F2,0038CC,00396A,003A69,003B32 R0 leg_distance
@@ -6459,19 +6459,19 @@ local insert_coin 0112B2,0112C2,0112CC R3 credit_units
 local insert_coin 011273 R7 counter
 local insert_coin 011252 t2 switch_bit
 local insert_coin 011270 t1 owed_pulses
-param bookkeeping_increment16 R7 counter bookkeeping_count16                  # (insert_coin and game_mode_play pass it)
-param bookkeeping_add16 R7 counter bookkeeping_count16
+param bookkeeping_increment16 R7 counter bookkeeping_halfwords                  # (insert_coin and game_mode_play pass it)
+param bookkeeping_add16 R7 counter bookkeeping_halfwords
 param bookkeeping_add16 R9 amount
 local bookkeeping_add16 011324 t3 count
-param bookkeeping_add32 R7 counter bookkeeping_count32
+param bookkeeping_add32 R7 counter bookkeeping_halfwords
 param bookkeeping_add32 R9 amount
 local bookkeeping_add32 011341 t3 count
 param bookkeeping_add8 R7 counter bookkeeping_count8
 param bookkeeping_add8 R9 amount
 local bookkeeping_add8 011362 t3 count
-param bookkeeping_set16 R7 counter bookkeeping_count16
+param bookkeeping_set16 R7 counter bookkeeping_halfwords
 param bookkeeping_set16 R9 amount
-param bookkeeping_set32 R7 counter bookkeeping_count32
+param bookkeeping_set32 R7 counter bookkeeping_halfwords
 param bookkeeping_set32 R9 amount
 param bookkeeping_set8 R7 counter bookkeeping_count8
 param bookkeeping_set8 R9 amount
@@ -7789,11 +7789,11 @@ local test_mode_bookkeeping_draw_histogram 01E93D R3 zero_character
 local test_mode_bookkeeping_draw_histogram 01E882,01E890 R4 bar_scale       # 50000000 / the largest count: a count times it, over 2^26 and rounded, is its bar's blocks (at most 20)
 local test_mode_bookkeeping_draw_histogram 01E8A4,01E8B4,01E8BB,01E8CA R5 bar_blocks
 local test_mode_bookkeeping_draw_histogram 01E8BB t3 rounded_blocks
-local test_mode_bookkeeping_draw_histogram 01E869,01E873 R10 stage_counts stage_game_counts
+local test_mode_bookkeeping_draw_histogram 01E869,01E873 R10 stage_counts bookkeeping_halfwords
 local test_mode_bookkeeping_draw_histogram 01E8A7,01E8B1 R10 number_cell
 local test_mode_bookkeeping_draw_histogram 01E8C0,01E8C4 R10 bar_cell text_layer_cells
 local test_mode_bookkeeping_draw_histogram 01E8D7,01E965 R10 row_cell text_layer_cells
-local test_mode_bookkeeping_draw_histogram 01E893,01E8A1 R11 drawn_counts stage_game_counts
+local test_mode_bookkeeping_draw_histogram 01E893,01E8A1 R11 drawn_counts bookkeeping_halfwords
 local test_mode_bookkeeping_draw_histogram 01E8DE R11 record backup_course_record   # the first course's (701F32): the reads after it are by its offset
 local test_mode_bookkeeping_draw_histogram 01E8E5,01E925,01E92B,01E931,01E93A,01E962 R11 record
 local test_mode_bookkeeping_draw_histogram 01E870,01E87E,01E89E,01E8D3 R9 stages_left
@@ -7871,7 +7871,7 @@ local send_sound_requests 03F8DE R10 sound_page   # the screen's number: its pag
 local send_sound_requests 03F8E1,03F8E6,03F8E9 R0 queue
 local send_sound_requests 03F901,03F906,03F909 R0 second_queue
 local count_total_time 03F92C,03F952,01130D R0 time_count
-local count_total_time 03F938 R7 total_time bookkeeping_count32   # the bookkeeping's TOTAL TIME (701F10), its copy 7C bytes on
+local count_total_time 03F938 R7 total_time bookkeeping_halfwords   # the bookkeeping's TOTAL TIME (701F10), its copy 7C bytes on
 local update_lamps 03F971 t2 checkpoint_timer
 local update_lamps 03F98F t2 leader_timer
 local update_lamps 03F9D8 t2 checkpoint_2_timer
@@ -8053,7 +8053,7 @@ member coin_chute 08 variants coin_chute_variant[2]
 struct coin_chute_variant 14 rom   # the rest of a coin chute's entry, twice from its 8: the chute alone (chute_entry_offset 0) and the chutes shared (14); insert_coin goes on with the one chute_entry_offset picks
 field coin_chute_variant 00 credits u32 seat_credits   # the seat's credits (seat1_credits, seat2_credits)
 field coin_chute_variant 04 pulses_owed u32 coin_meter+2   # its coin meter's pulses owed (20E082, 20E085, 20E088, 20E08B; the second chute's meter counts the first's when shared)
-field coin_chute_variant 08 counter u32 bookkeeping_count16   # the address of the bookkeeping's coin count for the chute (701F06-701F0C, bookkeeping_increment16)
+field coin_chute_variant 08 counter u32 bookkeeping_halfwords   # the address of the bookkeeping's coin count for the chute (701F06-701F0C, bookkeeping_increment16)
 field coin_chute_variant 0C coin_units u32 chute_unit_settings    # the address of the chute's coin units: first_chute_multiplier (20E611) or second_chute_multiplier (20E612)
 field coin_chute_variant 10 event_code u8   # the byte insert_coin writes to C00074: 11 a first chute's coin, 10 a second's
 local insert_coin 011260 R19 variant coin_chute_variant   # "add.w R0, R19": past the entry's first 8 bytes, chute_entry_offset on
@@ -8577,7 +8577,6 @@ elements chip_test_results u8 ram     # the memory test's result for a chip (mem
 elements program_halfwords u16        # the program ROM as test_mode_memory_test_checksum sums it, a halfword at a time (000000-03FFF7 and 100000-1FEFFF)
 elements analog_positions u8 ram      # a control's position as the test mode reads it from the A/D converter (test_mode_analog_inputs, 20E710 on: the two wheels, gas pedals and brakes): test_mode_read_controls writes them, the volume adjustment reads them
 # The bookkeeping in the RAM the sound program shares (701F00 on): the TIME HISTOGRAM's counts and the courses' records
-elements stage_game_counts u16 board  # how many games ended at a stage (701F24 on, seven: PRE-STAGE, STAGE 1-5, COMPLETE), which test_mode_bookkeeping_draw_histogram walks twice
 struct backup_course_record 6 board   # a course's record as the backup keeps it (701F32 on, ten: AUSTRALIA to KENYA), laid out as course_record: load_course_records copies it into course_records, test_mode_bookkeeping_draw_histogram shows it; a negative model: none
 field backup_course_record 04 time u16        # in hundredths
 scoped global test_mode_blink_prompt 20E708 test_mode_prompt_text u32 test_mode_text_bytes   # test_mode_blink_address as the prompt pages use it: a text record of the ROM (test_mode_show_exit_prompt 01F2BC, test_mode_show_continue_prompt 01F2DE), not a cell
@@ -8595,6 +8594,16 @@ C00050 io ANALOG_INPUTS u8               # the A/D converter's first input, the 
 701F14 io bookkeeping_games_a u16        # NUMBER OF GAME(S) A, B at 701F16: the games each seat started (game_mode_play by the screen's index, bookkeeping_increment16; test_mode_bookkeeping_draw_totals)
 701F24 io bookkeeping_histogram u16      # the TIME HISTOGRAM: how many games ended at PRE-STAGE, then STAGE 1-5 and COMPLETE, seven halfwords (stage_game_counts)
 701F32 io bookkeeping_course_records u16 # the courses' records, ten of 6 bytes (backup_course_record): the first one's model and initial
+701F02 io bookkeeping_coin_credits u16   # COIN CREDIT(S): the credits the coins gave (update_coins through bookkeeping_add16; test_mode_bookkeeping_draw_totals); the bookkeeping's first halfword (bookkeeping_copy, bookkeeping_checksum from here)
+701F04 io bookkeeping_service_credits u16  # SERVICE CREDIT(S) (update_coins through bookkeeping_add16; test_mode_bookkeeping_draw_totals)
+701F0A io bookkeeping_chute_b_coins u16  # COIN CHUTE B: the coins of seat B's first chute (insert_coin from 701F06 by the chute's entry; test_mode_bookkeeping_draw_totals)
+701F18 io bookkeeping_play_time_a u16    # GAME PLAY TIME A, in seconds, its low halfword (game_mode_play: 701F18 + 4 * the screen's index, bookkeeping_add32); B's at 701F1C
+701F16 io bookkeeping_games_b u16        # NUMBER OF GAME(S) B: the games seat B started (game_mode_play: 701F14 + 2 * the screen's index)
+701F1A io bookkeeping_play_time_a_high u16  # GAME PLAY TIME A's high halfword (the bookkeeping keeps a word as two halfwords, the low one first)
+701F1C io bookkeeping_play_time_b u16    # GAME PLAY TIME B, in seconds, its low halfword (game_mode_play: 701F18 + 4 * the screen's index)
+701F1E io bookkeeping_play_time_b_high u16  # its high halfword
+701F7E io bookkeeping_backup u16         # the bookkeeping's backup, 3E halfwords as 701F02-701F7D (bookkeeping_check, bookkeeping_reset copy it with bookkeeping_copy)
+701FAE io bookkeeping_backup_course_records u16  # the courses' records in the backup (7C after 701F32): course_records_update and link_take_master_settings write them
 # ======== memory reached through pointers (batch N5) ========
 # The road's surface (road_surface_lines, road_surface_halfway_lines, road_surface_fill_lines,
 # road_surface_fill_skipped_lines, road_tiles_change_update, road_surface_start, road_surface_update)
@@ -8666,13 +8675,7 @@ elements checkpoint_counts u8 ram             # a player's count of the checkpoi
 elements torque_curve_forces u16 ram          # a gear's drive force by the speed (>> 8), a halfword each (player_car_build_torque_curves "mov.h R4, [R10+]" 00A081; player_car_drive "movea.b 1300[R25](R1), R2" 00A1DE by the gear)
 # The bookkeeping in the RAM the sound program shares (701F02-701F7D) and its backup 7C on (701F7E-701FF9): a counter's
 # address (R7) reaches both
-struct bookkeeping_count16 7E board   # a 16-bit count of the bookkeeping (the coins by chute 701F06-701F0C, the games by seat, the longest and shortest play 701F20, 701F22) and its backup's
-field bookkeeping_count16 00 value u16
-field bookkeeping_count16 7C backup u16
-struct bookkeeping_count32 80 board   # a 32-bit count of the bookkeeping (the play time by seat, 701F18 + 4 * index) and its backup's: two halfwords, the low one first, as the bookkeeping is kept
-field bookkeeping_count32 00 value u16[2]
-field bookkeeping_count32 7C backup u16[2]
-struct bookkeeping_count8 7D board    # an 8-bit one (bookkeeping_increment8, bookkeeping_add8, bookkeeping_set8: none in use) and its backup's
+struct bookkeeping_count8 7D board    # an 8-bit count of the bookkeeping (bookkeeping_increment8, bookkeeping_add8, bookkeeping_set8: none in use) and its backup's, 7C on: the low byte of a halfword the C keeps whole
 field bookkeeping_count8 00 value u8
 field bookkeeping_count8 7C backup u8
 elements bookkeeping_halfwords u16 board      # the bookkeeping's 3E halfwords (701F02) or its backup's (701F7E), which bookkeeping_checksum sums ("xor.h [R2+], R0")
@@ -8749,26 +8752,10 @@ field backed_up_setting 3C backup u8
 local test_mode_game_assignments_exit 01DBB3 R20 current_object backed_up_setting   # "mov.b [R10+], R20": the setting's low byte (test_mode_setting_places) into R20 (settings_magic's page)
 local test_mode_coin_assignments_exit 01E0B5 R20 current_object backed_up_setting
 local test_mode_network_assignments_exit 01E5FC R20 current_object backed_up_setting
-# The bookkeeping in the RAM the sound program shares, as the first bookkeeping page reads it through R20 (701F00;
-# the counts are halfwords and the times words, kept with their backup 7C on: bookkeeping_count16, bookkeeping_count32)
-struct bookkeeping_block 7E board    # 701F00: the checksum, then the bookkeeping (701F02-701F7D) that bookkeeping_checksum sums
-field bookkeeping_block 00 checksum u16          # bookkeeping_stored_checksum
-field bookkeeping_block 02 coin_credits u16      # COIN CREDIT: the credits the coins gave (update_coins: bookkeeping_add16 at 701F02)
-field bookkeeping_block 04 service_credits u16   # SERVICE CREDIT
-field bookkeeping_block 06 chute_a_coins u16     # COIN CHUTE A (bookkeeping_chute_a_coins: the coins of seat A's first chute)
-field bookkeeping_block 0A chute_b_coins u16     # COIN CHUTE B (seat B's first chute: coin_chute_variant counter 701F0A)
-field bookkeeping_block 10 total_time u16[2]     # TOTAL TIME, seconds (bookkeeping_total_time): two halfwords, the low one first
-field bookkeeping_block 14 games_a u16           # NUMBER OF GAME(S) A (bookkeeping_games_a)
-field bookkeeping_block 16 games_b u16           # NUMBER OF GAME(S) B
-field bookkeeping_block 18 play_time_a u16[2]    # GAME PLAY TIME A, seconds (bookkeeping_count32 by the screen's index)
-field bookkeeping_block 1C play_time_b u16[2]    # GAME PLAY TIME B
-field bookkeeping_block 20 longest_play u16      # LONGEST (bookkeeping_longest_play)
-field bookkeeping_block 22 shortest_play u16     # SHORTEST (bookkeeping_shortest_play)
-local test_mode_bookkeeping_draw_totals 01E740 R20 current_object bookkeeping_block   # "movea.b 701F00, R20"
 # The coins: the port D outputs a coin meter's bit is in (update_coins passes them in R12) and the seats' credits
 # in the bookkeeping (write_bookkeeping_credits writes four halfwords from R12)
 local update_coins 011190,0111A0,0111B6,0111C6 R12 meter_bits port_output_bits   # "movea.b 92[R24], R12", "movea.b 93[R24], R12": port_d_outputs for seat 1's meters, port_d_outputs[1] for seat 2's (pulse_coin_meter "or.b R0, [R12]", "and.b R0, [R12]")
-local pulse_coin_meter 0111FF,01120C R12 meter_bits bookkeeping_halfwords   # 701F74 (bookkeeping_seat_1_credits) and 701FF0 in the backup: write_bookkeeping_credits "mov.h A0[R24], [R12+]" 011213-011225
+local pulse_coin_meter 0111FF,01120C R12 credits_place bookkeeping_halfwords   # 701F74 (bookkeeping_seat_1_credits) and 701FF0 in the backup: write_bookkeeping_credits "mov.h A0[R24], [R12+]" 011213-011225
 param pulse_coin_meter R12 meter_bits
 local init_screen 013D6F,013D7E R12 entry course_entry   # the road's first entry (stage_courses, "mov.w [R10+], R12"), then the one that follows: "add.w #6, R12" 013D7E, 2 back where it was a stage's 4 bytes (013DB1), where a jump goes on ("mov.w [-R12], R12" 013DAC); nothing reads it at a fork or the goal
 local init_screen 013D7B R0 length   # the entry's first halfword: a section's length, or a command when negative
@@ -9020,3 +9007,7 @@ unread road_row_pair_draw R15
 local road_row_draw 00F7A1 R15 piece_width          # the size step's width ("movz.hw [R4+], R15")
 local road_row_pair_draw 00FAD0 R15 piece_width
 local player_car_build_hit_boxes 012298 R11 hit_box car_hit_box+2   # the screen's car's own box, from its record ("movea.b 5B0[R25], R11": player_car_hit_box + 2)
+# The test mode's pages that hold a value of their own in R20 (memory.CONTEXT_WALKS: the C keeps it in R17)
+local test_mode_bookkeeping_draw_totals 01E740 R17 bookkeeping_block bookkeeping_halfwords   # 701F00, the bookkeeping's start: "movea.b 701F00, R20", its values read at offsets from it (6[R20] COIN CHUTE A...)
+local test_mode_memory_test 01C5EE R17 chip_result_place chip_test_results   # memory_test_results' first ("movea.b 716[R24], R20"), one on for each chip tested ("mov.b R0, [R20+]")
+local test_mode_bookkeeping_draw_histogram 01E862 R17 bookkeeping_block bookkeeping_halfwords   # 701F00, the bookkeeping's start ("movea.b 701F00, R20"): the histogram at 24[R20], the course records at 32[R20]

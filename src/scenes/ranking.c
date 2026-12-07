@@ -23,7 +23,7 @@ uint32_t load_course_records(void)
 	uint32_t model_place = 0;
 
 	courses_left = 0xAu;
-	backup_record = bookkeeping_course_records_ADDRESS;
+	backup_record = address_of(&shared->bookkeeping[bookkeeping_course_records]);
 	course_record = default_course_records;
 	record_copy = pointer_to(course_records_ADDRESS);
 	for (;;)

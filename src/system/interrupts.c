@@ -3,7 +3,7 @@
  *    Description: the interrupts: the VBLANK (the tasks, the mixer and scrolls, the test button, the sound requests, the lamps), the timers and the link
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -338,8 +338,8 @@ void send_sound_requests(void)
 void count_total_time(void)
 {
 	uint16_t time_count = 0;
-	uint32_t total_time = 0;
-	uint32_t value_0_long = 0, backup_0_long = 0, value_0_long_2 = 0, backup_0_long_2 = 0;
+	uint16_t *total_time = NULL;
+	uint32_t total_time_0_long = 0, total_time_62_long = 0, total_time_0_long_2 = 0, total_time_62_long_2 = 0;
 
 	if (world->test_mode_on != 0u)
 		return;
@@ -349,19 +349,19 @@ void count_total_time(void)
 		world->total_time_count = time_count;
 		return;
 	}
-	total_time = bookkeeping_total_time_ADDRESS;
-	if ((shared->bookkeeping_total_time | ((uint32_t)shared->bookkeeping_total_time_high << 16u)) % 0x49u != 0u)
+	total_time = &shared->bookkeeping[bookkeeping_total_time];
+	if ((shared->bookkeeping[bookkeeping_total_time] | ((uint32_t)shared->bookkeeping[bookkeeping_total_time_high] << 16u)) % 0x49u != 0u)
 	{
 		world->total_time_count = time_count - 0x3E8u;
-		if ((BOOKKEEPING_COUNT32(total_time)->value[0] | ((uint32_t)BOOKKEEPING_COUNT32(total_time)->value[1] << 16u)) != 0xFFFFFFFFu)
+		if ((total_time[0] | ((uint32_t)total_time[1] << 16u)) != 0xFFFFFFFFu)
 		{
-			value_0_long = (BOOKKEEPING_COUNT32(total_time)->value[0] | ((uint32_t)BOOKKEEPING_COUNT32(total_time)->value[1] << 16u)) + 1u;
-			BOOKKEEPING_COUNT32(total_time)->value[0] = (uint16_t)value_0_long;
-			BOOKKEEPING_COUNT32(total_time)->value[1] = (uint16_t)(value_0_long >> 16u);
+			total_time_0_long = (total_time[0] | ((uint32_t)total_time[1] << 16u)) + 1u;
+			total_time[0] = (uint16_t)total_time_0_long;
+			total_time[1] = (uint16_t)(total_time_0_long >> 16u);
 			bookkeeping_update_checksum(time_count);
-			backup_0_long = (BOOKKEEPING_COUNT32(total_time)->backup[0] | ((uint32_t)BOOKKEEPING_COUNT32(total_time)->backup[1] << 16u)) + 1u;
-			BOOKKEEPING_COUNT32(total_time)->backup[0] = (uint16_t)backup_0_long;
-			BOOKKEEPING_COUNT32(total_time)->backup[1] = (uint16_t)(backup_0_long >> 16u);
+			total_time_62_long = (total_time[62] | ((uint32_t)total_time[63] << 16u)) + 1u;
+			total_time[62] = (uint16_t)total_time_62_long;
+			total_time[63] = (uint16_t)(total_time_62_long >> 16u);
 		}
 		return;
 	}
@@ -372,15 +372,15 @@ void count_total_time(void)
 	}
 	time_count -= 0x3E8u;
 	world->total_time_count = time_count - 0x3E8u;
-	if ((BOOKKEEPING_COUNT32(total_time)->value[0] | ((uint32_t)BOOKKEEPING_COUNT32(total_time)->value[1] << 16u)) != 0xFFFFFFFFu)
+	if ((total_time[0] | ((uint32_t)total_time[1] << 16u)) != 0xFFFFFFFFu)
 	{
-		value_0_long_2 = (BOOKKEEPING_COUNT32(total_time)->value[0] | ((uint32_t)BOOKKEEPING_COUNT32(total_time)->value[1] << 16u)) + 1u;
-		BOOKKEEPING_COUNT32(total_time)->value[0] = (uint16_t)value_0_long_2;
-		BOOKKEEPING_COUNT32(total_time)->value[1] = (uint16_t)(value_0_long_2 >> 16u);
+		total_time_0_long_2 = (total_time[0] | ((uint32_t)total_time[1] << 16u)) + 1u;
+		total_time[0] = (uint16_t)total_time_0_long_2;
+		total_time[1] = (uint16_t)(total_time_0_long_2 >> 16u);
 		bookkeeping_update_checksum(time_count);
-		backup_0_long_2 = (BOOKKEEPING_COUNT32(total_time)->backup[0] | ((uint32_t)BOOKKEEPING_COUNT32(total_time)->backup[1] << 16u)) + 1u;
-		BOOKKEEPING_COUNT32(total_time)->backup[0] = (uint16_t)backup_0_long_2;
-		BOOKKEEPING_COUNT32(total_time)->backup[1] = (uint16_t)(backup_0_long_2 >> 16u);
+		total_time_62_long_2 = (total_time[62] | ((uint32_t)total_time[63] << 16u)) + 1u;
+		total_time[62] = (uint16_t)total_time_62_long_2;
+		total_time[63] = (uint16_t)(total_time_62_long_2 >> 16u);
 	}
 }
 
