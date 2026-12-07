@@ -1221,7 +1221,7 @@ void checkpoint_board_update(void)
 			race++;
 			racers_left--;
 		} while (racers_left != 0u);
-		checkpoint_count = pointer_to(address_of(&screen->progress.checkpoints_passed[0]) + screen->player);
+		checkpoint_count = &screen->progress.checkpoints_passed[screen->player];
 		current_object->checkpoint_board.checkpoints_seen = checkpoint_count[0];
 		host_of(current_object)->checkpoint_board.checkpoint_count = checkpoint_count;
 		current_object->checkpoint_board.rows_shown = 0u;
@@ -1241,10 +1241,10 @@ void checkpoint_board_update(void)
 	checkpoint = current_object->checkpoint_board.checkpoint;
 	current_object->checkpoint_board.row = 0u;
 	current_object->checkpoint_board.rows_left = screen->progress.checkpoint_passes[(int32_t)checkpoint];
-	host_of(current_object)->checkpoint_board.passing_order = pointer_to(address_of(&screen->progress.checkpoint_order[0]) + checkpoint * 2u * 4u);
+	host_of(current_object)->checkpoint_board.passing_order = &screen->progress.checkpoint_order[checkpoint * 2u * 4u];
 	do
 	{
-		row_player = host_of(current_object)->checkpoint_board.passing_order->player;
+		row_player = host_of(current_object)->checkpoint_board.passing_order[0];
 		switch (current_object->checkpoint_board.row_steps[(int32_t)row_player])
 		{
 		case 0:
@@ -1402,7 +1402,7 @@ void checkpoint_board_draw_row(uint32_t player)
 	place = &checkpoint_board_car_places[current_object->checkpoint_board.row];
 	current_object->x = place->x + current_object->checkpoint_board.row_offsets[(int32_t)player];
 	current_object->y = place->y;
-	car_sprite = pointer_to(address_of(&current_object->list_data) + player * 4u);
+	car_sprite = &current_object->checkpoint_board.car_sprites[player];
 	animation = (uint16_t)car_sprite[0];
 	current_object->palette = (uint16_t)(car_sprite[0] >> 16u);
 	current_object->depth_layer = 0x19Du;
@@ -1418,7 +1418,7 @@ void checkpoint_board_draw_row(uint32_t player)
 	text_attribute = 0xC0u;
 	if (row != 0u)
 		text_attribute = 0x90u;
-	time_text = pointer_to(address_of(current_object) + 0xB0u + player * 2u * 4u);
+	time_text = &current_object->checkpoint_board.row_times[player].characters[0];
 	draw_text_at(text_x, text_attribute, time_text);
 	row_x_2 = current_object->checkpoint_board.row;
 	if (row_x_2 == 0u)
@@ -1491,7 +1491,7 @@ void checkpoint_board_gap_time(uint32_t time, uint32_t player)
 	uint32_t digit = 0;
 	uint8_t *text = NULL;
 
-	text = pointer_to(address_of(current_object) + 0xB7u + player * 2u * 4u);
+	text = &current_object->checkpoint_board.row_times[player].characters[7];
 	zero_char = 0x30u;
 	text[0] = 0u;
 	digit = 0u;

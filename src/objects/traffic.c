@@ -290,7 +290,7 @@ void traffic_car_draw(uint16_t position_fraction)
 	car_segment_record = pointer_to(address_of(&screen->road_segments[0]) + player_car->segment_offset);
 	frame = car_segment_record->heading;
 	height_difference = car_segment_record->pitch;
-	segment_record = pointer_to(address_of(&screen->road_segments[0]) + (((uint32_t)(uint16_t)current_object->position << 5) & 0xFFFu));
+	segment_record = &screen->road_segments[(((uint32_t)(uint16_t)current_object->position << 5) & 0xFFFu) / 0x20u];
 	object_height = segment_record->pitch;
 	frame = (uint16_t)((int16_t)((frame << 4) - ((uint32_t)segment_record->heading << 4)) >> 6);
 	screen_x_quarter = (uint16_t)((int16_t)current_object->traffic.screen_x >> 2);

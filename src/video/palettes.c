@@ -439,8 +439,8 @@ struct object *start_palette_fade(uint8_t blocks, uint8_t period, const uint16_t
 	object->palette_fade.period = period;
 	host_of(object)->palette_fade.from = from;
 	host_of(object)->palette_fade.to = to;
-	host_of(object)->palette_fade.colour_place = &object->width_scale;
-	host_of(object)->palette_fade.difference_place = pointer_to(address_of(object) + 0x54u);
+	host_of(object)->palette_fade.colour_place = &object->palette_fade.colours[0];
+	host_of(object)->palette_fade.difference_place = &object->palette_fade.differences[0];
 	object->palette_fade.colours_left = 0x10u;
 	return object;
 }
@@ -515,8 +515,8 @@ void palette_fade_step(void)
 	if (delay != 1u)
 		return;
 	current_object->palette_fade.delay = current_object->palette_fade.period;
-	difference_place = pointer_to(address_of(current_object) + 0x54u);
-	colour_place = &current_object->width_scale;
+	difference_place = &current_object->palette_fade.differences[0];
+	colour_place = &current_object->palette_fade.colours[0];
 	colour_step = 0u;
 	colours_left = 0x10u;
 	for (;;)

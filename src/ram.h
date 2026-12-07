@@ -1904,6 +1904,8 @@ struct object
 			uint32_t upload_colours;
 			uint16_t palette_offset;
 			uint16_t blocks;
+			uint16_t colours[0x10];
+			int8_t differences[0x30];
 		} palette_fade;
 		struct
 		{
@@ -3355,7 +3357,8 @@ struct screen
 	uint8_t traffic_count;
 	uint8_t pad_FA9[0x57];
 	struct car car;
-	uint8_t pad_1200[0xD00];
+	uint8_t pad_1200[0x100];
+	uint16_t torque_curve_forces[0x600];
 	uint8_t crest_count;
 	uint8_t pad_1F01[0xF];
 	uint16_t crest_layers[0x10];
@@ -4099,11 +4102,6 @@ struct car_part_place
 	uint16_t y;
 };
 
-struct checkpoint_pass
-{
-	uint8_t player;
-};
-
 struct tilemap_pages
 {
 	uint16_t upper_pages;
@@ -4692,7 +4690,6 @@ _Static_assert(sizeof(struct screen_lamps) == 0xCC, "struct screen_lamps has the
 _Static_assert(sizeof(struct car_hit_box) == 0x12, "struct car_hit_box has the size of the game's blocks");
 _Static_assert(sizeof(struct crash_entry) == 0x10, "struct crash_entry has the size of the program ROM's records");
 _Static_assert(sizeof(struct car_part_place) == 0x4, "struct car_part_place has the size of the program ROM's records");
-_Static_assert(sizeof(struct checkpoint_pass) == 0x1, "struct checkpoint_pass has the size of the game's blocks");
 _Static_assert(sizeof(struct sprite_place) == 0x10, "struct sprite_place has the size of the game's blocks");
 _Static_assert(sizeof(struct tilemap_pages) == 0xC, "struct tilemap_pages has the size of the game's blocks");
 _Static_assert(sizeof(struct tilemap_banks) == 0x3, "struct tilemap_banks has the size of the game's blocks");
@@ -4848,7 +4845,7 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define CAR_HIT_BOX(address) ((struct car_hit_box *)ram(address))
 #define CRASH_ENTRY(address) ((const struct crash_entry *)data_at(address))
 #define CAR_PART_PLACE(address) ((const struct car_part_place *)data_at(address))
-#define CHECKPOINT_PASS(address) ((struct checkpoint_pass *)ram(address))
+#define CHECKPOINT_PASSES(address) ((uint8_t *)ram(address))
 #define OBJECT_WORDS(address) ((uint32_t *)ram(address))
 #define OBJECT_SLOT_FLAGS(address) ((uint8_t *)ram(address))
 #define PLAYER_CAR_NUMBERS(address) ((uint8_t *)ram(address))
@@ -5685,7 +5682,7 @@ union object_host
 	struct
 	{
 		const void *unused_0[0x5];
-		struct checkpoint_pass *passing_order;
+		uint8_t *passing_order;
 		uint8_t *checkpoint_count;
 	} checkpoint_board;
 	struct

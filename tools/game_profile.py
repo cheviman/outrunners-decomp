@@ -815,3 +815,4 @@ memory.RAM_FIELDS |= frozenset(("screen.leader_record", "screen.traffic_racer_li
                                 "object.palette_fade.difference_place", "object.road_tiles_change.flag"))
 # step 7 (e): parameters that point at values of the state's RAM kept as pointers
 memory.STATE_ELEMENT_PARAMS = frozenset(("object_text_characters",))
+memory.STATE_FIELD_INDEXES = True

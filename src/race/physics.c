@@ -41,7 +41,7 @@ void player_car_build_torque_curves(void)
 	const struct torque_point *torque_point = NULL, *torque_point_2 = NULL;
 	uint16_t next_speed = 0, next_force = 0;
 
-	curve_entry = pointer_to(address_of(screen) + 0x1300u);
+	curve_entry = &screen->torque_curve_forces[0];
 	torque_point = host_of(player_car)->torque_curves;
 	gears_left = player_car->top_gear;
 	gears_left = (uint8_t)(gears_left + 1u);
@@ -229,7 +229,7 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 	current_object->player_car.brake_force = brake_force;
 	brake_force = brake_force * car_handling->brake_factor;
 	gear = player_car->gear;
-	gear_curve = pointer_to(address_of(screen) + 0x1300u + (uint16_t)(gear << 9));
+	gear_curve = &screen->torque_curve_forces[(gear & 0x7Fu) * 0x100u];
 	speed = player_car->speed;
 	drive_force = (int32_t)((uint32_t)gas_pedal_curve[gas] * gear_curve[speed >> 8]) >> 6;
 	gear_ratio = player_car->gear_ratio;
