@@ -3,7 +3,7 @@
  *    Description: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -172,7 +172,7 @@ void clear_text_layer(void)
 	do
 	{
 		fill_halfwords(block, block_halfwords, 0u);
-		block = block + 128;
+		block += 128;
 		blocks_left--;
 	} while (blocks_left != 0u);
 }
@@ -237,19 +237,19 @@ void init_sprite_chip(void)
    21C000 (next_sprite_place), sprite_groups 0, and sprite_lists_set_up = 1 (nothing reads it). */
 void init_sprite_lists(void)
 {
-	copy_table(SPRITE_RAM, sprite_ram_start_entries, 0x28u);
-	game->screen_1.sprite_list_last = sprite_list_1_a_ADDRESS;
-	game->screen_2.sprite_list_last = sprite_list_2_a_ADDRESS;
+	copy_table(address_of(&sprites->words[SPRITE_WORD(0, 0)]), sprite_ram_start_entries, 0x28u);
+	host_of(&game->screen_1)->sprite_list_last = &sprites->words[SPRITE_WORD(SPRITE_LIST_1_A, 0)];
+	host_of(&game->screen_2)->sprite_list_last = &sprites->words[SPRITE_WORD(SPRITE_LIST_2_A, 0)];
 	host_of(&game->screen_1)->next_sprite_place = &game->screen_1.sprite_places[0];
 	host_of(&game->screen_2)->next_sprite_place = &game->screen_2.sprite_places[0];
-	sprites->sprite_list_1_a = 0xFFFFu;
-	sprites->sprite_list_1_a_halfway = 0xFFFFu;
-	sprites->sprite_list_1_b = 0xFFFFu;
-	sprites->sprite_list_1_b_halfway = 0xFFFFu;
-	sprites->sprite_list_2_a = 0xFFFFu;
-	sprites->sprite_list_2_a_halfway = 0xFFFFu;
-	sprites->sprite_list_2_b = 0xFFFFu;
-	sprites->sprite_list_2_b_halfway = 0xFFFFu;
+	sprites->words[SPRITE_WORD(SPRITE_LIST_1_A, 0)] = 0xFFFFu;
+	sprites->words[SPRITE_WORD(SPRITE_LIST_1_A_HALFWAY, 0)] = 0xFFFFu;
+	sprites->words[SPRITE_WORD(SPRITE_LIST_1_B, 0)] = 0xFFFFu;
+	sprites->words[SPRITE_WORD(SPRITE_LIST_1_B_HALFWAY, 0)] = 0xFFFFu;
+	sprites->words[SPRITE_WORD(SPRITE_LIST_2_A, 0)] = 0xFFFFu;
+	sprites->words[SPRITE_WORD(SPRITE_LIST_2_A_HALFWAY, 0)] = 0xFFFFu;
+	sprites->words[SPRITE_WORD(SPRITE_LIST_2_B, 0)] = 0xFFFFu;
+	sprites->words[SPRITE_WORD(SPRITE_LIST_2_B_HALFWAY, 0)] = 0xFFFFu;
 	world->sprite_lists_set_up = 1u;
 	world->sprite_list_buffers = 0u;
 	game->screen_1.sprite_groups &= 0xFF00u;
@@ -311,9 +311,9 @@ void init_io_chips(void)
    indirect colour tables sprites can take from sprite RAM). */
 void load_sprite_ram_tables(void)
 {
-	copy_table(SPRITE_RAM + 0x10000u, solid_colour_blocks, 0x78u);
-	copy_table(SPRITE_RAM + 0x1000u, indirect_colour_tables, 0x1200u);
-	copy_table(SPRITE_RAM + 0x3400u, last_colour_tables, 0xC0u);
+	copy_table(address_of(&sprites->words[SPRITE_WORD(4096, 0)]), solid_colour_blocks, 0x78u);
+	copy_table(address_of(&sprites->words[SPRITE_WORD(256, 0)]), indirect_colour_tables, 0x1200u);
+	copy_table(address_of(&sprites->words[SPRITE_WORD(832, 0)]), last_colour_tables, 0xC0u);
 }
 
 /* Unused: meant to copy R0 & 3F8 bytes from R10 to R11 by jumping into a run of 8-byte moves at 0109B4,

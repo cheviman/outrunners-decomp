@@ -3,7 +3,7 @@
  *    Description: the YM3438's FM voices: starting a note, retuning, stopping, their volume and patches
  *    Version:     0.1.0
  *    Created:     13-10-2026
- *    Modified:    06-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the Z80 sound program decompiled into C by
@@ -30,7 +30,7 @@ void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t *pitch_bends)
 
 	voice_note = (uint8_t)note;
 	z80_block(242, 35);
-	pitch_bends = pitch_bends + midi_channel;
+	pitch_bends += midi_channel;
 	channel_pitch_bend = pitch_bends[0];
 	run_entry = &fm_fnum_tables[voice_note & 0xFu];
 	fnum_entry = run_entry[0] + (int16_t)channel_pitch_bend;

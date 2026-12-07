@@ -3,7 +3,7 @@
  *    Description: the car's physics: the gears and torque curves, the controls, driving along the road, the engine, the road's drag and its edges, the wheels' effects
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -906,12 +906,12 @@ uint32_t player_car_road_drag(uint32_t drag, uint16_t road_x, uint16_t road_half
 	surface_start = player_car->surface_start;
 	if ((uint16_t)roadside_surface->end + surface_start <= segment)
 	{
-		roadside_surface = roadside_surface + 1;
+		roadside_surface++;
 		host_of(player_car)->surface_entry_1 = roadside_surface;
 	}
 	if ((uint16_t)roadside_surface_2->end + surface_start <= segment)
 	{
-		roadside_surface_2 = roadside_surface_2 + 1;
+		roadside_surface_2++;
 		host_of(player_car)->surface_entry_2 = roadside_surface_2;
 	}
 	if (player_car->slowed_frames != 0u)

@@ -3,7 +3,7 @@
  *    Description: unpacking the tile pages and the lists of packed blocks, a step each frame
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -345,7 +345,7 @@ void queue_unpack_list(const struct packed_block_entry *block_list)
 		host_set_unpack_request(request, block_list->source);
 		request->destination = destination;
 		screen->unpack_state = (screen->unpack_state & 0xFF00u) | 0xFFu;
-		block_list = block_list + 1;
+		block_list++;
 	} while ((int32_t)block_list->end >= 0);
 }
 

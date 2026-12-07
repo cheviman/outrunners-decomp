@@ -293,6 +293,23 @@ uint32_t device_place_if_any(uint32_t address);
 #define TEXT_LAYER        0x31F000u    /* the text layer: 64 x 32 cells of a halfword (MAME segas32_v) */
 /* a cell of the text layer by its column and row, its number in video->text_layer (64 a row) */
 #define TEXT_CELL(column, row) ((row) * 64u + (column))
+/* a word of the sprite RAM by its entry (16 bytes, 8 words a sprite: MAME segas32_v), its number in sprites->words */
+#define SPRITE_WORD(entry, word) ((entry) * 8u + (word))
+/* the sprite RAM's entries the program names: entries 2 and 3 jump to screen 1's and screen 2's lists; each screen
+   has two list buffers, the frames take them in turn, each with its halfway copy 0x300 entries on */
+enum sprite_entry
+{
+	SPRITE_SCREEN_1_JUMP = 2,
+	SPRITE_SCREEN_2_JUMP = 3,
+	SPRITE_LIST_1_A = 0x400,
+	SPRITE_LIST_1_A_HALFWAY = 0x700,
+	SPRITE_LIST_1_B = 0xA00,
+	SPRITE_LIST_1_B_HALFWAY = 0xD00,
+	SPRITE_LIST_2_A = 0x1400,
+	SPRITE_LIST_2_A_HALFWAY = 0x1700,
+	SPRITE_LIST_2_B = 0x1A00,
+	SPRITE_LIST_2_B_HALFWAY = 0x1D00
+};
 #define SPRITE_RAM        0x400000u
 #define SPRITE_CONTROL    0x500000u
 #define PALETTE_RAM       0x600000u

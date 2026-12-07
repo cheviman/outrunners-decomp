@@ -3,7 +3,7 @@
  *    Description: the link between the cabinets: the ISDN connection, the network check at boot, the race's entries and progress, the course records, the records sent and received
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -933,7 +933,7 @@ void network_check_toggle_memory_text(void)
 	{
 		character = (uint16_t)((character & ~0xFFu) | memory_text[0]);
 		cell = next_cell;
-		next_cell = next_cell + 1;
+		next_cell++;
 		cell[0] ^= character;
 		memory_text++;
 	} while (memory_text[0] != 0u);
@@ -1574,7 +1574,7 @@ struct course_record_entry *course_records_update(struct course_record_entry *re
 	race = &game->races[1];
 	do
 	{
-		race = race + 1;
+		race++;
 		seen_serial = seen_serials[0];
 		seen_serials++;
 		if (race->record_serial != seen_serial)
@@ -1639,7 +1639,7 @@ void link_receive_records(void)
 				link_copy_records_in(record_count, board_records, destination);
 				return;
 			}
-			board_records = board_records + 896;
+			board_records += 896;
 			link_copy_records_in(record_count, board_records, destination);
 			return;
 		}

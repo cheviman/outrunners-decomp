@@ -3,7 +3,7 @@
  *    Description: the objects: the object loop, starting and freeing objects and their lists, the random numbers
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -74,7 +74,7 @@ void run_objects(void)
 		list_block->low = zero_low;
 		list_block->high = zero_high;
 		blocks_left--;
-		list_block = list_block + 1;
+		list_block++;
 	} while (blocks_left != 0u);
 	host_of(object_area_of(screen))->frame_list = &object_area_of(screen)->object_lists[(host_of(object_area_of(screen))->frame_list - object_area_of(screen)->object_lists) ^ 1];
 	host_of(object_area_of(screen))->next_frame_list = &object_area_of(screen)->object_lists[(host_of(object_area_of(screen))->next_frame_list - object_area_of(screen)->object_lists) ^ 1];

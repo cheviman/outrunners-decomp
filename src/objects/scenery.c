@@ -3,7 +3,7 @@
  *    Description: the road's objects: the streams that start them along the course, the scenery, the signs, the start gate and flagmen, the goal parades, the fork's branch
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1847,9 +1847,10 @@ void fork_branch_start_left(void)
 void fork_branch_draw(void)
 {
 	uint16_t end_position = 0, position = 0, row_y = 0, segment_position = 0, start_position = 0, window_segment = 0;
-	uint32_t branch_distance = 0, depth_layer = 0, first_sprite = 0, height_word = 0, last_scale = 0, last_x = 0, last_y = 0, layer_head = 0, offset_palette = 0, piece_scale = 0, piece_x = 0, piece_y = 0, row_span = 0, rows_done = 0, rows_left = 0, rows_to_fill = 0, segment = 0, sprite = 0;
+	uint32_t branch_distance = 0, depth_layer = 0, height_word = 0, last_scale = 0, last_x = 0, last_y = 0, layer_head = 0, offset_palette = 0, piece_scale = 0, piece_x = 0, piece_y = 0, row_span = 0, rows_done = 0, rows_left = 0, rows_to_fill = 0, segment = 0;
 	struct depth_list *depth_list = NULL;
 	struct projected_segment *view_record = NULL;
+	uint16_t *first_sprite = NULL, *sprite = NULL;
 	uint16_t distance_from_start = 0;
 
 	switch (current_object->state)
@@ -1875,15 +1876,15 @@ void fork_branch_draw(void)
 	view_record = pointer_to(address_of(&screen->road_segments[127].width));
 	do
 	{
-		view_record = view_record + 1;
+		view_record++;
 	} while (view_record->scale == 0u);
 	if (view_record->scale == 0u)
 		return;
 	segment_position = (uint16_t)(((address_of(view_record) & 0xFFFu) >> 4) + window_segment);
-	view_record = view_record - 1;
+	view_record--;
 	do
 	{
-		view_record = view_record + 1;
+		view_record++;
 		if (view_record->scale == 0u)
 			return;
 		segment = address_of(view_record) & 0xFFFu;
@@ -1905,7 +1906,7 @@ void fork_branch_draw(void)
 	fork_branch_sprite(&r12, &height_word, &r14, &offset_palette);
 	for (;;)
 	{
-		view_record = view_record + 1;
+		view_record++;
 		if (view_record->scale == 0u)
 			break;
 		piece_y = (int16_t)view_record->y;
@@ -1926,32 +1927,32 @@ void fork_branch_draw(void)
 		piece_x += (uint32_t)((int32_t)(((int32_t)((cosine_table[(uint16_t)(segment + 0x800u)] + 0x4000u) * 0x5186u) >> 14) * piece_scale) >> 12) * current_object->fork_branch.direction;
 		if ((int32_t)piece_x > FROM_MIDDLE(PAST_RIGHT(0x1E0)) || (int32_t)piece_x < FROM_MIDDLE(PAST_LEFT(0x1E0)))
 			break;
-		sprite = screen->sprite_list_last + 0x10u;
+		sprite = host_of(screen)->sprite_list_last + 8;
 		rows_left = last_y - piece_y;
 		rows_to_fill += rows_left;
 		if ((int32_t)(rows_to_fill - 1u) < 0)
 			continue;
 		if (rows_to_fill == 1u)
 		{
-			if (screen->sprite_list_limit <= sprite)
+			if (host_of(screen)->sprite_list_limit <= sprite)
 				break;
 			rows_to_fill = 0u;
-			SPRITE_WORDS(sprite + 0x3000u)[0] = 0u;
-			SPRITE_WORDS(sprite + 0x3000u)[1] = 0u;
-			SPRITE_WORDS(sprite)[0] = (uint16_t)r12;
-			SPRITE_WORDS(sprite)[1] = (uint16_t)(r12 >> 16u);
-			sprite += 4u;
-			SPRITE_WORDS(sprite)[0] = height_word;
-			sprite += 2u;
-			SPRITE_WORDS(sprite)[0] = ((last_scale * 0x370u) >> 12) | r14;
-			sprite += 2u;
-			SPRITE_WORDS(sprite)[0] = piece_y;
-			sprite += 2u;
-			SPRITE_WORDS(sprite)[0] = piece_x;
-			sprite += 2u;
-			SPRITE_WORDS(sprite)[0] = (uint16_t)offset_palette;
-			SPRITE_WORDS(sprite)[1] = (uint16_t)(offset_palette >> 16u);
-			sprite += 4u;
+			sprite[6144] = 0u;
+			sprite[6145] = 0u;
+			sprite[0] = (uint16_t)r12;
+			sprite[1] = (uint16_t)(r12 >> 16u);
+			sprite += 2;
+			sprite[0] = height_word;
+			sprite++;
+			sprite[0] = ((last_scale * 0x370u) >> 12) | r14;
+			sprite++;
+			sprite[0] = piece_y;
+			sprite++;
+			sprite[0] = piece_x;
+			sprite++;
+			sprite[0] = (uint16_t)offset_palette;
+			sprite[1] = (uint16_t)(offset_palette >> 16u);
+			sprite += 2;
 		}
 		else
 		{
@@ -1962,25 +1963,25 @@ void fork_branch_draw(void)
 			{
 				if ((int16_t)row_y < 2)
 				{
-					if (screen->sprite_list_limit <= sprite)
+					if (host_of(screen)->sprite_list_limit <= sprite)
 						return;
-					SPRITE_WORDS(sprite + 0x3000u)[0] = 0u;
-					SPRITE_WORDS(sprite + 0x3000u)[1] = 0u;
-					SPRITE_WORDS(sprite)[0] = (uint16_t)r12;
-					SPRITE_WORDS(sprite)[1] = (uint16_t)(r12 >> 16u);
-					sprite += 4u;
-					SPRITE_WORDS(sprite)[0] = height_word;
-					sprite += 2u;
-					SPRITE_WORDS(sprite)[0] = ((divide_s32(piece_scale * rows_left + last_scale * rows_done, row_span) * 0x370u) >> 12) | r14;
-					sprite += 2u;
-					SPRITE_WORDS(sprite)[0] = row_y;
+					sprite[6144] = 0u;
+					sprite[6145] = 0u;
+					sprite[0] = (uint16_t)r12;
+					sprite[1] = (uint16_t)(r12 >> 16u);
+					sprite += 2;
+					sprite[0] = height_word;
+					sprite++;
+					sprite[0] = ((divide_s32(piece_scale * rows_left + last_scale * rows_done, row_span) * 0x370u) >> 12) | r14;
+					sprite++;
+					sprite[0] = row_y;
 					row_y++;
-					sprite += 2u;
-					SPRITE_WORDS(sprite)[0] = divide_s32(piece_x * rows_left + last_x * rows_done, row_span);
-					sprite += 2u;
-					SPRITE_WORDS(sprite)[0] = (uint16_t)offset_palette;
-					SPRITE_WORDS(sprite)[1] = (uint16_t)(offset_palette >> 16u);
-					sprite += 4u;
+					sprite++;
+					sprite[0] = divide_s32(piece_x * rows_left + last_x * rows_done, row_span);
+					sprite++;
+					sprite[0] = (uint16_t)offset_palette;
+					sprite[1] = (uint16_t)(offset_palette >> 16u);
+					sprite += 2;
 				}
 				rows_left--;
 				rows_to_fill--;
@@ -1992,15 +1993,15 @@ void fork_branch_draw(void)
 		last_scale = piece_scale;
 		depth_list = &screen->depth_layers[depth_layer];
 		if (depth_list->head == 0u)
-			depth_list->tail = sprite;
-		first_sprite = screen->sprite_list_last + 0x10u;
+			host_of(depth_list)->tail = sprite;
+		first_sprite = host_of(screen)->sprite_list_last + 8;
 		layer_head = depth_list->head;
-		SPRITE_WORDS(sprite)[0] = (uint16_t)layer_head;
-		SPRITE_WORDS(sprite)[1] = (uint16_t)(layer_head >> 16u);
-		SPRITE_WORDS(sprite + 0x3000u)[0] = (uint16_t)(layer_head + 0x300u);
-		SPRITE_WORDS(sprite + 0x3000u)[1] = 0u;
-		screen->sprite_list_last = sprite;
-		depth_list->head = (first_sprite >> 4) | 0x8000u;
+		sprite[0] = (uint16_t)layer_head;
+		sprite[1] = (uint16_t)(layer_head >> 16u);
+		sprite[6144] = (uint16_t)(layer_head + 0x300u);
+		sprite[6145] = 0u;
+		host_of(screen)->sprite_list_last = sprite;
+		depth_list->head = (uint16_t)(first_sprite - sprites->words) / 8u | 0x8000u;
 		screen->sprite_groups++;
 	}
 }

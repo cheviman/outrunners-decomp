@@ -3,7 +3,7 @@
  *    Description: the controls: the switches and the analog inputs (wheel, pedals), each seat's inputs and the screens' new presses
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -149,15 +149,15 @@ void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uin
 	if (link_screen->link_event != 0u)
 	{
 		link_place[0] = link_screen->link_event;
-		link_place = link_place + 1;
+		link_place++;
 		link_place[0] = link_screen->link_event_data_1;
-		link_place = link_place + 1;
+		link_place++;
 		link_place[0] = link_screen->link_event_data_2;
-		link_place = link_place + 1;
+		link_place++;
 		link_place[0] = link_screen->link_event_data_3;
-		link_place = link_place + 1;
+		link_place++;
 		link_place[0] = link_screen->link_event_data_4;
-		link_place = link_place + 1;
+		link_place++;
 		link_screen->link_event_data_1 = 0u;
 		link_screen->link_event_data_2 = 0u;
 		link_screen->link_event_data_3 = 0u;
@@ -167,21 +167,21 @@ void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uin
 	else
 	{
 		link_place[0] = 0u;
-		link_place = link_place + 1;
+		link_place++;
 		link_place[0] = seat_buttons;
 		wheel_input = ANALOG_VALUES(analog_place)[0];
 		analog_place++;
-		link_place = link_place + 1;
+		link_place++;
 		link_place[0] = (uint8_t)~wheel_input;
 		gas_input = ANALOG_VALUES(analog_place)[0];
 		analog_place++;
-		link_place = link_place + 1;
+		link_place++;
 		link_place[0] = gas_input;
 		brake_input = ANALOG_VALUES(analog_place)[0];
 		analog_place++;
-		link_place = link_place + 1;
+		link_place++;
 		link_place[0] = brake_input;
-		link_place = link_place + 1;
+		link_place++;
 	}
 	*p_analog_place = analog_place;
 	*p_link_place = link_place;

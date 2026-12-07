@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -2202,6 +2202,29 @@ void host_set_unpack_request(struct unpack_request *unpack_request, const uint8_
 	host->packed_data = link;
 }
 
+/* a struct depth_list's ROM fields into its bytes: the addresses the original holds there */
+static void depth_list_project(struct depth_list *record, const struct depth_list_host *host)
+{
+	if (host->tail != NULL)
+		record->tail = (uint16_t)address_of(host->tail);
+}
+
+/* and back: the pointers from its bytes, in the page of the address 'page' (its holder's sprite_list_last) */
+static void depth_list_unproject(const struct depth_list *record, struct depth_list_host *host, uint32_t page)
+{
+	host->tail = board_array_link((page & 0xFFFF0000u) | record->tail, sprites->words, sizeof sprites->words);
+}
+
+/* the host part of a struct depth_list of the state's (host_of): its struct depth_list_host in struct world, by its place */
+struct depth_list_host *depth_list_host(const struct depth_list *depth_list)
+{
+	if (depth_list >= game->screen_1.depth_layers && depth_list < game->screen_1.depth_layers + 0x200)
+		return &world->screen_1.depth_layers[depth_list - game->screen_1.depth_layers];
+	if (depth_list >= game->screen_2.depth_layers && depth_list < game->screen_2.depth_layers + 0x200)
+		return &world->screen_2.depth_layers[depth_list - game->screen_2.depth_layers];
+	host_outside(depth_list);
+}
+
 /* a struct car's ROM fields into its bytes: the addresses the original holds there */
 static void car_project(struct car *record, const struct car_host *host)
 {
@@ -2283,6 +2306,10 @@ static void screen_project(struct screen *record, const struct screen_host *host
 	record->ahead_record = ram_link_address(host->ahead_record, record->ahead_record);
 	record->behind_record = ram_link_address(host->behind_record, record->behind_record);
 	record->next_sprite_place = ram_link_address(host->next_sprite_place, record->next_sprite_place);
+	if (host->sprite_list_last != NULL)
+		record->sprite_list_last = address_of(host->sprite_list_last);
+	if (host->sprite_list_limit != NULL)
+		record->sprite_list_limit = address_of(host->sprite_list_limit);
 	record->shown_view = ram_link_address(host->shown_view, record->shown_view);
 	record->road_palette_fades = rom_link_address(host->road_palette_fades, record->road_palette_fades, 0u);
 	record->host_record = ram_link_address(host->host_record, record->host_record);
@@ -2292,6 +2319,8 @@ static void screen_project(struct screen *record, const struct screen_host *host
 	record->lcd_scroll_request = rom_link_address(host->lcd_scroll_request, record->lcd_scroll_request, 0u);
 	if (host->lcd_scroll != NULL)
 		record->lcd_scroll = rom_address(host->lcd_scroll, 0u);
+	for (size_t index = 0; index < 0x200; index++)
+		depth_list_project(&record->depth_layers[index], &host->depth_layers[index]);
 }
 
 /* and back: the pointers from its bytes */
@@ -2303,6 +2332,8 @@ static void screen_unproject(const struct screen *record, struct screen_host *ho
 	host->ahead_record = ram_link(record->ahead_record);
 	host->behind_record = ram_link(record->behind_record);
 	host->next_sprite_place = ram_link(record->next_sprite_place);
+	host->sprite_list_last = board_array_link(record->sprite_list_last, sprites->words, sizeof sprites->words);
+	host->sprite_list_limit = board_array_link(record->sprite_list_limit, sprites->words, sizeof sprites->words);
 	host->shown_view = ram_link(record->shown_view);
 	host->road_palette_fades = rom_view_link(ROM_RECORD_palette_fade_list, record->road_palette_fades, 0u);
 	host->host_record = ram_link(record->host_record);
@@ -2311,6 +2342,8 @@ static void screen_unproject(const struct screen *record, struct screen_host *ho
 	host->dj_mouth_shapes = rom_link(record->dj_mouth_shapes, 0u);
 	host->lcd_scroll_request = rom_link(record->lcd_scroll_request, 0u);
 	host->lcd_scroll = rom_link(record->lcd_scroll, 0u);
+	for (size_t index = 0; index < 0x200; index++)
+		depth_list_unproject(&record->depth_layers[index], &host->depth_layers[index], record->sprite_list_last);
 }
 
 /* the host part of a struct screen of the state's (host_of): its struct screen_host in struct world, by its place */

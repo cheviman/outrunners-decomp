@@ -3,7 +3,7 @@
  *    Description: the ranking: the course records, OutRunner of OutRunners, its titles, banners and record lines, and the traffic passing behind them
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -576,7 +576,7 @@ void passing_traffic_start(void)
 	while (traffic_path_step->size != 0u)
 	{
 		step_count++;
-		traffic_path_step = traffic_path_step + 1;
+		traffic_path_step++;
 	}
 	current_object->passing_traffic.path_steps = step_count;
 	current_object->handler = FUNCTION_passing_traffic_update;

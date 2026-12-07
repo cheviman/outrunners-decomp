@@ -3,7 +3,7 @@
  *    Description: the test mode: its menu and pages (memory, volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -458,11 +458,11 @@ void test_mode_memory_test(void)
 	game->memory_test_results[22] = 1u;
 	game->memory_test_results[23] = 1u;
 	test_mode_memory_test_draw(&cell_value, &ignored);
-	move_halfwords(SPRITE_RAM, WORK_RAM, 0x10000u);
+	move_halfwords(address_of(&sprites->words[SPRITE_WORD(0, 0)]), WORK_RAM, 0x10000u);
 	memory_start = 0x200000u;
 	failures = 0x20000u;
 	failures = test_mode_memory_test_words(failures, memory_start);
-	move_halfwords(WORK_RAM, SPRITE_RAM, 0x10000u);
+	move_halfwords(WORK_RAM, address_of(&sprites->words[SPRITE_WORD(0, 0)]), 0x10000u);
 	chip_result = 2u;
 	if ((uint8_t)failures != 0u)
 		chip_result = 3u;
@@ -490,11 +490,11 @@ void test_mode_memory_test(void)
 	init_sprite_lists();
 	game->memory_test_results[24] = 1u;
 	test_mode_memory_test_draw(&failures, &ignored);
-	move_halfwords(SPRITE_RAM, SOUND_RAM, 0x1000u);
+	move_halfwords(address_of(&sprites->words[SPRITE_WORD(0, 0)]), SOUND_RAM, 0x1000u);
 	memory_start = 0x700000u;
 	failures = 0x1FFFu;
 	failures = test_mode_memory_test_bytes(failures, memory_start);
-	move_halfwords(SOUND_RAM, SPRITE_RAM, 0x1000u);
+	move_halfwords(SOUND_RAM, address_of(&sprites->words[SPRITE_WORD(0, 0)]), 0x1000u);
 	chip_result = 2u;
 	if ((uint8_t)failures != 0u)
 		chip_result = 3u;
@@ -1059,7 +1059,7 @@ void test_mode_memory_test_blink(void)
 	{
 		character = (uint16_t)((character & ~0xFFu) | now_testing[0]);
 		cell = next_cell;
-		next_cell = next_cell + 1;
+		next_cell++;
 		cell[0] ^= character;
 		now_testing++;
 	} while (now_testing[0] != 0u);
@@ -1230,7 +1230,7 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 		range_cell_a = bar_cells[0];
 		bar_cells++;
 		cell = ARRAY_LINK(video->text_layer, range_cell_a);
-		cell = cell + range_start;
+		cell += range_start;
 		range_character = 0x6403u;
 		calibration++;
 		do
@@ -1254,7 +1254,7 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 		range_cell_b = bar_cells[0];
 		bar_cells++;
 		cell = ARRAY_LINK(video->text_layer, range_cell_b);
-		cell = cell + range_start;
+		cell += range_start;
 		range_character = 0x6403u;
 		calibration++;
 		do
@@ -1925,7 +1925,7 @@ uint16_t *test_mode_crt_test_draw_bar(uint16_t character, uint16_t *cell)
 		columns_left--;
 		column_cell++;
 	} while (columns_left != 0u);
-	cell = cell + 320;
+	cell += 320;
 	return cell;
 }
 
@@ -2137,7 +2137,7 @@ void test_mode_game_assignments_draw(uint32_t *p_character, uint32_t *p_difficul
 			cell[1] = 0x6643u;
 		}
 		stages_left--;
-		row_cell = row_cell + 64;
+		row_cell += 64;
 	} while (stages_left != 0u);
 	steering_on = game->eeprom.settings.steering_wheel_reaction;
 	steering_on = steering_on & 1u;
@@ -3188,7 +3188,7 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 			} while ((int32_t)digit_step->divisor >= 0);
 		}
 		records_left--;
-		row_cell = row_cell + 64;
+		row_cell += 64;
 	} while (records_left != 0u);
 	*p_last_character = car_then_time;
 	*p_cell = address_of(cell);
@@ -3208,7 +3208,7 @@ uint16_t *test_mode_draw_duration(uint32_t seconds, uint16_t *cell)
 	colour = 0x64u;
 	digit_count = 5u;
 	number_cell = cell;
-	cell = cell + 6;
+	cell += 6;
 	test_mode_draw_number(digit_count, number_cell, &seconds, &colour, &number_cell);
 	seconds_of_day = saved_remainder;
 	remainder = 0u;
@@ -3217,7 +3217,7 @@ uint16_t *test_mode_draw_duration(uint32_t seconds, uint16_t *cell)
 	colour = 0x64u;
 	digit_count = 2u;
 	number_cell = cell;
-	cell = cell + 3;
+	cell += 3;
 	test_mode_draw_number(digit_count, number_cell, &seconds_of_day, &colour, &number_cell);
 	seconds_of_hour = saved_remainder;
 	test_mode_draw_minutes_seconds(cell, &seconds_of_hour, &cell);
@@ -3238,7 +3238,7 @@ void test_mode_draw_minutes_seconds(uint16_t *cell, uint32_t *p_seconds, uint16_
 	colour = 0x64u;
 	digit_count = 2u;
 	number_cell = cell;
-	cell = cell + 3;
+	cell += 3;
 	test_mode_draw_number(digit_count, number_cell, p_seconds, &colour, &number_cell);
 	*p_seconds = saved_remainder;
 	colour = 0x64u;
@@ -3549,7 +3549,7 @@ uint16_t test_mode_set_cursor(uint32_t character, uint16_t *cell)
 	world->test_mode_prompt_text = NULL;
 	world->test_mode_blink_address = cell;
 	world->test_mode_blink_timer = 0;
-	cell = cell + 2;
+	cell += 2;
 	colour = 0x6Au;
 	return test_mode_colour_line((uint16_t)colour, cell);
 }
@@ -3625,14 +3625,14 @@ void test_mode_draw_number(uint32_t digit_count, uint16_t *cell, uint32_t *p_num
 	uint16_t zero_character = 0;
 	uint32_t digit = 0;
 
-	cell = cell + digit_count;
+	cell += digit_count;
 	zero_character = (uint16_t)((uint16_t)((uint32_t)(uint8_t)colour << 8) | 0x30u);
 	do
 	{
 		digit = 0u;
 		divux_pair(0xAu, p_number, &digit);
 		digit = (digit & ~0xFFFFu) | (uint16_t)(digit + zero_character);
-		cell = cell - 1;
+		cell--;
 		cell[0] = digit;
 		if (*p_number == 0u)
 		{
@@ -3641,7 +3641,7 @@ void test_mode_draw_number(uint32_t digit_count, uint16_t *cell, uint32_t *p_num
 				digit_count--;
 				if (digit_count == 0u)
 					break;
-				cell = cell - 1;
+				cell--;
 				cell[0] = 0u;
 			}
 			break;
@@ -3658,7 +3658,7 @@ uint16_t *test_mode_draw_hex_number(uint32_t number, uint8_t colour, uint32_t di
 	uint16_t zero_character = 0;
 	uint32_t digit = 0;
 
-	cell = cell + digit_count;
+	cell += digit_count;
 	zero_character = (uint16_t)((uint16_t)((uint32_t)colour << 8) | 0x30u);
 	for (;;)
 	{

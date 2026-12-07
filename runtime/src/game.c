@@ -343,14 +343,16 @@ uint32_t address_outside(const void *pointer)
 
 	if (pointer == NULL)
 		return 0;
-	if (program_data_address(pointer, &data_address))
-		return data_address;
+	/* (the board's memories first: three ranges, where the projection's pointers into the sprite RAM are by the
+	   hundred each frame; the program's data, a search, are none of them) */
 	if (place - (uintptr_t)s32_board.video_ram < S32_VIDEO_RAM_SIZE)
 		return 0x300000u + (uint32_t)(place - (uintptr_t)s32_board.video_ram);
 	if (place - (uintptr_t)s32_board.sprite_ram < S32_SPRITE_RAM_SIZE)
 		return 0x400000u + (uint32_t)(place - (uintptr_t)s32_board.sprite_ram);
 	if (place - (uintptr_t)s32_board.shared_ram < S32_SHARED_RAM_SIZE)
 		return 0x700000u + (uint32_t)(place - (uintptr_t)s32_board.shared_ram);
+	if (program_data_address(pointer, &data_address))
+		return data_address;
 	for (unsigned copy = 0; copy < OUTSIDE_COPIES; copy++)
 	{
 		const uintptr_t offset = (uintptr_t)pointer - (uintptr_t)outside_copy[copy];
@@ -643,11 +645,34 @@ static void move_string_in_place(uint32_t source, uint32_t source_length, uint32
 	}
 }
 
+/* whether a string of 'length' elements of 'element_size' bytes from 'address', either way, may reach the work
+   RAM or the RAM the sound program shares, which repeat over their megabytes (2xxxxx, 7xxxxx: machine.c's
+   plain_memory), with room for the whole string on each side */
+static int string_in_work_ram(uint32_t address, uint32_t length, uint32_t element_size)
+{
+	const uint64_t span = ((uint64_t)length + 1u) * element_size;
+	const uint64_t low = address >= span ? address - span : 0u;
+	const uint64_t high = (uint64_t)address + span;
+
+	for (uint64_t megabyte = low >> 20; megabyte <= high >> 20; megabyte++)
+		if ((megabyte & 0xFu) == 0x2u || (megabyte & 0xFu) == 0x7u)
+			return 1;
+	return 0;
+}
+
 /* (the variables struct world keeps are in the work RAM while the routine reaches memory by its address,
-   and what it wrote there comes back) */
+   and what it wrote there comes back; a string that reaches no work RAM, a sprite of the program ROM into the
+   sprite RAM, needs none of that) */
 void move_string(uint32_t source, uint32_t source_length, uint32_t dest, uint32_t dest_length, uint32_t element_size,
                  uint32_t fill_rest, uint32_t downward, uint32_t fill, uint32_t *dest_end, uint32_t *source_end)
 {
+	if (!string_in_work_ram(dest, dest_length, element_size)
+	    && (source_length == 0u || !string_in_work_ram(source, source_length, element_size)))
+	{
+		move_string_in_place(source, source_length, dest, dest_length, element_size, fill_rest, downward, fill,
+		                     dest_end, source_end);
+		return;
+	}
 	world_ram_begin();
 	move_string_in_place(source, source_length, dest, dest_length, element_size, fill_rest, downward, fill, dest_end, source_end);
 	world_ram_end();

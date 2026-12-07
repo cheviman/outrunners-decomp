@@ -196,6 +196,7 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
 # the objects' to other objects (the one that started them, or one they follow) and to the background's page
 # words, tile banks and tilemap registers, kept as pointers (not the fade watchers' fades: arrays of links the code walks by their bytes)
 memory.RAM_FIELDS = frozenset(("screen.race_copy", "screen.race", "screen.host_record", "screen.last_record",
+                                "screen.sprite_list_last", "screen.sprite_list_limit",    # (step 7: into the sprite RAM)
                                 "screen.next_sprite_place",
                                 "object_area.frame_list", "object_area.next_frame_list",
                                 "screen.ahead_record", "screen.behind_record", "screen.shown_view", "car.object",
@@ -411,9 +412,10 @@ memory.ROM_PARAM_KINDS |= {"bookkeeping_words", "checked_bytes"}
 # (the draw mode's routine, which draw_object hands back with the sprite list full, and the one of the courses'
 # last command, which init_screen leaves in R0: R26 is none of their own)
 memory.JUMP_INDEXES = {"draw_object": (0xEAEE, 26), "init_screen": (0x13D88, 26)}
-# (a road row's places of the frame before, in the ring, or the blank places: its register is no part of the V70)
-memory.TABLE_PLACES = {"road_row_draw": (0xF61E, 0xF7DD, 28, 33, "sprite_words"),
-                       "road_row_pair_draw": (0xF96C, 0xFB1B, 28, 33, "sprite_words")}
+# (a road row's places of the frame before, in the ring, or the blank places: its register is no part of the V70;
+# a kind of their own, not the sprite RAM's array, since the blank places are bytes of the work RAM)
+memory.TABLE_PLACES = {"road_row_draw": (0xF61E, 0xF7DD, 28, 33, "previous_sprite_words"),
+                       "road_row_pair_draw": (0xF96C, 0xFB1B, 28, 33, "previous_sprite_words")}
 # (the objects' own texts, and a fade's own list)
 memory.STATE_PLACES = True
 memory.ROM_FIELD_SYNCS = frozenset((("reserve_object_slot", "set_halfwords"), ("start_object", "slot"),
@@ -535,7 +537,8 @@ memory.BOARD_PLACE_NAMES = ("VIDEO_RAM", "TEXT_LAYER", "SPRITE_RAM", "SOUND_RAM"
 # original keeps the number shifted to the page's offset in a variable (decompiler/block_numbers.py)
 memory.BOARD_BLOCKS = ((0x700700, "screen_sound_pages", "screen_sound_page", 2),
                       (0x31F000, "text_layer", "text_layer_cells", 0x780),
-                      (0x800000, "bytes", "link_bytes", 0x800))
+                      (0x800000, "bytes", "link_bytes", 0x800),
+                      (0x400000, "words", "sprite_words", 0x10000))
 # step 5 (d): the text layer's cells by their column and row (game/support.h: TEXT_CELL(column, row), 64 a row)
 memory.BOARD_POINTERS = True
 # step 5 (f): the link board's memory, a byte for each halfword of address (link->bytes[n]: a halfword written there
@@ -544,7 +547,20 @@ memory.BOARD_POINTERS = True
 memory.HALF_AREAS = frozenset(("LINK",))
 memory.ARRAY_NAMES = frozenset(("bytes",))
 memory.BOARD_ARRAY_HELPERS = True    # fill_halfwords and LINK_OF over the text layer's cells
-memory.ARRAY_INDEXES = {"text_layer": lambda number: f"TEXT_CELL({number % 64}, {number // 64})"}
+# step 7 (a): the sprite RAM's words by their entry, 8 a sprite (game/support.h: SPRITE_WORD(entry, word)), the
+# entries the program names by theirs
+SPRITE_ENTRIES = {2: "SPRITE_SCREEN_1_JUMP", 3: "SPRITE_SCREEN_2_JUMP", 0x400: "SPRITE_LIST_1_A",
+                  0x700: "SPRITE_LIST_1_A_HALFWAY", 0xA00: "SPRITE_LIST_1_B", 0xD00: "SPRITE_LIST_1_B_HALFWAY",
+                  0x1400: "SPRITE_LIST_2_A", 0x1700: "SPRITE_LIST_2_A_HALFWAY", 0x1A00: "SPRITE_LIST_2_B",
+                  0x1D00: "SPRITE_LIST_2_B_HALFWAY"}
+
+
+def sprite_entry_name(entry):
+    return SPRITE_ENTRIES.get(entry, f"{entry}")
+
+
+memory.ARRAY_INDEXES = {"text_layer": lambda number: f"TEXT_CELL({number % 64}, {number // 64})",
+                        "words": lambda number: f"SPRITE_WORD({sprite_entry_name(number // 8)}, {number % 8})"}
 # step 5 (b): the board's registers by their numbers (enum board_register), their addresses only in projection.c
 memory.DEVICE_NUMBERS = True
 # step 5 (g): the C keeps places of the devices, DEVICE_PLACE(DEVICE, offset), not their addresses: each device's
@@ -776,5 +792,17 @@ memory.STATE_SHIFTED_NUMBERS = {("player_car_build_hit_boxes", "race_copies"): "
 memory.RAM_FIELDS |= frozenset(("screen.own_hit_box",))
 # and the count of the race's boxes, which the code reaches with the pointer it walks them with (counted_places.py)
 memory.STATE_COUNTS = frozenset(("screen.hit_box_count",))
+# step 7 (b): a depth layer's tail, the low half of the address of the sprite entry its oldest group ends at, a
+# pointer into the sprite RAM's words in the page of its screen's sprite list
+memory.RAM_FIELDS |= frozenset(("depth_list.tail",))
+memory.BOARD_LINK_PAGES = {"depth_list.tail": "sprite_list_last"}
+# and step 7's ways of writing the C of the pointers into the sprite RAM and the state (memory.py says each)
+memory.BOARD_POINTER_COMPARES = True
+memory.BOARD_PASSED_HANDBACKS = True
+memory.BOARD_PLACE_MOVES = True
+memory.TABLE_CALL_HANDBACKS = True
+memory.STATE_LINK_STEPS = True
+memory.BOARD_STEP_NUMBERS = True
+memory.POINTER_SELF_MOVES = True
 # and the boxes' pointer, which player_car_write_hit_box hands back at the next box
 memory.STATE_WALK_HANDBACKS = True
