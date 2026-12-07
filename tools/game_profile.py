@@ -833,3 +833,11 @@ memory.CONTEXT_VIEWS = {20: ("current", "object", (("eeprom_contents", "settings
                                                    ("chip_test_results", "chip_result")))}
 # step 7 (j): the copies of the program's data into arrays the C names as memcpy
 memory.TYPED_TABLE_COPIES = True
+# step 7 (k): the test mode's tables of the text layer's cells (the low halves of their addresses in its page) as
+# arrays of pointers to the cells, which the loader makes
+memory.BOARD_LINK_TABLES = {name: "text_layer" for name in (
+    "test_mode_menu_cursor_cells", "volume_adjustment_cursor_cells", "volume_adjustment_cancel_cell",
+    "output_test_cursor_cells", "output_test_exit_cell", "sound_test_cursor_cells", "sound_test_exit_cell",
+    "game_assignments_cursor_cells", "game_assignments_exit_cell", "coin_assignments_cursor_cells",
+    "coin_manual_cursor_cells", "coin_manual_exit_cell", "network_assignments_cursor_cells",
+    "network_assignments_exit_cell", "backup_data_clear_cursor_cells", "backup_data_clear_no_cell")}

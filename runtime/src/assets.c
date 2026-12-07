@@ -1667,6 +1667,44 @@ static int read_device_places(const void **table)
 	return 1;
 }
 
+/* Makes a table of the low halves of the addresses of halfwords of the board's (game_board_link_tables) an array of
+   pointers to those halfwords, as many as the 16-bit values at its address in its piece */
+static int read_board_links(const game_board_link_table *table)
+{
+	uint32_t address, place, count = 0;
+	const piece *holder;
+	uint16_t **cells;
+
+	if (!program_data_address(*table->data, &address) || !find(&program, address))
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
+		return 0;
+	}
+	holder = &program.pieces[program.last];
+	place = address - holder->address;
+	while (holder->units && place + count * 2 + 2 <= holder->size && holder->units[place + count * 2] == UNIT(2, 0))
+		count++;
+	if (count == 0)
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets have no links in the table at %06X", (unsigned)address);
+		return 0;
+	}
+	if (!(cells = malloc(count * sizeof(*cells))))
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
+		return 0;
+	}
+	for (uint32_t index = 0; index < count; index++)
+	{
+		uint16_t link;
+
+		memcpy(&link, holder->data + place + index * 2, sizeof(link));
+		cells[index] = (uint16_t *)(void *)board(table->page | link);
+	}
+	*table->data = (const void *)cells;
+	return 1;
+}
+
 /* The address of the program's data a pointer into a native record (rom_view) stands for (1): the record's, or a
    member's where it points at one (address_of(&setup->video_register_bits)); 0 where it points into no record. For
    a record of several sizes, the record's only */
@@ -1754,6 +1792,9 @@ const char *assets_load(const char *folder)
 			return assets_problem;
 	for (size_t index = 0; index < game_device_table_count; index++)
 		if (!read_device_places(game_device_tables[index]))
+			return assets_problem;
+	for (size_t index = 0; index < game_board_link_table_count; index++)
+		if (!read_board_links(&game_board_link_tables[index]))
 			return assets_problem;
 	for (size_t index = 0; index < game_record_table_count; index++)
 	{

@@ -2487,6 +2487,30 @@ const game_record_table game_record_tables[] =
 
 const size_t game_record_table_count = 24;
 
+/* those of them that hold the low halves of the addresses of values of an array of the board's areas, which
+   the loader makes arrays of pointers to those values of (memory.BOARD_LINK_TABLES: the page's high half) */
+const game_board_link_table game_board_link_tables[] =
+{
+	{ &test_mode_menu_cursor_cells_data, 0x00310000u },
+	{ &volume_adjustment_cursor_cells_data, 0x00310000u },
+	{ &volume_adjustment_cancel_cell_data, 0x00310000u },
+	{ &output_test_cursor_cells_data, 0x00310000u },
+	{ &output_test_exit_cell_data, 0x00310000u },
+	{ &sound_test_cursor_cells_data, 0x00310000u },
+	{ &sound_test_exit_cell_data, 0x00310000u },
+	{ &game_assignments_cursor_cells_data, 0x00310000u },
+	{ &game_assignments_exit_cell_data, 0x00310000u },
+	{ &coin_assignments_cursor_cells_data, 0x00310000u },
+	{ &coin_manual_cursor_cells_data, 0x00310000u },
+	{ &coin_manual_exit_cell_data, 0x00310000u },
+	{ &network_assignments_cursor_cells_data, 0x00310000u },
+	{ &network_assignments_exit_cell_data, 0x00310000u },
+	{ &backup_data_clear_cursor_cells_data, 0x00310000u },
+	{ &backup_data_clear_no_cell_data, 0x00310000u },
+};
+
+const size_t game_board_link_table_count = 16;
+
 /* those of them that hold the addresses of the board's devices, which the loader makes arrays of
    their places of (memory.DEVICE_FIELDS: DEVICE_PLACE, 0 as it is) */
 const void **const game_device_tables[] =

@@ -852,21 +852,21 @@ extern const void *test_mode_lcd_text_12_to_15_data;
 extern const void *test_mode_menu_headings_data;
 #define test_mode_menu_headings ((const uint8_t *const *)test_mode_menu_headings_data)
 extern const void *test_mode_menu_cursor_cells_data;
-#define test_mode_menu_cursor_cells ((const uint16_t *)test_mode_menu_cursor_cells_data)
+#define test_mode_menu_cursor_cells ((uint16_t *const *)test_mode_menu_cursor_cells_data)
 extern const void *memory_test_now_testing_text_data;
 #define memory_test_now_testing_text ((const uint8_t *)memory_test_now_testing_text_data)
 extern const void *memory_test_result_cells_data;
 #define memory_test_result_cells ((const uint16_t *)memory_test_result_cells_data)
 extern const void *volume_adjustment_cursor_cells_data;
-#define volume_adjustment_cursor_cells ((const uint16_t *)volume_adjustment_cursor_cells_data)
+#define volume_adjustment_cursor_cells ((uint16_t *const *)volume_adjustment_cursor_cells_data)
 extern const void *volume_adjustment_cancel_cell_data;
-#define volume_adjustment_cancel_cell (*(const uint16_t *)volume_adjustment_cancel_cell_data)
+#define volume_adjustment_cancel_cell (*(uint16_t *const *)volume_adjustment_cancel_cell_data)
 extern const void *input_test_on_off_cells_data;
 #define input_test_on_off_cells ((const uint32_t *)input_test_on_off_cells_data)
 extern const void *output_test_cursor_cells_data;
-#define output_test_cursor_cells ((const uint16_t *)output_test_cursor_cells_data)
+#define output_test_cursor_cells ((uint16_t *const *)output_test_cursor_cells_data)
 extern const void *output_test_exit_cell_data;
-#define output_test_exit_cell (*(const uint16_t *)output_test_exit_cell_data)
+#define output_test_exit_cell (*(uint16_t *const *)output_test_exit_cell_data)
 extern const void *test_mode_output_test_item_jumps_data;
 #define test_mode_output_test_item_jumps ((const uint32_t *)test_mode_output_test_item_jumps_data)
 extern const void *output_test_on_off_cells_data;
@@ -874,17 +874,17 @@ extern const void *output_test_on_off_cells_data;
 extern const void *test_mode_sound_test_item_jumps_data;
 #define test_mode_sound_test_item_jumps ((const uint32_t *)test_mode_sound_test_item_jumps_data)
 extern const void *sound_test_cursor_cells_data;
-#define sound_test_cursor_cells ((const uint16_t *)sound_test_cursor_cells_data)
+#define sound_test_cursor_cells ((uint16_t *const *)sound_test_cursor_cells_data)
 extern const void *sound_test_exit_cell_data;
-#define sound_test_exit_cell (*(const uint16_t *)sound_test_exit_cell_data)
+#define sound_test_exit_cell (*(uint16_t *const *)sound_test_exit_cell_data)
 extern const void *sound_test_codes_data;
 #define sound_test_codes ((const uint8_t *)sound_test_codes_data)
 extern const void *test_mode_game_assignments_item_jumps_data;
 #define test_mode_game_assignments_item_jumps ((const uint32_t *)test_mode_game_assignments_item_jumps_data)
 extern const void *game_assignments_cursor_cells_data;
-#define game_assignments_cursor_cells ((const uint16_t *)game_assignments_cursor_cells_data)
+#define game_assignments_cursor_cells ((uint16_t *const *)game_assignments_cursor_cells_data)
 extern const void *game_assignments_exit_cell_data;
-#define game_assignments_exit_cell (*(const uint16_t *)game_assignments_exit_cell_data)
+#define game_assignments_exit_cell (*(uint16_t *const *)game_assignments_exit_cell_data)
 extern const void *steering_wheel_reaction_texts_data;
 #define steering_wheel_reaction_texts ((const uint8_t *const *)steering_wheel_reaction_texts_data)
 extern const void *advertise_sound_texts_data;
@@ -896,11 +896,11 @@ extern const void *test_mode_coin_assignments_item_jumps_data;
 extern const void *test_mode_coin_assignments_manual_item_jumps_data;
 #define test_mode_coin_assignments_manual_item_jumps ((const uint32_t *)test_mode_coin_assignments_manual_item_jumps_data)
 extern const void *coin_assignments_cursor_cells_data;
-#define coin_assignments_cursor_cells ((const uint16_t *)coin_assignments_cursor_cells_data)
+#define coin_assignments_cursor_cells ((uint16_t *const *)coin_assignments_cursor_cells_data)
 extern const void *coin_manual_cursor_cells_data;
-#define coin_manual_cursor_cells ((const uint16_t *)coin_manual_cursor_cells_data)
+#define coin_manual_cursor_cells ((uint16_t *const *)coin_manual_cursor_cells_data)
 extern const void *coin_manual_exit_cell_data;
-#define coin_manual_exit_cell (*(const uint16_t *)coin_manual_exit_cell_data)
+#define coin_manual_exit_cell (*(uint16_t *const *)coin_manual_exit_cell_data)
 extern const void *coin_setting_descriptions_data;
 #define coin_setting_descriptions ((const uint8_t *const *)coin_setting_descriptions_data)
 extern const void *coin_assignments_setting_places_data;
@@ -908,9 +908,9 @@ extern const void *coin_assignments_setting_places_data;
 extern const void *test_mode_network_assignments_item_jumps_data;
 #define test_mode_network_assignments_item_jumps ((const uint32_t *)test_mode_network_assignments_item_jumps_data)
 extern const void *network_assignments_cursor_cells_data;
-#define network_assignments_cursor_cells ((const uint16_t *)network_assignments_cursor_cells_data)
+#define network_assignments_cursor_cells ((uint16_t *const *)network_assignments_cursor_cells_data)
 extern const void *network_assignments_exit_cell_data;
-#define network_assignments_exit_cell (*(const uint16_t *)network_assignments_exit_cell_data)
+#define network_assignments_exit_cell (*(uint16_t *const *)network_assignments_exit_cell_data)
 extern const void *communication_texts_data;
 #define communication_texts ((const uint8_t *const *)communication_texts_data)
 extern const void *privilege_mode_texts_data;
@@ -918,9 +918,9 @@ extern const void *privilege_mode_texts_data;
 extern const void *network_assignments_setting_places_data;
 #define network_assignments_setting_places ((const uint8_t *)network_assignments_setting_places_data)
 extern const void *backup_data_clear_cursor_cells_data;
-#define backup_data_clear_cursor_cells ((const uint16_t *)backup_data_clear_cursor_cells_data)
+#define backup_data_clear_cursor_cells ((uint16_t *const *)backup_data_clear_cursor_cells_data)
 extern const void *backup_data_clear_no_cell_data;
-#define backup_data_clear_no_cell (*(const uint16_t *)backup_data_clear_no_cell_data)
+#define backup_data_clear_no_cell (*(uint16_t *const *)backup_data_clear_no_cell_data)
 extern const void *test_mode_palettes_1_bytes_data;
 #define test_mode_palettes_1_bytes (*(const uint16_t *)test_mode_palettes_1_bytes_data)
 extern const void *test_mode_palettes_1_data;
@@ -3356,7 +3356,8 @@ struct screen
 	uint8_t pad_1F50[0xB0];
 	struct road_segment road_segments[0x80];
 	struct projected_segment projected_segments[0x80];
-	uint8_t pad_3800[0x800];
+	uint16_t road_buffer[0x300];
+	uint8_t pad_3E00[0x200];
 	struct sprite_place sprite_places[0x100];
 	struct depth_list depth_layers[0x200];
 	union

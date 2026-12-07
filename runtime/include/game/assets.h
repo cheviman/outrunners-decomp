@@ -52,6 +52,19 @@ extern const size_t game_link_table_count;
 extern const void **const game_device_tables[];
 extern const size_t game_device_table_count;
 
+/* Those of the tables that hold the low halves of the addresses of halfwords of an array of the board's areas in one
+   64 KB page (memory.BOARD_LINK_TABLES: the test mode's cursor cells): the pointers game_tables sets, which the
+   loader sets again to an array of pointers to those halfwords (board(page | link)), as many as the 16-bit values
+   there */
+typedef struct
+{
+	const void **data;    /* the table's pointer, game_tables' */
+	uint32_t page;        /* the high half of the addresses of the array's values */
+} game_board_link_table;
+
+extern const game_board_link_table game_board_link_tables[];
+extern const size_t game_board_link_table_count;
+
 /* The record kinds of the program's data the loader makes native records of (the decompiler's registry, table.c:
    memory.ROM_LINK_RECORDS): a record of such a kind is a struct of the host's, its links the pointers the C
    keeps, its values at their C widths, filled once from the piece that holds the record; the pieces keep the

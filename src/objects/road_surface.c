@@ -228,7 +228,7 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 	sprite_origin_y = (int16_t)screen->sprite_origin_y;
 	max_depth = 0xFFu;
 	skip_state = 1u;
-	point_entry = pointer_to(address_of(screen) + 0x3800u + current_object->road_surface.points_buffer * 2u * 4u);
+	point_entry = &screen->road_buffer[current_object->road_surface.points_buffer * 2u * 2u];
 	line = 0xE0u;
 	while (view_segment->scale == 0u)
 	{
@@ -460,8 +460,8 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 	points = current_object->road_surface.points_buffer;
 	last_frame_points = points ^ 0x60u;
 	current_object->road_surface.points_buffer = last_frame_points;
-	points = address_of(screen) + 0x3800u + points * 2u * 4u;
-	last_frame_points = address_of(screen) + 0x3800u + last_frame_points * 2u * 4u;
+	points = address_of(&screen->road_buffer[0]) + points * 2u * 4u;
+	last_frame_points = address_of(&screen->road_buffer[0]) + last_frame_points * 2u * 4u;
 	segment = ROAD_POINTS(points)[0];
 	last_frame_segment = ROAD_POINTS(last_frame_points)[0];
 	last_frame_points += 2u;

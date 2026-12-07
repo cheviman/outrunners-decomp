@@ -170,7 +170,7 @@ void test_mode_menu(void)
 	text = test_mode_menu_headings[heading];
 	heading = test_mode_draw_texts((uint16_t)heading, text);
 	test_mode_draw_instructions(heading);
-	cursor_cell = ARRAY_LINK(video->text_layer, test_mode_menu_cursor_cells[world->test_mode_cursor]);
+	cursor_cell = test_mode_menu_cursor_cells[world->test_mode_cursor];
 	test_mode_set_cursor(heading, cursor_cell);
 	world->test_mode_routine = FUNCTION_test_mode_menu_run;
 	test_mode_menu_run();
@@ -200,7 +200,7 @@ void test_mode_menu_run(void)
 		if ((int8_t)cursor >= 0xD)
 			cursor = 0u;
 		world->test_mode_cursor = cursor;
-		cursor_cell = ARRAY_LINK(video->text_layer, test_mode_menu_cursor_cells[cursor]);
+		cursor_cell = test_mode_menu_cursor_cells[cursor];
 		test_mode_set_cursor(cursor, cursor_cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
@@ -1082,7 +1082,7 @@ void test_mode_volume_adjustment(void)
 	character = test_mode_draw_texts(character, text);
 	test_mode_draw_instructions(character);
 	world->test_mode_page_cursor = 1u;
-	cell = ARRAY_LINK(video->text_layer, volume_adjustment_cancel_cell);
+	cell = volume_adjustment_cancel_cell;
 	character = test_mode_set_cursor(character, cell);
 	world->test_mode_routine = FUNCTION_test_mode_volume_adjustment_select;
 	test_mode_volume_adjustment_select(character);
@@ -1111,7 +1111,7 @@ void test_mode_volume_adjustment_select(uint32_t character)
 		test_mode_clear_cursor();
 		page_cursor = world->test_mode_page_cursor ^ 1u;
 		world->test_mode_page_cursor = page_cursor;
-		cell = ARRAY_LINK(video->text_layer, volume_adjustment_cursor_cells[page_cursor]);
+		cell = volume_adjustment_cursor_cells[page_cursor];
 		test_mode_set_cursor(page_cursor, cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) == 0u)
@@ -1448,7 +1448,7 @@ void test_mode_output_test(void)
 	character = test_mode_draw_texts(character, text);
 	test_mode_draw_instructions(character);
 	world->test_mode_page_cursor = 0xAu;
-	cell = ARRAY_LINK(video->text_layer, output_test_exit_cell);
+	cell = output_test_exit_cell;
 	test_mode_set_cursor(character, cell);
 	r12 = test_mode_output_test_draw();
 	world->test_mode_routine = FUNCTION_test_mode_output_test_run;
@@ -1536,7 +1536,7 @@ void test_mode_output_test_run(void)
 	if ((int8_t)page_cursor >= 0xB)
 		page_cursor = 0u;
 	world->test_mode_page_cursor = page_cursor;
-	cell = ARRAY_LINK(video->text_layer, output_test_cursor_cells[page_cursor]);
+	cell = output_test_cursor_cells[page_cursor];
 	test_mode_set_cursor(page_cursor, cell);
 	blink_timer = world->test_mode_blink_timer - 1u;
 	world->test_mode_blink_timer = blink_timer;
@@ -1626,7 +1626,7 @@ void test_mode_sound_test(void)
 	character = test_mode_draw_texts(character, text);
 	test_mode_draw_instructions(character);
 	world->test_mode_page_cursor = 2u;
-	cell = ARRAY_LINK(video->text_layer, sound_test_exit_cell);
+	cell = sound_test_exit_cell;
 	test_mode_set_cursor(character, cell);
 	world->sound_test_number_a = 0u;
 	world->sound_test_number_b = 0u;
@@ -1656,7 +1656,7 @@ void test_mode_sound_test_run(void)
 		if ((int8_t)page_cursor >= 3)
 			page_cursor = 0u;
 		world->test_mode_page_cursor = page_cursor;
-		cell = ARRAY_LINK(video->text_layer, sound_test_cursor_cells[page_cursor]);
+		cell = sound_test_cursor_cells[page_cursor];
 		test_mode_set_cursor(page_cursor, cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
@@ -1996,7 +1996,7 @@ void test_mode_game_assignments(void)
 	test_mode_game_assignments_draw(&character_2, &r12);
 	test_mode_draw_instructions(character_2);
 	world->test_mode_page_cursor = 9u;
-	cell = ARRAY_LINK(video->text_layer, game_assignments_exit_cell);
+	cell = game_assignments_exit_cell;
 	test_mode_set_cursor(character_2, cell);
 	world->test_mode_routine = FUNCTION_test_mode_game_assignments_run;
 	test_mode_game_assignments_run();
@@ -2023,7 +2023,7 @@ void test_mode_game_assignments_run(void)
 		if ((int8_t)page_cursor >= 0xA)
 			page_cursor = 0u;
 		world->test_mode_page_cursor = page_cursor;
-		cell = ARRAY_LINK(video->text_layer, game_assignments_cursor_cells[page_cursor]);
+		cell = game_assignments_cursor_cells[page_cursor];
 		test_mode_set_cursor(page_cursor, cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
@@ -2246,7 +2246,7 @@ void test_mode_coin_assignments_show(void)
 	test_mode_draw_texts(character, text);
 	test_mode_coin_assignments_draw(&character_2, &colours, &r12);
 	test_mode_draw_instructions(character_2);
-	cell = ARRAY_LINK(video->text_layer, coin_assignments_cursor_cells[world->test_mode_page_cursor]);
+	cell = coin_assignments_cursor_cells[world->test_mode_page_cursor];
 	test_mode_set_cursor(character_2, cell);
 	world->test_mode_routine = FUNCTION_test_mode_coin_assignments_run;
 	test_mode_coin_assignments_run(colours);
@@ -2275,7 +2275,7 @@ void test_mode_coin_assignments_run(uint32_t item_count)
 		if ((int8_t)item_count <= (int8_t)page_cursor)
 			page_cursor = 0u;
 		world->test_mode_page_cursor = page_cursor;
-		cell = ARRAY_LINK(video->text_layer, coin_assignments_cursor_cells[page_cursor]);
+		cell = coin_assignments_cursor_cells[page_cursor];
 		test_mode_set_cursor(page_cursor, cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
@@ -2450,7 +2450,7 @@ void test_mode_coin_assignments_manual_start(uint32_t item_count)
 	coins_for_credit = test_mode_coin_assignments_manual_draw(item_count);
 	test_mode_draw_instructions(coins_for_credit);
 	world->test_mode_page_cursor = 3u;
-	cell = ARRAY_LINK(video->text_layer, coin_manual_exit_cell);
+	cell = coin_manual_exit_cell;
 	test_mode_set_cursor(coins_for_credit, cell);
 	world->test_mode_routine = FUNCTION_test_mode_coin_assignments_manual_run;
 }
@@ -2478,7 +2478,7 @@ void test_mode_coin_assignments_manual_run(void)
 		if ((int8_t)item_count <= (int8_t)page_cursor)
 			page_cursor = 0u;
 		world->test_mode_page_cursor = page_cursor;
-		cell = ARRAY_LINK(video->text_layer, coin_manual_cursor_cells[page_cursor]);
+		cell = coin_manual_cursor_cells[page_cursor];
 		test_mode_set_cursor(page_cursor, cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
@@ -2745,7 +2745,7 @@ void test_mode_network_assignments_start(void)
 	character = test_mode_network_assignments_draw();
 	test_mode_draw_instructions(character);
 	world->test_mode_page_cursor = 3u;
-	cell = ARRAY_LINK(video->text_layer, network_assignments_exit_cell);
+	cell = network_assignments_exit_cell;
 	test_mode_set_cursor(character, cell);
 	world->test_mode_routine = FUNCTION_test_mode_network_assignments_run;
 	test_mode_network_assignments_run();
@@ -2778,7 +2778,7 @@ void test_mode_network_assignments_run(void)
 		else
 			page_cursor = page_cursor ^ 3u;
 		world->test_mode_page_cursor = page_cursor;
-		cell = ARRAY_LINK(video->text_layer, network_assignments_cursor_cells[page_cursor]);
+		cell = network_assignments_cursor_cells[page_cursor];
 		test_mode_set_cursor(page_cursor, cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
@@ -3291,7 +3291,7 @@ void test_mode_backup_data_clear_start(void)
 	character = test_mode_draw_texts(character, text);
 	test_mode_draw_instructions(character);
 	world->test_mode_page_cursor = 1u;
-	cell = ARRAY_LINK(video->text_layer, backup_data_clear_no_cell);
+	cell = backup_data_clear_no_cell;
 	test_mode_set_cursor(character, cell);
 	world->test_mode_routine = FUNCTION_test_mode_backup_data_clear_run;
 	test_mode_backup_data_clear_run();
@@ -3317,7 +3317,7 @@ void test_mode_backup_data_clear_run(void)
 		test_mode_clear_cursor();
 		character = world->test_mode_page_cursor ^ 1u;
 		world->test_mode_page_cursor = character;
-		cell = ARRAY_LINK(video->text_layer, backup_data_clear_cursor_cells[character]);
+		cell = backup_data_clear_cursor_cells[character];
 		test_mode_set_cursor(character, cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) == 0u)

@@ -107,7 +107,7 @@ void car_select_run(void)
 		set_halfwords(rowscroll_address + 0x800u, 0xE0u, 0u);
 		set_halfwords(rowscroll_address + 0x1000u, 0xE0u, 0u);
 		set_halfwords(rowscroll_address + 0x1800u, 0xE0u, 0u);
-		set_halfwords(address_of(screen) + 0x3800u, 0xE0u, 0u);
+		set_halfwords(address_of(&screen->road_buffer[0]), 0xE0u, 0u);
 		return;
 	case 1:
 		if (screen->unpack_state != 0u)
@@ -528,7 +528,7 @@ uint32_t car_select_update_rowscroll(void)
 	case 1:
 	case 2:
 		fraction_shift = 0xFAu;
-		line_offsets = pointer_to(address_of(screen) + 0x3800u);
+		line_offsets = &screen->road_buffer[0];
 		lines_left = 0x78u;
 		do
 		{
@@ -586,7 +586,7 @@ void car_select_skew_floor(uint16_t skew_step)
 	rowscroll_address = current_object->car_select.rowscroll_address;
 	near_scroll_place = rowscroll_address + 0xD0u + ((near_page & 0xCu) << 7) * 4u;
 	far_scroll_place = rowscroll_address + 0xD0u + ((far_page & 0xCu) << 7) * 4u;
-	line_offsets = pointer_to(address_of(screen) + 0x3800u);
+	line_offsets = &screen->road_buffer[0];
 	skew = 0u;
 	fraction_shift = 0xFAu;
 	lines_left = 0x78u;
