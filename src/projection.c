@@ -446,10 +446,12 @@ enum object_family
 	OBJECT_FAMILY_race_background_lower_animation,
 	OBJECT_FAMILY_race_background_upper_animation,
 	OBJECT_FAMILY_race_car,
+	OBJECT_FAMILY_race_car_occupant,
 	OBJECT_FAMILY_race_opening,
 	OBJECT_FAMILY_ranking_background,
 	OBJECT_FAMILY_ranking_course_banner,
 	OBJECT_FAMILY_ranking_record_character,
+	OBJECT_FAMILY_rider_gesture,
 	OBJECT_FAMILY_road_crosser,
 	OBJECT_FAMILY_road_object_stream,
 	OBJECT_FAMILY_road_row,
@@ -576,6 +578,8 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_traffic_stopping_car_update] = OBJECT_FAMILY_traffic,
 	[FUNCTION_traffic_figure_start_team] = OBJECT_FAMILY_traffic,
 	[FUNCTION_traffic_figure_update] = OBJECT_FAMILY_traffic,
+	[FUNCTION_race_car_occupant_update] = OBJECT_FAMILY_race_car_occupant,
+	[FUNCTION_rider_gesture_update] = OBJECT_FAMILY_rider_gesture,
 	[FUNCTION_race_opening_update] = OBJECT_FAMILY_race_opening,
 	[FUNCTION_stage_end_sounds_update] = OBJECT_FAMILY_stage_end_sounds,
 	[FUNCTION_race_car_start_ending] = OBJECT_FAMILY_race_car,
@@ -843,6 +847,9 @@ static void object_project(struct object *object, const union object_host *host)
 		object->race_car.spray_1_animations = rom_address(host->race_car.spray_1_animations, 0u);
 		object->race_car.spray_1_places = rom_address(host->race_car.spray_1_places, 0u);
 		break;
+	case OBJECT_FAMILY_race_car_occupant:
+		object->race_car_occupant.car = LOW_LINK(host->race_car_occupant.car);
+		break;
 	case OBJECT_FAMILY_race_opening:
 		object->race_opening.sound_list = rom_address(host->race_opening.sound_list, 1u);
 		break;
@@ -866,6 +873,9 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_ranking_record_character:
 		object->ranking_record_character.ranking_record = ram_link_address(host->ranking_record_character.ranking_record, object->ranking_record_character.ranking_record);
+		break;
+	case OBJECT_FAMILY_rider_gesture:
+		object->rider_gesture.car = LOW_LINK(host->rider_gesture.car);
 		break;
 	case OBJECT_FAMILY_road_crosser:
 		object->road_crosser.record = rom_address(host->road_crosser.record, 0u);
@@ -1184,6 +1194,9 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->race_car.spray_1_animations = rom_place(object->race_car.spray_1_animations, 0u);
 		host->race_car.spray_1_places = rom_place(object->race_car.spray_1_places, 0u);
 		break;
+	case OBJECT_FAMILY_race_car_occupant:
+		host->race_car_occupant.car = object->race_car_occupant.car != 0u ? ram_link((address_of(object) & 0xFFFF0000u) | object->race_car_occupant.car) : NULL;
+		break;
 	case OBJECT_FAMILY_race_opening:
 		host->race_opening.sound_list = rom_place(object->race_opening.sound_list, 1u);
 		break;
@@ -1207,6 +1220,9 @@ static void object_unproject(const struct object *object, union object_host *hos
 		break;
 	case OBJECT_FAMILY_ranking_record_character:
 		host->ranking_record_character.ranking_record = ram_link(object->ranking_record_character.ranking_record);
+		break;
+	case OBJECT_FAMILY_rider_gesture:
+		host->rider_gesture.car = object->rider_gesture.car != 0u ? ram_link((address_of(object) & 0xFFFF0000u) | object->rider_gesture.car) : NULL;
 		break;
 	case OBJECT_FAMILY_road_crosser:
 		host->road_crosser.record = rom_place(object->road_crosser.record, 0u);
@@ -1705,6 +1721,10 @@ void object_sync_field(const struct object *object, const void *place)
 		if (slot == offsetof(struct object, race_car.spray_1_places) / 4u)
 			host->race_car.spray_1_places = rom_place(object->race_car.spray_1_places, 0u);
 		break;
+	case OBJECT_FAMILY_race_car_occupant:
+		if (slot == offsetof(struct object, race_car_occupant.car) / 4u)
+			host->race_car_occupant.car = object->race_car_occupant.car != 0u ? ram_link((address_of(object) & 0xFFFF0000u) | object->race_car_occupant.car) : NULL;
+		break;
 	case OBJECT_FAMILY_race_opening:
 		if (slot == offsetof(struct object, race_opening.sound_list) / 4u)
 			host->race_opening.sound_list = rom_place(object->race_opening.sound_list, 1u);
@@ -1744,6 +1764,10 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_ranking_record_character:
 		if (slot == offsetof(struct object, ranking_record_character.ranking_record) / 4u)
 			host->ranking_record_character.ranking_record = ram_link(object->ranking_record_character.ranking_record);
+		break;
+	case OBJECT_FAMILY_rider_gesture:
+		if (slot == offsetof(struct object, rider_gesture.car) / 4u)
+			host->rider_gesture.car = object->rider_gesture.car != 0u ? ram_link((address_of(object) & 0xFFFF0000u) | object->rider_gesture.car) : NULL;
 		break;
 	case OBJECT_FAMILY_road_crosser:
 		if (slot == offsetof(struct object, road_crosser.record) / 4u)

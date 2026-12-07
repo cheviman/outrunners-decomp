@@ -270,6 +270,8 @@ uint32_t device_place_if_any(uint32_t address);
 /* The game links its objects by the low halfword of their addresses: the object 'link' names, in the
    page of work RAM 'base' points into */
 #define LINKED(base, link) (((base) & 0xFFFF0000u) | (link))
+/* the other way: the link the game keeps of the record 'p' points at, the low halfword of its address (0 for none) */
+#define LOW_LINK(p) ((uint16_t)address_of(p))
 /* a place 'offset' bytes on from 'base' in its 64 KB page: the original adds them in 16 bits, which wrap
    there (the ring of the road's segments at screen + 0x2000u) */
 #define PAGE_ADD(base, offset) (((base) & 0xFFFF0000u) | (uint16_t)((base) + (offset)))

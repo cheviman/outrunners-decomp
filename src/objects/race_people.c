@@ -3,7 +3,7 @@
  *    Description: the race's people and moments: the cars' occupants and their gestures, the opening, the stage end, the camera at the forks, the goal's actors
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -29,7 +29,7 @@ void race_car_occupant_update(void)
 		animation = race_car_occupant_animations[occupant];
 		current_object->palette = race_car_rider_palettes[occupant];
 		animation_start(animation);
-		object = pointer_to(LINKED(address_of(screen), current_object->race_car_occupant.car));
+		object = host_of(current_object)->race_car_occupant.car;
 		if (object->race_car.special_body == 0u)
 			return;
 		current_object->state++;
@@ -39,7 +39,7 @@ void race_car_occupant_update(void)
 		current_object->frame_countdown = 1;
 		break;
 	case 1:
-		object = pointer_to(LINKED(address_of(screen), current_object->race_car_occupant.car));
+		object = host_of(current_object)->race_car_occupant.car;
 		if (object->race_car.special_body == 0u)
 			return;
 		current_object->state++;
@@ -51,7 +51,7 @@ void race_car_occupant_update(void)
 	case 2:
 		break;
 	}
-	object = pointer_to(LINKED(address_of(screen), current_object->race_car_occupant.car));
+	object = host_of(current_object)->race_car_occupant.car;
 	object->race_car.spray_2_frame = 0u;
 	object->race_car.spray_1_frame = 0u;
 	if (object->race_car.special_body == 0u)
@@ -59,7 +59,7 @@ void race_car_occupant_update(void)
 		animation_advance();
 		if (current_object->frame_time == 0u)
 		{
-			object = pointer_to(LINKED(address_of(screen), current_object->race_car_occupant.car));
+			object = host_of(current_object)->race_car_occupant.car;
 			current_object->state--;
 			object->race_car.special_body = current_object->race_car_occupant.body_back;
 			return;
@@ -79,7 +79,7 @@ void race_car_occupant_update(void)
 	animation_advance();
 	if (current_object->frame_time == 0u)
 	{
-		object = pointer_to(LINKED(address_of(screen), current_object->race_car_occupant.car));
+		object = host_of(current_object)->race_car_occupant.car;
 		current_object->state--;
 		object->race_car.special_body = current_object->race_car_occupant.body_back;
 		return;
@@ -115,7 +115,7 @@ void rider_gesture_update(void)
 		}
 		current_object->palette = race_car_rider_palettes[rider];
 		animation_start(animation);
-		object = pointer_to(LINKED(address_of(screen), current_object->rider_gesture.car));
+		object = host_of(current_object)->rider_gesture.car;
 		visible_mask = 0xFFu;
 		zero = rider_gesture_check_place(visible_mask, object);
 		if (zero == 0u)
@@ -128,7 +128,7 @@ void rider_gesture_update(void)
 		}
 		return;
 	case 1:
-		object = pointer_to(LINKED(address_of(screen), current_object->rider_gesture.car));
+		object = host_of(current_object)->rider_gesture.car;
 		visible_mask = 0xFFu;
 		zero = rider_gesture_check_place(visible_mask, object);
 		if (zero == 0u)
@@ -141,14 +141,14 @@ void rider_gesture_update(void)
 		}
 		return;
 	case 2:
-		object = pointer_to(LINKED(address_of(screen), current_object->rider_gesture.car));
+		object = host_of(current_object)->rider_gesture.car;
 		zero = rider_gesture_check_view(object);
 		if (zero)
 		{
 			animation_advance();
 			if (current_object->frame_time == 0u)
 			{
-				object = pointer_to(LINKED(address_of(screen), current_object->rider_gesture.car));
+				object = host_of(current_object)->rider_gesture.car;
 				current_object->state--;
 				object->race_car.gesture_shown = 0u;
 				return;
@@ -167,7 +167,7 @@ void rider_gesture_update(void)
 		animation_advance();
 		if (current_object->frame_time == 0u)
 		{
-			object = pointer_to(LINKED(address_of(screen), current_object->rider_gesture.car));
+			object = host_of(current_object)->rider_gesture.car;
 			current_object->state--;
 			object->race_car.gesture_shown = 0u;
 			return;

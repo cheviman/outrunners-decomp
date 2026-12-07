@@ -5834,6 +5834,11 @@ union object_host
 	} race_car;
 	struct
 	{
+		const void *unused_0[0x5];
+		struct object *car;
+	} race_car_occupant;
+	struct
+	{
 		const void *unused_0[0x6];
 		const struct sound_cue *sound_list;
 	} race_opening;
@@ -5865,6 +5870,11 @@ union object_host
 		const void *unused_0[0x5];
 		struct object *ranking_record;
 	} ranking_record_character;
+	struct
+	{
+		const void *unused_0[0x5];
+		struct object *car;
+	} rider_gesture;
 	struct
 	{
 		const void *unused_0[0x6];

@@ -195,8 +195,7 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
 # the screens' links to the race record each shows (a race copy, 20FC00 or 20FC80), the cars' to their objects, and
 # the objects' to other objects (the one that started them, or one they follow) and to the background's page
 # words, tile banks and tilemap registers, kept as pointers (not the fade watchers' fades: arrays of links the code walks by their bytes)
-memory.RAM_FIELDS = frozenset(("screen.race_copy", "screen.race", "screen.host_record", "screen.last_record",
-                                "screen.sprite_list_last", "screen.sprite_list_limit",    # (step 7: into the sprite RAM)
+memory.RAM_FIELDS = frozenset(("screen.race_copy", "screen.sprite_list_last", "screen.sprite_list_limit", "screen.race", "screen.host_record", "screen.last_record",
                                 "screen.next_sprite_place",
                                 "object_area.frame_list", "object_area.next_frame_list",
                                 "screen.ahead_record", "screen.behind_record", "screen.shown_view", "car.object",
@@ -412,8 +411,7 @@ memory.ROM_PARAM_KINDS |= {"bookkeeping_words", "checked_bytes"}
 # (the draw mode's routine, which draw_object hands back with the sprite list full, and the one of the courses'
 # last command, which init_screen leaves in R0: R26 is none of their own)
 memory.JUMP_INDEXES = {"draw_object": (0xEAEE, 26), "init_screen": (0x13D88, 26)}
-# (a road row's places of the frame before, in the ring, or the blank places: its register is no part of the V70;
-# a kind of their own, not the sprite RAM's array, since the blank places are bytes of the work RAM)
+# (a road row's places of the frame before, in the ring, or the blank places: its register is no part of the V70)
 memory.TABLE_PLACES = {"road_row_draw": (0xF61E, 0xF7DD, 28, 33, "previous_sprite_words"),
                        "road_row_pair_draw": (0xF96C, 0xFB1B, 28, 33, "previous_sprite_words")}
 # (the objects' own texts, and a fade's own list)
@@ -806,3 +804,6 @@ memory.BOARD_STEP_NUMBERS = True
 memory.POINTER_SELF_MOVES = True
 # and the boxes' pointer, which player_car_write_hit_box hands back at the next box
 memory.STATE_WALK_HANDBACKS = True
+# step 7 (c): a race car's riders keep their car as the low half of its address, in their own page
+memory.RAM_FIELDS |= frozenset(("object.race_car_occupant.car", "object.rider_gesture.car"))
+memory.STATE_LOW_LINKS = frozenset(("object.race_car_occupant.car", "object.rider_gesture.car"))
