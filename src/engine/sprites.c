@@ -1169,8 +1169,8 @@ void road_row_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
    animated_scenery_pair. */
 void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 {
-	uint16_t halfway_word = 0, mirror_bits = 0, offset_x = 0, places_mask = 0, sprite_width = 0, view_end = 0, y = 0;
-	uint32_t attributes_and_size = 0, blank_place = 0, first_position = 0, item_count = 0, item_position = 0, items_left = 0, layer_head = 0, pair_x = 0, palette_word = 0, piece_width = 0, positions_moved = 0, previous_sprites = 0, projected_step = 0, ring_step = 0, rom_offset_and_palette = 0, size = 0, size_index = 0, size_step = 0, size_table = 0, spacing = 0, sprite_then_height_bits = 0, window_then_width_bits = 0;
+	uint16_t halfway_word = 0, mirror_bits = 0, pair_x = 0, places_mask = 0, sprite_width = 0, view_end = 0, x = 0, y = 0;
+	uint32_t attributes_and_size = 0, blank_place = 0, first_position = 0, item_count = 0, item_position = 0, items_left = 0, layer_head = 0, palette_word = 0, piece_width = 0, positions_moved = 0, previous_sprites = 0, projected_step = 0, ring_step = 0, rom_offset_and_palette = 0, size = 0, size_index = 0, size_step = 0, size_table = 0, spacing = 0, sprite_then_height_bits = 0, window_then_width_bits = 0;
 	const uint16_t *previous_words = NULL;
 	struct depth_list *depth_list = NULL;
 	struct projected_segment *projected_segment = NULL;
@@ -1236,10 +1236,10 @@ void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 	projected_step = spacing << 4;
 	ring_step = spacing << 5;
 	items_left = item_count;
-	piece = sprite_animations[current_object->animation]->frames[current_object->frame]->pieces;
 	palette_word = (uint32_t)sprite_palettes[current_object->palette][0] << 16;
 	attributes_and_size = (current_object->flags | ((uint32_t)current_object->flags_high << 8u));
 	attributes_and_size = attributes_and_size & 0xC0u;
+	piece = sprite_animations[current_object->animation]->frames[current_object->frame]->pieces;
 	attributes_and_size = attributes_and_size ^ piece->attributes;
 	sprite_then_height_bits = piece->sprite;
 	size_steps = &sprite_size_steps[sprite_then_height_bits / 3u];
@@ -1250,13 +1250,10 @@ void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 		size = projected_segment->scale;
 		if (size != 0u && size <= 0x1200u)
 		{
-			pair_x = (int32_t)(((uint32_t)ring_segment->half_width * current_object->side + current_object->x_offset) * size) >> 12;
+			pair_x = (uint16_t)((int32_t)(((uint32_t)ring_segment->half_width * current_object->side + current_object->x_offset) * size) >> 12);
 			y = (uint16_t)(((int32_t)(current_object->y_offset * size) >> 12) + projected_segment->y);
-			offset_x = (uint16_t)pair_x;
-			pair_x = (pair_x & ~0xFFFFu) | (uint16_t)(pair_x + projected_segment->x);
-			pair_x = (pair_x << 16) | (pair_x >> 16);
-			pair_x = (pair_x & ~0xFFFFu) | (uint16_t)(0u - offset_x);
-			pair_x = (pair_x & ~0xFFFFu) | (uint16_t)(pair_x + projected_segment->x);
+			x = (uint16_t)(pair_x + projected_segment->x);
+			pair_x = (uint16_t)(0u - pair_x + projected_segment->x);
 			size = shift_by(size, current_object->scale_shift, 32);
 			size_index = size;
 			if (size_index >= 0x1000u)
@@ -1327,7 +1324,7 @@ void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 				sprite_entry++;
 				sprite_entry[6152] = (int16_t)(halfway_word + pair_x) >> 1;
 				sprite_entry[8] = pair_x;
-				pair_x = (pair_x << 16) | (pair_x >> 16);
+				pair_x = (uint16_t)x;
 				halfway_word = previous_words[3];
 				sprite_place->x = pair_x;
 				sprite_entry[6144] = (int16_t)(halfway_word + pair_x) >> 1;
@@ -1359,7 +1356,7 @@ void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 				sprite_entry++;
 				sprite_entry[6152] = pair_x;
 				sprite_entry[8] = pair_x;
-				pair_x = (pair_x << 16) | (pair_x >> 16);
+				pair_x = (uint16_t)x;
 				sprite_place->x = pair_x;
 				sprite_entry[6144] = pair_x;
 				sprite_entry[0] = pair_x;
@@ -1373,8 +1370,8 @@ void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 			sprite_entry[6145] = (uint16_t)(rom_offset_and_palette >> 16u);
 			sprite_entry[0] = (uint16_t)rom_offset_and_palette;
 			sprite_entry[1] = (uint16_t)(rom_offset_and_palette >> 16u);
-			sprite_entry += 10;
 			depth_list = &screen->depth_layers[projected_segment->depth_layer];
+			sprite_entry += 10;
 			if (depth_list->head == 0u)
 				host_of(depth_list)->tail = sprite_entry;
 			layer_head = depth_list->head;

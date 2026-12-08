@@ -1005,3 +1005,9 @@ memory.LOOP_CLEARS = frozenset(("boot", "clear_screen_ram", "clear_video_ram"))
 # (link_copy_records_in: race_from_bytes)
 memory.STATE_RECORD_COPIES = frozenset(("link_receive_records",))
 memory.STATE_RECORD_BYTES = {"link_copy_records_in": ("race", 0x70)}
+# step 7, context (fourth round): the registers that hold two halfwords as two variables: the song title's slide and
+# its y (R3), road_row_pair_draw's two x places of a pair, swapped by "rot #16" (R6)
+memory.REGISTER_HALVES = frozenset((("song_title_show", 3), ("road_row_pair_draw", 6)))
+# step 7, context (fourth round): a long loaded and its low half written right after as one write of the two halves
+# (player_car_check_rivals' position and gaps: segment << 16 | the fraction << 9)
+memory.LOAD_HALF_MERGES = frozenset(("player_car_check_rivals",))

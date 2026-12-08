@@ -1183,13 +1183,11 @@ void player_car_check_rivals(void)
 	race = host_of(screen)->race_copy;
 	ahead_race = host_of(screen)->ahead_record;
 	race_2 = host_of(screen)->behind_record;
-	position = (race->state.segment_fraction | ((uint32_t)race->state.segment << 16u));
 	speed = race->state.speed;
-	position = (position & ~0xFFFFu) | (uint16_t)(position << 9);
+	position = ((uint32_t)race->state.segment << 16) | (uint16_t)((uint32_t)race->state.segment_fraction << 9);
 	if (ahead_race != race)
 	{
-		gap = (ahead_race->state.segment_fraction | ((uint32_t)ahead_race->state.segment << 16u));
-		gap = ((gap & ~0xFFFFu) | (uint16_t)(gap << 9)) - position;
+		gap = (((uint32_t)ahead_race->state.segment << 16) | (uint16_t)((uint32_t)ahead_race->state.segment_fraction << 9)) - position;
 		speed_gap = ahead_race->state.speed - speed;
 		if (current_object->player_car.rival_near == 0u)
 		{
@@ -1243,8 +1241,7 @@ void player_car_check_rivals(void)
 		current_object->player_car.rival_hold--;
 		return;
 	}
-	gap = (race_2->state.segment_fraction | ((uint32_t)race_2->state.segment << 16u));
-	gap = ((gap & ~0xFFFFu) | (uint16_t)(gap << 9)) - position;
+	gap = (((uint32_t)race_2->state.segment << 16) | (uint16_t)((uint32_t)race_2->state.segment_fraction << 9)) - position;
 	speed_gap = race_2->state.speed - speed;
 	if (current_object->player_car.rival_near == 0u)
 	{

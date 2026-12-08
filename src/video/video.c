@@ -140,7 +140,7 @@ uint16_t reset_tile_layers(void)
    the bitmap and the line tables. */
 void clear_video_ram(void)
 {
-	memset(video, 0, offsetof(struct video_ram, video_control));
+	memset(video->ram_words, 0, sizeof video->ram_words);
 }
 
 /* Clears the text layer's first 30 rows (64 cells each, 31F000-31FEFF). */

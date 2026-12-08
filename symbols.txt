@@ -6109,6 +6109,7 @@ local road_row_pair_draw 00FC3B R4 depth_list depth_list
 local road_row_pair_draw 00FAEA,00FAF3,00FB3C,00FBBB R4 sprite_width
 local road_row_pair_draw 00FA4B R5 y
 local road_row_pair_draw 00FA47,00FA52,00FA5A,00FA5D,00FB72,00FC07 R6 pair_x   # the two items' x: the one being written in the low half
+local road_row_pair_draw 00FA56 R11 x   # the other item's x, pair_x's high half ("rot #16" swaps them): a variable of its own (memory.REGISTER_HALVES)
 local road_row_pair_draw 00FC4D R6 layer_head
 local road_row_pair_draw 00F9C4 R8 ring_step
 local road_row_pair_draw 00F9C1 R9 projected_step
