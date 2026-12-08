@@ -1019,3 +1019,8 @@ memory.LOAD_HALF_MERGES = frozenset(("player_car_check_rivals",))
 # values back as values of their own, not through r12
 memory.SCRATCH_SLOT_ENDS = {"test_mode_frame": (12,)}
 memory.SCRATCH_QUIET_INTERRUPTS = frozenset((12, 14))
+# step 7, context (fifth round): the sound program's one read of the Z80's bus is read_table_word's, which nothing calls
+# (every call reads its table by name in the caller: SOUND_TABLE_READERS): the noise report takes it as written
+# (noise_report.SOUND_BUS_ROUTINES, refused once something calls it)
+SOUND_BUS_ROUTINES = {"read_table_word": "nothing calls it (SOUND_TABLE_READERS reads each table by name in its "
+                                         "caller); it reads the table by its address, as the original does"}

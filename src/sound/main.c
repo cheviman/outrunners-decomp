@@ -3,7 +3,7 @@
  *    Description: the sound program's frame: the reset, the timer interrupt, sound_init and the chips set up and written
  *    Version:     0.1.0
  *    Created:     13-10-2026
- *    Modified:    06-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the Z80 sound program decompiled into C by
@@ -440,7 +440,8 @@ void init_parts(void)
 
 /* Hands back the 16-bit entry 'entry' of the table of words at 'table'. Every call reads a table of the
    sound program's by its name, and the C writes the read in the caller (songs[song],
-   instruments[program]...: SOUND_TABLE_READERS): nothing calls this one. */
+   instruments[program]...: SOUND_TABLE_READERS): nothing calls this one. So it reads the table through
+   the Z80's bus by its address, as the original does (the sound program's one read of the bus). */
 uint16_t read_table_word(uint16_t table, uint8_t entry)
 {
 	uint16_t offset = 0;
