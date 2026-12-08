@@ -446,10 +446,8 @@ void bookkeeping_set8(uint32_t counter, uint8_t amount)
 
 /* Clears the credits kept in the bookkeeping (701F74-701F7B) and in its backup (701FF0-701FF7), with the
    checksum. Not run in the scenarios. */
-uint16_t *bookkeeping_clear_credits(void)
+void bookkeeping_clear_credits(void)
 {
-	uint16_t *bookkeeping_place = NULL;
-
 	shared->bookkeeping[bookkeeping_seat_1_credits] = 0u;
 	shared->bookkeeping[bookkeeping_seat_1_byte] = 0u;
 	shared->bookkeeping[bookkeeping_seat_2_credits] = 0u;
@@ -459,8 +457,6 @@ uint16_t *bookkeeping_clear_credits(void)
 	shared->bookkeeping[bookkeeping_backup_seat_1_byte] = 0u;
 	shared->bookkeeping[bookkeeping_backup_seat_2_credits] = 0u;
 	shared->bookkeeping[bookkeeping_backup_seat_2_byte] = 0u;
-	bookkeeping_place = &shared->bookkeeping[0x7C];
-	return bookkeeping_place;
 }
 
 /* Checks the bookkeeping at boot: when the block (701F02) matches the checksum (701F00), copies it over

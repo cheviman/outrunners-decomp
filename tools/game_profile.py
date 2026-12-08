@@ -1011,3 +1011,11 @@ memory.REGISTER_HALVES = frozenset((("song_title_show", 3), ("road_row_pair_draw
 # step 7, context (fourth round): a long loaded and its low half written right after as one write of the two halves
 # (player_car_check_rivals' position and gaps: segment << 16 | the fraction << 9)
 memory.LOAD_HALF_MERGES = frozenset(("player_car_check_rivals",))
+# step 7, context (fifth round): the test mode's routines (test_mode_frame's call through test_mode_routine) leave
+# nothing of R12 that anything reads (not R14: once the test mode ends, main runs the object handlers again and the
+# scenery's road_row_draw and road_surface_update read R14 where they start), and an interrupt neither takes R12 or R14
+# nor leaves them (int_vector_40 puts R12 back; no handler reads either where it starts): only the object handlers'
+# ends hand R12 on (race_cars_start and fork_branch_draw read its high half), so the test mode's draws hand their
+# values back as values of their own, not through r12
+memory.SCRATCH_SLOT_ENDS = {"test_mode_frame": (12,)}
+memory.SCRATCH_QUIET_INTERRUPTS = frozenset((12, 14))

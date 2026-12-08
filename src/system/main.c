@@ -285,7 +285,7 @@ void second_task(uint32_t entry_point)
 	{
 		world->task_swapping = 0u;
 		wait_for_frame();
-		r12 = test_mode_start();
+		test_mode_start();
 		do
 		{
 			wait_for_frame();

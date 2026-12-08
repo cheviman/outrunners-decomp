@@ -21,10 +21,10 @@
    wheel_motor[1], screen button_lamps, port_d_outputs, port_g_outputs), writes " LCD status OK! " on
    both cabinets' LCDs (the 16 bytes at F10 of each screen's block), sets test_mode_routine to
    test_mode_menu and reads the controls (test_mode_read_controls). */
-uint32_t test_mode_start(void)
+void test_mode_start(void)
 {
 	uint16_t sound = 0;
-	uint32_t lcd_place = 0, text_0_to = 0, text_12_to = 0, text_4_to = 0, text_8_to = 0;
+	uint32_t text_0_to = 0, text_12_to = 0, text_4_to = 0, text_8_to = 0;
 	uint32_t port_d_outputs_0_halfword = 0, port_g_outputs_0_halfword = 0;
 
 	device_write16(LINK_BOARD_ON, 0u);
@@ -124,9 +124,7 @@ uint32_t test_mode_start(void)
 	game->screen_2.lcd_text[14] = (uint8_t)(text_12_to >> 16u);
 	game->screen_2.lcd_text[15] = (uint8_t)(text_12_to >> 24u);
 	world->test_mode_routine = FUNCTION_test_mode_menu;
-	lcd_place = address_of(&game->screen_2.button_lamps);
 	test_mode_read_controls();
-	return lcd_place;
 }
 
 /* The test mode's frame, which reset runs every video frame while the test mode is on: reads the buttons
@@ -276,7 +274,8 @@ void test_mode_menu_toggle_continue(void)
 void test_mode_memory_test(void)
 {
 	uint8_t blank_result = 0, chip_result = 0;
-	uint32_t cell_value = 0, failures = 0, ignored = 0, memory_start = 0, odd_check = 0, rom_check = 0;
+	uint16_t cell_value = 0, failures_2 = 0;
+	uint32_t failures = 0, memory_start = 0, odd_check = 0, rom_check = 0;
 	uint8_t *chip_result_place = NULL;
 	uint8_t video_lane_0_failures = 0, video_lane_1_failures = 0, sprite_lane_0_failures = 0, sprite_lane_1_failures = 0;
 	uint16_t low_rom_check = 0, high_rom_check = 0, video_lane_2_failures = 0, sprite_lane_2_failures = 0, sprite_lane_3_failures = 0, work_byte_1_failures = 0;
@@ -290,7 +289,7 @@ void test_mode_memory_test(void)
 	memset(game->memory_test_results, blank_result, sizeof game->memory_test_results);
 	game->memory_test_results[0] = 1u;
 	game->memory_test_results[1] = 1u;
-	test_mode_memory_test_draw(&cell_value, &ignored);
+	test_mode_memory_test_draw(cell_value);
 	memory_start = 0u;
 	rom_check = LOW_ROM_TESTED_BYTES;
 	test_mode_memory_test_checksum(memory_start, &rom_check, &odd_check);
@@ -307,7 +306,7 @@ void test_mode_memory_test(void)
 	chip_result_place++;
 	chip_result_place[0] = 1u;
 	chip_result_place[1] = 1u;
-	test_mode_memory_test_draw(&rom_check, &ignored);
+	test_mode_memory_test_draw((uint16_t)rom_check);
 	memory_start = 0x100000u;
 	rom_check = HIGH_ROM_TESTED_BYTES;
 	test_mode_memory_test_checksum(memory_start, &rom_check, &odd_check);
@@ -326,7 +325,7 @@ void test_mode_memory_test(void)
 	chip_result_place[1] = 1u;
 	chip_result_place[2] = 1u;
 	chip_result_place[3] = 1u;
-	test_mode_memory_test_draw(&rom_check, &ignored);
+	test_mode_memory_test_draw((uint16_t)rom_check);
 	memory_start = 0x300000u;
 	failures = 0x20000u;
 	failures = test_mode_memory_test_nibbles(failures, memory_start);
@@ -358,7 +357,7 @@ void test_mode_memory_test(void)
 	chip_result_place[1] = 1u;
 	chip_result_place[2] = 1u;
 	chip_result_place[3] = 1u;
-	test_mode_memory_test_draw(&cell_value, &ignored);
+	test_mode_memory_test_draw(cell_value);
 	memory_start = 0x400000u;
 	failures = 0x20000u;
 	failures = test_mode_memory_test_nibbles(failures, memory_start);
@@ -380,7 +379,7 @@ void test_mode_memory_test(void)
 		chip_result = 3u;
 	chip_result_place[0] = chip_result;
 	sprite_lane_3_failures = failures & ~0xFFFu;
-	failures = sprite_lane_3_failures;
+	failures_2 = sprite_lane_3_failures;
 	chip_result = 2u;
 	chip_result_place++;
 	chip_result_place[0] = chip_result;
@@ -388,7 +387,7 @@ void test_mode_memory_test(void)
 	init_sprite_lists();
 	chip_result_place[0] = 1u;
 	chip_result_place[1] = 1u;
-	test_mode_memory_test_draw(&failures, &ignored);
+	test_mode_memory_test_draw(failures_2);
 	memory_start = DEVICE_PLACE(PALETTE_1, 0u);
 	failures = 0x4000u;
 	failures = test_mode_memory_test_halfwords(failures, memory_start);
@@ -405,7 +404,7 @@ void test_mode_memory_test(void)
 	cell_value = test_mode_set_up_colours();
 	chip_result_place[0] = 1u;
 	chip_result_place[1] = 1u;
-	test_mode_memory_test_draw(&cell_value, &ignored);
+	test_mode_memory_test_draw(cell_value);
 	memory_start = DEVICE_PLACE(PALETTE_1, 0x4000u);
 	failures = 0x4000u;
 	failures = test_mode_memory_test_halfwords(failures, memory_start);
@@ -422,7 +421,7 @@ void test_mode_memory_test(void)
 	cell_value = test_mode_set_up_colours();
 	chip_result_place[0] = 1u;
 	chip_result_place[1] = 1u;
-	test_mode_memory_test_draw(&cell_value, &ignored);
+	test_mode_memory_test_draw(cell_value);
 	memory_start = DEVICE_PLACE(PALETTE_2, 0u);
 	failures = 0x4000u;
 	failures = test_mode_memory_test_halfwords(failures, memory_start);
@@ -439,7 +438,7 @@ void test_mode_memory_test(void)
 	cell_value = test_mode_set_up_colours();
 	chip_result_place[0] = 1u;
 	chip_result_place[1] = 1u;
-	test_mode_memory_test_draw(&cell_value, &ignored);
+	test_mode_memory_test_draw(cell_value);
 	memory_start = DEVICE_PLACE(PALETTE_2, 0x4000u);
 	failures = 0x4000u;
 	failures = test_mode_memory_test_halfwords(failures, memory_start);
@@ -458,7 +457,7 @@ void test_mode_memory_test(void)
 	chip_result_place[1] = 1u;
 	chip_result_place[2] = 1u;
 	chip_result_place[3] = 1u;
-	test_mode_memory_test_draw(&cell_value, &ignored);
+	test_mode_memory_test_draw(cell_value);
 	move_halfwords(address_of(&sprites->words[SPRITE_WORD(0, 0)]), WORK_RAM, 0x10000u);
 	memory_start = 0x200000u;
 	failures = 0x20000u;
@@ -481,7 +480,7 @@ void test_mode_memory_test(void)
 		chip_result = 3u;
 	chip_result_place[0] = chip_result;
 	work_byte_3_failures = failures & ~0xFFFFFFu;
-	failures = work_byte_3_failures;
+	failures_2 = (uint16_t)work_byte_3_failures;
 	chip_result = 2u;
 	chip_result_place++;
 	if (work_byte_3_failures != 0u)
@@ -490,7 +489,7 @@ void test_mode_memory_test(void)
 	chip_result_place++;
 	init_sprite_lists();
 	chip_result_place[0] = 1u;
-	test_mode_memory_test_draw(&failures, &ignored);
+	test_mode_memory_test_draw(failures_2);
 	move_halfwords(address_of(&sprites->words[SPRITE_WORD(0, 0)]), SOUND_RAM, 0x1000u);
 	memory_start = 0x700000u;
 	failures = 0x1FFFu;
@@ -501,7 +500,7 @@ void test_mode_memory_test(void)
 		chip_result = 3u;
 	chip_result_place[0] = chip_result;
 	init_sprite_lists();
-	test_mode_memory_test_draw(&failures, &r12);
+	failures = test_mode_memory_test_draw((uint16_t)failures);
 	shared->sound_program_hold = 0u;
 	interrupts_on();
 	test_mode_show_exit_prompt();
@@ -522,9 +521,8 @@ void test_mode_memory_test_run(uint16_t character)
 /* Draws the memory test's page (MEMORY TEST, 837-8890 <ROM> and its four chips, 837-8676 <RAM> and its
    21, NOW TESTING) and each chip's result from memory_test_results beside its name: ---- (not yet),
    TEST, GOOD or BAD. */
-void test_mode_memory_test_draw(uint32_t *p_cell_value, uint32_t *p_text_place)
+uint16_t test_mode_memory_test_draw(uint16_t cell_value)
 {
-	uint16_t cell_value = (uint16_t)*p_cell_value;
 	uint16_t cell_contents = 0;
 	uint32_t results_left = 0;
 	uint8_t *result_place = NULL;
@@ -566,8 +564,7 @@ void test_mode_memory_test_draw(uint32_t *p_cell_value, uint32_t *p_text_place)
 		results_left--;
 		result_place++;
 	} while (results_left != 0u);
-	*p_cell_value = cell_contents;
-	*p_text_place = address_of(text_place);
+	return cell_contents;
 }
 
 /* Sums a stretch of the program ROM as two 16-bit checks, one of the even halfwords (the chip of the low
@@ -1089,7 +1086,7 @@ void test_mode_volume_adjustment(void)
    CANCEL; TEST on CANCEL goes back to the menu; TEST on ADJUST starts the adjustment: ADJUSTING, PUSH
    TEST BUTTON TO EXIT, each control's range (volume_ranges) narrowed to where it is now, then
    test_mode_volume_adjustment_adjust. */
-void test_mode_volume_adjustment_select(uint32_t character)
+void test_mode_volume_adjustment_select(uint16_t character)
 {
 	uint8_t position = 0;
 	uint16_t drawn_character = 0;
@@ -1102,7 +1099,7 @@ void test_mode_volume_adjustment_select(uint32_t character)
 	uint8_t blink_timer = 0;
 	uint16_t cursor_character = 0;
 
-	test_mode_volume_adjustment_draw(&character, &r12);
+	test_mode_volume_adjustment_draw(character);
 	if ((world->test_mode_buttons_pressed & 1u) != 0u)
 	{
 		test_mode_clear_cursor();
@@ -1169,7 +1166,8 @@ void test_mode_volume_adjustment_select(uint32_t character)
    BUTTON TO EXIT blinks. */
 void test_mode_volume_adjustment_adjust(void)
 {
-	uint32_t controls_left = 0, position = 0;
+	uint16_t position = 0;
+	uint32_t controls_left = 0;
 	uint8_t *analog_input = NULL;
 	struct volume_range *range = NULL;
 
@@ -1181,26 +1179,25 @@ void test_mode_volume_adjustment_adjust(void)
 		position = analog_input[0];
 		analog_input++;
 		if (position < range->low)
-			range->low = position;
+			range->low = (uint8_t)position;
 		if (range->high < position)
-			range->high = position;
+			range->high = (uint8_t)position;
 		range++;
 		controls_left--;
 	} while (controls_left != 0u);
-	test_mode_volume_adjustment_draw(&position, &r12);
+	position = test_mode_volume_adjustment_draw(position);
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
 		world->test_mode_flags |= 2u;
 		world->test_mode_routine = FUNCTION_test_mode_menu;
 	}
-	test_mode_blink_prompt((uint16_t)position);
+	test_mode_blink_prompt(position);
 }
 
 /* Draws the six controls' bars (32 cells, a cell for 8 steps): the range of volume_ranges in green and
    the control's position (test_mode_analog_inputs) in red. */
-void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_analog_input)
+uint16_t test_mode_volume_adjustment_draw(uint16_t character)
 {
-	uint16_t character = (uint16_t)*p_character;
 	uint16_t range_character = 0;
 	uint32_t controls_left = 0, position_step = 0, range_length = 0, range_start = 0;
 	uint8_t *calibration = NULL;
@@ -1276,8 +1273,7 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 		controls_left--;
 		analog_input++;
 	} while (controls_left != 0u);
-	*p_character = position_step;
-	*p_last_analog_input = address_of(analog_input);
+	return position_step;
 }
 
 /* Starts the INPUT TEST: clears the text layer, draws the inputs' names and the blinking PUSH TEST
@@ -1300,7 +1296,7 @@ void test_mode_input_test(void)
    BUTTON TO EXIT blinks (test_mode_blink_prompt). */
 void test_mode_input_test_run(uint32_t character)
 {
-	test_mode_input_test_draw(&character, &r12, &r14);
+	test_mode_input_test_draw(&character, &r14);
 	if ((world->test_mode_buttons_pressed & 2u) == 0u)
 	{
 		test_mode_blink_prompt((uint16_t)character);
@@ -1316,7 +1312,7 @@ void test_mode_input_test_release(void)
 {
 	uint32_t test_switches = 0;
 
-	test_mode_input_test_draw(&test_switches, &r12, &r14);
+	test_mode_input_test_draw(&test_switches, &r14);
 	if ((world->test_mode_buttons_released & 2u) == 0u)
 	{
 		test_mode_blink_prompt((uint16_t)test_switches);
@@ -1331,7 +1327,7 @@ void test_mode_input_test_release(void)
    mark on a bar of 16 cells and a hexadecimal number; SHIFT UP, SHIFT DOWN, START, DJ/MUSIC, <<, >>,
    COIN and SERVICE On or Off, read from each I/O chip's ports (active low); TEST On when either
    monitor's is pressed. */
-void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uint32_t *p_last_bar_cells)
+void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_bar_cells)
 {
 	uint16_t character = (uint16_t)*p_character;
 	uint32_t carry = 0;
@@ -1427,7 +1423,6 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 	ARRAY_LINK(video->text_layer, (item[2] | ((uint32_t)item[3] << 8u)))[0] = (uint16_t)array_link_long;
 	ARRAY_LINK(video->text_layer, (item[2] | ((uint32_t)item[3] << 8u)))[1] = (uint16_t)(array_link_long >> 16u);
 	*p_character = test_switches;
-	*p_last_port = port_a;
 	*p_last_bar_cells = address_of(bar_cells);
 }
 
@@ -1447,7 +1442,7 @@ void test_mode_output_test(void)
 	world->test_mode_page_cursor = 0xAu;
 	cell = output_test_exit_cell;
 	test_mode_set_cursor(character, cell);
-	r12 = test_mode_output_test_draw();
+	test_mode_output_test_draw();
 	world->test_mode_routine = FUNCTION_test_mode_output_test_run;
 	test_mode_output_test_run();
 }
@@ -1484,7 +1479,7 @@ void test_mode_output_test_run(void)
 			test_mode_output_test_exit();
 			break;
 		}
-		r12 = test_mode_output_test_draw();
+		test_mode_output_test_draw();
 	}
 	if ((world->test_mode_buttons_released & 2u) != 0u)
 	{
@@ -1509,7 +1504,7 @@ void test_mode_output_test_run(void)
 				test_mode_output_test_exit();
 				break;
 			}
-			r12 = test_mode_output_test_draw();
+			test_mode_output_test_draw();
 		}
 	}
 	if ((world->test_mode_buttons_pressed & 1u) == 0u || (world->test_mode_buttons & 2u) != 0u)
@@ -1552,7 +1547,7 @@ void test_mode_output_test_run(void)
    POINT and RACE LEADER lamps (port_d_outputs bits 1 and 3), the steering wheel's motor (port_d_outputs
    bit 4), the DJ/MUSIC and << >> lamps (port_g_outputs bits 0 and 1); monitor B's the same bits of
    20E093 and 20E095. */
-uint32_t test_mode_output_test_draw(void)
+void test_mode_output_test_draw(void)
 {
 	uint32_t carry = 0;
 	uint32_t output_bits = 0;
@@ -1573,7 +1568,6 @@ uint32_t test_mode_output_test_draw(void)
 		cell[1] = (uint16_t)(cell_0_long >> 16u);
 		output++;
 	} while (output->cell != NULL);
-	return output_bits;
 }
 
 /* Turns the output under the cursor (test_mode_page_cursor) on or off: flips its bit in the game's
@@ -1983,18 +1977,17 @@ uint16_t test_mode_crt_test_draw_grid(uint32_t character)
 void test_mode_game_assignments(void)
 {
 	uint16_t character = 0;
-	uint32_t character_2 = 0;
 	const uint8_t *text = NULL;
 	uint16_t *cell = NULL;
 
 	character = test_mode_clear_text();
 	text = game_assignments_page_text;
 	test_mode_draw_texts(character, text);
-	test_mode_game_assignments_draw(&character_2, &r12);
-	test_mode_draw_instructions(character_2);
+	character = test_mode_game_assignments_draw();
+	test_mode_draw_instructions(character);
 	world->test_mode_page_cursor = 9u;
 	cell = game_assignments_exit_cell;
-	test_mode_set_cursor(character_2, cell);
+	test_mode_set_cursor(character, cell);
 	world->test_mode_routine = FUNCTION_test_mode_game_assignments_run;
 	test_mode_game_assignments_run();
 }
@@ -2066,12 +2059,13 @@ void test_mode_game_assignments_run(void)
 /* Draws the game settings: game_difficulty + 1 (1-8) and its bar from EASY to HARD (two cells a level),
    the six stages' time_difficulty (NORMAL, or +n SEC / -n SEC), and steering_wheel_reaction and
    advertise_sound (bit 0) as On or Off. */
-void test_mode_game_assignments_draw(uint32_t *p_character, uint32_t *p_difficulty_seconds)
+uint16_t test_mode_game_assignments_draw(void)
 {
 	uint16_t grey = 0, sign_character = 0;
-	uint32_t advertise_on = 0, bar_cells_left = 0, colour = 0, difficulty_seconds = 0, digit_count = 0, number = 0, seconds = 0, stages_left = 0, steering_on = 0;
+	uint32_t advertise_on = 0, bar_cells_left = 0, colour = 0, digit_count = 0, number = 0, seconds = 0, stages_left = 0, steering_on = 0;
 	const uint8_t *text = NULL;
 	uint16_t *cell = NULL, *row_cell = NULL;
+	uint8_t *difficulty_seconds = NULL;
 	uint32_t bar_length = 0;
 
 	current.settings = &game->eeprom;
@@ -2095,12 +2089,12 @@ void test_mode_game_assignments_draw(uint32_t *p_character, uint32_t *p_difficul
 	grey = 0x60u;
 	test_mode_colour_line(grey, cell);
 	row_cell = &video->text_layer[TEXT_CELL(28, 10)];
-	difficulty_seconds = address_of(&current_object->y);
+	difficulty_seconds = pointer_to(address_of(&current_object->y));
 	stages_left = 6u;
 	do
 	{
 		cell = row_cell;
-		seconds = TIME_DIFFICULTY_SECONDS(difficulty_seconds)[0];
+		seconds = difficulty_seconds[0];
 		difficulty_seconds++;
 		if (seconds == 0u)
 		{
@@ -2144,18 +2138,14 @@ void test_mode_game_assignments_draw(uint32_t *p_character, uint32_t *p_difficul
 	advertise_on = game->eeprom.settings.advertise_sound;
 	advertise_on = advertise_on & 1u;
 	text = advertise_sound_texts[advertise_on];
-	advertise_on = test_mode_draw_texts((uint16_t)advertise_on, text);
-	*p_character = advertise_on;
-	*p_difficulty_seconds = difficulty_seconds;
+	return test_mode_draw_texts((uint16_t)advertise_on, text);
 }
 
 /* GAME DIFFICULTY: game_difficulty one level harder, after the eighth back to the first; redraws. */
 void test_mode_game_assignments_difficulty(void)
 {
-	uint32_t ignored = 0;
-
 	game->eeprom.settings.game_difficulty = (game->eeprom.settings.game_difficulty + 1u) & 7u;
-	test_mode_game_assignments_draw(&ignored, &r12);
+	test_mode_game_assignments_draw();
 }
 
 /* TIME DIFFICULTY: the time_difficulty of the stage under the cursor (items 1-6: PRE-STAGE, STAGE 1-4,
@@ -2163,36 +2153,34 @@ void test_mode_game_assignments_difficulty(void)
 void test_mode_game_assignments_time(void)
 {
 	uint8_t seconds = 0;
-	uint32_t ignored = 0, stage_item = 0;
+	uint32_t stage_item = 0;
 
 	stage_item = world->test_mode_page_cursor;
 	seconds = (uint8_t)(game->eeprom.settings.time_difficulty[(int32_t)(stage_item - 1u)] + 1u);
 	if ((int8_t)seconds > 5)
 		seconds = 0xFBu;
 	game->eeprom.settings.time_difficulty[(int32_t)(stage_item - 1u)] = seconds;
-	test_mode_game_assignments_draw(&ignored, &r12);
+	test_mode_game_assignments_draw();
 }
 
 /* STEERING WHEEL REACTION: steering_wheel_reaction on or off (1 or 0); redraws. */
 void test_mode_game_assignments_steering(void)
 {
 	uint32_t carry = 0;
-	uint32_t ignored = 0;
 
 	carry = game->eeprom.settings.steering_wheel_reaction > 0u;
 	game->eeprom.settings.steering_wheel_reaction = 1u - carry;
-	test_mode_game_assignments_draw(&ignored, &r12);
+	test_mode_game_assignments_draw();
 }
 
 /* ADVERTISE SOUND: advertise_sound on or off (1 or 0); redraws. */
 void test_mode_game_assignments_advertise(void)
 {
 	uint32_t carry = 0;
-	uint32_t ignored = 0;
 
 	carry = game->eeprom.settings.advertise_sound > 0u;
 	game->eeprom.settings.advertise_sound = 1u - carry;
-	test_mode_game_assignments_draw(&ignored, &r12);
+	test_mode_game_assignments_draw();
 }
 
 /* The game assignments' EXIT: compares game_difficulty, time_difficulty, steering_wheel_reaction and
@@ -2241,7 +2229,7 @@ void test_mode_coin_assignments_show(void)
 	character = test_mode_clear_text();
 	text = coin_assignments_page_text;
 	test_mode_draw_texts(character, text);
-	test_mode_coin_assignments_draw(&character_2, &colours, &r12);
+	test_mode_coin_assignments_draw(&character_2, &colours);
 	test_mode_draw_instructions(character_2);
 	cell = coin_assignments_cursor_cells[world->test_mode_page_cursor];
 	test_mode_set_cursor(character_2, cell);
@@ -2319,7 +2307,7 @@ void test_mode_coin_assignments_run(uint32_t item_count)
 /* Draws the coin/credit setting: its number (coin_setting + 1) and what it gives, from its description
    (coin_setting_descriptions): up to five lines of "n COIN(S) m CREDIT(S)", or a text (FREE PLAY, MANUAL
    SETTING). */
-void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours, uint32_t *p_line_cell)
+void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours)
 {
 	uint32_t zero = 0;
 	uint16_t blank_cell = 0;
@@ -2394,7 +2382,6 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours,
 	}
 	*p_character = description_byte;
 	*p_colours = colours;
-	*p_line_cell = address_of(line_cell);
 }
 
 /* COIN/CREDIT SETTING: the next of the 26 settings (coin_setting, after FREE PLAY back to */
@@ -2418,7 +2405,7 @@ void test_mode_coin_assignments_next_setting(void)
 			game->eeprom.settings.first_chute_multiplier = 1u;
 			game->eeprom.settings.second_chute_multiplier = 1u;
 			game->eeprom.settings.free_play = 0xFFu;
-			test_mode_coin_assignments_draw(&ignored, &ignored_2, &r12);
+			test_mode_coin_assignments_draw(&ignored, &ignored_2);
 			return;
 		}
 	} while (setting_number != 0u && game->eeprom.settings.coins_per_credit == setting->coins && game->eeprom.settings.bonus_adder == setting->bonus && game->eeprom.settings.first_chute_multiplier == setting->first_multiplier);
@@ -2427,7 +2414,7 @@ void test_mode_coin_assignments_next_setting(void)
 	game->eeprom.settings.first_chute_multiplier = setting->first_multiplier;
 	game->eeprom.settings.second_chute_multiplier = setting->second_multiplier;
 	game->eeprom.settings.free_play = 0u;
-	test_mode_coin_assignments_draw(&ignored, &ignored_2, &r12);
+	test_mode_coin_assignments_draw(&ignored, &ignored_2);
 }
 
 /* Opens the coin assignments' MANUAL SETTING page: clears the text, draws its texts (COIN TO CREDIT,
@@ -2710,7 +2697,7 @@ void test_mode_coin_assignments_exit(void)
 		}
 	} while (BACKED_UP_SETTING(address_of(current_object))->backup == BACKED_UP_SETTING(address_of(current_object))->value);
 	world->test_mode_flags |= 2u;
-	r12 = address_of(bookkeeping_clear_credits());
+	bookkeeping_clear_credits();
 	world->test_mode_routine = FUNCTION_test_mode_menu;
 }
 
@@ -2953,16 +2940,15 @@ void test_mode_bookkeeping_wait(uint16_t character)
 void test_mode_bookkeeping_second_page_start(void)
 {
 	uint16_t character = 0;
-	uint32_t character_2 = 0;
 	const uint8_t *text = NULL;
 
 	character = test_mode_clear_text();
 	text = bookkeeping_second_page_text;
 	test_mode_draw_texts(character, text);
-	test_mode_bookkeeping_draw_histogram(&character_2, &r12);
+	character = test_mode_bookkeeping_draw_histogram();
 	test_mode_show_exit_prompt();
 	world->test_mode_routine = FUNCTION_test_mode_bookkeeping_second_page_wait;
-	test_mode_bookkeeping_second_page_wait((uint16_t)character_2);
+	test_mode_bookkeeping_second_page_wait(character);
 }
 
 /* Blinks the prompt until TEST, then back to the menu. */
@@ -3073,13 +3059,13 @@ uint16_t test_mode_bookkeeping_draw_totals(void)
    largest; and OutRunner of OutRunners, the record of each of the ten goals (AUSTRALIA to KENYA; six
    bytes each from 701F32: the car, none when negative, shown by its colour, the three letters of the
    name and the time in hundredths, shown as minutes, seconds and hundredths). */
-void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *p_cell)
+uint16_t test_mode_bookkeeping_draw_histogram(void)
 {
 	uint32_t carry = 0;
 	uint32_t bar_blocks = 0, bar_scale = 0, car_then_time = 0, character = 0, colour = 0, digit_count = 0, divisor = 0, games = 0, largest_count = 0, records_left = 0, rest_time = 0, stage_games = 0, stages_left = 0, zero_character = 0;
 	uint16_t *bookkeeping_block = NULL, *drawn_counts = NULL, *record = NULL, *stage_counts = NULL;
 	const uint8_t *colour_name = NULL;
-	uint16_t *bar_cell = NULL, *cell = NULL, *number_cell = NULL, *row_cell = NULL;
+	uint16_t *bar_cell = NULL, *cell = NULL, *number_cell = NULL, *row_cell = NULL, *stage_row = NULL;
 	const struct time_digit_step *digit_step = NULL;
 	uint32_t rounded_blocks = 0;
 
@@ -3099,13 +3085,13 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 	if (largest_count != 0u)
 		bar_scale = divide_u32(0x50000000u, largest_count);
 	drawn_counts = bookkeeping_block + 18;
-	cell = &video->text_layer[TEXT_CELL(13, 5)];
+	stage_row = &video->text_layer[TEXT_CELL(13, 5)];
 	stages_left = 7u;
 	do
 	{
 		games = drawn_counts[0];
 		bar_blocks = games;
-		number_cell = cell;
+		number_cell = stage_row;
 		colour = 0x64u;
 		digit_count = 5u;
 		drawn_counts++;
@@ -3116,7 +3102,7 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 		bar_blocks = rounded_blocks;
 		if (rounded_blocks != 0u)
 		{
-			bar_cell = cell + 5;
+			bar_cell = stage_row + 5;
 			do
 			{
 				bar_cell[0] = 0x6403u;
@@ -3124,7 +3110,7 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 				bar_cell++;
 			} while (bar_blocks != 0u);
 		}
-		cell += 64;
+		stage_row += 64;
 		stages_left--;
 	} while (stages_left != 0u);
 	row_cell = &video->text_layer[TEXT_CELL(19, 14)];
@@ -3191,8 +3177,7 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 		records_left--;
 	} while (records_left != 0u);
 	current.bookkeeping = bookkeeping_block;
-	*p_last_character = car_then_time;
-	*p_cell = address_of(cell);
+	return car_then_time;
 }
 
 /* Draws a time of R0 seconds at text cell R11 as days (5 digits), hours, minutes and seconds (2 digits
