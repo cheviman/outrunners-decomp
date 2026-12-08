@@ -3,7 +3,7 @@
  *    Description: the machine's main program: the boot and its checks, the second task, the frame wait, the start of a game, a screen and the board, the reset
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -69,52 +69,14 @@ void boot(void)
 	{
 		delay_count--;
 	} while (delay_count != 0u);
-	fill = 0u;
-	fill_high = 0u;
-	block_count = 0x20u;
-	clear_address = pointer_to(address_of(&game->isdn_races[0]));
-	do
-	{
-		clear_address[0] = fill;
-		clear_address[1] = fill_high;
-		clear_address += 2;
-		clear_address[0] = fill;
-		clear_address[1] = fill_high;
-		clear_address += 2;
-		clear_address[0] = fill;
-		clear_address[1] = fill_high;
-		clear_address += 2;
-		clear_address[0] = fill;
-		clear_address[1] = fill_high;
-		clear_address += 2;
-		block_count--;
-	} while (block_count != 0u);
+	memset(game->isdn_races, 0, sizeof game->isdn_races);
 	device_write32(LINK_BOARD_ON, 0u);
 	link_off_delay = BOARD_OFF_LOOPS;
 	do
 	{
 		link_off_delay--;
 	} while (link_off_delay != 0u);
-	fill = 0u;
-	fill_high = 0u;
-	clear_address = pointer_to(0x21F000u);
-	block_count = 0x80u;
-	do
-	{
-		clear_address[0] = fill;
-		clear_address[1] = fill_high;
-		clear_address += 2;
-		clear_address[0] = fill;
-		clear_address[1] = fill_high;
-		clear_address += 2;
-		clear_address[0] = fill;
-		clear_address[1] = fill_high;
-		clear_address += 2;
-		clear_address[0] = fill;
-		clear_address[1] = fill_high;
-		clear_address += 2;
-		block_count--;
-	} while (block_count != 0u);
+	memset(game->stacks, 0, sizeof game->stacks);
 	init_io_chips();
 	fill = 0u;
 	fill_high = 0u;

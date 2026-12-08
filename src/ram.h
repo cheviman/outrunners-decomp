@@ -993,7 +993,7 @@ extern const void *background_tile_page_lists_data;
 extern const void *background_packed_tile_pages_data;
 #define background_packed_tile_pages (*(const uint8_t *)background_packed_tile_pages_data)
 extern const void *solid_colour_blocks_data;
-#define solid_colour_blocks ((const uint32_t *)solid_colour_blocks_data)
+#define solid_colour_blocks ((const uint16_t *)solid_colour_blocks_data)
 extern const void *text_sprite_words_0_1_data;
 #define text_sprite_words_0_1 (*(const uint32_t *)text_sprite_words_0_1_data)
 extern const void *text_sprite_size_data;
@@ -6292,5 +6292,7 @@ uint16_t eeprom_contents_halfword(const struct eeprom_contents *record, uint32_t
 void eeprom_contents_set_halfword(struct eeprom_contents *record, uint32_t number, uint16_t value);
 uint8_t eeprom_contents_byte(const struct eeprom_contents *record, const void *place);
 uint16_t crc16_eeprom_contents(const struct eeprom_contents *record, const void *data, uint32_t byte_count);
+
+void race_from_bytes(struct race *record, const uint8_t *bytes);
 
 #endif

@@ -996,3 +996,12 @@ memory.RAM_FIELDS |= frozenset(("object.palette_fade.upload_colours",))
 # step 7, group 1 (views): the parent a background's object takes (race_background_start_objects: the objects of
 # stage_background_object_lists, whose handlers come from the data), stored through host_set_parent
 memory.STATE_OBJECT_SETTERS = frozenset(("parent",))
+# step 7, blocks (fourth round): the loops that clear memory block after block as one clear of what they cover: the
+# boot's walks over the ISDN races and the stacks, the screen's objects and its block at the boot (clear_screen_ram),
+# the video RAM below its registers (clear_video_ram)
+memory.LOOP_CLEARS = frozenset(("boot", "clear_screen_ram", "clear_video_ram"))
+# step 7, blocks (fourth round): the race records copied whole on their own and in ISDN mode (link_receive_records), and
+# filled from the link board's bytes by a reader of their first 0x70 bytes that is right whatever the host's order
+# (link_copy_records_in: race_from_bytes)
+memory.STATE_RECORD_COPIES = frozenset(("link_receive_records",))
+memory.STATE_RECORD_BYTES = {"link_copy_records_in": ("race", 0x70)}
