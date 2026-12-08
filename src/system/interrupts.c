@@ -385,77 +385,77 @@ void count_total_time(void)
 }
 
 /* In the vertical blank, the cabinet's lamps: blinks each seat's CHECK POINT lamp (output port D bit 1:
-   checkpoint_lamp, checkpoint_lamp_2) and RACE LEADER lamp (bit 3: leader_lamp, leader_lamp_2), each
-   with a blinks, a period and a timer byte after it: while blinks is not 0 the timer counts the vertical
-   blanks and at 0 toggles the lamp, starts again from period and takes one off blinks; writes output
-   port D of each I/O chip from port_d_outputs or port_d_outputs[1] with those lamps and, when the seat
-   is not in the attract mode (screen demo_flags bit 8) and the STEERING WHEEL REACTION setting
-   (steering_wheel_reaction) is on, the wheel motor's bits (wheel_motor by seat); then the music and
-   arrows lamps (update_button_lamps). */
+   checkpoint_lamps) and RACE LEADER lamp (bit 3: leader_lamps), each a lamp record (its state, then
+   blinks, period and timer): while blinks is not 0 the timer counts the vertical blanks and at 0 toggles
+   the lamp, starts again from period and takes one off blinks; writes output port D of each I/O chip
+   from port_d_outputs or port_d_outputs[1] with those lamps and, when the seat is not in the attract
+   mode (screen demo_flags bit 8) and the STEERING WHEEL REACTION setting (steering_wheel_reaction) is
+   on, the wheel motor's bits (wheel_motor by seat); then the music and arrows lamps
+   (update_button_lamps). */
 void update_lamps(void)
 {
 	uint8_t port_d = 0;
-	uint32_t port_g = 0;
+	uint8_t *port_g = NULL;
 	struct screen *screen_block = NULL;
 	uint8_t checkpoint_timer = 0, leader_timer = 0, checkpoint_2_timer = 0, leader_2_timer = 0;
 
-	if (game->checkpoint_lamp_blinks != 0u)
+	if (game->checkpoint_lamps[0].blinks != 0u)
 	{
-		checkpoint_timer = game->checkpoint_lamp_timer;
-		game->checkpoint_lamp_timer = checkpoint_timer - 1u;
+		checkpoint_timer = game->checkpoint_lamps[0].timer;
+		game->checkpoint_lamps[0].timer = checkpoint_timer - 1u;
 		if (checkpoint_timer == 1u)
 		{
-			game->checkpoint_lamp_timer = game->checkpoint_lamp_period;
-			game->checkpoint_lamp[0] ^= 2u;
-			game->checkpoint_lamp_blinks--;
+			game->checkpoint_lamps[0].timer = game->checkpoint_lamps[0].period;
+			game->checkpoint_lamps[0].state ^= 2u;
+			game->checkpoint_lamps[0].blinks--;
 		}
 	}
-	if (game->leader_lamp_blinks != 0u)
+	if (game->leader_lamps[0].blinks != 0u)
 	{
-		leader_timer = game->leader_lamp_timer;
-		game->leader_lamp_timer = leader_timer - 1u;
+		leader_timer = game->leader_lamps[0].timer;
+		game->leader_lamps[0].timer = leader_timer - 1u;
 		if (leader_timer == 1u)
 		{
-			game->leader_lamp_timer = game->leader_lamp_period;
-			game->leader_lamp[0] ^= 8u;
-			game->leader_lamp_blinks--;
+			game->leader_lamps[0].timer = game->leader_lamps[0].period;
+			game->leader_lamps[0].state ^= 8u;
+			game->leader_lamps[0].blinks--;
 		}
 	}
-	port_d = game->port_d_outputs[0] | game->checkpoint_lamp[0] | game->leader_lamp[0];
+	port_d = game->port_d_outputs[0] | game->checkpoint_lamps[0].state | game->leader_lamps[0].state;
 	if ((game->screen_1.demo_flags & 0x100u) == 0u && game->eeprom.settings.steering_wheel_reaction != 0u)
 		port_d |= world->wheel_motor[0];
 	device_write8(IO_1_PORT_D, port_d);
-	if (game->checkpoint_lamp_2_blinks != 0u)
+	if (game->checkpoint_lamps[1].blinks != 0u)
 	{
-		checkpoint_2_timer = game->checkpoint_lamp_2_timer;
-		game->checkpoint_lamp_2_timer = checkpoint_2_timer - 1u;
+		checkpoint_2_timer = game->checkpoint_lamps[1].timer;
+		game->checkpoint_lamps[1].timer = checkpoint_2_timer - 1u;
 		if (checkpoint_2_timer == 1u)
 		{
-			game->checkpoint_lamp_2_timer = game->checkpoint_lamp_2_period;
-			game->checkpoint_lamp_2 ^= 2u;
-			game->checkpoint_lamp_2_blinks--;
+			game->checkpoint_lamps[1].timer = game->checkpoint_lamps[1].period;
+			game->checkpoint_lamps[1].state ^= 2u;
+			game->checkpoint_lamps[1].blinks--;
 		}
 	}
-	if (game->leader_lamp_2_blinks != 0u)
+	if (game->leader_lamps[1].blinks != 0u)
 	{
-		leader_2_timer = game->leader_lamp_2_timer;
-		game->leader_lamp_2_timer = leader_2_timer - 1u;
+		leader_2_timer = game->leader_lamps[1].timer;
+		game->leader_lamps[1].timer = leader_2_timer - 1u;
 		if (leader_2_timer == 1u)
 		{
-			game->leader_lamp_2_timer = game->leader_lamp_2_period;
-			game->leader_lamp_2 ^= 8u;
-			game->leader_lamp_2_blinks--;
+			game->leader_lamps[1].timer = game->leader_lamps[1].period;
+			game->leader_lamps[1].state ^= 8u;
+			game->leader_lamps[1].blinks--;
 		}
 	}
-	port_d = game->port_d_outputs[1] | game->checkpoint_lamp_2 | game->leader_lamp_2;
+	port_d = game->port_d_outputs[1] | game->checkpoint_lamps[1].state | game->leader_lamps[1].state;
 	if ((game->screen_2.demo_flags & 0x100u) == 0u && game->eeprom.settings.steering_wheel_reaction != 0u)
 		port_d |= world->wheel_motor[1];
 	device_write8(IO_2_PORT_D, port_d);
 	screen_block = &game->screen_1;
-	port_g = port_g_outputs_ADDRESS;
+	port_g = &game->port_g_outputs[0];
 	update_button_lamps(screen_block, port_g);
 	screen_block = &game->screen_2;
-	port_g = port_g_outputs_ADDRESS + 0x1u;
+	port_g = &game->port_g_outputs[1];
 	update_button_lamps(screen_block, port_g);
 }
 
@@ -463,12 +463,12 @@ void update_lamps(void)
    LCD's output sends): the DJ/MUSIC lamp (bit 0) by the low byte of button_lamps and the << >> lamp (bit
    1) by its high byte: 0 off, negative on, n blinking every n vertical blanks (music_lamp_timer,
    arrows_lamp_timer), each mode taken when it changes (music_lamp_mode, arrows_lamp_mode). */
-void update_button_lamps(struct screen *screen_block, uint32_t port_g)
+void update_button_lamps(struct screen *screen_block, uint8_t *port_g)
 {
 	uint8_t arrows_mode = 0, button_lamps = 0, lamps = 0;
 	uint8_t music_lamp_timer = 0, arrows_lamp_timer = 0;
 
-	lamps = PORT_OUTPUT_BITS(port_g)[0];
+	lamps = port_g[0];
 	button_lamps = (uint8_t)screen_block->button_lamps;
 	if (button_lamps != screen_block->music_lamp_mode)
 	{
@@ -506,7 +506,7 @@ void update_button_lamps(struct screen *screen_block, uint32_t port_g)
 				screen_block->arrows_lamp_timer = arrows_mode;
 			}
 		}
-		PORT_OUTPUT_BITS(port_g)[0] = lamps;
+		port_g[0] = lamps;
 		return;
 	}
 	screen_block->arrows_lamp_mode = arrows_mode;
@@ -514,15 +514,15 @@ void update_button_lamps(struct screen *screen_block, uint32_t port_g)
 	{
 		lamps ^= 2u;
 		screen_block->arrows_lamp_timer = arrows_mode;
-		PORT_OUTPUT_BITS(port_g)[0] = lamps;
+		port_g[0] = lamps;
 		return;
 	}
 	if (arrows_mode == 0u)
 	{
 		lamps &= ~2u;
-		PORT_OUTPUT_BITS(port_g)[0] = lamps;
+		port_g[0] = lamps;
 		return;
 	}
 	lamps |= 2u;
-	PORT_OUTPUT_BITS(port_g)[0] = lamps;
+	port_g[0] = lamps;
 }

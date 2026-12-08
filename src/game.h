@@ -796,9 +796,9 @@ void title_picture_draw(void);
 /* system/coins.c: the coins and credits, and the bookkeeping */
 void init_coins(void);
 void update_coins(void);
-void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint32_t meter_bits);
+void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint8_t *meter_bits);
 void write_bookkeeping_credits(uint16_t *bookkeeping_place);
-uint16_t add_service_credit(uint16_t credits_given, struct seat_credits *seat_credits, uint32_t service_sounds);
+uint16_t add_service_credit(uint16_t credits_given, struct seat_credits *seat_credits, uint8_t *service_sounds);
 uint16_t insert_coin(uint8_t released_switches, uint16_t credits_given, const struct coin_chute *chute_entry);
 void show_title_on_credit(struct screen *screen_block);
 void bookkeeping_increment16(uint16_t *counter);
@@ -839,7 +839,7 @@ void check_test_button(void);
 void send_sound_requests(void);
 void count_total_time(void);
 void update_lamps(void);
-void update_button_lamps(struct screen *screen_block, uint32_t port_g);
+void update_button_lamps(struct screen *screen_block, uint8_t *port_g);
 
 /* system/lcd.c: the cabinets' LCD: its driver and the race's information on it */
 void lcd_start(void);

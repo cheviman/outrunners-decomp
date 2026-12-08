@@ -43,10 +43,12 @@ void update_coins(void)
 {
 	uint8_t meter_bit = 0, pressed_switches = 0, released_switches = 0, sound = 0;
 	uint16_t credits_given = 0;
-	uint32_t meter_bits = 0, seat_credits = 0, service_sounds = 0;
+	uint32_t seat_credits = 0;
 	uint16_t *counter = NULL;
 	const struct coin_chute *chute_entry = NULL;
 	struct coin_meter *coin_meter = NULL;
+	uint8_t *meter_bits = NULL;
+	uint8_t *service_sounds = NULL;
 	uint32_t saved_screen = 0;
 	uint8_t released_chutes = 0;
 
@@ -87,7 +89,7 @@ void update_coins(void)
 	if ((pressed_switches & 1u) != 0u)
 	{
 		seat_credits = seat1_credits_ADDRESS;
-		service_sounds = seat1_service_sounds_ADDRESS;
+		service_sounds = &game->seat1_service_sounds;
 		r12 = SCREEN_1;
 		credits_given = add_service_credit(credits_given, pointer_to(seat_credits), service_sounds);
 		counter = &shared->bookkeeping[bookkeeping_service_credits];
@@ -97,7 +99,7 @@ void update_coins(void)
 	if ((pressed_switches & 2u) != 0u)
 	{
 		seat_credits = seat2_credits_ADDRESS;
-		service_sounds = seat2_service_sounds_ADDRESS;
+		service_sounds = &game->seat2_service_sounds;
 		r12 = SCREEN_2;
 		credits_given = add_service_credit(credits_given, pointer_to(seat_credits), service_sounds);
 		counter = &shared->bookkeeping[bookkeeping_service_credits];
@@ -125,31 +127,31 @@ void update_coins(void)
 	{
 		coin_meter = &game->coin_meters[1];
 		meter_bit = 1u;
-		meter_bits = port_d_outputs_ADDRESS;
+		meter_bits = &game->port_d_outputs[0];
 		pulse_coin_meter(meter_bit, coin_meter, meter_bits);
 	}
 	coin_meter = &game->coin_meters[0];
 	meter_bit = 0u;
-	meter_bits = port_d_outputs_ADDRESS;
+	meter_bits = &game->port_d_outputs[0];
 	pulse_coin_meter(meter_bit, coin_meter, meter_bits);
 	if (world->chute_entry_offset == 0u)
 	{
 		coin_meter = &game->coin_meters[3];
 		meter_bit = 1u;
-		meter_bits = port_d_outputs_ADDRESS + 0x1u;
+		meter_bits = &game->port_d_outputs[1];
 		pulse_coin_meter(meter_bit, coin_meter, meter_bits);
 	}
 	coin_meter = &game->coin_meters[2];
 	meter_bit = 0u;
 	r12 = port_d_outputs_ADDRESS + 0x1u;
-	pulse_coin_meter(meter_bit, coin_meter, r12);
+	pulse_coin_meter(meter_bit, coin_meter, pointer_to(r12));
 }
 
 /* Drives coin meter R1 (its bit in the port D outputs at R12, port_d_outputs: bit 0 a seat's first
    chute's meter, bit 1 its second's) from its record R7 in coin_meters (frames on, frames off, pulses
    owed): when idle with a pulse owed, the bit goes on for 6 vertical blanks and off for 6. Then writes
    the credits into the bookkeeping and its backup (write_bookkeeping_credits) with the checksum. */
-void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint32_t meter_bits)
+void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint8_t *meter_bits)
 {
 	uint32_t meter_frames = 0;
 	uint16_t *credits_place = NULL;
@@ -161,7 +163,7 @@ void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint32_t
 		if (coin_meter->pulses_owed != 0u)
 		{
 			coin_meter->pulses_owed--;
-			PORT_OUTPUT_BITS(meter_bits)[0] |= shift_by(1u, meter_bit, 8);
+			meter_bits[0] |= shift_by(1u, meter_bit, 8);
 			coin_meter->frames_on = 6u;
 			coin_meter->frames_off = 6u;
 		}
@@ -193,7 +195,7 @@ void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint32_t
 		write_bookkeeping_credits(credits_place);
 		return;
 	}
-	PORT_OUTPUT_BITS(meter_bits)[0] &= rotate_by(0xFEu, meter_bit, 8);
+	meter_bits[0] &= rotate_by(0xFEu, meter_bit, 8);
 	credits_place = &shared->bookkeeping[bookkeeping_seat_1_credits];
 	write_bookkeeping_credits(credits_place);
 	bookkeeping_update_checksum((uint16_t)meter_frames);
@@ -217,7 +219,7 @@ void write_bookkeeping_credits(uint16_t *bookkeeping_place)
    more, up to 9 (at 9 its coin units are cleared; beyond, nothing); a credit given brings the screen R12
    to the title from the attract mode (show_title_on_credit), asks for the seat's service sound (R11) and
    counts one in R9, which it returns. Not run in the scenarios. */
-uint16_t add_service_credit(uint16_t credits_given, struct seat_credits *seat_credits, uint32_t service_sounds)
+uint16_t add_service_credit(uint16_t credits_given, struct seat_credits *seat_credits, uint8_t *service_sounds)
 {
 	uint32_t zero = 0;
 	uint8_t credits = 0;
@@ -236,7 +238,7 @@ uint16_t add_service_credit(uint16_t credits_given, struct seat_credits *seat_cr
 		}
 	}
 	show_title_on_credit(pointer_to(r12));
-	SEAT_SOUND_COUNTS(service_sounds)[0] = 1u;
+	service_sounds[0] = 1u;
 	credits_given = (uint8_t)(credits_given + 1u);
 	return credits_given;
 }

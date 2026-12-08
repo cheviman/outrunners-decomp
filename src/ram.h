@@ -24,10 +24,7 @@
 #define SCREEN_2 0x218000u
 #define frame_ready_ADDRESS 0x20E023u
 #define machine_count_ADDRESS 0x20E040u
-#define seat1_service_sounds_ADDRESS 0x20E08Eu
-#define seat2_service_sounds_ADDRESS 0x20E08Fu
 #define port_d_outputs_ADDRESS 0x20E092u
-#define port_g_outputs_ADDRESS 0x20E094u
 #define seat1_credits_ADDRESS 0x20E0A0u
 #define seat2_credits_ADDRESS 0x20E0A8u
 #define analog_raw_ADDRESS 0x20E110u
@@ -4071,18 +4068,12 @@ struct turntable_scenery_item
 	int16_t height;
 };
 
-struct screen_lamps
+struct lamp
 {
-	uint8_t pad_00[0xC0];
-	uint8_t checkpoint;
-	uint8_t checkpoint_blinks;
-	uint8_t checkpoint_period;
-	uint8_t checkpoint_timer;
-	uint8_t pad_C4[0x4];
-	uint8_t leader;
-	uint8_t leader_blinks;
-	uint8_t leader_period;
-	uint8_t leader_timer;
+	uint8_t state;
+	uint8_t blinks;
+	uint8_t period;
+	uint8_t timer;
 };
 
 struct car_part_place
@@ -4635,7 +4626,7 @@ _Static_assert(sizeof(struct palette_block_entry) == 0x8, "struct palette_block_
 _Static_assert(sizeof(struct depth_list) == 0x4, "struct depth_list has the size of the game's blocks");
 _Static_assert(sizeof(struct volume_range) == 0x2, "struct volume_range has the size of the game's blocks");
 _Static_assert(sizeof(struct turntable_scenery_item) == 0x6, "struct turntable_scenery_item has the size of the program ROM's records");
-_Static_assert(sizeof(struct screen_lamps) == 0xCC, "struct screen_lamps has the size of the game's blocks");
+_Static_assert(sizeof(struct lamp) == 0x4, "struct lamp has the size of the game's blocks");
 _Static_assert(sizeof(struct car_hit_box) == 0x12, "struct car_hit_box has the size of the game's blocks");
 _Static_assert(sizeof(struct crash_entry) == 0x10, "struct crash_entry has the size of the program ROM's records");
 _Static_assert(sizeof(struct car_part_place) == 0x4, "struct car_part_place has the size of the program ROM's records");
@@ -4786,7 +4777,7 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define VOLUME_RANGE(address) ((struct volume_range *)ram(address))
 #define COIN_SETTING_DESCRIPTION(address) ((const uint8_t *)data_at(address))
 #define TURNTABLE_SCENERY_ITEM(address) ((const struct turntable_scenery_item *)data_at(address))
-#define SCREEN_LAMPS(address) ((struct screen_lamps *)ram(address))
+#define LAMP(address) ((struct lamp *)ram(address))
 #define CAR_HIT_BOX(address) ((struct car_hit_box *)ram(address))
 #define CRASH_ENTRY(address) ((const struct crash_entry *)data_at(address))
 #define CAR_PART_PLACE(address) ((const struct car_part_place *)data_at(address))
@@ -5270,36 +5261,8 @@ struct game
 	uint8_t pad_20E0AA[0x2];
 	uint8_t seat2_bookkeeping_byte;
 	uint8_t pad_20E0AD[0x13];
-	union
-	{
-		uint8_t checkpoint_lamp[0x8];
-		struct
-		{
-			uint8_t pad_to_checkpoint_lamp_blinks[0x1];
-			uint8_t checkpoint_lamp_blinks;
-			uint8_t checkpoint_lamp_period;
-			uint8_t checkpoint_lamp_timer;
-			uint8_t checkpoint_lamp_2;
-			uint8_t checkpoint_lamp_2_blinks;
-			uint8_t checkpoint_lamp_2_period;
-			uint8_t checkpoint_lamp_2_timer;
-		};
-	};
-	union
-	{
-		uint8_t leader_lamp[0x8];
-		struct
-		{
-			uint8_t pad_to_leader_lamp_blinks[0x1];
-			uint8_t leader_lamp_blinks;
-			uint8_t leader_lamp_period;
-			uint8_t leader_lamp_timer;
-			uint8_t leader_lamp_2;
-			uint8_t leader_lamp_2_blinks;
-			uint8_t leader_lamp_2_period;
-			uint8_t leader_lamp_2_timer;
-		};
-	};
+	struct lamp checkpoint_lamps[2];
+	struct lamp leader_lamps[2];
 	uint8_t wheel_motor[0x2];
 	uint8_t pad_20E0D2[0x2A];
 	uint8_t screen_2_vblanks;
@@ -5409,6 +5372,8 @@ _Static_assert(offsetof(struct game, object_area_2) == 0x10000, "object_area_2 a
 _Static_assert(offsetof(struct game, screen_2) == 0x18000, "screen_2 at its place in the work RAM");
 _Static_assert(offsetof(struct game, isdn_races) == 0x1E000, "isdn_races at its place in the work RAM");
 _Static_assert(offsetof(struct game, stacks) == 0x1F000, "stacks at its place in the work RAM");
+_Static_assert(offsetof(struct game, checkpoint_lamps) == 0xE0C0, "checkpoint_lamps at its place in the work RAM");
+_Static_assert(offsetof(struct game, leader_lamps) == 0xE0C8, "leader_lamps at its place in the work RAM");
 extern struct game *game;
 
 /* the struct object_area below a struct screen of the state's, 0x8000 bytes below it */

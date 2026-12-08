@@ -17,10 +17,10 @@
    the mixers' registers 40-4A, turns both screens on (the I/O chips' CNT), sets up the test mode's
    palettes and font (test_mode_set_up_colours), test_mode_flags 0 (INDIVIDUAL) and the cursor on EXIT,
    stops both monitors' sounds (command 1F through the sound command queue, test_mode_queue_sound and
-   test_mode_queue_sound_screen_2), turns the lamps and the wheel motor off
-   (checkpoint_lamp-wheel_motor[1], screen button_lamps, port_d_outputs, port_g_outputs), writes " LCD
-   status OK! " on both cabinets' LCDs (the 16 bytes at F10 of each screen's block), sets
-   test_mode_routine to test_mode_menu and reads the controls (test_mode_read_controls). */
+   test_mode_queue_sound_screen_2), turns the lamps and the wheel motor off (checkpoint_lamps to
+   wheel_motor[1], screen button_lamps, port_d_outputs, port_g_outputs), writes " LCD status OK! " on
+   both cabinets' LCDs (the 16 bytes at F10 of each screen's block), sets test_mode_routine to
+   test_mode_menu and reads the controls (test_mode_read_controls). */
 uint32_t test_mode_start(void)
 {
 	uint16_t sound = 0;
@@ -63,22 +63,22 @@ uint32_t test_mode_start(void)
 	shared->screen_sound_pages[1].engine_requests |= 0x20u;
 	world->wheel_motor[0] = 0u;
 	world->wheel_motor[1] = 0u;
-	game->checkpoint_lamp[0] = 0u;
-	game->checkpoint_lamp_blinks = 0u;
-	game->checkpoint_lamp_period = 0u;
-	game->checkpoint_lamp_timer = 0u;
-	game->checkpoint_lamp_2 = 0u;
-	game->checkpoint_lamp_2_blinks = 0u;
-	game->checkpoint_lamp_2_period = 0u;
-	game->checkpoint_lamp_2_timer = 0u;
-	game->leader_lamp[0] = 0u;
-	game->leader_lamp_blinks = 0u;
-	game->leader_lamp_period = 0u;
-	game->leader_lamp_timer = 0u;
-	game->leader_lamp_2 = 0u;
-	game->leader_lamp_2_blinks = 0u;
-	game->leader_lamp_2_period = 0u;
-	game->leader_lamp_2_timer = 0u;
+	game->checkpoint_lamps[0].state = 0u;
+	game->checkpoint_lamps[0].blinks = 0u;
+	game->checkpoint_lamps[0].period = 0u;
+	game->checkpoint_lamps[0].timer = 0u;
+	game->checkpoint_lamps[1].state = 0u;
+	game->checkpoint_lamps[1].blinks = 0u;
+	game->checkpoint_lamps[1].period = 0u;
+	game->checkpoint_lamps[1].timer = 0u;
+	game->leader_lamps[0].state = 0u;
+	game->leader_lamps[0].blinks = 0u;
+	game->leader_lamps[0].period = 0u;
+	game->leader_lamps[0].timer = 0u;
+	game->leader_lamps[1].state = 0u;
+	game->leader_lamps[1].blinks = 0u;
+	game->leader_lamps[1].period = 0u;
+	game->leader_lamps[1].timer = 0u;
 	game->screen_1.button_lamps = 0u;
 	game->screen_2.button_lamps = 0u;
 	port_d_outputs_0_halfword = (game->port_d_outputs[0] | ((uint32_t)game->port_d_outputs[1] << 8u)) & 0xE0E1u;

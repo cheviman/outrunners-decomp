@@ -631,7 +631,7 @@ uint32_t traffic_out_of_view(uint16_t position)
 	uint16_t stretch_top = 0, stretch_bottom = 0;
 
 	stretch = address_of(&screen->visible_stretch_count);
-	stretches_left = SCREEN(stretch - 0xF84u)->visible_stretch_count;
+	stretches_left = screen->visible_stretch_count;
 	stretch += 2u;
 	do
 	{

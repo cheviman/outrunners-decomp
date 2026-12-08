@@ -140,8 +140,8 @@ void bar_picture_bar_draw(void)
 /* The lamp show of the attract modes (game_mode_title, game_mode_car_presentation, game_mode_demo_race,
    game_mode_ranking, game_mode_isdn_connection): every 8 video frames (vblank_counter >> 3) the next of
    32 steps of the pattern attract_lamp_steps, two bytes a step and screen, into the screen's two lamp
-   entries (byte 0 of checkpoint_lamp and leader_lamp by 4 * index: bits 1 and 3 of the seat's output
-   port D, which the VBLANK writes). */
+   entries (the state of its records of checkpoint_lamps and leader_lamps, by 4 * index: bits 1 and 3 of
+   the seat's output port D, which the VBLANK writes). */
 void attract_lamps_update(void)
 {
 	uint32_t screen_index = 0, step_number = 0;
@@ -154,8 +154,8 @@ void attract_lamps_update(void)
 	attract_lamp_step = &attract_lamp_steps[(uint8_t)(step_number + screen_index)];
 	screen_index = (uint8_t)(screen_index * 2u);
 	screen_index = (uint8_t)(screen_index * 2u);
-	game->checkpoint_lamp[screen_index] = attract_lamp_step->checkpoint;
-	game->leader_lamp[screen_index] = attract_lamp_step->leader;
+	game->checkpoint_lamps[screen_index / 4u].state = attract_lamp_step->checkpoint;
+	game->leader_lamps[screen_index / 4u].state = attract_lamp_step->leader;
 }
 
 /* The presentation of a car in the attract mode (game mode 3, car_presentation_object_handlers): the
@@ -269,7 +269,7 @@ void staff_credits_code_watch(void)
 	queue_sound(sound_code);
 	screen->mode_timer += 0x4B0u;
 	presentation_timer = address_of(host_of(current_object)->staff_credits_code.presentation) + 0x10u;
-	OBJECT(presentation_timer - 0x10u)->car_presentation.timer += 0x4B0u;
+	host_of(current_object)->staff_credits_code.presentation->car_presentation.timer += 0x4B0u;
 	current_object->staff_credits_code.frames_left = 0x4B0u;
 	current_object->handler = FUNCTION_staff_credits_code_show;
 	staff_credits_code_show();
