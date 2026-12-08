@@ -3,7 +3,7 @@
  *    Description: a viewer of kanji texts nothing starts (unused)
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -25,9 +25,10 @@
 void kanji_text_viewer_update(void)
 {
 	uint16_t text_number = 0;
-	uint32_t line = 0, line_place = 0, text_ended = 0;
+	uint32_t line = 0, text_ended = 0;
 	const int16_t *text = NULL;
 	uint16_t *cell = NULL, *cursor_cell = NULL;
+	uint16_t *line_place = NULL;
 	uint32_t video_registers_0_long = 0;
 
 	switch (current_object->state)
@@ -112,7 +113,7 @@ void kanji_text_viewer_update(void)
 		text = kanji_texts[(uint16_t)screen->route_map_signals];
 		do
 		{
-			line_place = VIDEO_RAM + 0x1040u + line * 0x1000u;
+			line_place = &video->ram_words[0x820 + line * 0x800u];
 			kanji_text_viewer_draw_line(text, line_place, &text_ended, &text);
 			line++;
 		} while (text_ended == 0u);
@@ -125,7 +126,7 @@ void kanji_text_viewer_update(void)
 		text = kanji_texts[(uint16_t)screen->route_map_signals];
 		do
 		{
-			line_place = VIDEO_RAM + 0x1040u + line * 0x1000u;
+			line_place = &video->ram_words[0x820 + line * 0x800u];
 			kanji_text_viewer_draw_line(text, line_place, &text_ended, &text);
 			line++;
 		} while (text_ended == 0u);
@@ -138,7 +139,7 @@ void kanji_text_viewer_update(void)
 /* Only unused code reaches it (kanji_text_viewer_update): draws a line of the text at R10 on the bitmap
    layer from R11: each halfword a character (kanji_text_viewer_character_address,
    kanji_text_viewer_draw_character, 16 pixels on); 0 ends the line, a negative one the text (R4 = -1). */
-void kanji_text_viewer_draw_line(const int16_t *text, uint32_t place, uint32_t *p_text_ended, const int16_t **p_text)
+void kanji_text_viewer_draw_line(const int16_t *text, uint16_t *place, uint32_t *p_text_ended, const int16_t **p_text)
 {
 	uint32_t character = 0;
 	const uint8_t *rows = NULL;
@@ -155,8 +156,8 @@ void kanji_text_viewer_draw_line(const int16_t *text, uint32_t place, uint32_t *
 		if (character == 0u)
 			break;
 		rows = kanji_text_viewer_character_address(character);
-		r12 = kanji_text_viewer_draw_character(place, rows);
-		place += 8u;
+		r12 = address_of(kanji_text_viewer_draw_character(place, rows));
+		place += 4;
 	}
 	*p_text = text;
 }
@@ -164,42 +165,41 @@ void kanji_text_viewer_draw_line(const int16_t *text, uint32_t place, uint32_t *
 /* Only unused code reaches it (kanji_text_viewer_draw_line): draws a 16x16 character on the bitmap layer
    at R11 from its 32 bytes at R13: four 8x8 quarters (kanji_text_viewer_draw_quarter), upper left, upper
    right, lower left, lower right. */
-uint32_t kanji_text_viewer_draw_character(uint32_t place, const uint8_t *rows)
+uint16_t *kanji_text_viewer_draw_character(uint16_t *place, const uint8_t *rows)
 {
-	uint32_t bitmap_place = 0;
 	const uint8_t *next_rows = NULL;
+	uint16_t *bitmap_place = NULL;
 
 	bitmap_place = place;
-	kanji_text_viewer_draw_quarter(rows, &bitmap_place, &next_rows);
-	bitmap_place = place + 4u;
-	kanji_text_viewer_draw_quarter(next_rows, &bitmap_place, &next_rows);
-	bitmap_place = place + 0x800u;
-	kanji_text_viewer_draw_quarter(next_rows, &bitmap_place, &next_rows);
-	bitmap_place = place + 0x804u;
-	kanji_text_viewer_draw_quarter(next_rows, &bitmap_place, &next_rows);
+	kanji_text_viewer_draw_quarter(bitmap_place, rows, &bitmap_place, &next_rows);
+	bitmap_place = place + 2;
+	kanji_text_viewer_draw_quarter(bitmap_place, next_rows, &bitmap_place, &next_rows);
+	bitmap_place = place + 1024;
+	kanji_text_viewer_draw_quarter(bitmap_place, next_rows, &bitmap_place, &next_rows);
+	bitmap_place = place + 1026;
+	kanji_text_viewer_draw_quarter(bitmap_place, next_rows, &bitmap_place, &next_rows);
 	return bitmap_place;
 }
 
 /* Only unused code reaches it (kanji_text_viewer_draw_character): draws eight rows of eight one-bit
    pixels (a byte each, from R13) at R12 on the bitmap layer, 100 bytes a row, each byte spread by the
    table at 1A6340 into eight 4-bit pixels of pen 1. */
-void kanji_text_viewer_draw_quarter(const uint8_t *rows, uint32_t *p_bitmap_place, const uint8_t **p_next_rows)
+void kanji_text_viewer_draw_quarter(uint16_t *bitmap_place, const uint8_t *rows, uint16_t **p_next_bitmap_place, const uint8_t **p_next_rows)
 {
-	uint32_t bitmap_place = *p_bitmap_place;
 	uint32_t rows_left = 0;
-	uint32_t bitmap_layer_words_long = 0;
+	uint32_t bitmap_place_0_long = 0;
 
 	rows_left = 8u;
 	do
 	{
-		bitmap_layer_words_long = byte_swap32(kanji_row_pixels[rows[0]]);
-		BITMAP_LAYER_WORDS(bitmap_place)[0] = (uint16_t)bitmap_layer_words_long;
-		BITMAP_LAYER_WORDS(bitmap_place)[1] = (uint16_t)(bitmap_layer_words_long >> 16u);
-		bitmap_place += 0x100u;
+		bitmap_place_0_long = byte_swap32(kanji_row_pixels[rows[0]]);
+		bitmap_place[0] = (uint16_t)bitmap_place_0_long;
+		bitmap_place[1] = (uint16_t)(bitmap_place_0_long >> 16u);
+		bitmap_place += 128;
 		rows_left--;
 		rows++;
 	} while (rows_left != 0u);
-	*p_bitmap_place = bitmap_place;
+	*p_next_bitmap_place = bitmap_place;
 	*p_next_rows = rows;
 }
 

@@ -8844,9 +8844,14 @@ local load_course_records 001DB4 R12 record_copy course_record_copy+2
 local load_course_records 001DB8 R12 record_copy course_record_copy+3
 local load_course_records 001DBC R12 record_copy course_record_copy+4
 # The unused kanji text viewer's drawing on the bitmap layer (VIDEO_RAM + 1040 on, 100 bytes a row)
-elements bitmap_layer_words u16 board   # the bitmap layer's pixels in the video RAM, by its 16-bit words: four 4-bit pixels a word, a character's row of eight two of them (kanji_text_viewer_draw_quarter writes a row at a time: "rvbyt 1A6340(R0), [R12]" 01B1ED)
-local kanji_text_viewer_draw_quarter entry R12 bitmap_place bitmap_layer_words   # the quarter's first row (kanji_text_viewer_draw_character: place, + 4, + 800, + 804)
-local kanji_text_viewer_draw_quarter 01B1F6 R12 bitmap_place bitmap_layer_words   # "movea.b 100[R12], R12": the next row
+elements video_ram_words u16 board   # the video RAM by its 16-bit words (300000-31FEFF, video->words): the bitmap layer's pixels where it is on, four 4-bit pixels a word, a character's row of eight two of them (kanji_text_viewer_draw_quarter writes a row at a time: "rvbyt 1A6340(R0), [R12]" 01B1ED)
+param kanji_text_viewer_draw_quarter R12 bitmap_place video_ram_words   # the quarter's first row (kanji_text_viewer_draw_character: place, + 4, + 800, + 804)
+local kanji_text_viewer_draw_quarter 01B1F6 R12 bitmap_place video_ram_words   # "movea.b 100[R12], R12": the next row
+handback kanji_text_viewer_draw_quarter R12 next_bitmap_place video_ram_words   # the next quarter's first row: the one past its eighth
+param kanji_text_viewer_draw_line R11 place video_ram_words   # the line's first row on the bitmap layer (kanji_text_viewer_update: 301040 + 1000 a line)
+param kanji_text_viewer_draw_character R11 place video_ram_words   # the character's first row (kanji_text_viewer_draw_line: 8 bytes, 16 pixels, a character)
+local kanji_text_viewer_update 01B19D,01B1A4 R11 line_place video_ram_words   # the line's first row: 16 rows and 128 pixels in, 16 rows a line
+local kanji_text_viewer_draw_character 01B1CD,01B1D3,01B1DA,01B1E2 R12 bitmap_place video_ram_words   # each quarter's first row
 param kanji_text_viewer_draw_quarter R12 bitmap_place
 
 # ======== animation numbers by name (the sprite naming) ========

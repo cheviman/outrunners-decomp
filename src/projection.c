@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -3002,26 +3002,22 @@ static void eeprom_contents_set_halfword_at(struct eeprom_contents *record, size
 	host_outside((const uint8_t *)record + offset);
 }
 
-/* the halfword at 'place' in a struct eeprom_contents as the V70 holds it (the program moves the structure by
-   halfwords by its address: memory.V70_ORDER_WALKS), made of the fields there: on a little-endian processor
-   the host's own halfword there */
-uint16_t eeprom_contents_halfword(const struct eeprom_contents *record, const void *place)
+/* the halfword 'number' of a struct eeprom_contents, from its start, as the V70 holds it (the program moves the
+   structure by halfwords by their number: memory.V70_ORDER_INDEXES), made of the fields there: on a
+   little-endian processor the host's own halfword there */
+uint16_t eeprom_contents_halfword(const struct eeprom_contents *record, uint32_t number)
 {
-	const size_t offset = (size_t)((const uint8_t *)place - (const uint8_t *)record);
-
-	if (offset >= sizeof *record || offset % 2u != 0u)
-		host_outside(place);
-	return eeprom_contents_halfword_at(record, offset);
+	if (number >= sizeof *record / 2u)
+		host_outside(record + 1);
+	return eeprom_contents_halfword_at(record, number * 2u);
 }
 
-/* the store of a halfword at 'place' in a struct eeprom_contents, as the V70 holds it, into the fields there */
-void eeprom_contents_set_halfword(struct eeprom_contents *record, const void *place, uint16_t value)
+/* the store of the halfword 'number' of a struct eeprom_contents, as the V70 holds it, into the fields there */
+void eeprom_contents_set_halfword(struct eeprom_contents *record, uint32_t number, uint16_t value)
 {
-	const size_t offset = (size_t)((const uint8_t *)place - (const uint8_t *)record);
-
-	if (offset >= sizeof *record || offset % 2u != 0u)
-		host_outside(place);
-	eeprom_contents_set_halfword_at(record, offset, value);
+	if (number >= sizeof *record / 2u)
+		host_outside(record + 1);
+	eeprom_contents_set_halfword_at(record, number * 2u, value);
 }
 
 /* the byte at 'place' in a struct eeprom_contents as the V70 holds it */

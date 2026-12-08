@@ -3,7 +3,7 @@
  *    Description: the settings in the EEPROM: loading, checking and saving them, and the EEPROM's serial lines
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -196,10 +196,9 @@ void reload_settings(uint32_t eeprom_word)
 void eeprom_read_settings(uint32_t eeprom_word)
 {
 	uint8_t command = 0;
-	uint32_t lines = 0, lines_port = 0, word_count = 0;
-	uint16_t *settings = NULL;
+	uint32_t lines = 0, lines_port = 0, word = 0, word_count = 0;
 
-	settings = pointer_to(address_of(&game->eeprom));
+	word = 0u;
 	command = 0x80u;
 	word_count = 0x40u;
 	eeprom_begin(&lines, &r12, &lines_port);
@@ -207,9 +206,9 @@ void eeprom_read_settings(uint32_t eeprom_word)
 	{
 		eeprom_read_word(command, r12, lines_port, &eeprom_word, &lines);
 		command++;
-		eeprom_contents_set_halfword(&game->eeprom, settings, eeprom_word);
+		eeprom_contents_set_halfword(&game->eeprom, word, eeprom_word);
 		word_count--;
-		settings++;
+		word++;
 	} while (word_count != 0u);
 }
 
@@ -248,7 +247,7 @@ void eeprom_write_settings(void)
 {
 	uint8_t command = 0;
 	uint16_t checksum = 0, eeprom_word = 0;
-	uint32_t eeprom_port = 0, ignored = 0, lines = 0, lines_port = 0, settings_length = 0, word_count = 0;
+	uint32_t eeprom_port = 0, ignored = 0, lines = 0, lines_port = 0, settings_length = 0, word = 0, word_count = 0;
 	const uint16_t *settings = NULL;
 
 	settings = &game->eeprom.settings.eeprom_write_count;
@@ -259,14 +258,14 @@ void eeprom_write_settings(void)
 	command = 0x30u;
 	eeprom_begin(&lines, &ignored, &lines_port);
 	eeprom_send_command((uint8_t)lines, command, lines_port);
-	settings = pointer_to(address_of(&game->eeprom));
+	word = 0u;
 	command = 0x40u;
 	word_count = 0x40u;
 	eeprom_begin(&lines, &eeprom_port, &lines_port);
 	do
 	{
-		eeprom_word = eeprom_contents_halfword(&game->eeprom, settings);
-		settings++;
+		eeprom_word = eeprom_contents_halfword(&game->eeprom, word);
+		word++;
 		lines = eeprom_write_word(eeprom_word, (uint8_t)lines, command, eeprom_port, lines_port);
 		command++;
 		word_count--;
