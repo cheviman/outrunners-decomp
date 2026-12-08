@@ -3265,9 +3265,7 @@ field screen 118 buttons_pressed u32
 field screen 11C buttons_released u32
 field screen 31A in_game u8
 field screen 31B race_running u8
-field screen 4AF demo_player_count u8
-field screen 4B0 demo_players u8
-field screen 4F2 demo_stage u8
+member screen 490 demo_record race   # the screen's own race record in the attract demo: game_mode_play's step 10 makes it the host_record ("screen + 490") with racer_count 1, race_order[0] the screen's player and state.stage the demo's stage
 field race 28 game_over u8
 field race_state 2C ready u8
 field race_state 2F published u8
@@ -3652,6 +3650,7 @@ field screen 154 fade_channels u8
 struct mixer_register_set 50
 field mixer_register_set 00 registers u16[1F]   # registers 00-3D (set_up_background: the tile layers' priorities in the low four bits of 22-28)
 field mixer_register_set 3E colour_offset_select u16   # mixer register 3E: which colour offset each layer takes (bit 15, and a bit for each layer); init_mixer and the vertical blank copy it with 40-4A as halfwords, step_screen_fade sets its high byte to C0 ("mov.b #C0, [R19+]" 011713, screen + 19F)
+field mixer_register_set 40 colour_offsets u16[6]   # mixer registers 40-4A: colour offset 0's red, green and blue (40, 42, 44), then colour offset 1's (46, 48, 4A); step_screen_fade fades offset 0 (mixer_colour_offsets), init_mixer sets them from mixer_register_defaults with the rest
 field mixer_register_set 4C last_registers u16[2]   # mixer registers 4C and 4E, the set's last two: vblank_update_mixer copies them from mixer_defaults into mixer_values (move_halfwords 1FC -> 1AC) and sends them with 00-3D ("4C-4F to the mixer"); init_mixer sets them from mixer_register_defaults with the rest
 member screen 160 mixer_values mixer_register_set   # the mixer's registers as the screen keeps them (init_mixer from mixer_register_defaults, the other screen's layers cleared by number: "mov.h #0, 160[R25](R0)" 0108CD); vblank_update_mixer sends them with 4C-4F (1AC); 3E-4B are the colour offsets
 member screen 1B0 mixer_defaults mixer_register_set   # the set vblank_update_mixer makes the current one (flags bit 3: its registers 00-3D into mixer_values, then 00-3D and 4C-4F to the mixer)
@@ -4911,7 +4910,7 @@ local game_mode_play 002F48 t2 racer
 local game_mode_play 003014,003077,0031F8,0033E9 R10 seat
 local game_mode_play 003133,003161,003170,003257 R10 handler_list
 local game_mode_play 003231 R10 song_title
-local game_mode_play 0030BE R11 demo_record
+local game_mode_play 0030BE R11 demo_record race   # screen + 490, the screen's own race record in the attract demo (screen demo_record)
 local game_mode_play 002FC1,0030EE,003249 R19 colour_block
 local game_mode_play 00336A,003375 R6 stage_level
 local game_mode_play 002F8C,003330,003347,00335D,003378 R7 bookkeeping_entry bookkeeping_halfwords

@@ -941,3 +941,6 @@ memory.ROM_LINK_RECORDS |= frozenset(("text_layer_record",))
 memory.CLOSED_RECORDS = frozenset(("text_layer_record",))
 memory.BOARD_LINK_MEMBERS["text_layer_record.cell"] = "text_layer"
 memory.BOARD_LINK_CLOSINGS = {"text_layer_record.cell": 0xFFFF}
+# step 7, views (round 3): init_mixer's copies of mixer_register_defaults over a screen's two mixer_register_sets, a
+# memcpy of the structure (memory.TYPED_RECORD_COPIES)
+memory.TYPED_RECORD_COPIES = True

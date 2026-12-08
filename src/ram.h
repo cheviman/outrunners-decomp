@@ -3122,11 +3122,97 @@ struct depth_list
 	uint16_t tail;
 };
 
+struct race_state
+{
+	int32_t world_x;
+	int32_t world_y;
+	int32_t world_z;
+	uint16_t animation;
+	uint16_t palette;
+	uint16_t segment_fraction;
+	uint16_t segment;
+	int16_t road_x;
+	uint16_t window_segment;
+	uint16_t car_choice_and_model;
+	uint8_t frame;
+	uint8_t view_slot;
+	uint16_t speed;
+	int16_t sideways_speed;
+	uint8_t wheel_effect_sides;
+	uint8_t wheel_effect_1;
+	uint8_t wheel_effect_2;
+	uint8_t hard_acceleration;
+	uint16_t segment_pitch;
+	int16_t bounce_height;
+	uint16_t car_flags;
+	uint8_t link_pad_5A;
+	uint8_t link_pad_5B;
+	uint8_t ready;
+	uint8_t started;
+	uint8_t finished;
+	uint8_t published;
+	uint8_t stage_count;
+	uint8_t pass_seen;
+	uint8_t stage;
+	uint8_t pass_count;
+	uint8_t pass_player;
+	uint8_t pass_checkpoint;
+	uint8_t pass_order;
+	uint8_t pass_branch;
+	uint16_t pass_time;
+	uint16_t time_left;
+	uint32_t race_time;
+	uint8_t pad_40[0x10];
+};
+
+struct seat_inputs
+{
+	uint8_t buttons;
+	uint8_t wheel;
+	uint8_t gas;
+	uint8_t brake;
+};
+
+struct race
+{
+	uint8_t machine;
+	uint8_t player;
+	uint8_t car_number;
+	uint8_t master_advertise_sound;
+	uint8_t master_steering_wheel_reaction;
+	uint8_t master_coins_per_credit;
+	uint8_t master_first_chute_multiplier;
+	uint8_t master_bonus_adder;
+	uint8_t master_coin_setting;
+	uint8_t master_free_play;
+	uint8_t master_game_difficulty;
+	int8_t master_time_difficulty[0x6];
+	uint8_t record_serial;
+	uint8_t record_model;
+	uint8_t record_name;
+	uint16_t record_name_rest;
+	uint16_t finish_time;
+	uint8_t record_course;
+	uint8_t entry_request;
+	uint16_t entry_frames;
+	uint8_t entry_serial_seen;
+	uint8_t entry_serial;
+	uint8_t entrant;
+	uint8_t racer_count;
+	uint8_t race_order[0x8];
+	uint8_t game_over;
+	uint8_t players_this_side;
+	uint8_t players_other_side;
+	uint8_t link_status;
+	struct seat_inputs link_inputs;
+	struct race_state state;
+};
+
 struct mixer_register_set
 {
 	uint16_t registers[0x1F];
 	uint16_t colour_offset_select;
-	uint8_t pad_40[0xC];
+	uint16_t colour_offsets[0x6];
 	uint16_t last_registers[0x2];
 };
 
@@ -3265,14 +3351,15 @@ struct screen
 	uint8_t name_entries_seen;
 	uint8_t pad_329[0x7];
 	struct race_progress progress;
-	uint8_t pad_490[0x1F];
-	uint8_t demo_player_count;
-	uint8_t demo_players;
-	uint8_t pad_4B1[0x41];
-	uint8_t demo_stage;
-	uint8_t pad_4F3[0xD];
-	uint32_t own_hit_box;
-	uint8_t pad_504[0xC];
+	union
+	{
+		struct race demo_record;
+		struct
+		{
+			uint8_t pad_490[0x70];
+			uint32_t own_hit_box;
+		};
+	};
 	uint32_t hit_box_count;
 	struct car_hit_box car_hit_boxes[0x8];
 	uint8_t pad_5A4[0xA];
@@ -3387,92 +3474,6 @@ struct object_area
 	struct object spare_object;
 	struct object_list object_lists[0x2];
 	struct object objects[0x7C];
-};
-
-struct race_state
-{
-	int32_t world_x;
-	int32_t world_y;
-	int32_t world_z;
-	uint16_t animation;
-	uint16_t palette;
-	uint16_t segment_fraction;
-	uint16_t segment;
-	int16_t road_x;
-	uint16_t window_segment;
-	uint16_t car_choice_and_model;
-	uint8_t frame;
-	uint8_t view_slot;
-	uint16_t speed;
-	int16_t sideways_speed;
-	uint8_t wheel_effect_sides;
-	uint8_t wheel_effect_1;
-	uint8_t wheel_effect_2;
-	uint8_t hard_acceleration;
-	uint16_t segment_pitch;
-	int16_t bounce_height;
-	uint16_t car_flags;
-	uint8_t link_pad_5A;
-	uint8_t link_pad_5B;
-	uint8_t ready;
-	uint8_t started;
-	uint8_t finished;
-	uint8_t published;
-	uint8_t stage_count;
-	uint8_t pass_seen;
-	uint8_t stage;
-	uint8_t pass_count;
-	uint8_t pass_player;
-	uint8_t pass_checkpoint;
-	uint8_t pass_order;
-	uint8_t pass_branch;
-	uint16_t pass_time;
-	uint16_t time_left;
-	uint32_t race_time;
-	uint8_t pad_40[0x10];
-};
-
-struct seat_inputs
-{
-	uint8_t buttons;
-	uint8_t wheel;
-	uint8_t gas;
-	uint8_t brake;
-};
-
-struct race
-{
-	uint8_t machine;
-	uint8_t player;
-	uint8_t car_number;
-	uint8_t master_advertise_sound;
-	uint8_t master_steering_wheel_reaction;
-	uint8_t master_coins_per_credit;
-	uint8_t master_first_chute_multiplier;
-	uint8_t master_bonus_adder;
-	uint8_t master_coin_setting;
-	uint8_t master_free_play;
-	uint8_t master_game_difficulty;
-	int8_t master_time_difficulty[0x6];
-	uint8_t record_serial;
-	uint8_t record_model;
-	uint8_t record_name;
-	uint16_t record_name_rest;
-	uint16_t finish_time;
-	uint8_t record_course;
-	uint8_t entry_request;
-	uint16_t entry_frames;
-	uint8_t entry_serial_seen;
-	uint8_t entry_serial;
-	uint8_t entrant;
-	uint8_t racer_count;
-	uint8_t race_order[0x8];
-	uint8_t game_over;
-	uint8_t players_this_side;
-	uint8_t players_other_side;
-	uint8_t link_status;
-	struct seat_inputs link_inputs;
-	struct race_state state;
 };
 
 struct volume_range
@@ -4532,6 +4533,7 @@ _Static_assert(sizeof(struct screen) == 0x6000, "struct screen has the size of t
 _Static_assert(offsetof(struct screen, mixer_values) == 0x160, "mixer_values at its place in struct screen");
 _Static_assert(offsetof(struct screen, mixer_defaults) == 0x1B0, "mixer_defaults at its place in struct screen");
 _Static_assert(offsetof(struct screen, progress) == 0x330, "progress at its place in struct screen");
+_Static_assert(offsetof(struct screen, demo_record) == 0x490, "demo_record at its place in struct screen");
 _Static_assert(offsetof(struct screen, car_hit_boxes) == 0x514, "car_hit_boxes at its place in struct screen");
 _Static_assert(offsetof(struct screen, player_car_hit_box) == 0x5AE, "player_car_hit_box at its place in struct screen");
 _Static_assert(offsetof(struct screen, views) == 0x600, "views at its place in struct screen");
