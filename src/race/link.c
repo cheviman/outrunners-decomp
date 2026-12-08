@@ -1626,11 +1626,10 @@ struct course_record_entry *course_records_update(struct course_record_entry *re
    80000E is set), or link_lost when its error byte 80000C is set. */
 void link_receive_records(void)
 {
-	uint32_t destination = 0, pairs_left = 0, record_count = 0;
+	uint32_t record_count = 0;
 	uint8_t *board_records = NULL;
-	uint32_t *source = NULL;
+	struct race *race_records = NULL;
 	uint8_t board_error = 0, second_buffer = 0;
-	uint32_t block_F0 = 0, bytes_F4 = 0, block_F8 = 0, bytes_FC = 0;
 
 	if (game->eeprom.settings.isdn_mode == 0u)
 	{
@@ -1643,47 +1642,24 @@ void link_receive_records(void)
 				return;
 			}
 			board_records = &link->bytes[0x10];
-			destination = RACE_COPY_1;
+			race_records = &game->race_copies[0];
 			record_count = 8u;
 			second_buffer = link->bytes[LINK_SECOND_BUFFER];
 			if (second_buffer == 0u)
 			{
-				link_copy_records_in(record_count, board_records, destination);
+				link_copy_records_in(record_count, board_records, race_records);
 				return;
 			}
 			board_records += 896;
-			link_copy_records_in(record_count, board_records, destination);
+			link_copy_records_in(record_count, board_records, race_records);
 			return;
 		}
-		source = pointer_to(RACE_1);
-		destination = RACE_COPY_1;
-		pairs_left = 1u;
+		memcpy(game->race_copies, game->races, sizeof game->races);
 	}
 	else
 	{
-		source = pointer_to(address_of(&game->isdn_races[0]));
-		destination = RACE_COPY_1;
-		pairs_left = 4u;
+		memcpy(game->race_copies, game->isdn_races, sizeof game->isdn_races);
 	}
-	do
-	{
-		for (uint32_t repeat = 0; repeat < 31u; repeat++)
-		{
-			block_F0 = destination;
-			destination += 8u;
-			bytes_F4 = source[1];
-			RACE_RECORD_WORDS(block_F0)[0] = source[0];
-			RACE_RECORD_WORDS(block_F0)[1] = bytes_F4;
-			source += 2;
-		}
-		block_F8 = destination;
-		destination += 8u;
-		bytes_FC = source[1];
-		RACE_RECORD_WORDS(block_F8)[0] = source[0];
-		RACE_RECORD_WORDS(block_F8)[1] = bytes_FC;
-		pairs_left--;
-		source += 2;
-	} while (pairs_left != 0u);
 }
 
 /* ISDN mode: copies the eight race records from the link board (800600) to 21E000, where
@@ -1697,25 +1673,19 @@ void link_isdn_receive_records(void)
 	board_records = &link->bytes[0x300];
 	race_records = &game->isdn_races[0];
 	record_count = 8u;
-	link_copy_records_in(record_count, board_records, address_of(race_records));
+	link_copy_records_in(record_count, board_records, race_records);
 }
 
 /* Copies R1 race records from the link board's memory at R10 (a byte in each halfword) to R11: their
    first 70 bytes, 80 apart. */
-void link_copy_records_in(uint32_t record_count, uint8_t *board_records, uint32_t race_records)
+void link_copy_records_in(uint32_t record_count, uint8_t *board_records, struct race *race_records)
 {
 	do
 	{
-		for (uint32_t repeat = 0; repeat < 111u; repeat++)
-		{
-			RACE_RECORD_BYTES(race_records)[0] = board_records[0];
-			race_records++;
-			board_records++;
-		}
-		RACE_RECORD_BYTES(race_records)[0] = board_records[0];
-		race_records += 0x11u;
+		race_from_bytes(race_records, board_records);
+		race_records++;
 		record_count--;
-		board_records++;
+		board_records += 0x70u;
 	} while (record_count != 0u);
 }
 

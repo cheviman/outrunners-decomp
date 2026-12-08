@@ -5800,7 +5800,8 @@ local course_records_update 00DF0B t1 seen_serial
 local link_receive_records 00E66C R1 record_count
 local link_receive_records 00E632,00E851,00E8D4 R1 pairs_left
 local link_receive_records 00E626,00E847,00E854,00E858,00E85C,00E860,00E864,00E868,00E86C,00E870,00E874,00E878,00E87C,00E880,00E884,00E888,00E88C,00E890,00E894,00E898,00E89C,00E8A0,00E8A4,00E8A8,00E8AC,00E8B0,00E8B4,00E8B8,00E8BC,00E8C0,00E8C4,00E8C8,00E8CC,00E8D0 R10 source race_record_words
-local link_receive_records 00E62D,00E667,00E84C,00E854,00E858,00E85C,00E860,00E864,00E868,00E86C,00E870,00E874,00E878,00E87C,00E880,00E884,00E888,00E88C,00E890,00E894,00E898,00E89C,00E8A0,00E8A4,00E8A8,00E8AC,00E8B0,00E8B4,00E8B8,00E8BC,00E8C0,00E8C4,00E8C8,00E8CC,00E8D0 R11 destination race_record_words
+local link_receive_records 00E62D,00E84C,00E854,00E858,00E85C,00E860,00E864,00E868,00E86C,00E870,00E874,00E878,00E87C,00E880,00E884,00E888,00E88C,00E890,00E894,00E898,00E89C,00E8A0,00E8A4,00E8A8,00E8AC,00E8B0,00E8B4,00E8B8,00E8BC,00E8C0,00E8C4,00E8C8,00E8CC,00E8D0 R11 destination race_record_words
+local link_receive_records 00E667 R11 race_records race   # the race_copy records, where link_copy_records_in puts the link board's
 local link_receive_records 00E660,00E677 R10 board_records link_bytes   # the link board's records (800020, or 800720), for link_copy_records_in
 local link_receive_records 00E657 t1 board_error
 local link_receive_records 00E66F t1 second_buffer
@@ -5872,7 +5873,7 @@ local link_receive_records 00E8D0 t4 bytes_FC
 # The link board's race records (link_isdn_receive_records, link_copy_records_in, link_send_records)
 param link_copy_records_in R1 record_count            # dbr R1 (00E840): the records to copy
 param link_copy_records_in R10 board_records link_bytes   # the link board's memory (a byte in each halfword): 800600 (ISDN), 800020 or 800720
-param link_copy_records_in R11 race_records race_record_bytes   # where they go: 21E000 (ISDN), 20FC00 (race_copy)
+param link_copy_records_in R11 race_records race   # where they go: 21E000 (ISDN), 20FC00 (race_copy)
 local link_isdn_receive_records 00E646 R1 record_count
 local link_isdn_receive_records 00E638 R10 board_records link_bytes
 local link_isdn_receive_records 00E63F R11 race_records
@@ -6357,7 +6358,7 @@ local unrolled_copy 010AB0 t4 second_word_64
 03F000  table vector_table[320] u32                        # 40 + any byte that the interrupt controller gives (memory.INTERRUPT_TABLE)
 104020  table text_font[6144] u16                          # the text layer's characters, as the video RAM's halfwords
 107020  table indirect_colour_tables[4608] u16
-12297C  table solid_colour_blocks[120] u32
+12297C  table solid_colour_blocks[240] u16
 # ======== locals (batch L4) ========
 # The names of the parameters, locals and worked-out values of unpacking, fades, coins, sound requests, the
 # road's objects and scenery (batch L4: unpack to fork_branch_draw), and the ROM places they use as numbers.

@@ -83,17 +83,10 @@ uint32_t init_screen(void)
    lists) to 6000 into it. */
 void clear_screen_ram(void)
 {
-	uint32_t block = 0, block_halfwords = 0, blocks_left = 0;
-
-	block = address_of(object_area_of(screen));
-	blocks_left = 0x38u;
-	block_halfwords = 0x200u;
-	do
-	{
-		set_halfwords(block, block_halfwords, 0u);
-		block += 0x400u;
-		blocks_left--;
-	} while (blocks_left != 0u);
+	world_ram_begin();
+	memset(object_area_of(screen), 0, sizeof(struct object_area));
+	memset(screen, 0, sizeof *screen);
+	world_ram_end();
 }
 
 /* Sets up video RAM: cleared (clear_video_ram), the text font (load_text_font), the video control
@@ -147,17 +140,7 @@ uint16_t reset_tile_layers(void)
    the bitmap and the line tables. */
 void clear_video_ram(void)
 {
-	uint32_t block = 0, block_halfwords = 0, blocks_left = 0;
-
-	block = 0x300000u;
-	blocks_left = 0x1FFu;
-	block_halfwords = 0x80u;
-	do
-	{
-		set_halfwords(block, block_halfwords, 0u);
-		block += 0x100u;
-		blocks_left--;
-	} while (blocks_left != 0u);
+	memset(video, 0, offsetof(struct video_ram, video_control));
 }
 
 /* Clears the text layer's first 30 rows (64 cells each, 31F000-31FEFF). */
@@ -311,7 +294,7 @@ void init_io_chips(void)
    indirect colour tables sprites can take from sprite RAM). */
 void load_sprite_ram_tables(void)
 {
-	copy_table(address_of(&sprites->words[SPRITE_WORD(4096, 0)]), solid_colour_blocks, 0x78u);
+	memcpy(&sprites->words[SPRITE_WORD(4096, 0)], solid_colour_blocks, 0x1E0u);
 	memcpy(&sprites->words[SPRITE_WORD(256, 0)], indirect_colour_tables, 0x2400u);
 	memcpy(&sprites->words[SPRITE_WORD(832, 0)], last_colour_tables, 0x180u);
 }

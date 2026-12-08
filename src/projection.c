@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -3032,5 +3032,94 @@ uint8_t eeprom_contents_byte(const struct eeprom_contents *record, const void *p
 	if (offset >= sizeof *record)
 		host_outside(place);
 	return eeprom_contents_halfword_at(record, offset - offset % 2u) >> offset % 2u * 8u;
+}
+
+/* a struct race's first 0x70 bytes from the bytes the V70 keeps of them, one after the other (a value's
+   lowest byte first): each field whatever the host's order (memory.STATE_RECORD_BYTES) */
+void race_from_bytes(struct race *record, const uint8_t *bytes)
+{
+	record->machine = bytes[0x0];
+	record->player = bytes[0x1];
+	record->car_number = bytes[0x2];
+	record->master_advertise_sound = bytes[0x3];
+	record->master_steering_wheel_reaction = bytes[0x4];
+	record->master_coins_per_credit = bytes[0x5];
+	record->master_first_chute_multiplier = bytes[0x6];
+	record->master_bonus_adder = bytes[0x7];
+	record->master_coin_setting = bytes[0x8];
+	record->master_free_play = bytes[0x9];
+	record->master_game_difficulty = bytes[0xA];
+	record->master_time_difficulty[0] = bytes[0xB];
+	record->master_time_difficulty[1] = bytes[0xC];
+	record->master_time_difficulty[2] = bytes[0xD];
+	record->master_time_difficulty[3] = bytes[0xE];
+	record->master_time_difficulty[4] = bytes[0xF];
+	record->master_time_difficulty[5] = bytes[0x10];
+	record->record_serial = bytes[0x11];
+	record->record_model = bytes[0x12];
+	record->record_name = bytes[0x13];
+	record->record_name_rest = bytes[0x14] | bytes[0x15] << 8;
+	record->finish_time = bytes[0x16] | bytes[0x17] << 8;
+	record->record_course = bytes[0x18];
+	record->entry_request = bytes[0x19];
+	record->entry_frames = bytes[0x1A] | bytes[0x1B] << 8;
+	record->entry_serial_seen = bytes[0x1C];
+	record->entry_serial = bytes[0x1D];
+	record->entrant = bytes[0x1E];
+	record->racer_count = bytes[0x1F];
+	record->race_order[0] = bytes[0x20];
+	record->race_order[1] = bytes[0x21];
+	record->race_order[2] = bytes[0x22];
+	record->race_order[3] = bytes[0x23];
+	record->race_order[4] = bytes[0x24];
+	record->race_order[5] = bytes[0x25];
+	record->race_order[6] = bytes[0x26];
+	record->race_order[7] = bytes[0x27];
+	record->game_over = bytes[0x28];
+	record->players_this_side = bytes[0x29];
+	record->players_other_side = bytes[0x2A];
+	record->link_status = bytes[0x2B];
+	record->link_inputs.buttons = bytes[0x2C];
+	record->link_inputs.wheel = bytes[0x2D];
+	record->link_inputs.gas = bytes[0x2E];
+	record->link_inputs.brake = bytes[0x2F];
+	record->state.world_x = (bytes[0x30] | bytes[0x31] << 8 | bytes[0x32] << 16) + bytes[0x33] * 0x1000000u;
+	record->state.world_y = (bytes[0x34] | bytes[0x35] << 8 | bytes[0x36] << 16) + bytes[0x37] * 0x1000000u;
+	record->state.world_z = (bytes[0x38] | bytes[0x39] << 8 | bytes[0x3A] << 16) + bytes[0x3B] * 0x1000000u;
+	record->state.animation = bytes[0x3C] | bytes[0x3D] << 8;
+	record->state.palette = bytes[0x3E] | bytes[0x3F] << 8;
+	record->state.segment_fraction = bytes[0x40] | bytes[0x41] << 8;
+	record->state.segment = bytes[0x42] | bytes[0x43] << 8;
+	record->state.road_x = bytes[0x44] | bytes[0x45] << 8;
+	record->state.window_segment = bytes[0x46] | bytes[0x47] << 8;
+	record->state.car_choice_and_model = bytes[0x48] | bytes[0x49] << 8;
+	record->state.frame = bytes[0x4A];
+	record->state.view_slot = bytes[0x4B];
+	record->state.speed = bytes[0x4C] | bytes[0x4D] << 8;
+	record->state.sideways_speed = bytes[0x4E] | bytes[0x4F] << 8;
+	record->state.wheel_effect_sides = bytes[0x50];
+	record->state.wheel_effect_1 = bytes[0x51];
+	record->state.wheel_effect_2 = bytes[0x52];
+	record->state.hard_acceleration = bytes[0x53];
+	record->state.segment_pitch = bytes[0x54] | bytes[0x55] << 8;
+	record->state.bounce_height = bytes[0x56] | bytes[0x57] << 8;
+	record->state.car_flags = bytes[0x58] | bytes[0x59] << 8;
+	record->state.link_pad_5A = bytes[0x5A];
+	record->state.link_pad_5B = bytes[0x5B];
+	record->state.ready = bytes[0x5C];
+	record->state.started = bytes[0x5D];
+	record->state.finished = bytes[0x5E];
+	record->state.published = bytes[0x5F];
+	record->state.stage_count = bytes[0x60];
+	record->state.pass_seen = bytes[0x61];
+	record->state.stage = bytes[0x62];
+	record->state.pass_count = bytes[0x63];
+	record->state.pass_player = bytes[0x64];
+	record->state.pass_checkpoint = bytes[0x65];
+	record->state.pass_order = bytes[0x66];
+	record->state.pass_branch = bytes[0x67];
+	record->state.pass_time = bytes[0x68] | bytes[0x69] << 8;
+	record->state.time_left = bytes[0x6A] | bytes[0x6B] << 8;
+	record->state.race_time = (bytes[0x6C] | bytes[0x6D] << 8 | bytes[0x6E] << 16) + bytes[0x6F] * 0x1000000u;
 }
 

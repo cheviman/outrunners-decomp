@@ -568,7 +568,7 @@ uint32_t players_not_ready(void);
 struct course_record_entry *course_records_update(struct course_record_entry *record_entry);
 void link_receive_records(void);
 void link_isdn_receive_records(void);
-void link_copy_records_in(uint32_t record_count, uint8_t *board_records, uint32_t race_records);
+void link_copy_records_in(uint32_t record_count, uint8_t *board_records, struct race *race_records);
 void link_send_records(void);
 
 /* race/physics.c: the car's physics: the gears and torque curves, the controls, driving along the road, the engine, the road's drag and its edges, the wheels' effects */
