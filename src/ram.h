@@ -29,7 +29,6 @@
 #define analog_inputs_ADDRESS 0x20E116u
 #define seat_1_buttons_ADDRESS 0x20E121u
 #define seat_2_buttons_ADDRESS 0x20E126u
-#define video_registers_ADDRESS 0x20E200u
 #define course_records_ADDRESS 0x20E300u
 #define test_mode_analog_inputs_ADDRESS 0x20E710u
 
@@ -1082,8 +1081,6 @@ enum board_device
 
 /* the board's memories the code uses as plain memory (the video RAM, the sprite RAM, the RAM the
    sound program shares), by name: lvalues through board() */
-#define video_control_ADDRESS 0x31FF00u
-#define nbg2_scroll_x_ADDRESS 0x31FF20u
 
 /* data in the program ROM symbols.txt labels */
 
@@ -4800,6 +4797,7 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define CLEARED_RAM_WORDS(address) ((uint32_t *)ram(address))
 #define PORT_OUTPUT_BITS(address) ((uint8_t *)ram(address))
 #define VBLANK_COUNT(address) ((uint8_t *)ram(address))
+#define VIDEO_REGISTER_VALUES(address) ((uint16_t *)board(address))
 #define SPRITE_PLACE(address) ((struct sprite_place *)ram(address))
 #define OBJECT_LINKS(address) ((uint16_t *)ram(address))
 #define TILEMAP_PAGES(address) ((struct tilemap_pages *)ram(address))
@@ -5467,6 +5465,15 @@ _Static_assert(sizeof(struct sprite_ram) == 0x20000, "struct sprite_ram is the b
 _Static_assert(offsetof(struct sprite_ram, words) == 0x0, "words at its place in the board's memory");
 extern struct sprite_ram *sprites;
 
+enum video_ram_registers {
+	video_control = 0x0,
+	video_line_control = 0x2,
+	nbg0_scroll_x = 0x8,
+	nbg0_scroll_y = 0xA,
+	nbg2_scroll_x = 0x10,
+	nbg2_scroll_y = 0x12,
+};
+
 #pragma pack(push, 1)
 struct video_ram
 {
@@ -5483,14 +5490,7 @@ struct video_ram
 			uint16_t text_layer[0x780];
 		};
 	};
-	uint16_t video_control;
-	uint8_t pad_31FF02[0x2];
-	BYTE_LANES(uint8_t pad_31FF04;, uint8_t video_line_control_high;)
-	uint8_t pad_31FF06[0xA];
-	uint16_t nbg0_scroll_x[0x2];
-	uint16_t nbg0_scroll_y[0x6];
-	uint16_t nbg2_scroll_x[0x2];
-	uint16_t nbg2_scroll_y[0x6E];
+	uint16_t registers[0x80];
 };
 #pragma pack(pop)
 _Static_assert(sizeof(struct video_ram) == 0x20000, "struct video_ram is the board's memory");
@@ -5498,6 +5498,7 @@ _Static_assert(offsetof(struct video_ram, text_layer) == 0x1F000, "text_layer at
 _Static_assert(offsetof(struct video_ram, text_layer_font) == 0x18000, "text_layer_font at its place in the board's memory");
 _Static_assert(offsetof(struct video_ram, ram_words) == 0x0, "ram_words at its place in the board's memory");
 _Static_assert(offsetof(struct video_ram, line_tables) == 0x1C000, "line_tables at its place in the board's memory");
+_Static_assert(offsetof(struct video_ram, registers) == 0x1FF00, "registers at its place in the board's memory");
 extern struct video_ram *video;
 
 /* the host part of a struct race_car_rider, a view of race_car's ROM fields at its driver and passenger

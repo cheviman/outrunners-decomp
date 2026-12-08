@@ -48,13 +48,13 @@ void int_vector_40(void)
 		screen = saved_screen_2;
 		if (world->send_video_registers == 0u)
 		{
-			move_halfwords(nbg2_scroll_x_ADDRESS, video_registers_ADDRESS + 0x20u, 8u);
-			move_halfwords(VIDEO_RAM + 0x1FF40u, video_registers_ADDRESS + 0x40u, 8u);
+			memcpy(&video->registers[nbg2_scroll_x], &game->video_registers[16], 0x10u);
+			memcpy(&video->registers[0x20], &game->video_registers[32], 0x10u);
 		}
 		else
 		{
 			world->send_video_registers = 0u;
-			move_halfwords(video_control_ADDRESS, video_registers_ADDRESS, 0x48u);
+			memcpy(&video->registers[video_control], &game->video_registers[0], 0x90u);
 		}
 		tile_bank_bits = game->tile_banks[0];
 		tile_bank_bits = (uint8_t)(((uint32_t)tile_bank_bits << 6) | (tile_bank_bits >> 2) | game->tile_banks[1]);
@@ -147,10 +147,10 @@ void vblank_update_scrolls(void)
 	uint32_t nbg0_scroll_x_long = 0, nbg0_scroll_y_long = 0, nbg2_scroll_x_long = 0, nbg2_scroll_y_long = 0;
 
 	running_layer = screen->index * 2u;
-	video->nbg0_scroll_x[running_layer * 2u] = game->video_registers[8 + running_layer * 2u];
-	video->nbg0_scroll_x[running_layer * 2u + 1] = game->video_registers[9 + running_layer * 2u];
-	video->nbg0_scroll_y[running_layer * 2u] = game->video_registers[10 + running_layer * 2u];
-	video->nbg0_scroll_y[running_layer * 2u + 1] = game->video_registers[11 + running_layer * 2u];
+	video->registers[nbg0_scroll_x + running_layer * 2u] = game->video_registers[8 + running_layer * 2u];
+	video->registers[nbg0_scroll_x + running_layer * 2u + 1] = game->video_registers[9 + running_layer * 2u];
+	video->registers[nbg0_scroll_y + running_layer * 2u] = game->video_registers[10 + running_layer * 2u];
+	video->registers[nbg0_scroll_y + running_layer * 2u + 1] = game->video_registers[11 + running_layer * 2u];
 	other_layer = 0u - running_layer + 2u;
 	old_scroll = (game->video_registers[8 + other_layer * 2u] | ((uint32_t)game->video_registers[9 + other_layer * 2u] << 16u));
 	new_scroll = (game->scroll_targets[other_layer * 2u] | ((uint32_t)game->scroll_targets[other_layer * 2u + 1] << 16u));
@@ -158,38 +158,38 @@ void vblank_update_scrolls(void)
 	game->video_registers[9 + other_layer * 2u] = (uint16_t)(new_scroll >> 16u);
 	new_scroll = new_scroll << 6;
 	nbg0_scroll_x_long = (((int32_t)((old_scroll << 6) - new_scroll) >> 1) + new_scroll) >> 6;
-	video->nbg0_scroll_x[other_layer * 2u] = (uint16_t)nbg0_scroll_x_long;
-	video->nbg0_scroll_x[other_layer * 2u + 1] = (uint16_t)(nbg0_scroll_x_long >> 16u);
+	video->registers[nbg0_scroll_x + other_layer * 2u] = (uint16_t)nbg0_scroll_x_long;
+	video->registers[nbg0_scroll_x + other_layer * 2u + 1] = (uint16_t)(nbg0_scroll_x_long >> 16u);
 	old_scroll = (game->video_registers[10 + other_layer * 2u] | ((uint32_t)game->video_registers[11 + other_layer * 2u] << 16u));
 	new_scroll = (game->scroll_targets[2 + other_layer * 2u] | ((uint32_t)game->scroll_targets[3 + other_layer * 2u] << 16u));
 	game->video_registers[10 + other_layer * 2u] = (uint16_t)new_scroll;
 	game->video_registers[11 + other_layer * 2u] = (uint16_t)(new_scroll >> 16u);
 	new_scroll = new_scroll << 7;
 	nbg0_scroll_y_long = (((int32_t)((old_scroll << 7) - new_scroll) >> 1) + new_scroll) >> 7;
-	video->nbg0_scroll_y[other_layer * 2u] = (uint16_t)nbg0_scroll_y_long;
-	video->nbg0_scroll_y[other_layer * 2u + 1] = (uint16_t)(nbg0_scroll_y_long >> 16u);
-	video->nbg2_scroll_x[running_layer * 2u] = game->video_registers[16 + running_layer * 2u];
-	video->nbg2_scroll_x[running_layer * 2u + 1] = game->video_registers[17 + running_layer * 2u];
-	video->nbg2_scroll_y[running_layer * 2u] = game->video_registers[18 + running_layer * 2u];
-	video->nbg2_scroll_y[running_layer * 2u + 1] = game->video_registers[19 + running_layer * 2u];
+	video->registers[nbg0_scroll_y + other_layer * 2u] = (uint16_t)nbg0_scroll_y_long;
+	video->registers[nbg0_scroll_y + other_layer * 2u + 1] = (uint16_t)(nbg0_scroll_y_long >> 16u);
+	video->registers[nbg2_scroll_x + running_layer * 2u] = game->video_registers[16 + running_layer * 2u];
+	video->registers[nbg2_scroll_x + running_layer * 2u + 1] = game->video_registers[17 + running_layer * 2u];
+	video->registers[nbg2_scroll_y + running_layer * 2u] = game->video_registers[18 + running_layer * 2u];
+	video->registers[nbg2_scroll_y + running_layer * 2u + 1] = game->video_registers[19 + running_layer * 2u];
 	old_scroll = (game->video_registers[16 + other_layer * 2u] | ((uint32_t)game->video_registers[17 + other_layer * 2u] << 16u));
 	new_scroll = (game->scroll_targets[8 + other_layer * 2u] | ((uint32_t)game->scroll_targets[9 + other_layer * 2u] << 16u));
 	game->video_registers[16 + other_layer * 2u] = (uint16_t)new_scroll;
 	game->video_registers[17 + other_layer * 2u] = (uint16_t)(new_scroll >> 16u);
 	new_scroll = new_scroll << 6;
 	nbg2_scroll_x_long = (((int32_t)((old_scroll << 6) - new_scroll) >> 1) + new_scroll) >> 6;
-	video->nbg2_scroll_x[other_layer * 2u] = (uint16_t)nbg2_scroll_x_long;
-	video->nbg2_scroll_x[other_layer * 2u + 1] = (uint16_t)(nbg2_scroll_x_long >> 16u);
+	video->registers[nbg2_scroll_x + other_layer * 2u] = (uint16_t)nbg2_scroll_x_long;
+	video->registers[nbg2_scroll_x + other_layer * 2u + 1] = (uint16_t)(nbg2_scroll_x_long >> 16u);
 	old_scroll = (game->video_registers[18 + other_layer * 2u] | ((uint32_t)game->video_registers[19 + other_layer * 2u] << 16u));
 	new_scroll = (game->scroll_targets[10 + other_layer * 2u] | ((uint32_t)game->scroll_targets[11 + other_layer * 2u] << 16u));
 	game->video_registers[18 + other_layer * 2u] = (uint16_t)new_scroll;
 	game->video_registers[19 + other_layer * 2u] = (uint16_t)(new_scroll >> 16u);
 	new_scroll = new_scroll << 7;
 	nbg2_scroll_y_long = (((int32_t)((old_scroll << 7) - new_scroll) >> 1) + new_scroll) >> 7;
-	video->nbg2_scroll_y[other_layer * 2u] = (uint16_t)nbg2_scroll_y_long;
-	video->nbg2_scroll_y[other_layer * 2u + 1] = (uint16_t)(nbg2_scroll_y_long >> 16u);
+	video->registers[nbg2_scroll_y + other_layer * 2u] = (uint16_t)nbg2_scroll_y_long;
+	video->registers[nbg2_scroll_y + other_layer * 2u + 1] = (uint16_t)(nbg2_scroll_y_long >> 16u);
 	control_byte = (uint8_t)(game->video_registers[2] >> 8u);
-	video->video_line_control_high = control_byte;
+	video->registers[video_line_control] = (video->registers[video_line_control] & 0xFFu) | (control_byte << 8u);
 	game->video_registers[2] = (game->video_registers[2] & 0xFFu) | (((control_byte + 4u) & 0xECu & 0xFFu) << 8u);
 }
 

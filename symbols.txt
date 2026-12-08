@@ -8206,7 +8206,7 @@ D00008  io  IRQ_TIMER_0  u16           # timer 0's count, which starts it (int_v
 D0000A  io  IRQ_TIMER_1  u16           # timer 1's count, which starts it (the link's: int_vector_44 1 or 168; second_task 1)
 # Video RAM's registers and the sprite chip's
 31FF00  io  video_control  u16         # the video control register: bit 9 flips the screen (flip_screen), bits 12-15 cleared by reset_tile_layers (init_video 0800, video_control_default); the first of the 72 halfwords int_vector_40 sends from video_registers
-31FF05  io  video_line_control_high  u8   # the high byte of the line control register (31FF04): the line tables' place in video RAM, 400 a step, which vblank_update_scrolls moves every frame (bits 2-3)
+31FF04  io  video_line_control  u16   # the line control register: its high byte (31FF05) the line tables' place in video RAM, 400 a step, which vblank_update_scrolls moves every frame (bits 2-3: "mov.b R0, 31FF05"), a byte of its halfword
 500000  io  SPRITE_RENDER_REQUEST  u16  # the sprite chip's first control register: bit 0 draws a sprite frame, bit 1 erases; init_sprite_chip writes 0 (sprite_control_mode) and leaves it to the automatic mode (500006 = 0: every frame)
 # The link board (800000): its memory a byte in each halfword, then its registers at 801000
 800010  io  LINK_MESSAGE_KIND  u8      # in ISDN mode the kind of the board's message, cleared as it is taken (int_vector_44: 3 a message of race records); the board's greeting Z80 starts here at the network check
@@ -8440,6 +8440,9 @@ elements vblank_count u8 ram                        # the vertical blanks a scre
 31FF14 io nbg0_scroll_y u16    # NBG0's y scroll, and NBG1's 8 bytes on, the same way (the pixels at 31FF16)
 31FF20 io nbg2_scroll_x u16    # NBG2's x scroll, and NBG3's 8 bytes on, the same way (the pixels at 31FF22)
 31FF24 io nbg2_scroll_y u16    # NBG2's y scroll, and NBG3's 8 bytes on, the same way (the pixels at 31FF26)
+# The video registers (31FF00-31FFFF, video->registers), a halfword each, by the names above: init_video copies video_register_defaults
+# into 31FF02 on (47 halfwords, 0106C4), the vertical blank sends the scrolls (vblank_update_scrolls)
+elements video_register_values u16 board
 # ======== memory reached through pointers (batch N3) ========
 # The sprite lists in sprite RAM (400000-41FFFF), a halfword at a time: entries of 8 words, as MAME's segas32_v.cpp
 # reads them: word 0 the command and its attributes (bits 15-14: 00 a sprite, 01 a clip, 10 a jump to entry n,

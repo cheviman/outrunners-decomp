@@ -1026,3 +1026,12 @@ memory.OBJECT_BOARD_FIELDS = True
 memory.RAM_FIELDS |= frozenset(("object.road_surface.line_scroll_table", "object.road_surface.line_select_table",
                                 "object.road_surface.skipped_scroll_place",
                                 "object.car_select.rowscroll_address", "object.car_select.rowselect_address"))
+# step 7, ring (fifth round, item 2): the video registers (31FF00-31FFFF, after the video RAM's words) as one array of
+# their halfwords, by the names symbols.txt gives them (the control register, the line control register, the tile
+# layers' scrolls 8 bytes a layer): init_video copies video_register_defaults into them from 31FF02, the vertical
+# blank the scrolls of the screen's layer
+memory.BOARD_BLOCKS += ((0x31FF00, "registers", "video_register_values", 0x80),)
+memory.ARRAY_NAMES |= {"registers"}
+memory.BOARD_BYTE_STORES = True
+memory.BOARD_INDEXED_VALUES = True
+memory.BOARD_SLICE_MOVES = True
