@@ -944,3 +944,10 @@ memory.BOARD_LINK_CLOSINGS = {"text_layer_record.cell": 0xFFFF}
 # step 7, views (round 3): init_mixer's copies of mixer_register_defaults over a screen's two mixer_register_sets, a
 # memcpy of the structure (memory.TYPED_RECORD_COPIES)
 memory.TYPED_RECORD_COPIES = True
+# step 7, blocks (third round): the clears of the link's variables as the assignments of each, the host's and the
+# state's by name
+memory.HOST_CLEARS = True
+# step 7, blocks (third round): the values of an array of the state's at a constant address by the array's name
+memory.STATE_ARRAY_SLICES = True
+# step 7, blocks (third round): the clears over members of the state's structures as the assignments of each
+memory.MEMBER_CLEARS = True

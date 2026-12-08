@@ -207,7 +207,15 @@ void network_check_again(void)
 	{
 		delay--;
 	} while (delay != 0u);
-	set_halfwords(machine_count_ADDRESS, 0x20u, 0u);
+	game->machine_count = 0u;
+	world->player_count = 0u;
+	world->link_off = 0u;
+	world->link_failed = 0u;
+	world->link_wait_frames = 0u;
+	world->network_check_blink_counter = 0u;
+	world->isdn_players_this_side = 0u;
+	world->isdn_players_other_side = 0u;
+	world->link_wait_count = 0u;
 	memset(&link->bytes[LINK_MASTER], 0u, 0x10u);
 	memset(&link->bytes[0x300], 0u, 0x200u);
 	copy_table_low_bytes(&link->bytes[0x500], sine_table, 0x200u);
@@ -236,7 +244,15 @@ void network_check(void)
 
 	device_write16(LINK_BOARD_ON, 0u);
 	r12 = DEVICE_PLACE(LINK_MEMORY, 0u);
-	set_halfwords(machine_count_ADDRESS, 0x20u, 0u);
+	game->machine_count = 0u;
+	world->player_count = 0u;
+	world->link_off = 0u;
+	world->link_failed = 0u;
+	world->link_wait_frames = 0u;
+	world->network_check_blink_counter = 0u;
+	world->isdn_players_this_side = 0u;
+	world->isdn_players_other_side = 0u;
+	world->link_wait_count = 0u;
 	memset(&link->bytes[LINK_MACHINE_COUNT], 0u, 8u);
 	memset(game->races, 0, sizeof game->races);
 	memset(game->race_copies, 0, sizeof game->race_copies);

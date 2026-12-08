@@ -113,7 +113,7 @@ uint16_t init_video(void)
 	}
 	memset(game->scroll_targets, 0, sizeof game->scroll_targets);
 	copy_table(VIDEO_RAM + 0x1FF02u, video_register_defaults, 0x47u);
-	copy_table(video_registers_ADDRESS + 0x2u, video_register_defaults, 0x47u);
+	memcpy(&game->video_registers[1], video_register_defaults, 0x8Eu);
 	return reset_tile_layers();
 }
 
