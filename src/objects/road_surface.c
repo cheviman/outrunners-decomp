@@ -3,7 +3,7 @@
  *    Description: the road's surface drawn line by line, and its tiles' changes
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -445,7 +445,8 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 {
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0;
 	uint16_t line_select = 0, segment = 0;
-	uint32_t depth_step = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, last_frame_points = 0, line = 0, line_count = 0, point_depth = 0, point_line = 0, point_x = 0, points = 0, scroll_place = 0, select_place = 0, skip_state = 0, table_offset = 0, x_step = 0;
+	uint32_t depth_step = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, last_frame_half = 0, line = 0, line_count = 0, point_depth = 0, point_line = 0, point_x = 0, points_half = 0, scroll_place = 0, select_place = 0, skip_state = 0, table_offset = 0, x_step = 0;
+	uint16_t *last_frame_points = NULL, *points = NULL;
 	uint16_t last_frame_segment = 0, last_depth = 0, last_x = 0, last_line = 0;
 	uint32_t line_reached = 0, line_reached_first = 0, pairs_left = 0;
 
@@ -457,23 +458,23 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 	*p_stripe &= ~0xFFFFu;
 	skip_state = 1u;
 	line = 0xE0u;
-	points = current_object->road_surface.points_buffer;
-	last_frame_points = points ^ 0x60u;
-	current_object->road_surface.points_buffer = last_frame_points;
-	points = address_of(&screen->road_buffer[0]) + points * 2u * 4u;
-	last_frame_points = address_of(&screen->road_buffer[0]) + last_frame_points * 2u * 4u;
-	segment = ROAD_POINTS(points)[0];
-	last_frame_segment = ROAD_POINTS(last_frame_points)[0];
-	last_frame_points += 2u;
+	points_half = current_object->road_surface.points_buffer;
+	last_frame_half = points_half ^ 0x60u;
+	current_object->road_surface.points_buffer = last_frame_half;
+	points = &screen->road_buffer[points_half * 2u * 2u];
+	last_frame_points = &screen->road_buffer[last_frame_half * 2u * 2u];
+	segment = points[0];
+	last_frame_segment = last_frame_points[0];
+	last_frame_points++;
 	stripe_count = (stripe_count & ~0xFFFFu) | last_frame_segment;
-	points += 2u;
+	points++;
 	if ((uint16_t)stripe_count != segment)
 	{
 		if ((uint16_t)stripe_count < segment)
 		{
 			do
 			{
-				last_frame_points += 6u;
+				last_frame_points += 3;
 				stripe_count = (stripe_count & ~0xFFFFu) | (uint16_t)(stripe_count + 1u);
 			} while ((uint16_t)stripe_count < segment);
 		}
@@ -481,7 +482,7 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 		{
 			do
 			{
-				points += 6u;
+				points += 3;
 				segment++;
 			} while (segment < (uint16_t)stripe_count);
 		}
@@ -496,20 +497,20 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 		stripe_count += 2u;
 		*p_stripe |= 0x100u;
 	}
-	while ((int16_t)(ROAD_POINTS(points)[0] | ROAD_POINTS(last_frame_points)[0]) >= 0)
+	while ((int16_t)(points[0] | last_frame_points[0]) >= 0)
 	{
-		last_depth = ROAD_POINTS(last_frame_points)[0];
-		last_frame_points += 2u;
-		point_depth = shift_by((uint32_t)ROAD_POINTS(points)[0] + last_depth, max_depth, 32);
-		points += 2u;
-		last_x = ROAD_POINTS(last_frame_points)[0];
-		last_frame_points += 2u;
-		point_x = shift_signed_by((uint32_t)(int16_t)ROAD_POINTS(points)[0] + (int16_t)last_x, max_depth, 32);
-		points += 2u;
-		last_line = ROAD_POINTS(last_frame_points)[0];
-		last_frame_points += 2u;
-		point_line = shift_signed_by((uint32_t)(int16_t)ROAD_POINTS(points)[0] + (int16_t)last_line, max_depth, 32);
-		points += 2u;
+		last_depth = last_frame_points[0];
+		last_frame_points++;
+		point_depth = shift_by((uint32_t)points[0] + last_depth, max_depth, 32);
+		points++;
+		last_x = last_frame_points[0];
+		last_frame_points++;
+		point_x = shift_signed_by((uint32_t)(int16_t)points[0] + (int16_t)last_x, max_depth, 32);
+		points++;
+		last_line = last_frame_points[0];
+		last_frame_points++;
+		point_line = shift_signed_by((uint32_t)(int16_t)points[0] + (int16_t)last_line, max_depth, 32);
+		points++;
 		if (skip_state == 0u)
 		{
 			line_reached = line;

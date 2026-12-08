@@ -4380,6 +4380,7 @@ field screen F54 speed_sum u32
 field screen F58 speed_samples u16
 field screen F80 traffic_racer_list u32 racer_numbers
 field screen F84 visible_stretch_count u16
+field screen F86 visible_stretch_ends u16[10]   # each stretch's top and bottom after the count (traffic_spawner_update writes them, traffic_out_of_view reads them)
 field screen FA6 traffic_draw_distance u16
 field screen FA8 traffic_count u8
 field car 137 crash_body_shown u8
@@ -6830,6 +6831,7 @@ local traffic_figure_update 013CC0 R1 seen_from
 param traffic_out_of_view R0 position
 local traffic_out_of_view 013D29 R10 stretch
 local traffic_out_of_view 013D2E,013D31,013D36 R10 stretch stretch_ends   # past the count (013D2E "movz.hw [R10+], R9"): each stretch's top and bottom
+local traffic_out_of_view 013D29 R10 stretch_screen   # screen + F84, where the stretches' count is (visible_stretch_count), before stretch is their ends (visible_stretch_ends)
 local traffic_out_of_view 013D2E,013D3B R9 stretches_left
 local traffic_out_of_view 013D31 t2 stretch_top
 local traffic_out_of_view 013D36 t2 stretch_bottom
@@ -8366,6 +8368,8 @@ local road_surface_halfway_lines 016EAE R27 points   # points_buffer, the half o
 local road_surface_halfway_lines 016EC3,016ECF,016EDC,016F09,016F15,016F21 R27 points road_points
 local road_surface_halfway_lines 016EB5 R28 last_frame_points   # the other half's (points_buffer ^ 60)
 local road_surface_halfway_lines 016EC9,016ED2,016EE8,016F0C,016F18,016F24 R28 last_frame_points road_points
+local road_surface_halfway_lines 016EAE,016EBD R27 points_half   # this frame's half of the points buffer (points_buffer: 0 or 60 points), before points is the address of its first point
+local road_surface_halfway_lines 016EB2,016EB5,016EC0 R28 last_frame_half   # the last frame's half, the other one, which points_buffer keeps for the next frame
 local road_tiles_change_update 0172DE,017405 R27 target_end
 local road_tiles_change_update 0172DE,017405 R28 source_end
 local lcd_update 018A91,018AC2 R27 text_end lcd_characters

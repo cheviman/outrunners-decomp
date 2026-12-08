@@ -905,3 +905,9 @@ memory.BOARD_LINK_MEMBERS = {"output_test_output.cell": "text_layer"}
 # (memory.BOARD_STEP_MEMBERS: the table holds them in bytes, 2 or 4)
 memory.ROM_LINK_RECORDS |= frozenset(("time_digit_step",))
 memory.BOARD_STEP_MEMBERS = {"time_digit_step.cell_step": "text_layer"}
+# step 7, views (round 2): a register that holds a number and then the place of the state's it picks (the points
+# buffer's half, then its first point), or a field of the screen and then the values after it (the stretches' count,
+# then their ends), a variable for each
+memory.STATE_NUMBER_PLACES = True
+# step 7, views (round 2): a fill of the race record's part through screen's race, the link the C keeps
+memory.STATE_LINKED_COPIES = True
