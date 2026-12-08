@@ -2679,7 +2679,7 @@ void world_unproject(void)
 	screen_unproject(&game->screen_1, &world->screen_1);
 	screen_unproject(&game->screen_2, &world->screen_2);
 	world->test_mode_blink_address = board_array_link(game->test_mode_prompt_text, video->text_layer, sizeof video->text_layer);
-	world->test_mode_prompt_text = rom_link(game->test_mode_prompt_text, 0u);
+	world->test_mode_prompt_text = rom_view_link(ROM_RECORD_test_mode_text_line, game->test_mode_prompt_text, 0u);
 	world->waiting_task_stack = game->waiting_task_stack;
 	world->vblanks_since_start = game->vblanks_since_start;
 	world->debug_timer_rounds = game->debug_timer_rounds;

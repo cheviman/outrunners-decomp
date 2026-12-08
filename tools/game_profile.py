@@ -283,7 +283,7 @@ memory.ROM_BACK_LISTS = frozenset(("aurora_animations", "flashing_scenery_palett
                                    "palette_cycle_step"))
 # the kinds of the program's data whose links the C passes through parameters as typed pointers (the test
 # mode's text records: test_mode_draw_texts(character, test_mode_menu_text))
-memory.ROM_PARAM_KINDS = frozenset(("test_mode_text_bytes", "sprite_text_record", "text_layer_record",
+memory.ROM_PARAM_KINDS = frozenset(("test_mode_text_line", "sprite_text_record", "text_layer_record",
                                     # (race_car_put_sprite's palette words and kanji_text_viewer_draw_line's text,
                                     # taken by value and handed back moved)
                                     "sprite_palette_words", "kanji_text",
@@ -1011,3 +1011,15 @@ memory.REGISTER_HALVES = frozenset((("song_title_show", 3), ("road_row_pair_draw
 # step 7, context (fourth round): a long loaded and its low half written right after as one write of the two halves
 # (player_car_check_rivals' position and gaps: segment << 16 | the fraction << 9)
 memory.LOAD_HALF_MERGES = frozenset(("player_car_check_rivals",))
+# the test mode's texts as native records: a line each (test_mode_text_line), its cell the pointer to the text
+# layer's cell the loader makes, NULL for the 0 that ends the text, and its characters and colour changes with their 0
+# right after the packed struct, the next line after them as in the data (memory.CLOSED_RECORDS)
+memory.ROM_LINK_RECORDS |= frozenset(("test_mode_text_line",))
+memory.CLOSED_RECORDS |= frozenset(("test_mode_text_line",))
+memory.BOARD_LINK_MEMBERS["test_mode_text_line.cell"] = "text_layer"
+memory.ROM_FOLLOWING["test_mode_text_line.characters"] = "test_mode_text_characters"
+# step 7, cells (fifth round): each test mode text line's next line, which the loader makes, and test_mode_draw_texts'
+# walk of a text as the walk of its lines: the line in its variable, its characters in one of their own, the next line
+# through the member (memory.CLOSED_RECORD_NEXTS, CLOSED_RECORD_WALKS)
+memory.CLOSED_RECORD_NEXTS = {"test_mode_text_line": "next"}
+memory.CLOSED_RECORD_WALKS = {"test_mode_draw_texts": "test_mode_text_line"}

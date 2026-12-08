@@ -1180,6 +1180,8 @@ static size_t record_members_at(const rom_record_kind *kind, const piece *holder
 		const rom_record_member *member = &kind->members[index];
 		uint32_t at = place + member->offset;
 
+		if (member->what == ROM_MEMBER_NEXT)
+			continue;    /* (the record after it, which the loader makes: no bytes of its own) */
 		if (member->what == ROM_MEMBER_RECORDS_AFTER)
 		{
 			if (at > holder->size)
@@ -1541,6 +1543,9 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			number /= member->unit;
 			memcpy(into, &number, sizeof(number));
 			break;
+		case ROM_MEMBER_NEXT:
+			/* (the record after it in its stream: closed_view sets it once the stream is made) */
+			break;
 		}
 	}
 	return 1;
@@ -1581,14 +1586,24 @@ static uint32_t closed_values(const rom_record_kind *kind, const piece *holder, 
 	return 0;
 }
 
+/* The member of the kind that is the record after it in its stream (ROM_MEMBER_NEXT), or NULL */
+static const rom_record_member *closed_next(const rom_record_kind *kind)
+{
+	for (size_t index = 0; index < kind->member_count; index++)
+		if (kind->members[index].what == ROM_MEMBER_NEXT)
+			return &kind->members[index];
+	return NULL;
+}
+
 /* 1 where the record of the kind at 'place' of the piece is its stream's end: its first member a board's link that
-   holds its closing value */
+   holds its closing value (or 0, none, in a kind whose records have the one after them, ROM_MEMBER_NEXT) */
 static int closed_end(const rom_record_kind *kind, const piece *holder, uint32_t place)
 {
 	const rom_record_member *first = kind->member_count ? &kind->members[0] : NULL;
 	uint16_t value;
 
-	if (!first || first->what != ROM_MEMBER_BOARD || !first->closing || place + first->offset + 2 > holder->size
+	if (!first || first->what != ROM_MEMBER_BOARD || (!first->closing && !closed_next(kind))
+	    || place + first->offset + 2 > holder->size
 	    || !holder->units || holder->units[place + first->offset] != UNIT(2, 0))
 		return 0;
 	memcpy(&value, holder->data + place + first->offset, sizeof(value));
@@ -1703,6 +1718,20 @@ static const void *closed_view(unsigned kind, const piece *holder, uint32_t plac
 				made.bytes[bytes] = (uint8_t)number;
 		}
 		at += descriptor->size + values * descriptor->closed;
+	}
+	if (closed_next(descriptor))
+	{
+		/* (each record's next: the one after it in the stream; past the last, the zeroed record after a stream with
+		   no closing one, or none) */
+		const size_t place_of_next = closed_next(descriptor)->place;
+
+		for (uint32_t record = 0; record < count; record++)
+		{
+			const void *after = record + 1 < count ? (const void *)(made.bytes + made.offsets[record + 1])
+			                    : ending ? (const void *)(made.bytes + made.size) : NULL;
+
+			memcpy(made.bytes + made.offsets[record] + place_of_next, &after, sizeof(after));
+		}
 	}
 	closed_streams[closed_count++] = made;
 	return made.bytes;

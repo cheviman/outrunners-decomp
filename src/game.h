@@ -1000,7 +1000,7 @@ void test_mode_show_continue_prompt(void);
 void test_mode_blink_prompt(uint16_t character);
 uint16_t test_mode_set_cursor(uint32_t character, uint16_t *cell);
 void test_mode_clear_cursor(void);
-uint16_t test_mode_draw_texts(uint16_t character, const uint8_t *text);
+uint16_t test_mode_draw_texts(uint16_t character, const struct test_mode_text_line *text);
 void test_mode_draw_count(uint32_t number, uint32_t digit_count, uint32_t plural_offset, uint16_t *cell, uint32_t *p_colours, uint16_t **p_cell);
 void test_mode_draw_number(uint32_t digit_count, uint16_t *cell, uint32_t *p_number, uint32_t *p_colour, uint16_t **p_cell);
 uint16_t *test_mode_draw_hex_number(uint32_t number, uint8_t colour, uint32_t digit_count, uint16_t *cell);

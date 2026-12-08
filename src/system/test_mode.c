@@ -150,7 +150,7 @@ void test_mode_menu(void)
 	uint32_t carry = 0;
 	uint16_t cell_value = 0;
 	uint32_t heading = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cursor_cell = NULL;
 
 	if (world->test_mode_cursor == 0u)
@@ -223,7 +223,7 @@ void test_mode_menu_run(void)
 uint16_t test_mode_menu_show_write_count(uint16_t cell_value)
 {
 	uint32_t attribute = 0, digits = 0, write_count = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
 	if ((world->test_mode_buttons & 1u) == 0u)
@@ -245,7 +245,7 @@ void test_mode_menu_toggle_continue(void)
 {
 	uint32_t carry = 0;
 	uint32_t heading = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint32_t mode_flags = 0, test_mode_flags_long = 0;
 
 	mode_flags = (world->test_mode_flags | ((uint32_t)world->test_mode_cursor << 8u) | ((uint32_t)world->test_mode_page_cursor << 16u) | ((uint32_t)(world->test_mode_routine & 0xFFu) << 24u));
@@ -530,7 +530,7 @@ void test_mode_memory_test_draw(uint32_t *p_cell_value, uint32_t *p_text_place)
 	uint8_t *result_place = NULL;
 	const struct memory_test_result_text *result_text = NULL;
 	uint16_t *const *result_cells = NULL;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *text_place = NULL;
 	uint16_t *cell = NULL;
 	uint8_t colour = 0, character = 0, character_1 = 0, character_2 = 0;
@@ -1069,7 +1069,7 @@ void test_mode_memory_test_blink(void)
 void test_mode_volume_adjustment(void)
 {
 	uint16_t character = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
 	character = test_mode_clear_text();
@@ -1095,7 +1095,7 @@ void test_mode_volume_adjustment_select(uint32_t character)
 	uint16_t drawn_character = 0;
 	uint32_t controls_left = 0, page_cursor = 0;
 	uint8_t *analog_input = NULL;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 	struct volume_range *range = NULL;
 	uint16_t *blink_cell = NULL;
@@ -1206,7 +1206,7 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 	uint8_t *calibration = NULL;
 	uint8_t *analog_input = NULL;
 	uint16_t *const *bar_cells = NULL;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 	uint16_t *range_cell_a = NULL, *range_cell_b = NULL, *position_cell = NULL;
 
@@ -1285,7 +1285,7 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 void test_mode_input_test(void)
 {
 	uint16_t character = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 
 	character = test_mode_clear_text();
 	text = input_test_page_text;
@@ -1341,7 +1341,7 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 	uint8_t *analog_input = NULL;
 	const uint8_t *item = NULL;
 	uint16_t *const *bar_cells = NULL;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 	struct volume_range *range = NULL;
 	uint32_t cell_0_long = 0, cell_0_long_2 = 0, cell_0_long_3 = 0, cell_0_long_4 = 0, array_link_long = 0;
@@ -1437,7 +1437,7 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 void test_mode_output_test(void)
 {
 	uint16_t character = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
 	character = test_mode_clear_text();
@@ -1615,7 +1615,7 @@ void test_mode_output_test_exit(void)
 void test_mode_sound_test(void)
 {
 	uint16_t character = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
 	character = test_mode_clear_text();
@@ -1802,7 +1802,7 @@ void test_mode_sound_test_exit(void)
 void test_mode_crt_test(void)
 {
 	uint16_t character = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 
 	character = test_mode_clear_text();
 	device_write16(BACKGROUND_COLOUR_1, 0u);
@@ -1829,7 +1829,7 @@ void test_mode_crt_test_bars_run(uint16_t character)
 void test_mode_crt_test_grid(void)
 {
 	uint16_t character = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 
 	character = test_mode_crt_test_draw_grid(0u);
 	text = crt_test_second_page_text;
@@ -1984,7 +1984,7 @@ void test_mode_game_assignments(void)
 {
 	uint16_t character = 0;
 	uint32_t character_2 = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
 	character = test_mode_clear_text();
@@ -2070,7 +2070,7 @@ void test_mode_game_assignments_draw(uint32_t *p_character, uint32_t *p_difficul
 {
 	uint16_t grey = 0, sign_character = 0;
 	uint32_t advertise_on = 0, bar_cells_left = 0, colour = 0, difficulty_seconds = 0, digit_count = 0, number = 0, seconds = 0, stages_left = 0, steering_on = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL, *row_cell = NULL;
 	uint32_t bar_length = 0;
 
@@ -2235,7 +2235,7 @@ void test_mode_coin_assignments_show(void)
 {
 	uint16_t character = 0;
 	uint32_t character_2 = 0, colours = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
 	character = test_mode_clear_text();
@@ -2437,7 +2437,7 @@ void test_mode_coin_assignments_next_setting(void)
 void test_mode_coin_assignments_manual_start(uint32_t item_count)
 {
 	uint16_t character = 0, coins_for_credit = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
 	character = test_mode_clear_text();
@@ -2518,7 +2518,7 @@ void test_mode_coin_assignments_manual_run(void)
 uint16_t test_mode_coin_assignments_manual_draw(uint32_t item_count)
 {
 	uint32_t bonus_rest = 0, coins_for_bonus = 0, coins_for_credit = 0, colours = 0, counted_coins = 0, credits = 0, digit_count = 0, leftover_coins = 0, multiplier = 0, numerator = 0, plural_offset = 0, rows_left = 0, shown_bonus = 0, shown_multiplier = 0, toward_bonus = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 	uint32_t saved_leftover_coins = 0;
 
@@ -2721,7 +2721,7 @@ void test_mode_coin_assignments_exit(void)
 void test_mode_network_assignments_start(void)
 {
 	uint16_t character = 0, hidden_colour = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
 	character = test_mode_clear_text();
@@ -2816,7 +2816,7 @@ uint16_t test_mode_network_assignments_draw(void)
 {
 	uint16_t cabinet_number_then_colour_2 = 0;
 	uint32_t cabinet_number_then_colour = 0, colour = 0, digit_count = 0, privilege = 0, stand_alone_bit = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
 	current.settings = &game->eeprom;
@@ -2927,7 +2927,7 @@ void test_mode_network_assignments_exit(void)
 void test_mode_bookkeeping_start(void)
 {
 	uint16_t character = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 
 	character = test_mode_clear_text();
 	text = bookkeeping_first_page_text;
@@ -2954,7 +2954,7 @@ void test_mode_bookkeeping_second_page_start(void)
 {
 	uint16_t character = 0;
 	uint32_t character_2 = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 
 	character = test_mode_clear_text();
 	text = bookkeeping_second_page_text;
@@ -3278,7 +3278,7 @@ void test_mode_split_minutes_seconds(uint32_t seconds, struct stored_duration *s
 void test_mode_backup_data_clear_start(void)
 {
 	uint16_t character = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
 	character = test_mode_clear_text();
@@ -3301,7 +3301,7 @@ void test_mode_backup_data_clear_run(void)
 {
 	uint16_t hidden_colour = 0;
 	uint32_t character = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL, *instructions_cell = NULL;
 	uint16_t *blink_cell = NULL;
 	uint8_t blink_timer = 0;
@@ -3336,7 +3336,7 @@ void test_mode_backup_data_clear_run(void)
 		character = bookkeeping_reset(character);
 		text = backup_data_clear_completed_text;
 		test_mode_draw_texts((uint16_t)character, text);
-		instructions_cell = ARRAY_LINK(video->text_layer, (test_mode_instructions_text[0] | (test_mode_instructions_text[1] << 8u)));
+		instructions_cell = test_mode_instructions_text[0].cell;
 		hidden_colour = 0x6Eu;
 		test_mode_colour_line(hidden_colour, instructions_cell);
 		test_mode_show_exit_prompt();
@@ -3374,7 +3374,7 @@ void test_mode_backup_data_clear_wait(void)
 void test_mode_exit(void)
 {
 	uint16_t character = 0;
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint32_t flags_before = 0, test_mode_flags_long = 0;
 
 	flags_before = (world->test_mode_flags | ((uint32_t)world->test_mode_cursor << 8u) | ((uint32_t)world->test_mode_page_cursor << 16u) | ((uint32_t)(world->test_mode_routine & 0xFFu) << 24u));
@@ -3491,7 +3491,7 @@ uint16_t test_mode_set_up_colours(void)
 /* Draws SELECT BY SERVICE BUTTON AND PUSH TEST BUTTON at the bottom of the screen. */
 void test_mode_draw_instructions(uint32_t character)
 {
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 
 	text = test_mode_instructions_text;
 	test_mode_draw_texts((uint16_t)character, text);
@@ -3517,7 +3517,7 @@ void test_mode_show_continue_prompt(void)
    out, draws it (shown 21 frames) if its first cell is empty, else erases it (hidden 11 frames). */
 void test_mode_blink_prompt(uint16_t character)
 {
-	const uint8_t *text = NULL;
+	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 	uint8_t blink_timer = 0;
 
@@ -3526,7 +3526,7 @@ void test_mode_blink_prompt(uint16_t character)
 	if ((int8_t)blink_timer >= 0)
 		return;
 	text = world->test_mode_prompt_text;
-	cell = ARRAY_LINK(video->text_layer, (text[0] | ((uint32_t)text[1] << 8u)));
+	cell = text->cell;
 	if (cell[0] == 0u)
 	{
 		test_mode_draw_texts(character, text);
@@ -3573,21 +3573,22 @@ void test_mode_clear_cursor(void)
 /* Draws the text record at R10 on the text layer: lines of a cell (halfword), characters and colour
    changes (a negative byte: its complement is the colour, the cells' high byte), each closed by 0; a 0
    cell ends it. */
-uint16_t test_mode_draw_texts(uint16_t character, const uint8_t *text)
+uint16_t test_mode_draw_texts(uint16_t character, const struct test_mode_text_line *text)
 {
+	const uint8_t *characters = NULL;
 	uint16_t *cell = NULL;
 
 	cell = &video->text_layer[TEXT_CELL(0, 0)];
 	for (;;)
 	{
-		cell = ARRAY_LINK(video->text_layer, (text[0] | ((uint32_t)text[1] << 8u)));
-		text += 2;
-		if (LINK_OF(video->text_layer, cell) == 0u)
+		cell = text->cell;
+		characters = text->characters;
+		if (text->cell == NULL)
 			break;
 		for (;;)
 		{
-			character = (uint16_t)((character & ~0xFFu) | text[0]);
-			text++;
+			character = (uint16_t)((character & ~0xFFu) | characters[0]);
+			characters++;
 			if ((uint8_t)character == 0u)
 				break;
 			if ((int8_t)character >= 0)
@@ -3598,6 +3599,7 @@ uint16_t test_mode_draw_texts(uint16_t character, const uint8_t *text)
 			}
 			character = (uint16_t)((uint32_t)(uint8_t)~character << 8);
 		}
+		text = text->next;
 	}
 	return character;
 }

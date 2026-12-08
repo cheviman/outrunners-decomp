@@ -93,7 +93,9 @@ extern const size_t game_board_link_table_count;
    values, of 'unit' bytes each; the assets do not load where it is no whole number of them. Where such a member
    has a closing value ('closing': a list's FFFF), that value is none (NULL) and 0 a value like the rest, and the
    assets do not load where a value is none of the array's halfwords, from 'first' to 'last' (the low halves of
-   their addresses).
+   their addresses). The record that follows a record of values closed by 0 in its stream (ROM_MEMBER_NEXT: a test
+   mode text's next line) is a pointer to it, which the loader makes: none of the record's bytes; a stream of such a
+   kind ends at a record whose first member is none (0, or its closing value), a record of that member alone.
    A run of records of one kind ends at the first record that does not lie as the descriptor says; that record
    joins the run as a partial one when its first member lies as said (a list's closing marker shorter than a
    record: the traffic lists' 8000 FFFF, the demo captions' 0000FFFF), its members from the first that does not
@@ -114,7 +116,8 @@ typedef enum
 	ROM_MEMBER_STATE_LINK,
 	ROM_MEMBER_DEVICE,
 	ROM_MEMBER_BOARD,
-	ROM_MEMBER_BOARD_STEP
+	ROM_MEMBER_BOARD_STEP,
+	ROM_MEMBER_NEXT
 } rom_member_what;
 
 typedef struct

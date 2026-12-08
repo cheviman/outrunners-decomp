@@ -101,9 +101,9 @@ def test_mode_texts_to_text(data):
     out.comment("test_mode_draw_texts' lists: 'text' CELL \"CHARACTERS\", CELL the low half of the text layer cell's")
     out.comment("address (F000 + (row * 64 + column) * 2); a character from 80 up (\\xNN) sets the attribute of the")
     out.comment("ones after it to its complement; 'end' closes a list")
-    # (b16: test_mode_draw_texts reads the cell as the two bytes before the characters)
-    out.record("text", 0, [typed.column("cell", "b16"), typed.column("characters", "text")])
-    out.record("end", 2, [typed.column("end", "b16", fixed=0)])
+    # (u16: the cell is a halfword, the link of the line's native record, test_mode_text_line, which the loader reads)
+    out.record("text", 0, [typed.column("cell", "u16"), typed.column("characters", "text")])
+    out.record("end", 2, [typed.column("end", "u16", fixed=0)])
     out.record("padding", 1, [typed.column("padding", "u8", fixed=0)])
     at = 0
     while at < len(data):

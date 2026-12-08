@@ -845,7 +845,7 @@ extern const void *test_mode_lcd_text_8_to_11_data;
 extern const void *test_mode_lcd_text_12_to_15_data;
 #define test_mode_lcd_text_12_to_15 (*(const uint32_t *)test_mode_lcd_text_12_to_15_data)
 extern const void *test_mode_menu_headings_data;
-#define test_mode_menu_headings ((const uint8_t *const *)test_mode_menu_headings_data)
+#define test_mode_menu_headings ((const struct test_mode_text_line *const *)test_mode_menu_headings_data)
 extern const void *test_mode_menu_cursor_cells_data;
 #define test_mode_menu_cursor_cells ((uint16_t *const *)test_mode_menu_cursor_cells_data)
 extern const void *memory_test_now_testing_text_data;
@@ -879,9 +879,9 @@ extern const void *game_assignments_cursor_cells_data;
 extern const void *game_assignments_exit_cell_data;
 #define game_assignments_exit_cell (*(uint16_t *const *)game_assignments_exit_cell_data)
 extern const void *steering_wheel_reaction_texts_data;
-#define steering_wheel_reaction_texts ((const uint8_t *const *)steering_wheel_reaction_texts_data)
+#define steering_wheel_reaction_texts ((const struct test_mode_text_line *const *)steering_wheel_reaction_texts_data)
 extern const void *advertise_sound_texts_data;
-#define advertise_sound_texts ((const uint8_t *const *)advertise_sound_texts_data)
+#define advertise_sound_texts ((const struct test_mode_text_line *const *)advertise_sound_texts_data)
 extern const void *game_assignments_setting_places_data;
 #define game_assignments_setting_places ((const uint8_t *)game_assignments_setting_places_data)
 extern const void *test_mode_coin_assignments_item_jumps_data;
@@ -905,9 +905,9 @@ extern const void *network_assignments_cursor_cells_data;
 extern const void *network_assignments_exit_cell_data;
 #define network_assignments_exit_cell (*(uint16_t *const *)network_assignments_exit_cell_data)
 extern const void *communication_texts_data;
-#define communication_texts ((const uint8_t *const *)communication_texts_data)
+#define communication_texts ((const struct test_mode_text_line *const *)communication_texts_data)
 extern const void *privilege_mode_texts_data;
-#define privilege_mode_texts ((const uint8_t *const *)privilege_mode_texts_data)
+#define privilege_mode_texts ((const struct test_mode_text_line *const *)privilege_mode_texts_data)
 extern const void *network_assignments_setting_places_data;
 #define network_assignments_setting_places ((const uint8_t *)network_assignments_setting_places_data)
 extern const void *backup_data_clear_cursor_cells_data;
@@ -4311,6 +4311,15 @@ struct screen_view_default
 	uint16_t view_pitch_bases[0x8];
 };
 
+#pragma pack(push, 1)
+struct test_mode_text_line
+{
+	uint16_t *cell;
+	const struct test_mode_text_line *next;
+	uint8_t characters[];
+};
+#pragma pack(pop)
+
 struct background_registers
 {
 	struct tilemap_pages *pages_address;
@@ -4504,6 +4513,7 @@ enum rom_record_kind
 	ROM_RECORD_course_entry,
 	ROM_RECORD_screen_hardware,
 	ROM_RECORD_screen_view_default,
+	ROM_RECORD_test_mode_text_line,
 	ROM_RECORD_background_registers,
 	ROM_RECORD_background_setup,
 	ROM_RECORD_ranking_background_registers,
@@ -4715,7 +4725,7 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define TEXT_FONT_ROWS(address) ((const uint8_t *)data_at(address))
 #define TEXT_CHARACTERS(address) ((const uint8_t *)data_at(address))
 #define INPUT_TEST_BYTES(address) ((const uint8_t *)data_at(address))
-#define TEST_MODE_TEXT_BYTES(address) ((const uint8_t *)data_at(address))
+#define TEST_MODE_TEXT_CHARACTERS(address) ((const uint8_t *)data_at(address))
 #define STORED_DURATION(address) ((struct stored_duration *)ram(address))
 #define FIRST_ATTRACT_CARS(address) ((const uint8_t *)data_at(address))
 #define BAR_PICTURE_BAR(address) ((const struct bar_picture_bar *)data_at(address))
@@ -5081,83 +5091,83 @@ extern const void *demo_caption_pictures_data;
 extern const void *timeline_1AFC0_data;
 #define timeline_1AFC0 ((const struct demo_caption_cue *)(timeline_1AFC0_data))
 extern const void *test_mode_menu_text_data;
-#define test_mode_menu_text ((const uint8_t *)(test_mode_menu_text_data))
+#define test_mode_menu_text ((const struct test_mode_text_line *)(test_mode_menu_text_data))
 extern const void *test_mode_write_count_text_data;
-#define test_mode_write_count_text ((const uint8_t *)(test_mode_write_count_text_data))
+#define test_mode_write_count_text ((const struct test_mode_text_line *)(test_mode_write_count_text_data))
 extern const void *memory_test_page_text_data;
-#define memory_test_page_text ((const uint8_t *)(memory_test_page_text_data))
+#define memory_test_page_text ((const struct test_mode_text_line *)(memory_test_page_text_data))
 extern const void *memory_test_result_cells_data;
 #define memory_test_result_cells ((uint16_t *const *)memory_test_result_cells_data)
 extern const void *memory_test_result_texts_data;
 #define memory_test_result_texts ((const struct memory_test_result_text *)(memory_test_result_texts_data))
 extern const void *volume_adjustment_page_text_data;
-#define volume_adjustment_page_text ((const uint8_t *)(volume_adjustment_page_text_data))
+#define volume_adjustment_page_text ((const struct test_mode_text_line *)(volume_adjustment_page_text_data))
 extern const void *volume_adjustment_controls_text_data;
-#define volume_adjustment_controls_text ((const uint8_t *)(volume_adjustment_controls_text_data))
+#define volume_adjustment_controls_text ((const struct test_mode_text_line *)(volume_adjustment_controls_text_data))
 extern const void *volume_adjusting_text_data;
-#define volume_adjusting_text ((const uint8_t *)(volume_adjusting_text_data))
+#define volume_adjusting_text ((const struct test_mode_text_line *)(volume_adjusting_text_data))
 extern const void *volume_adjustment_bar_cells_data;
 #define volume_adjustment_bar_cells ((uint16_t *const *)volume_adjustment_bar_cells_data)
 extern const void *volume_adjustment_bars_text_data;
-#define volume_adjustment_bars_text ((const uint8_t *)(volume_adjustment_bars_text_data))
+#define volume_adjustment_bars_text ((const struct test_mode_text_line *)(volume_adjustment_bars_text_data))
 extern const void *input_test_page_text_data;
-#define input_test_page_text ((const uint8_t *)(input_test_page_text_data))
+#define input_test_page_text ((const struct test_mode_text_line *)(input_test_page_text_data))
 extern const void *input_test_bars_text_data;
-#define input_test_bars_text ((const uint8_t *)(input_test_bars_text_data))
+#define input_test_bars_text ((const struct test_mode_text_line *)(input_test_bars_text_data))
 extern const void *input_test_items_data;
 #define input_test_items ((const uint8_t *)(input_test_items_data))
 extern const void *input_test_bar_cells_data;
 #define input_test_bar_cells ((uint16_t *const *)input_test_bar_cells_data)
 extern const void *output_test_page_text_data;
-#define output_test_page_text ((const uint8_t *)(output_test_page_text_data))
+#define output_test_page_text ((const struct test_mode_text_line *)(output_test_page_text_data))
 extern const void *output_test_outputs_data;
 #define output_test_outputs ((const struct output_test_output *)(output_test_outputs_data))
 extern const void *sound_test_page_text_data;
-#define sound_test_page_text ((const uint8_t *)(sound_test_page_text_data))
+#define sound_test_page_text ((const struct test_mode_text_line *)(sound_test_page_text_data))
 extern const void *crt_test_first_page_text_data;
-#define crt_test_first_page_text ((const uint8_t *)(crt_test_first_page_text_data))
+#define crt_test_first_page_text ((const struct test_mode_text_line *)(crt_test_first_page_text_data))
 extern const void *crt_test_second_page_text_data;
-#define crt_test_second_page_text ((const uint8_t *)(crt_test_second_page_text_data))
+#define crt_test_second_page_text ((const struct test_mode_text_line *)(crt_test_second_page_text_data))
 extern const void *game_assignments_page_text_data;
-#define game_assignments_page_text ((const uint8_t *)(game_assignments_page_text_data))
+#define game_assignments_page_text ((const struct test_mode_text_line *)(game_assignments_page_text_data))
 extern const void *coin_assignments_page_text_data;
-#define coin_assignments_page_text ((const uint8_t *)(coin_assignments_page_text_data))
+#define coin_assignments_page_text ((const struct test_mode_text_line *)(coin_assignments_page_text_data))
 extern const void *coin_manual_page_text_data;
-#define coin_manual_page_text ((const uint8_t *)(coin_manual_page_text_data))
+#define coin_manual_page_text ((const struct test_mode_text_line *)(coin_manual_page_text_data))
 extern const void *coin_assignments_line_text_data;
 #define coin_assignments_line_text ((const uint8_t *)(coin_assignments_line_text_data))
 extern const void *no_bonus_adder_text_data;
-#define no_bonus_adder_text ((const uint8_t *)(no_bonus_adder_text_data))
+#define no_bonus_adder_text ((const struct test_mode_text_line *)(no_bonus_adder_text_data))
 extern const void *bonus_free_play_text_data;
-#define bonus_free_play_text ((const uint8_t *)(bonus_free_play_text_data))
+#define bonus_free_play_text ((const struct test_mode_text_line *)(bonus_free_play_text_data))
 extern const void *bonus_adder_text_data;
-#define bonus_adder_text ((const uint8_t *)(bonus_adder_text_data))
+#define bonus_adder_text ((const struct test_mode_text_line *)(bonus_adder_text_data))
 extern const void *coin_setting_records_data;
 #define coin_setting_records ((const struct coin_setting_record *)(coin_setting_records_data))
 extern const void *network_assignments_page_text_data;
-#define network_assignments_page_text ((const uint8_t *)(network_assignments_page_text_data))
+#define network_assignments_page_text ((const struct test_mode_text_line *)(network_assignments_page_text_data))
 extern const void *privilege_mode_settings_data;
 #define privilege_mode_settings ((const struct privilege_mode_setting *)(privilege_mode_settings_data))
 extern const void *time_digit_steps_data;
 #define time_digit_steps ((const struct time_digit_step *)(time_digit_steps_data))
 extern const void *bookkeeping_first_page_text_data;
-#define bookkeeping_first_page_text ((const uint8_t *)(bookkeeping_first_page_text_data))
+#define bookkeeping_first_page_text ((const struct test_mode_text_line *)(bookkeeping_first_page_text_data))
 extern const void *bookkeeping_second_page_text_data;
-#define bookkeeping_second_page_text ((const uint8_t *)(bookkeeping_second_page_text_data))
+#define bookkeeping_second_page_text ((const struct test_mode_text_line *)(bookkeeping_second_page_text_data))
 extern const void *car_colour_names_data;
 #define car_colour_names ((const uint8_t *)(car_colour_names_data))
 extern const void *backup_data_clear_page_text_data;
-#define backup_data_clear_page_text ((const uint8_t *)(backup_data_clear_page_text_data))
+#define backup_data_clear_page_text ((const struct test_mode_text_line *)(backup_data_clear_page_text_data))
 extern const void *backup_data_clear_completed_text_data;
-#define backup_data_clear_completed_text ((const uint8_t *)(backup_data_clear_completed_text_data))
+#define backup_data_clear_completed_text ((const struct test_mode_text_line *)(backup_data_clear_completed_text_data))
 extern const void *eeprom_caution_text_data;
-#define eeprom_caution_text ((const uint8_t *)(eeprom_caution_text_data))
+#define eeprom_caution_text ((const struct test_mode_text_line *)(eeprom_caution_text_data))
 extern const void *test_mode_instructions_text_data;
-#define test_mode_instructions_text ((const uint8_t *)(test_mode_instructions_text_data))
+#define test_mode_instructions_text ((const struct test_mode_text_line *)(test_mode_instructions_text_data))
 extern const void *exit_prompt_text_data;
-#define exit_prompt_text ((const uint8_t *)(exit_prompt_text_data))
+#define exit_prompt_text ((const struct test_mode_text_line *)(exit_prompt_text_data))
 extern const void *continue_prompt_text_data;
-#define continue_prompt_text ((const uint8_t *)(continue_prompt_text_data))
+#define continue_prompt_text ((const struct test_mode_text_line *)(continue_prompt_text_data))
 extern const void *boot_palette_9e00_data;
 #define boot_palette_9e00 ((const struct palette_block *)(boot_palette_9e00_data))
 extern const void *black_background_palette_data;
@@ -6260,7 +6270,7 @@ struct world
 	struct screen_host screen_2;
 	struct unpack_request_host screen_1_unpack_queue[0x40];
 	struct unpack_request_host screen_2_unpack_queue[0x40];
-	const uint8_t *test_mode_prompt_text;
+	const struct test_mode_text_line *test_mode_prompt_text;
 	uint16_t *test_mode_blink_address;
 };
 extern struct world *world;
