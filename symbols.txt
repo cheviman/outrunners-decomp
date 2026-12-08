@@ -8795,6 +8795,7 @@ local player_car_check_car_hits 012577,01259C,0125A4,0125AC,0125B6,0125B9,0125D6
 local player_car_drive 00A41A R12 next_segment road_segment
 local player_car_drive 00A4C0 R12 next_segment road_segment   # ISDN: the race_copy's segment's next
 param player_car_drive R12 next_segment
+handback player_car_drive R11 segment_record road_segment   # the car's segment, moved on along the ring
 local player_car_place_on_road 0077CE R12 next_segment road_segment
 local player_car_place_view 00A696 R12 view_segment road_segment   # after the view's shift (the and.h #AFFF at 00A69B goes into the read of its y)
 local player_car_place_view 00A724 R12 far_segment road_segment   # twelve segments on

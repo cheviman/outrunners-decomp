@@ -287,7 +287,7 @@ void traffic_car_draw(uint16_t position_fraction)
 	window_segment = race->state.window_segment;
 	if ((int16_t)position < (int16_t)window_segment || (int16_t)window_segment <= (int16_t)seen_from)
 		return;
-	car_segment_record = pointer_to(address_of(&screen->road_segments[0]) + player_car->segment_offset);
+	car_segment_record = &screen->road_segments[player_car->segment_offset / 0x20u];
 	frame = car_segment_record->heading;
 	height_difference = car_segment_record->pitch;
 	segment_record = &screen->road_segments[(((uint32_t)(uint16_t)current_object->position << 5) & 0xFFFu) / 0x20u];

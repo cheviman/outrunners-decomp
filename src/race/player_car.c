@@ -37,13 +37,13 @@ void player_car_update(void)
 	uint32_t overflow = 0;
 	uint8_t crash_hit_sound = 0, dj_message = 0, frame_time = 0, tyre_noise = 0;
 	uint16_t grid_segment = 0, view_height_offset = 0;
-	uint32_t arrival_animation = 0, brake_index = 0, crash_animation = 0, distance_index = 0, grid_list = 0, grid_place = 0, grid_road_place = 0, hit_side = 0, impact = 0, model = 0, next_segment = 0, other_player = 0, other_slide = 0, other_weight = 0, other_x = 0, own_slide = 0, own_speed = 0, own_weight = 0, player_time = 0, road_x = 0, segment_fraction = 0, segment_length = 0, segment_record = 0, side_gap = 0, speed_difference = 0, speed_loss = 0;
+	uint32_t arrival_animation = 0, brake_index = 0, crash_animation = 0, distance_index = 0, grid_list = 0, grid_place = 0, grid_road_place = 0, hit_side = 0, impact = 0, model = 0, next_segment = 0, other_player = 0, other_slide = 0, other_weight = 0, other_x = 0, own_slide = 0, own_speed = 0, own_weight = 0, player_time = 0, road_x = 0, segment_fraction = 0, segment_length = 0, side_gap = 0, speed_difference = 0, speed_loss = 0;
 	const struct crash_entry *crash_entry = NULL;
 	const uint16_t *draw_distances = NULL;
 	const struct goal_stop *goal_stop = NULL;
 	struct object *hit_object = NULL, *object = NULL;
 	struct race *other_record = NULL;
-	struct road_segment *car_segment_record = NULL, *start_record = NULL;
+	struct road_segment *car_segment_record = NULL, *segment_record = NULL, *start_record = NULL;
 	const struct screen_view_default *screen_view_default = NULL;
 	uint8_t hit_guard = 0;
 	uint16_t timer = 0, timer_2 = 0, timer_3 = 0, timer_4 = 0;
@@ -282,13 +282,13 @@ void player_car_update(void)
 				set_tyre_noise(tyre_noise);
 				if (player_car->speed != 0u)
 				{
-					segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset);
-					player_car_drive(&segment_record, &next_segment, &road_x, &segment_fraction, &segment_length);
+					segment_record = &screen->road_segments[player_car->segment_offset / 0x20u];
+					player_car_drive(segment_record, &segment_record, &next_segment, &road_x, &segment_fraction, &segment_length);
 					player_car->wheel_effect_1 = 2u;
 					player_car->wheel_effect_2 = 2u;
 					player_car->wheel_effect_sides = 3u;
 					player_car->brake_lights = 2u;
-					player_car_place_view(pointer_to(segment_record), next_segment, road_x, segment_fraction, segment_length);
+					player_car_place_view(segment_record, next_segment, road_x, segment_fraction, segment_length);
 					player_car_move_view();
 					player_car_set_horizon();
 					player_car_publish();
@@ -308,9 +308,9 @@ void player_car_update(void)
 				current_object->player_car.timer = timer_4 - 1u;
 				if (timer_4 != 1u)
 				{
-					segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset);
-					player_car_drive(&segment_record, &next_segment, &road_x, &segment_fraction, &segment_length);
-					player_car_place_view(pointer_to(segment_record), next_segment, road_x, segment_fraction, segment_length);
+					segment_record = &screen->road_segments[player_car->segment_offset / 0x20u];
+					player_car_drive(segment_record, &segment_record, &next_segment, &road_x, &segment_fraction, &segment_length);
+					player_car_place_view(segment_record, next_segment, road_x, segment_fraction, segment_length);
 					player_car_move_view();
 					player_car_set_horizon();
 					player_car_publish();
@@ -322,9 +322,9 @@ void player_car_update(void)
 				}
 				current_object->player_car.step++;
 				screen->flags |= 0x10u;
-				segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset);
-				player_car_drive(&segment_record, &next_segment, &road_x, &segment_fraction, &segment_length);
-				player_car_place_view(pointer_to(segment_record), next_segment, road_x, segment_fraction, segment_length);
+				segment_record = &screen->road_segments[player_car->segment_offset / 0x20u];
+				player_car_drive(segment_record, &segment_record, &next_segment, &road_x, &segment_fraction, &segment_length);
+				player_car_place_view(segment_record, next_segment, road_x, segment_fraction, segment_length);
 				player_car_move_view();
 				player_car_set_horizon();
 				player_car_publish();
@@ -337,9 +337,9 @@ void player_car_update(void)
 				current_object->player_car.gas = 0u;
 				current_object->player_car.brake = 0x80u;
 				current_object->player_car.wheel = 0x80u;
-				segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset);
-				player_car_drive(&segment_record, &next_segment, &road_x, &segment_fraction, &segment_length);
-				player_car_place_view(pointer_to(segment_record), next_segment, road_x, segment_fraction, segment_length);
+				segment_record = &screen->road_segments[player_car->segment_offset / 0x20u];
+				player_car_drive(segment_record, &segment_record, &next_segment, &road_x, &segment_fraction, &segment_length);
+				player_car_place_view(segment_record, next_segment, road_x, segment_fraction, segment_length);
 				player_car_move_view();
 				player_car_set_horizon();
 				player_car_publish();
@@ -416,7 +416,7 @@ void player_car_update(void)
 		return;
 	case 1:
 		hit_object = pointer_to(LINKED(address_of(screen), current_object->player_car.hit_other));
-		car_segment_record = pointer_to(PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset));
+		car_segment_record = &screen->road_segments[player_car->segment_offset / 0x20u];
 		own_speed = current_object->player_car.speed;
 		impact = (uint32_t)(uint16_t)hit_object->traffic.speed << 8;
 		other_weight = hit_object->traffic.weight;
@@ -481,11 +481,12 @@ void player_car_update(void)
    player_car_engine_sound and player_car_animate; no wheel effects while it crashes (state 5). */
 void player_car_move(void)
 {
-	uint32_t next_segment = 0, road_x = 0, segment_fraction = 0, segment_length = 0, segment_record = 0;
+	uint32_t next_segment = 0, road_x = 0, segment_fraction = 0, segment_length = 0;
+	struct road_segment *segment_record = NULL;
 
-	segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset);
-	player_car_drive(&segment_record, &next_segment, &road_x, &segment_fraction, &segment_length);
-	player_car_place_view(pointer_to(segment_record), next_segment, road_x, segment_fraction, segment_length);
+	segment_record = &screen->road_segments[player_car->segment_offset / 0x20u];
+	player_car_drive(segment_record, &segment_record, &next_segment, &road_x, &segment_fraction, &segment_length);
+	player_car_place_view(segment_record, next_segment, road_x, segment_fraction, segment_length);
 	if (current_object->state == 5u)
 		player_car->wheel_effect_sides = 0u;
 	player_car_move_view();
@@ -805,17 +806,18 @@ void player_car_set_horizon(void)
    place, its world position (player_car_world_position) and the view behind it (player_car_place_view). */
 void player_car_place_on_road(void)
 {
-	uint32_t next_segment = 0, road_x = 0, segment_fraction = 0, segment_length = 0, segment_record = 0;
+	uint32_t road_x = 0, segment_fraction = 0, segment_length = 0;
+	struct road_segment *next_segment = NULL, *segment_record = NULL;
 
 	player_car->segment_fraction = 0u;
 	player_car->road_x = (uint16_t)current_object->player_car.world_x;
-	segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), player_car->segment_offset);
+	segment_record = &screen->road_segments[player_car->segment_offset / 0x20u];
 	road_x = (uint16_t)player_car->road_x;
 	segment_length = 0x80u;
 	segment_fraction = player_car->segment_fraction;
-	next_segment = (segment_record + 0x20u) & ~0x5000u;
-	player_car_world_position(pointer_to(segment_record), pointer_to(next_segment), road_x, segment_fraction, segment_length);
-	player_car_place_view(pointer_to(segment_record), next_segment, road_x, segment_fraction, segment_length);
+	next_segment = &screen->road_segments[(segment_record - screen->road_segments + 1) & 0x7Fu];
+	player_car_world_position(segment_record, next_segment, road_x, segment_fraction, segment_length);
+	player_car_place_view(segment_record, address_of(next_segment), road_x, segment_fraction, segment_length);
 }
 
 /* Ends what a hit was doing to the car: no sideways_push, speed_change, bounce, no hit pending (flags

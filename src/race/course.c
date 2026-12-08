@@ -53,7 +53,7 @@ void player_car_extend_course(void)
 	if (player_car->at_fork == 0u)
 	{
 		window_offset = player_car->window_offset;
-		host_of(player_car)->window_record = pointer_to(PAGE_ADD(address_of(&screen->road_segments[0]), window_offset));
+		host_of(player_car)->window_record = &screen->road_segments[window_offset / 0x20u];
 		player_car->build_end_offset = (window_offset + 0xD00u) & 0xFFFu;
 		if (player_car->build_offset != player_car->build_end_offset)
 		{
@@ -268,7 +268,7 @@ void player_car_build_segment(uint16_t ring_mask)
 	player_car->next_y = (int32_t)player_car->next_y >> 8;
 	player_car->next_z = player_car->next_z_fine;
 	player_car->next_z = (int32_t)player_car->next_z >> 8;
-	ring_segment = pointer_to(PAGE_ADD(address_of(&screen->road_segments[0]), player_car->build_offset));
+	ring_segment = &screen->road_segments[player_car->build_offset / 0x20u];
 	ring_segment->heading = (uint16_t)(player_car->heading_angle >> 16u);
 	ring_segment->pitch = (uint16_t)(player_car->pitch_angle >> 16u);
 	ring_segment->x = player_car->next_x;
@@ -342,8 +342,8 @@ void player_car_project_road(uint32_t *p_matrix_yx, uint32_t *p_matrix_yz)
 	near_limit = near_limit >> 1;
 	draw_distance = screen->draw_distance;
 	screen_top_y = (uint16_t)(0u - screen->sprite_origin_y);
-	ring_segment = pointer_to(address_of(screen) + 0x1FE0u + host_of(screen)->shown_view->window_offset);
-	projected_segment = pointer_to(address_of(&screen->road_segments[127].width));
+	ring_segment = &screen->road_segments[host_of(screen)->shown_view->window_offset / 0x20u] - 1;
+	projected_segment = &screen->projected_segments[-1];
 	segments_left = draw_distance >> 7;
 	screen->crest_count = 0u;
 	previous_y = 0x7FFFu;

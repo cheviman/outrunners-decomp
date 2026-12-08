@@ -185,9 +185,8 @@ void player_car_read_controls(void)
    finished) moves it along, passing segments (car window_segment, segment, segment_offset,
    window_offset, segment_progress, segment_fraction); then player_car_world_position. In ISDN mode
    (isdn_mode) the race record the link brings in gives all this. */
-void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint32_t *p_road_x, uint32_t *p_segment_fraction, uint32_t *p_segment_length)
+void player_car_drive(struct road_segment *segment_record, struct road_segment **p_segment_record, uint32_t *p_next_segment, uint32_t *p_road_x, uint32_t *p_segment_fraction, uint32_t *p_segment_length)
 {
-	uint32_t segment_record = *p_segment_record;
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0;
 	uint8_t tyre_noise = 0;
 	uint16_t catch_up_target = 0, half_width = 0, max_road_x = 0, min_road_x = 0, new_sideways_speed = 0, road_half_width = 0, segment_then_offset = 0, start_road_x = 0, window_segment = 0;
@@ -211,11 +210,11 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 	{
 		drag = (drag * drag) >> 16;
 		start_road_x = (uint16_t)player_car->road_x;
-		road_half_width = ROAD_SEGMENT(segment_record)->half_width;
+		road_half_width = segment_record->half_width;
 		half_width = car_handling->half_width;
 		drag = player_car_road_drag(drag, start_road_x, road_half_width, half_width, car_handling);
 	}
-	segment_pitch = ROAD_SEGMENT(segment_record)->pitch;
+	segment_pitch = segment_record->pitch;
 	host_of(screen)->race->state.segment_pitch = segment_pitch;
 	road_force = ((int32_t)sine_table[segment_pitch] >> 1) - (drag + 0x1800u);
 	gas = current_object->player_car.gas;
@@ -360,9 +359,9 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 		player_car->segment = segment_then_offset;
 		segment_then_offset = (segment_then_offset * 0x20u) & 0xFFFu;
 		player_car->segment_offset = segment_then_offset;
-		segment_record = PAGE_ADD(address_of(&screen->road_segments[0]), segment_then_offset);
-		next_segment = (segment_record + 0x20u) & ~0x5000u;
-		segment_length = ROAD_SEGMENT(segment_record)->heading;
+		segment_record = &screen->road_segments[segment_then_offset / 0x20u];
+		next_segment = (address_of(segment_record) + 0x20u) & ~0x5000u;
+		segment_length = segment_record->heading;
 		segment_length = (uint16_t)(segment_length - ROAD_SEGMENT(next_segment)->heading);
 		segment_length = sine_table[segment_length & 0xFFFu] * road_x;
 		carry = (segment_length >> 5) & 1u;
@@ -377,8 +376,8 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 		player_car->road_x = road_x;
 		for (;;)
 		{
-			next_segment = (segment_record + 0x20u) & ~0x5000u;
-			segment_length = ROAD_SEGMENT(segment_record)->heading;
+			next_segment = (address_of(segment_record) + 0x20u) & ~0x5000u;
+			segment_length = segment_record->heading;
 			segment_length = (uint16_t)(segment_length - ROAD_SEGMENT(next_segment)->heading);
 			segment_length = sine_table[segment_length & 0xFFFu] * road_x;
 			carry = (segment_length >> 5) & 1u;
@@ -386,13 +385,13 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 			if ((int32_t)segment_fraction < (int32_t)segment_length)
 				break;
 			segment_fraction -= segment_length;
-			segment_record = next_segment;
+			segment_record = pointer_to(next_segment);
 			player_car->window_segment++;
 			player_car->segment++;
 			player_car->window_offset += 0x20u;
-			player_car->window_offset &= 0xAFFFu;
+			player_car->window_offset &= 0xFFFu;
 			player_car->segment_offset += 0x20u;
-			player_car->segment_offset &= 0xAFFFu;
+			player_car->segment_offset &= 0xFFFu;
 		}
 		player_car->segment_progress = segment_fraction;
 		segment_fraction = (int32_t)segment_fraction >> 8;
@@ -401,32 +400,32 @@ void player_car_drive(uint32_t *p_segment_record, uint32_t *p_next_segment, uint
 	}
 	if (game->eeprom.settings.isdn_mode == 0u)
 	{
-		max_road_x = ROAD_SEGMENT(segment_record)->half_width;
+		max_road_x = segment_record->half_width;
 		min_road_x = (uint16_t)(0u - max_road_x);
 		max_road_x += 0x60u;
 		min_road_x -= 0x60u;
 		if ((int16_t)road_x < (int16_t)max_road_x)
 		{
 			if ((int16_t)min_road_x < (int16_t)road_x)
-				player_car_world_position(pointer_to(segment_record), pointer_to(next_segment), road_x, segment_fraction, segment_length);
+				player_car_world_position(segment_record, pointer_to(next_segment), road_x, segment_fraction, segment_length);
 			else
 			{
 				road_x = (road_x & ~0xFFFFu) | min_road_x;
 				player_car->road_x = road_x;
-				player_car_world_position(pointer_to(segment_record), pointer_to(next_segment), road_x, segment_fraction, segment_length);
+				player_car_world_position(segment_record, pointer_to(next_segment), road_x, segment_fraction, segment_length);
 			}
 		}
 		else
 		{
 			road_x = (road_x & ~0xFFFFu) | max_road_x;
 			player_car->road_x = road_x;
-			player_car_world_position(pointer_to(segment_record), pointer_to(next_segment), road_x, segment_fraction, segment_length);
+			player_car_world_position(segment_record, pointer_to(next_segment), road_x, segment_fraction, segment_length);
 		}
 	}
 	else
 	{
 		player_car->road_x = road_x;
-		player_car_world_position(pointer_to(segment_record), pointer_to(next_segment), road_x, segment_fraction, segment_length);
+		player_car_world_position(segment_record, pointer_to(next_segment), road_x, segment_fraction, segment_length);
 	}
 	*p_segment_record = segment_record;
 	*p_next_segment = next_segment;

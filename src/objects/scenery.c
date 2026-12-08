@@ -1873,7 +1873,7 @@ void fork_branch_draw(void)
 		current_object->flags_high = 0u;
 		return;
 	}
-	view_record = pointer_to(address_of(&screen->road_segments[127].width));
+	view_record = &screen->projected_segments[-1];
 	do
 	{
 		view_record++;

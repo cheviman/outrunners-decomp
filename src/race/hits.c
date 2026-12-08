@@ -3,7 +3,7 @@
  *    Description: the angles of a vector, the hit boxes and the checks of the car against the road's objects and the traffic
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -244,7 +244,7 @@ void road_row_hit_check(uint8_t hit_kind)
 			item_position = (uint16_t)(item_position + spacing);
 			segment_offset = (uint16_t)(segment_offset << 4);
 			item_hit_box = host_of(current_object)->road_row.hit_box;
-			item_across = (uint16_t)((uint32_t)current_object->side * ROAD_SEGMENT(address_of(&screen->road_segments[0]) + (segment_offset & 0x7FFu) * 2u)->half_width + current_object->x_offset);
+			item_across = (uint16_t)((uint32_t)current_object->side * screen->road_segments[(segment_offset & 0x7FFu) * 2u / 0x20u].half_width + current_object->x_offset);
 			item_along = (uint16_t)(((uint32_t)item_along << 7) + current_object->position_fraction);
 			along_distance = (uint16_t)item_along;
 			item_along += item_hit_box->along_start;
@@ -301,7 +301,7 @@ void road_row_pair_crash_check(void)
 			item_position = (uint16_t)(item_position + spacing);
 			segment_offset = (uint16_t)(segment_offset << 4);
 			item_hit_box = host_of(current_object)->road_row.hit_box;
-			item_across = (uint16_t)((uint32_t)current_object->side * ROAD_SEGMENT(address_of(&screen->road_segments[0]) + (segment_offset & 0x7FFu) * 2u)->half_width + current_object->x_offset);
+			item_across = (uint16_t)((uint32_t)current_object->side * screen->road_segments[(segment_offset & 0x7FFu) * 2u / 0x20u].half_width + current_object->x_offset);
 			item_along = (uint16_t)(((uint32_t)item_along << 7) + current_object->position_fraction);
 			along_distance = (uint16_t)item_along;
 			across_distance = (uint16_t)item_across;
@@ -365,7 +365,7 @@ void road_row_pair_crash_check_unflipped(void)
 			item_position = (uint16_t)(item_position + spacing);
 			segment_offset = (uint16_t)(segment_offset << 4);
 			item_hit_box = host_of(current_object)->road_row.hit_box;
-			item_across = (uint16_t)((uint32_t)current_object->side * ROAD_SEGMENT(address_of(&screen->road_segments[0]) + (segment_offset & 0x7FFu) * 2u)->half_width + current_object->x_offset);
+			item_across = (uint16_t)((uint32_t)current_object->side * screen->road_segments[(segment_offset & 0x7FFu) * 2u / 0x20u].half_width + current_object->x_offset);
 			item_along = (uint16_t)(((uint32_t)item_along << 7) + current_object->position_fraction);
 			along_distance = (uint16_t)item_along;
 			across_distance = (uint16_t)item_across;
@@ -486,7 +486,7 @@ uint32_t traffic_hit_check(void)
 	first_segment = car_hit_box->first_segment;
 	segment_offset = (uint16_t)(object_along << 4);
 	item_hit_box = host_of(current_object)->traffic.hit_box;
-	object_across = (uint16_t)((uint32_t)current_object->side * ROAD_SEGMENT(address_of(&screen->road_segments[0]) + (segment_offset & 0x7FFu) * 2u)->half_width + current_object->x_offset);
+	object_across = (uint16_t)((uint32_t)current_object->side * screen->road_segments[(segment_offset & 0x7FFu) * 2u / 0x20u].half_width + current_object->x_offset);
 	object_along = (uint16_t)(((object_along - first_segment) << 7) + current_object->position_fraction);
 	overlap_signs = ((object_across + item_hit_box->across_start - car_hit_box->across_end) ^ (object_across + item_hit_box->across_end - car_hit_box->across_start)) & ((object_along + item_hit_box->along_start - car_hit_box->along_end) ^ (object_along + item_hit_box->along_end - car_hit_box->along_start));
 	negative = overlap_signs >> 15;

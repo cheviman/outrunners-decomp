@@ -841,3 +841,19 @@ memory.BOARD_LINK_TABLES = {name: "text_layer" for name in (
     "game_assignments_cursor_cells", "game_assignments_exit_cell", "coin_assignments_cursor_cells",
     "coin_manual_cursor_cells", "coin_manual_exit_cell", "network_assignments_cursor_cells",
     "network_assignments_exit_cell", "backup_data_clear_cursor_cells", "backup_data_clear_no_cell")}
+
+# step 7, ring: the road's ring of segments
+# a segment's field read at the ring's start plus a number of bytes the code works out as whole segments (hits'
+# (segment_offset & 7FF) * 2, sprites' ring_offset & FFF), and the projected segment before the first, where
+# player_car_project_road's and scenery's walks start: by the segment's number
+memory.STATE_RING_RECORDS = True
+# the fields that hold a byte offset of a segment of the ring from its start (20 bytes a segment, 0 to FE0): every
+# store of them the code makes is proved but two, whose bound is the data's: player_car_update's start on the grid,
+# segment 10 + grid_segment_lists[racers - 1][place] (the lists' values are 0 to 7: segments 10 to 17), and
+# player_car_build_segment's build_offset, the next segment's address & ring_mask, which its three callers
+# (player_car_start_course, player_car_extend_course) pass as FFF. The blocks that clear the car and the views
+# (game_modes' set_halfwords of the car, memset of the views) put 0
+memory.STATE_RING_OFFSETS = {"car.segment_offset": ("road_segments", ("player_car_update",)),
+                             "car.window_offset": ("road_segments", ()),
+                             "car.build_offset": ("road_segments", ("player_car_build_segment",)),
+                             "view.window_offset": ("road_segments", ())}
