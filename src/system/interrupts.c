@@ -3,7 +3,7 @@
  *    Description: the interrupts: the VBLANK (the tasks, the mixer and scrolls, the test button, the sound requests, the lamps), the timers and the link
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -116,7 +116,7 @@ void vblank_update_mixer(void)
 	{
 		mixer = screen->mixer;
 		move_halfwords_at(mixer, address_of(&screen->mixer_values), 0x1Fu);
-		move_halfwords_at(mixer + 0x4Cu, address_of(screen) + 0x1ACu, 2u);
+		move_halfwords_at(mixer + 0x4Cu, address_of(&screen->mixer_values.last_registers[0]), 2u);
 	}
 	flags_2 = screen->flags;
 	screen->flags = flags_2 & ~8u;
@@ -124,9 +124,9 @@ void vblank_update_mixer(void)
 	{
 		mixer = screen->mixer;
 		memcpy(screen->mixer_values.registers, screen->mixer_defaults.registers, sizeof screen->mixer_values.registers);
-		move_halfwords(address_of(screen) + 0x1ACu, address_of(screen) + 0x1FCu, 2u);
+		memcpy(screen->mixer_values.last_registers, screen->mixer_defaults.last_registers, sizeof screen->mixer_values.last_registers);
 		move_halfwords_at(mixer, address_of(&screen->mixer_defaults), 0x1Fu);
-		move_halfwords_at(mixer + 0x4Cu, address_of(screen) + 0x1FCu, 2u);
+		move_halfwords_at(mixer + 0x4Cu, address_of(&screen->mixer_defaults.last_registers[0]), 2u);
 	}
 	if (screen->palette_upload_count != 0u)
 		upload_queued_palettes();

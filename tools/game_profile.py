@@ -911,3 +911,9 @@ memory.BOARD_STEP_MEMBERS = {"time_digit_step.cell_step": "text_layer"}
 memory.STATE_NUMBER_PLACES = True
 # step 7, views (round 2): a fill of the race record's part through screen's race, the link the C keeps
 memory.STATE_LINKED_COPIES = True
+# step 7, blocks (second round): the moves of bytes along an array of bytes of the state's through the pointer the C
+# keeps, and their ends as pointers of that kind
+memory.STRING_END_POINTERS = True
+# step 7, blocks (second round): the copies of halfwords into an array of the board's areas through a pointer the C
+# keeps as the loop of their values
+memory.KEPT_POINTER_COPIES = True

@@ -3125,7 +3125,8 @@ struct mixer_register_set
 {
 	uint16_t registers[0x1F];
 	uint16_t colour_offset_select;
-	uint8_t pad_40[0x10];
+	uint8_t pad_40[0xC];
+	uint16_t last_registers[0x2];
 };
 
 struct unpack_request
