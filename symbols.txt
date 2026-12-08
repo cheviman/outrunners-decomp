@@ -8779,11 +8779,12 @@ local player_car_drive 00A41A R12 next_segment road_segment
 local player_car_drive 00A4C0 R12 next_segment road_segment   # ISDN: the race_copy's segment's next
 param player_car_drive R12 next_segment
 handback player_car_drive R11 segment_record road_segment   # the car's segment, moved on along the ring
+handback player_car_drive R12 next_segment road_segment   # the segment after it, the next on the ring
 local player_car_place_on_road 0077CE R12 next_segment road_segment
 local player_car_place_view 00A696 R12 view_segment road_segment   # after the view's shift (the and.h #AFFF at 00A69B goes into the read of its y)
 local player_car_place_view 00A724 R12 far_segment road_segment   # twelve segments on
 local player_car_place_view 00A754 R12 far_segment road_segment   # twelve segments on from the next
-param player_car_place_view R12 view_segment
+param player_car_place_view R12 view_segment road_segment
 local player_car_update 00733E,00734F R12 next_segment   # what player_car_drive hands back, for player_car_place_view
 local player_car_move 0070F5 R12 next_segment
 # The race car's object in R12 (race_cars_start 0096B8 "mov.h R21, R12": the page from before, the low half the car's

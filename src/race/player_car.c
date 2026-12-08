@@ -3,7 +3,7 @@
  *    Description: the screen's car each frame: its place, the view, the rivals' warning, the crash physics
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -37,13 +37,13 @@ void player_car_update(void)
 	uint32_t overflow = 0;
 	uint8_t crash_hit_sound = 0, dj_message = 0, frame_time = 0, tyre_noise = 0;
 	uint16_t grid_segment = 0, view_height_offset = 0;
-	uint32_t arrival_animation = 0, brake_index = 0, crash_animation = 0, distance_index = 0, grid_list = 0, grid_place = 0, grid_road_place = 0, hit_side = 0, impact = 0, model = 0, next_segment = 0, other_player = 0, other_slide = 0, other_weight = 0, other_x = 0, own_slide = 0, own_speed = 0, own_weight = 0, player_time = 0, road_x = 0, segment_fraction = 0, segment_length = 0, side_gap = 0, speed_difference = 0, speed_loss = 0;
+	uint32_t arrival_animation = 0, brake_index = 0, crash_animation = 0, distance_index = 0, grid_list = 0, grid_place = 0, grid_road_place = 0, hit_side = 0, impact = 0, model = 0, other_player = 0, other_slide = 0, other_weight = 0, other_x = 0, own_slide = 0, own_speed = 0, own_weight = 0, player_time = 0, road_x = 0, segment_fraction = 0, segment_length = 0, side_gap = 0, speed_difference = 0, speed_loss = 0;
 	const struct crash_entry *crash_entry = NULL;
 	const uint16_t *draw_distances = NULL;
 	const struct goal_stop *goal_stop = NULL;
 	struct object *hit_object = NULL, *object = NULL;
 	struct race *other_record = NULL;
-	struct road_segment *car_segment_record = NULL, *segment_record = NULL, *start_record = NULL;
+	struct road_segment *car_segment_record = NULL, *next_segment = NULL, *segment_record = NULL, *start_record = NULL;
 	const struct screen_view_default *screen_view_default = NULL;
 	uint8_t hit_guard = 0;
 	uint16_t timer = 0, timer_2 = 0, timer_3 = 0, timer_4 = 0;
@@ -88,7 +88,7 @@ void player_car_update(void)
 			player_car->segment = grid_segment;
 			grid_segment = (uint16_t)(grid_segment * 0x20u);
 			player_car->segment_offset = grid_segment;
-			start_record = pointer_to(LINKED(address_of(start_record), (uint16_t)(address_of(start_record) + grid_segment)));
+			start_record = &screen->road_segments[grid_segment / 0x20u];
 			grid_road_place = grid_road_place_lists[grid_list][(int32_t)grid_place];
 			player_car->road_x = (uint16_t)grid_road_place;
 			player_car->segment_remaining = (uint16_t)(grid_road_place >> 16u);
@@ -481,8 +481,8 @@ void player_car_update(void)
    player_car_engine_sound and player_car_animate; no wheel effects while it crashes (state 5). */
 void player_car_move(void)
 {
-	uint32_t next_segment = 0, road_x = 0, segment_fraction = 0, segment_length = 0;
-	struct road_segment *segment_record = NULL;
+	uint32_t road_x = 0, segment_fraction = 0, segment_length = 0;
+	struct road_segment *next_segment = NULL, *segment_record = NULL;
 
 	segment_record = &screen->road_segments[player_car->segment_offset / 0x20u];
 	player_car_drive(segment_record, &segment_record, &next_segment, &road_x, &segment_fraction, &segment_length);
@@ -816,7 +816,7 @@ void player_car_place_on_road(void)
 	segment_fraction = player_car->segment_fraction;
 	next_segment = &screen->road_segments[(segment_record - screen->road_segments + 1) & 0x7Fu];
 	player_car_world_position(segment_record, next_segment, road_x, segment_fraction, segment_length);
-	player_car_place_view(segment_record, address_of(next_segment), road_x, segment_fraction, segment_length);
+	player_car_place_view(segment_record, next_segment, road_x, segment_fraction, segment_length);
 }
 
 /* Ends what a hit was doing to the car: no sideways_push, speed_change, bounce, no hit pending (flags

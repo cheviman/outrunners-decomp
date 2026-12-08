@@ -3,7 +3,7 @@
  *    Description: the course: its segments built ahead of the car, the road projected for the view
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -351,7 +351,7 @@ void player_car_project_road(uint32_t *p_matrix_yx, uint32_t *p_matrix_yz)
 	projection_pattern = segment_projection_pattern;
 	for (;;)
 	{
-		ring_segment = pointer_to((address_of(ring_segment) + 0x20u) & ~0x5000u);
+		ring_segment = &screen->road_segments[(ring_segment - screen->road_segments + 1) & 0x7Fu];
 		projected = projection_pattern[0];
 		projection_pattern++;
 		projected_segment++;

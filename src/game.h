@@ -3,7 +3,7 @@
  *    Description: prototypes of the game's functions and the addresses of the code it keeps in memory slots
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -575,9 +575,9 @@ void link_send_records(void);
 void player_car_load_gears(void);
 void player_car_build_torque_curves(void);
 void player_car_read_controls(void);
-void player_car_drive(struct road_segment *segment_record, struct road_segment **p_segment_record, uint32_t *p_next_segment, uint32_t *p_road_x, uint32_t *p_segment_fraction, uint32_t *p_segment_length);
+void player_car_drive(struct road_segment *segment_record, struct road_segment **p_segment_record, struct road_segment **p_next_segment, uint32_t *p_road_x, uint32_t *p_segment_fraction, uint32_t *p_segment_length);
 void player_car_world_position(struct road_segment *segment_record, struct road_segment *next_segment, uint32_t road_x, uint32_t segment_fraction, uint32_t segment_length);
-void player_car_place_view(struct road_segment *segment_record, uint32_t view_segment, uint32_t road_x, uint32_t segment_fraction, uint32_t segment_length);
+void player_car_place_view(struct road_segment *segment_record, struct road_segment *view_segment, uint32_t road_x, uint32_t segment_fraction, uint32_t segment_length);
 void player_car_engine(uint32_t road_force, uint32_t drive_force, uint32_t force, const struct car_handling *handling, uint32_t gear_ratio);
 void player_car_engine_wheelspin(uint32_t force, uint32_t top_speed, uint32_t gear_ratio);
 void player_car_engine_grip(uint32_t force, uint32_t top_speed, uint32_t gear_ratio);

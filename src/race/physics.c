@@ -3,7 +3,7 @@
  *    Description: the car's physics: the gears and torque curves, the controls, driving along the road, the engine, the road's drag and its edges, the wheels' effects
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -185,13 +185,14 @@ void player_car_read_controls(void)
    finished) moves it along, passing segments (car window_segment, segment, segment_offset,
    window_offset, segment_progress, segment_fraction); then player_car_world_position. In ISDN mode
    (isdn_mode) the race record the link brings in gives all this. */
-void player_car_drive(struct road_segment *segment_record, struct road_segment **p_segment_record, uint32_t *p_next_segment, uint32_t *p_road_x, uint32_t *p_segment_fraction, uint32_t *p_segment_length)
+void player_car_drive(struct road_segment *segment_record, struct road_segment **p_segment_record, struct road_segment **p_next_segment, uint32_t *p_road_x, uint32_t *p_segment_fraction, uint32_t *p_segment_length)
 {
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0;
 	uint8_t tyre_noise = 0;
 	uint16_t catch_up_target = 0, half_width = 0, max_road_x = 0, min_road_x = 0, new_sideways_speed = 0, road_half_width = 0, segment_then_offset = 0, start_road_x = 0, window_segment = 0;
-	uint32_t brake_force = 0, catch_up = 0, cornering = 0, drag = 0, drift = 0, drive_force = 0, forward_speed = 0, gas = 0, gear = 0, gear_ratio = 0, grip = 0, new_speed = 0, next_segment = 0, origin_x = 0, origin_z = 0, road_force = 0, road_x = 0, segment_fraction = 0, segment_length = 0, segment_pitch = 0, speed = 0, steering = 0, wheel = 0;
+	uint32_t brake_force = 0, catch_up = 0, cornering = 0, drag = 0, drift = 0, drive_force = 0, forward_speed = 0, gas = 0, gear = 0, gear_ratio = 0, grip = 0, new_speed = 0, origin_x = 0, origin_z = 0, road_force = 0, road_x = 0, segment_fraction = 0, segment_length = 0, segment_pitch = 0, speed = 0, steering = 0, wheel = 0;
 	const struct car_handling *car_handling = NULL;
+	struct road_segment *next_segment = NULL;
 	uint16_t *gear_curve = NULL;
 	uint16_t target_sideways_speed = 0, gap_to_ahead = 0, catch_up_change = 0;
 
@@ -360,9 +361,9 @@ void player_car_drive(struct road_segment *segment_record, struct road_segment *
 		segment_then_offset = (segment_then_offset * 0x20u) & 0xFFFu;
 		player_car->segment_offset = segment_then_offset;
 		segment_record = &screen->road_segments[segment_then_offset / 0x20u];
-		next_segment = (address_of(segment_record) + 0x20u) & ~0x5000u;
+		next_segment = &screen->road_segments[(segment_record - screen->road_segments + 1) & 0x7Fu];
 		segment_length = segment_record->heading;
-		segment_length = (uint16_t)(segment_length - ROAD_SEGMENT(next_segment)->heading);
+		segment_length = (uint16_t)(segment_length - next_segment->heading);
 		segment_length = sine_table[segment_length & 0xFFFu] * road_x;
 		carry = (segment_length >> 5) & 1u;
 		segment_length = (int32_t)(((int32_t)segment_length >> 6) + 0x8000u + carry) >> 8;
@@ -376,16 +377,16 @@ void player_car_drive(struct road_segment *segment_record, struct road_segment *
 		player_car->road_x = road_x;
 		for (;;)
 		{
-			next_segment = (address_of(segment_record) + 0x20u) & ~0x5000u;
+			next_segment = &screen->road_segments[(segment_record - screen->road_segments + 1) & 0x7Fu];
 			segment_length = segment_record->heading;
-			segment_length = (uint16_t)(segment_length - ROAD_SEGMENT(next_segment)->heading);
+			segment_length = (uint16_t)(segment_length - next_segment->heading);
 			segment_length = sine_table[segment_length & 0xFFFu] * road_x;
 			carry = (segment_length >> 5) & 1u;
 			segment_length = ((int32_t)segment_length >> 6) + 0x8000u + carry;
 			if ((int32_t)segment_fraction < (int32_t)segment_length)
 				break;
 			segment_fraction -= segment_length;
-			segment_record = pointer_to(next_segment);
+			segment_record = next_segment;
 			player_car->window_segment++;
 			player_car->segment++;
 			player_car->window_offset += 0x20u;
@@ -407,25 +408,25 @@ void player_car_drive(struct road_segment *segment_record, struct road_segment *
 		if ((int16_t)road_x < (int16_t)max_road_x)
 		{
 			if ((int16_t)min_road_x < (int16_t)road_x)
-				player_car_world_position(segment_record, pointer_to(next_segment), road_x, segment_fraction, segment_length);
+				player_car_world_position(segment_record, next_segment, road_x, segment_fraction, segment_length);
 			else
 			{
 				road_x = (road_x & ~0xFFFFu) | min_road_x;
 				player_car->road_x = road_x;
-				player_car_world_position(segment_record, pointer_to(next_segment), road_x, segment_fraction, segment_length);
+				player_car_world_position(segment_record, next_segment, road_x, segment_fraction, segment_length);
 			}
 		}
 		else
 		{
 			road_x = (road_x & ~0xFFFFu) | max_road_x;
 			player_car->road_x = road_x;
-			player_car_world_position(segment_record, pointer_to(next_segment), road_x, segment_fraction, segment_length);
+			player_car_world_position(segment_record, next_segment, road_x, segment_fraction, segment_length);
 		}
 	}
 	else
 	{
 		player_car->road_x = road_x;
-		player_car_world_position(segment_record, pointer_to(next_segment), road_x, segment_fraction, segment_length);
+		player_car_world_position(segment_record, next_segment, road_x, segment_fraction, segment_length);
 	}
 	*p_segment_record = segment_record;
 	*p_next_segment = next_segment;
@@ -496,7 +497,7 @@ void player_car_world_position(struct road_segment *segment_record, struct road_
    segments on (vector_angles: car view_yaw the yaw, road_pitch the road's pitch; car view_pitch the
    pitch with the view's tilt), the eye screen eye_distance back from the target along those angles
    (angles_to_offset) in car view_x-28. */
-void player_car_place_view(struct road_segment *segment_record, uint32_t view_segment, uint32_t road_x, uint32_t segment_fraction, uint32_t segment_length)
+void player_car_place_view(struct road_segment *segment_record, struct road_segment *view_segment, uint32_t road_x, uint32_t segment_fraction, uint32_t segment_length)
 {
 	uint16_t pitch_here = 0, tilt = 0;
 	uint32_t eye_distance = 0, eye_x = 0, eye_y = 0, eye_z = 0, far_z = 0, near_x = 0, near_y = 0, near_z = 0, offset_x = 0, offset_y = 0, offset_z = 0, pitch = 0, quadrant_yaw = 0, segment_heading = 0, segment_pitch = 0, segment_remaining = 0, shift_offset = 0, view_shift = 0, yaw = 0, yaw_here = 0;
@@ -509,11 +510,8 @@ void player_car_place_view(struct road_segment *segment_record, uint32_t view_se
 		view_shift = 0xFFFFFF40u;
 	view_shift = view_shift + (int16_t)player_car->view_shift_intro + (int16_t)player_car->view_shift_nod;
 	shift_offset = ((int32_t)view_shift >> 2) & ~0x1Fu;
-	segment_record = pointer_to(address_of(segment_record) + shift_offset);
-	segment_record = pointer_to(LINKED(address_of(segment_record), (uint16_t)(address_of(segment_record) | 0x2000u)));
-	segment_record = pointer_to(LINKED(address_of(segment_record), address_of(segment_record) & 0xAFFFu));
-	view_segment += shift_offset;
-	view_segment = LINKED(view_segment, (uint16_t)(view_segment | 0x2000u));
+	segment_record = &screen->road_segments[(segment_record - screen->road_segments + shift_offset / 0x20u) & 0x7Fu];
+	view_segment = &screen->road_segments[(view_segment - screen->road_segments + shift_offset / 0x20u) & 0x7Fu];
 	segment_fraction += view_shift & 0x7Fu;
 	offset_y = 0u;
 	offset_x = (road_x + (int16_t)player_car->view_side) << 7;
@@ -524,8 +522,8 @@ void player_car_place_view(struct road_segment *segment_record, uint32_t view_se
 	current_object->player_car.view_target_x = ((int32_t)(offset_x * 2u) >> 8) + segment_record->x;
 	current_object->player_car.view_target_z = ((int32_t)(offset_z * 2u) >> 8) + segment_record->z;
 	segment_remaining = segment_length - segment_fraction;
-	current_object->player_car.view_target_y = divide_s32(ROAD_SEGMENT(LINKED(view_segment, view_segment & 0xAFFFu))->y * segment_fraction + segment_record->y * segment_remaining, segment_length) + (int16_t)player_car->view_rise;
-	far_segment = pointer_to((address_of(segment_record) + 0x180u) & ~0x5000u);
+	current_object->player_car.view_target_y = divide_s32(view_segment->y * segment_fraction + segment_record->y * segment_remaining, segment_length) + (int16_t)player_car->view_rise;
+	far_segment = &screen->road_segments[(segment_record - screen->road_segments + 12) & 0x7Fu];
 	pitch = far_segment->x;
 	yaw = far_segment->y;
 	far_z = far_segment->z;
@@ -533,8 +531,8 @@ void player_car_place_view(struct road_segment *segment_record, uint32_t view_se
 	near_y = segment_record->y;
 	near_z = segment_record->z;
 	vector_angles(far_z, near_x, near_y, near_z, &pitch, &yaw);
-	segment_record = pointer_to((address_of(segment_record) + 0x20u) & ~0x5000u);
-	far_segment = pointer_to((address_of(segment_record) + 0x180u) & ~0x5000u);
+	segment_record = &screen->road_segments[(segment_record - screen->road_segments + 1) & 0x7Fu];
+	far_segment = &screen->road_segments[(segment_record - screen->road_segments + 12) & 0x7Fu];
 	pitch_here = (uint16_t)pitch;
 	yaw_here = yaw;
 	pitch = far_segment->x;

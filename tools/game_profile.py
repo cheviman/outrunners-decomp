@@ -882,3 +882,18 @@ memory.SCRATCH_THROUGH_PARAMS = True
 # step 7, context: the colour a text cell keeps in its high byte while the code writes characters into its low one, a
 # constant on every way there, written as the constant (0x6600u | now_testing[0])
 memory.KEPT_CONSTANT_BITS = True
+# step 7, ring, second round: player_car_drive's next segment, a result it does not take, handed back through its
+# pointer (p_next_segment) as a pointer to the ring's segment (symbols.txt's handback line)
+memory.RESULT_HANDBACKS = True
+# the car's segment and the next proved inside the ring through the drive's walk of it: copies, the ring's wrap of
+# itself, the offset masked within the ring and player_car_drive's parameter, which every call passes so proved
+memory.STATE_RING_WALKS = True
+# player_car_place_view moves the car's segment and the next back by the view's shift, (view_shift >> 2) & ~1F,
+# view_shift = clamp(view_shift_rival + view_shift_lift, -C0, 30) + view_shift_intro + view_shift_nod: the intro
+# starts at FA60 (-5A0) with view_pitch_intro F0 (player_car_update) and race_opening takes it up by 12 while it
+# takes the pitch down by 3 to 3, 50 steps, to 0; player_car_nod keeps the nod in -100..18. So the shift is -1E0 to 0,
+# 0 to 15 segments back, and the ring's own bits (| 2000, & AFFF of the low half) bring it back to the ring
+memory.STATE_RING_SHIFTS = {"player_car_place_view": 0x200}
+# player_car_update's start on the grid, the ring's first segment moved in its page by the offset it stores as the
+# car's segment_offset (the evidence's: segments 10 to 17): that segment
+memory.STATE_RING_EVIDENCE_PLACES = True
