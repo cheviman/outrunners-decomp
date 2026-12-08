@@ -4205,8 +4205,8 @@ struct car_select_tilemap_setup
 	uint16_t *scroll_y_address;
 	uint16_t *second_scroll_x_address;
 	uint16_t *second_scroll_y_address;
-	uint32_t rowscroll_address;
-	uint32_t rowselect_address;
+	uint16_t *rowscroll_address;
+	uint16_t *rowselect_address;
 	const struct background_setup *background;
 	uint16_t video_register_bits;
 };
@@ -4384,8 +4384,8 @@ struct road_surface_layer_setup
 	uint8_t *tile_bank_address;
 	uint16_t *page_register;
 	uint16_t *mixer_address;
-	uint32_t line_scroll_table;
-	uint32_t line_select_table;
+	uint16_t *line_scroll_table;
+	uint16_t *line_select_table;
 };
 
 struct race_background_layer_setup
@@ -4806,7 +4806,7 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define TILEMAP_BANKS(address) ((struct tilemap_banks *)ram(address))
 #define FADE_OBJECTS(address) ((uint32_t *)ram(address))
 #define STRETCH_ENDS(address) ((uint16_t *)ram(address))
-#define LINE_SELECTS(address) ((uint16_t *)board(address))
+#define LINE_TABLE_VALUES(address) ((uint16_t *)board(address))
 #define CHIP_TEST_RESULTS(address) ((uint8_t *)ram(address))
 #define PROGRAM_HALFWORDS(address) ((const uint16_t *)data_at(address))
 #define ANALOG_POSITIONS(address) ((uint8_t *)ram(address))
@@ -4819,7 +4819,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define NAME_LETTERS(address) ((uint8_t *)ram(address))
 #define ITEM_PLACE_WORDS(address) ((uint16_t *)ram(address))
 #define ROAD_POINTS(address) ((uint16_t *)ram(address))
-#define LINE_SCROLL_VALUES(address) ((uint16_t *)board(address))
 #define TILE_PAGE_PLACES(address) ((uint32_t *)ram(address))
 #define ROAD_PAGE_TABLE_BYTES(address) ((uint8_t *)ram(address))
 #define TILES_CHANGE_FLAGS(address) ((uint8_t *)ram(address))
@@ -5478,7 +5477,9 @@ struct video_ram
 		{
 			uint8_t pad_to_text_layer_font[0x18000];
 			uint16_t text_layer_font[0x1800];
-			uint8_t pad_to_text_layer[0x4000];
+			uint8_t pad_to_line_tables[0x1000];
+			uint16_t line_tables[0x1000];
+			uint8_t pad_to_text_layer[0x1000];
 			uint16_t text_layer[0x780];
 		};
 	};
@@ -5496,6 +5497,7 @@ _Static_assert(sizeof(struct video_ram) == 0x20000, "struct video_ram is the boa
 _Static_assert(offsetof(struct video_ram, text_layer) == 0x1F000, "text_layer at its place in the board's memory");
 _Static_assert(offsetof(struct video_ram, text_layer_font) == 0x18000, "text_layer_font at its place in the board's memory");
 _Static_assert(offsetof(struct video_ram, ram_words) == 0x0, "ram_words at its place in the board's memory");
+_Static_assert(offsetof(struct video_ram, line_tables) == 0x1C000, "line_tables at its place in the board's memory");
 extern struct video_ram *video;
 
 /* the host part of a struct race_car_rider, a view of race_car's ROM fields at its driver and passenger
@@ -5597,7 +5599,8 @@ union object_host
 		const void *unused_0[0x26];
 		uint16_t *scroll_x_address;
 		uint16_t *scroll_y_address;
-		const void *unused_28[0x2];
+		uint16_t *rowscroll_address;
+		uint16_t *rowselect_address;
 		uint16_t *second_scroll_x_address;
 		uint16_t *second_scroll_y_address;
 	} car_select;
@@ -5856,6 +5859,10 @@ union object_host
 	{
 		const void *unused_0[0x15];
 		uint16_t *page_register;
+		uint16_t *line_scroll_table;
+		uint16_t *line_select_table;
+		const void *unused_18[0x5];
+		uint16_t *skipped_scroll_place;
 	} road_surface;
 	struct
 	{

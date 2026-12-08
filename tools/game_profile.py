@@ -1011,3 +1011,18 @@ memory.REGISTER_HALVES = frozenset((("song_title_show", 3), ("road_row_pair_draw
 # step 7, context (fourth round): a long loaded and its low half written right after as one write of the two halves
 # (player_car_check_rivals' position and gaps: segment << 16 | the fraction << 9)
 memory.LOAD_HALF_MERGES = frozenset(("player_car_check_rivals",))
+# step 7, ring (fifth round): the tilemaps' line tables in the video RAM (31C000-31DFFF: four pages of a line scroll
+# and a line select table each) as one array of its words, which the road and the car select write through pointers
+# into it: the set-ups' whole addresses the loader's pointers (memory.BOARD_LINK_ADDRESSES), the objects' fields host
+# pointers (memory.OBJECT_BOARD_FIELDS)
+memory.BOARD_BLOCKS += ((0x31C000, "line_tables", "line_table_values", 0x1000),)
+memory.BOARD_LINK_ADDRESSES = True
+memory.BOARD_LINK_MEMBERS.update({"road_surface_layer_setup.line_scroll_table": "line_tables",
+                                  "road_surface_layer_setup.line_select_table": "line_tables",
+                                  "car_select_tilemap_setup.rowscroll_address": "line_tables",
+                                  "car_select_tilemap_setup.rowselect_address": "line_tables"})
+memory.BOARD_MOVED_POINTERS = True
+memory.OBJECT_BOARD_FIELDS = True
+memory.RAM_FIELDS |= frozenset(("object.road_surface.line_scroll_table", "object.road_surface.line_select_table",
+                                "object.road_surface.skipped_scroll_place",
+                                "object.car_select.rowscroll_address", "object.car_select.rowselect_address"))

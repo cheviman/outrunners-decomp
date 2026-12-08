@@ -2088,8 +2088,8 @@ static const rom_record_member car_select_tilemap_setup_members[] =
 	{ 0x04u, offsetof(struct car_select_tilemap_setup, scroll_y_address), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x08u, offsetof(struct car_select_tilemap_setup, second_scroll_x_address), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x0Cu, offsetof(struct car_select_tilemap_setup, second_scroll_y_address), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x10u, offsetof(struct car_select_tilemap_setup, rowscroll_address), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x14u, offsetof(struct car_select_tilemap_setup, rowselect_address), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x10u, offsetof(struct car_select_tilemap_setup, rowscroll_address), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, 0x0031C000u, 0x0031DFFEu },
+	{ 0x14u, offsetof(struct car_select_tilemap_setup, rowselect_address), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, 0x0031C000u, 0x0031DFFEu },
 	{ 0x18u, offsetof(struct car_select_tilemap_setup, background), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_background_setup },
 	{ 0x1Cu, offsetof(struct car_select_tilemap_setup, video_register_bits), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
 };
@@ -2305,8 +2305,8 @@ static const rom_record_member road_surface_layer_setup_members[] =
 	{ 0x0Cu, offsetof(struct road_surface_layer_setup, tile_bank_address), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x10u, offsetof(struct road_surface_layer_setup, page_register), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x14u, offsetof(struct road_surface_layer_setup, mixer_address), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x18u, offsetof(struct road_surface_layer_setup, line_scroll_table), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x1Cu, offsetof(struct road_surface_layer_setup, line_select_table), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x18u, offsetof(struct road_surface_layer_setup, line_scroll_table), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, 0x0031C000u, 0x0031DFFEu },
+	{ 0x1Cu, offsetof(struct road_surface_layer_setup, line_select_table), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, 0x0031C000u, 0x0031DFFEu },
 };
 
 static const rom_record_member route_map_registers_members[] =

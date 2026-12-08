@@ -761,6 +761,8 @@ static void object_project(struct object *object, const union object_host *host)
 	case OBJECT_FAMILY_car_select:
 		object->car_select.scroll_x_address = ram_link_address(host->car_select.scroll_x_address, object->car_select.scroll_x_address);
 		object->car_select.scroll_y_address = ram_link_address(host->car_select.scroll_y_address, object->car_select.scroll_y_address);
+		object->car_select.rowscroll_address = ram_link_address(host->car_select.rowscroll_address, object->car_select.rowscroll_address);
+		object->car_select.rowselect_address = ram_link_address(host->car_select.rowselect_address, object->car_select.rowselect_address);
 		object->car_select.second_scroll_x_address = ram_link_address(host->car_select.second_scroll_x_address, object->car_select.second_scroll_x_address);
 		object->car_select.second_scroll_y_address = ram_link_address(host->car_select.second_scroll_y_address, object->car_select.second_scroll_y_address);
 		break;
@@ -911,6 +913,9 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_road_surface:
 		object->road_surface.page_register = ram_link_address(host->road_surface.page_register, object->road_surface.page_register);
+		object->road_surface.line_scroll_table = ram_link_address(host->road_surface.line_scroll_table, object->road_surface.line_scroll_table);
+		object->road_surface.line_select_table = ram_link_address(host->road_surface.line_select_table, object->road_surface.line_select_table);
+		object->road_surface.skipped_scroll_place = ram_link_address(host->road_surface.skipped_scroll_place, object->road_surface.skipped_scroll_place);
 		break;
 	case OBJECT_FAMILY_road_tiles_change:
 		object->road_tiles_change.road = ram_link_address(host->road_tiles_change.road, object->road_tiles_change.road);
@@ -1123,6 +1128,8 @@ static void object_unproject(const struct object *object, union object_host *hos
 	case OBJECT_FAMILY_car_select:
 		host->car_select.scroll_x_address = ram_link(object->car_select.scroll_x_address);
 		host->car_select.scroll_y_address = ram_link(object->car_select.scroll_y_address);
+		host->car_select.rowscroll_address = board_array_link(object->car_select.rowscroll_address, video->line_tables, sizeof video->line_tables);
+		host->car_select.rowselect_address = board_array_link(object->car_select.rowselect_address, video->line_tables, sizeof video->line_tables);
 		host->car_select.second_scroll_x_address = ram_link(object->car_select.second_scroll_x_address);
 		host->car_select.second_scroll_y_address = ram_link(object->car_select.second_scroll_y_address);
 		break;
@@ -1275,6 +1282,9 @@ static void object_unproject(const struct object *object, union object_host *hos
 		break;
 	case OBJECT_FAMILY_road_surface:
 		host->road_surface.page_register = ram_link(object->road_surface.page_register);
+		host->road_surface.line_scroll_table = board_array_link(object->road_surface.line_scroll_table, video->line_tables, sizeof video->line_tables);
+		host->road_surface.line_select_table = board_array_link(object->road_surface.line_select_table, video->line_tables, sizeof video->line_tables);
+		host->road_surface.skipped_scroll_place = board_array_link(object->road_surface.skipped_scroll_place, video->line_tables, sizeof video->line_tables);
 		break;
 	case OBJECT_FAMILY_road_tiles_change:
 		host->road_tiles_change.road = ram_link(object->road_tiles_change.road);
@@ -1466,8 +1476,14 @@ static void spare_object_project(struct object *object, const union object_host 
 		object->road_tiles_change.flag = linked.road_tiles_change.flag;
 	if (host->road_surface.page_register != NULL)
 		object->road_surface.page_register = linked.road_surface.page_register;
+	if (host->road_surface.line_scroll_table != NULL)
+		object->road_surface.line_scroll_table = linked.road_surface.line_scroll_table;
+	if (host->road_surface.line_select_table != NULL)
+		object->road_surface.line_select_table = linked.road_surface.line_select_table;
 	if (host->flashing_scenery.hit_box != NULL)
 		object->flashing_scenery.hit_box = linked.flashing_scenery.hit_box;
+	if (host->road_surface.skipped_scroll_place != NULL)
+		object->road_surface.skipped_scroll_place = linked.road_surface.skipped_scroll_place;
 	if (host->backdrop.data != NULL)
 		object->backdrop.data = linked.backdrop.data;
 	if (host->goal_actor.step != NULL)
@@ -1484,10 +1500,10 @@ static void spare_object_project(struct object *object, const union object_host 
 		object->car_select.scroll_x_address = linked.car_select.scroll_x_address;
 	if (host->car_select.scroll_y_address != NULL)
 		object->car_select.scroll_y_address = linked.car_select.scroll_y_address;
-	if (host->race_car.passenger_places != NULL)
-		object->race_car.passenger_places = linked.race_car.passenger_places;
-	if (host->ranking_background.cleared_scroll_y_address != NULL)
-		object->ranking_background.cleared_scroll_y_address = linked.ranking_background.cleared_scroll_y_address;
+	if (host->car_select.rowscroll_address != NULL)
+		object->car_select.rowscroll_address = linked.car_select.rowscroll_address;
+	if (host->car_select.rowselect_address != NULL)
+		object->car_select.rowselect_address = linked.car_select.rowselect_address;
 	if (host->car_select.second_scroll_x_address != NULL)
 		object->car_select.second_scroll_x_address = linked.car_select.second_scroll_x_address;
 	if (host->car_select.second_scroll_y_address != NULL)
@@ -1628,6 +1644,10 @@ void object_sync_field(const struct object *object, const void *place)
 			host->car_select.scroll_x_address = ram_link(object->car_select.scroll_x_address);
 		if (slot == offsetof(struct object, car_select.scroll_y_address) / 4u)
 			host->car_select.scroll_y_address = ram_link(object->car_select.scroll_y_address);
+		if (slot == offsetof(struct object, car_select.rowscroll_address) / 4u)
+			host->car_select.rowscroll_address = board_array_link(object->car_select.rowscroll_address, video->line_tables, sizeof video->line_tables);
+		if (slot == offsetof(struct object, car_select.rowselect_address) / 4u)
+			host->car_select.rowselect_address = board_array_link(object->car_select.rowselect_address, video->line_tables, sizeof video->line_tables);
 		if (slot == offsetof(struct object, car_select.second_scroll_x_address) / 4u)
 			host->car_select.second_scroll_x_address = ram_link(object->car_select.second_scroll_x_address);
 		if (slot == offsetof(struct object, car_select.second_scroll_y_address) / 4u)
@@ -1859,6 +1879,12 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_road_surface:
 		if (slot == offsetof(struct object, road_surface.page_register) / 4u)
 			host->road_surface.page_register = ram_link(object->road_surface.page_register);
+		if (slot == offsetof(struct object, road_surface.line_scroll_table) / 4u)
+			host->road_surface.line_scroll_table = board_array_link(object->road_surface.line_scroll_table, video->line_tables, sizeof video->line_tables);
+		if (slot == offsetof(struct object, road_surface.line_select_table) / 4u)
+			host->road_surface.line_select_table = board_array_link(object->road_surface.line_select_table, video->line_tables, sizeof video->line_tables);
+		if (slot == offsetof(struct object, road_surface.skipped_scroll_place) / 4u)
+			host->road_surface.skipped_scroll_place = board_array_link(object->road_surface.skipped_scroll_place, video->line_tables, sizeof video->line_tables);
 		break;
 	case OBJECT_FAMILY_road_tiles_change:
 		if (slot == offsetof(struct object, road_tiles_change.road) / 4u)
