@@ -147,15 +147,16 @@ uint16_t reset_tile_layers(void)
    the bitmap and the line tables. */
 void clear_video_ram(void)
 {
-	uint32_t block = 0, block_halfwords = 0, blocks_left = 0;
+	uint32_t block_halfwords = 0, blocks_left = 0;
+	uint16_t *block = NULL;
 
-	block = 0x300000u;
+	block = &video->ram_words[0];
 	blocks_left = 0x1FFu;
 	block_halfwords = 0x80u;
 	do
 	{
-		set_halfwords(block, block_halfwords, 0u);
-		block += 0x100u;
+		fill_halfwords(block, block_halfwords, 0u);
+		block += 128;
 		blocks_left--;
 	} while (blocks_left != 0u);
 }

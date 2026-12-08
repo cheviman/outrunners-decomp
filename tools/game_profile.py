@@ -972,3 +972,11 @@ memory.RAM_FIELDS |= frozenset(("object.race_car.spray_2_effect", "object.race_c
 memory.STATE_VIEW_LINKS = True
 # (and the address of the race record's wheel effect, in the record's state, by its path: &record->state.wheel_effect_2)
 memory.STATE_NESTED_ELEMENTS = True
+# step 7, cells (fourth round): the EEPROM's 64 words read and written by their number (the EEPROM's word), where the
+# walks kept a pointer into the settings (memory.V70_ORDER_INDEXES)
+memory.V70_ORDER_INDEXES = {"eeprom_read_settings": "word", "eeprom_write_settings": "word"}
+# the video RAM by its 16-bit words below the registers (300000-31FEFF), one array of the two views of its memory: the
+# bitmap layer the unused kanji text viewer draws on (kanji_text_viewer_draw_quarter: 100 bytes a row) where the
+# tile pages, the text layer's font and the text layer are when the tilemaps are on (the members that share its bytes,
+# a union: a place in one of them is that member's), which clear_video_ram clears whole
+memory.BOARD_BLOCKS += ((0x300000, "ram_words", "video_ram_words", 0xFF80),)

@@ -4859,7 +4859,7 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define BACKED_UP_SETTING(address) ((struct backed_up_setting *)ram(address))
 #define COURSE_RECORD_ENTRY(address) ((struct course_record_entry *)ram(address))
 #define COURSE_RECORD_COPY(address) ((struct course_record_copy *)ram(address))
-#define BITMAP_LAYER_WORDS(address) ((uint16_t *)board(address))
+#define VIDEO_RAM_WORDS(address) ((uint16_t *)board(address))
 
 /* the program ROM's tables of records, by name: name[i].field */
 extern const void *signature_text_data;
@@ -5471,10 +5471,17 @@ extern struct sprite_ram *sprites;
 #pragma pack(push, 1)
 struct video_ram
 {
-	uint8_t pad_300000[0x18000];
-	uint16_t text_layer_font[0x1800];
-	uint8_t pad_31B000[0x4000];
-	uint16_t text_layer[0x780];
+	union
+	{
+		uint16_t ram_words[0xFF80];
+		struct
+		{
+			uint8_t pad_to_text_layer_font[0x18000];
+			uint16_t text_layer_font[0x1800];
+			uint8_t pad_to_text_layer[0x4000];
+			uint16_t text_layer[0x780];
+		};
+	};
 	uint16_t video_control;
 	uint8_t pad_31FF02[0x2];
 	BYTE_LANES(uint8_t pad_31FF04;, uint8_t video_line_control_high;)
@@ -5488,6 +5495,7 @@ struct video_ram
 _Static_assert(sizeof(struct video_ram) == 0x20000, "struct video_ram is the board's memory");
 _Static_assert(offsetof(struct video_ram, text_layer) == 0x1F000, "text_layer at its place in the board's memory");
 _Static_assert(offsetof(struct video_ram, text_layer_font) == 0x18000, "text_layer_font at its place in the board's memory");
+_Static_assert(offsetof(struct video_ram, ram_words) == 0x0, "ram_words at its place in the board's memory");
 extern struct video_ram *video;
 
 /* the host part of a struct race_car_rider, a view of race_car's ROM fields at its driver and passenger
@@ -6277,8 +6285,8 @@ void host_set_unpack_request(struct unpack_request *unpack_request, const uint8_
 #define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host, struct race_car_rider *: race_car_rider_host, const struct race_car_rider *: race_car_rider_host, struct race_car_spray *: race_car_spray_host, const struct race_car_spray *: race_car_spray_host, struct depth_list *: depth_list_host, const struct depth_list *: depth_list_host, struct car *: car_host, const struct car *: car_host, struct object_area *: object_area_host, const struct object_area *: object_area_host, struct palette_upload *: palette_upload_host, const struct palette_upload *: palette_upload_host, struct screen *: screen_host, const struct screen *: screen_host, struct unpack_request *: unpack_request_host, const struct unpack_request *: unpack_request_host)(record)
 void host_sync_at(uint32_t address);
 
-uint16_t eeprom_contents_halfword(const struct eeprom_contents *record, const void *place);
-void eeprom_contents_set_halfword(struct eeprom_contents *record, const void *place, uint16_t value);
+uint16_t eeprom_contents_halfword(const struct eeprom_contents *record, uint32_t number);
+void eeprom_contents_set_halfword(struct eeprom_contents *record, uint32_t number, uint16_t value);
 uint8_t eeprom_contents_byte(const struct eeprom_contents *record, const void *place);
 uint16_t crc16_eeprom_contents(const struct eeprom_contents *record, const void *data, uint32_t byte_count);
 

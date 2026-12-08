@@ -727,9 +727,9 @@ void clear_race_state(void);
 
 /* scenes/kanji_text_viewer.c: a viewer of kanji texts nothing starts (unused) */
 void kanji_text_viewer_update(void);
-void kanji_text_viewer_draw_line(const int16_t *text, uint32_t place, uint32_t *p_text_ended, const int16_t **p_text);
-uint32_t kanji_text_viewer_draw_character(uint32_t place, const uint8_t *rows);
-void kanji_text_viewer_draw_quarter(const uint8_t *rows, uint32_t *p_bitmap_place, const uint8_t **p_next_rows);
+void kanji_text_viewer_draw_line(const int16_t *text, uint16_t *place, uint32_t *p_text_ended, const int16_t **p_text);
+uint16_t *kanji_text_viewer_draw_character(uint16_t *place, const uint8_t *rows);
+void kanji_text_viewer_draw_quarter(uint16_t *bitmap_place, const uint8_t *rows, uint16_t **p_next_bitmap_place, const uint8_t **p_next_rows);
 const uint8_t *kanji_text_viewer_character_address(uint32_t character);
 void kanji_text_viewer_draw_number(uint16_t *cell, uint16_t number);
 
