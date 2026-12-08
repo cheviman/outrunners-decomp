@@ -19,7 +19,7 @@ void player_car_start_course(void)
 	uint16_t ring_mask = 0, width_code = 0;
 	const struct course_entry *entry = NULL;
 
-	set_halfwords(address_of(&screen->road_segments[0]), 0x200u, 0u);
+	memset(&screen->road_segments[0], 0, 0x400u);
 	entry = stage_courses[screen->first_stage];
 	host_of(player_car)->course_entry = entry;
 	width_code = entry->next->width_code;

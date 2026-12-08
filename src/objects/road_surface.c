@@ -183,7 +183,7 @@ void road_surface_start(void)
 	current_object->road_surface.last_segment = 0u;
 	current_object->road_surface.first_tiles_flag = 0u;
 	current_object->road_surface.second_tiles_flag = 0u;
-	copy_table(address_of(&current_object->parameter), road_surface_page_words, 0x3Cu);
+	memcpy(&current_object->road_surface.page_table[0], road_surface_page_words, 0x3Cu);
 	palettes = stage_road_palettes[screen->first_stage];
 	host_of(screen)->road_palette_fades = palettes->road_fades;
 	palette_list = palettes->palettes;

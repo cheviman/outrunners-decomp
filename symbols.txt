@@ -70,7 +70,7 @@ register R32  stack_pointer      # SP, in the functions whose stack stays in mem
 # brings in (21E000) and the stacks.
 # Times are in the task's frames: each task runs every other video frame, 30 a second
 struct object 100
-struct car 200
+struct car 300     # the screen's car block (1000-12FF of the screen's): clear_race_state clears its 300 bytes from player_car (180 halfwords), the 100 after its fields with them
 struct screen 6000
 # The screen's race progress (330-48F), which clear_race_state clears at once: the stages and passes counted, the route, the leader, the checkpoints' orders and times
 struct race_progress 160

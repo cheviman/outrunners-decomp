@@ -3033,7 +3033,7 @@ struct car
 	uint8_t time_up;
 	uint8_t at_goal;
 	uint8_t race_over;
-	uint8_t pad_183[0x7D];
+	uint8_t pad_183[0x17D];
 };
 
 struct race_progress
@@ -3347,7 +3347,6 @@ struct screen
 	uint8_t traffic_count;
 	uint8_t pad_FA9[0x57];
 	struct car car;
-	uint8_t pad_1200[0x100];
 	uint16_t torque_curve_forces[0x600];
 	uint8_t crest_count;
 	uint8_t pad_1F01[0xF];
@@ -4533,7 +4532,7 @@ enum rom_record_kind
 };
 
 _Static_assert(sizeof(struct object) == 0x100, "struct object has the size of the game's blocks");
-_Static_assert(sizeof(struct car) == 0x200, "struct car has the size of the game's blocks");
+_Static_assert(sizeof(struct car) == 0x300, "struct car has the size of the game's blocks");
 _Static_assert(sizeof(struct screen) == 0x6000, "struct screen has the size of the game's blocks");
 _Static_assert(offsetof(struct screen, mixer_values) == 0x160, "mixer_values at its place in struct screen");
 _Static_assert(offsetof(struct screen, mixer_defaults) == 0x1B0, "mixer_defaults at its place in struct screen");

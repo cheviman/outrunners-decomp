@@ -37,7 +37,7 @@ BINARY = "orunners"                             # its executables: orunners_game
 GUARD = "ORUNNERS"                           # the generated headers' include guards: ORUNNERS_GAME_H...
 
 # the program's structures, registers and variables (decompiler/pointers.py, memory.py, signatures.py)
-pointers.STRUCTS = {"object": 0x100, "car": 0x200, "screen": 0x6000, "object_area": 0x8000}
+pointers.STRUCTS = {"object": 0x100, "car": 0x300, "screen": 0x6000, "object_area": 0x8000}
 pointers.VARIABLES = 0x20E000
 pointers.PLAYERS = (0, 0, 0)
 pointers.CONTEXT_KINDS = {20: ("object", 0), 23: ("car", 0), 25: ("screen", 0)}
@@ -54,7 +54,7 @@ pointers.DEVICE_AREAS = ((0x500000, 0x500010), (0x600000, 0x700000), (0x801000, 
                          (0xC00000, 0xD00010), (0xD80000, 0xD80010), (0xE00000, 0xE00010), (0xE80000, 0xE80004))
 pointers.BASE_KINDS = {0x208000: ("screen", 0), 0x218000: ("screen", 0)}
 pointers.PAGE_LINK_KINDS = {"screen": ("object", 0)}
-pointers.NESTED = {"screen": ((0x1000, 0x200, "car"),)
+pointers.NESTED = {"screen": ((0x1000, 0x300, "car"),)
                   + tuple((0x2000 + 0x20 * n, 0x20, "road_segment") for n in range(128)),    # the course's ring
                    "object_area": ((0x100, 0x100, "object"), (0x200, 0x100, "object_list"),
                                    (0x300, 0x100, "object_list"))
@@ -841,3 +841,8 @@ memory.BOARD_LINK_TABLES = {name: "text_layer" for name in (
     "game_assignments_cursor_cells", "game_assignments_exit_cell", "coin_assignments_cursor_cells",
     "coin_manual_cursor_cells", "coin_manual_exit_cell", "network_assignments_cursor_cells",
     "network_assignments_exit_cell", "backup_data_clear_cursor_cells", "backup_data_clear_no_cell")}
+# step 7, blocks: the fills with 0 of whole values of an array of the state's, and of the screen's car, which the C
+# makes the host part of again after it (car_sync), as memset
+memory.TYPED_ZERO_SLICES = True
+# step 7, blocks: the tables of the program's data copied into an array of an object's family as memcpy
+memory.TYPED_ARRAY_COPIES = True
