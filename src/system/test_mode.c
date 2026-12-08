@@ -2345,24 +2345,24 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours,
 		description++;
 		if ((int8_t)description_byte <= 0)
 			break;
-		colours = (colours & ~0xFFFFu) | 0x6400u;
+		colours = 0x6400u;
 		cell = line_cell;
 		line_text = coin_assignments_line_text;
 		do
 		{
 			cell[0] = colours;
-			colours = (colours & ~0xFFu) | line_text[0];
+			colours = 0x6400u | line_text[0];
 			line_text++;
 			cell++;
 		} while ((uint8_t)colours != 0u);
 		cell = line_cell;
-		colours = (colours & ~0xFFFFu) | 0x6464u;
+		colours = COIN_ASSIGNMENT_COUNT_COLOURS;
 		digit_count = 1u;
 		plural_offset = 6u;
 		test_mode_draw_count(description_byte, digit_count, plural_offset, cell, &colours, &cell);
 		cell = line_cell + 8;
 		credits = description[0];
-		colours = (colours & ~0xFFFFu) | 0x6464u;
+		colours = COIN_ASSIGNMENT_COUNT_COLOURS;
 		digit_count = 1u;
 		plural_offset = 8u;
 		description++;
@@ -2517,7 +2517,7 @@ void test_mode_coin_assignments_manual_run(void)
    fraction characters. */
 uint16_t test_mode_coin_assignments_manual_draw(uint32_t item_count)
 {
-	uint32_t bonus_rest = 0, coins_for_bonus = 0, coins_for_credit = 0, counted_coins = 0, credits = 0, digit_count = 0, leftover_coins = 0, multiplier = 0, numerator = 0, plural_offset = 0, rows_left = 0, shown_bonus = 0, shown_multiplier = 0, toward_bonus = 0;
+	uint32_t bonus_rest = 0, coins_for_bonus = 0, coins_for_credit = 0, colours = 0, counted_coins = 0, credits = 0, digit_count = 0, leftover_coins = 0, multiplier = 0, numerator = 0, plural_offset = 0, rows_left = 0, shown_bonus = 0, shown_multiplier = 0, toward_bonus = 0;
 	const uint8_t *text = NULL;
 	uint16_t *cell = NULL;
 	uint32_t saved_leftover_coins = 0;
@@ -2525,7 +2525,7 @@ uint16_t test_mode_coin_assignments_manual_draw(uint32_t item_count)
 	current.settings = &game->eeprom;
 	cell = &video->text_layer[TEXT_CELL(23, 8)];
 	coins_for_credit = game->eeprom.settings.coins_per_credit;
-	item_count = (item_count & ~0xFFFFu) | 0x6464u;
+	item_count = (item_count & ~0xFFFFu) | COIN_ASSIGNMENT_COUNT_COLOURS;
 	digit_count = 1u;
 	plural_offset = 6u;
 	test_mode_draw_count(coins_for_credit, digit_count, plural_offset, cell, &item_count, &cell);
@@ -2533,9 +2533,9 @@ uint16_t test_mode_coin_assignments_manual_draw(uint32_t item_count)
 	if ((int8_t)shown_bonus > 0)
 	{
 		cell = &video->text_layer[TEXT_CELL(15, 10)];
-		item_count = 0x64u;
+		colours = 0x64u;
 		digit_count = 1u;
-		test_mode_draw_number(digit_count, cell, &shown_bonus, &item_count, &cell);
+		test_mode_draw_number(digit_count, cell, &shown_bonus, &colours, &cell);
 		text = bonus_adder_text;
 		test_mode_draw_texts((uint16_t)shown_bonus, text);
 	}
@@ -2551,10 +2551,10 @@ uint16_t test_mode_coin_assignments_manual_draw(uint32_t item_count)
 	}
 	cell = &video->text_layer[TEXT_CELL(32, 12)];
 	shown_multiplier = game->eeprom.settings.first_chute_multiplier;
-	item_count = (item_count & ~0xFFFFu) | 0x6464u;
+	colours = COIN_ASSIGNMENT_COUNT_COLOURS;
 	digit_count = 1u;
 	plural_offset = 6u;
-	test_mode_draw_count(shown_multiplier, digit_count, plural_offset, cell, &item_count, &cell);
+	test_mode_draw_count(shown_multiplier, digit_count, plural_offset, cell, &colours, &cell);
 	cell = &video->text_layer[TEXT_CELL(2, 15)];
 	coins_for_credit = game->eeprom.settings.coins_per_credit;
 	coins_for_bonus = (int8_t)game->eeprom.settings.bonus_adder;
@@ -3002,39 +3002,39 @@ uint16_t test_mode_bookkeeping_draw_totals(void)
 	test_mode_draw_number(digit_count, cell, &coins_b, &colours, &cell);
 	cell = &video->text_layer[TEXT_CELL(25, 7)];
 	total_coins = coin_sum;
-	colours = (colours & ~0xFFFFu) | 0x646Au;
+	colours = 0x646Au;
 	digit_count = 6u;
 	plural_offset = 0xFFFFFFFEu;
 	test_mode_draw_count(total_coins, digit_count, plural_offset, cell, &colours, &cell);
 	cell = &video->text_layer[TEXT_CELL(26, 9)];
 	coin_credits = shared->bookkeeping[bookkeeping_coin_credits];
 	credit_sum = coin_credits;
-	colours = (colours & ~0xFFFFu) | 0x646Au;
+	colours = 0x646Au;
 	digit_count = 5u;
 	plural_offset = 0xFFFFFFFDu;
 	test_mode_draw_count(coin_credits, digit_count, plural_offset, cell, &colours, &cell);
 	cell = &video->text_layer[TEXT_CELL(26, 10)];
 	service_credits = shared->bookkeeping[bookkeeping_service_credits];
 	credit_sum += service_credits;
-	colours = (colours & ~0xFFFFu) | 0x646Au;
+	colours = 0x646Au;
 	digit_count = 5u;
 	plural_offset = 0xFFFFFFFDu;
 	test_mode_draw_count(service_credits, digit_count, plural_offset, cell, &colours, &cell);
 	cell = &video->text_layer[TEXT_CELL(25, 11)];
 	total_credits = credit_sum;
-	colours = (colours & ~0xFFFFu) | 0x646Au;
+	colours = 0x646Au;
 	digit_count = 6u;
 	plural_offset = 0xFFFFFFFEu;
 	test_mode_draw_count(total_credits, digit_count, plural_offset, cell, &colours, &cell);
 	cell = &video->text_layer[TEXT_CELL(26, 13)];
 	games_a = shared->bookkeeping[bookkeeping_games_a];
-	colours = (colours & ~0xFFFFu) | 0x646Au;
+	colours = 0x646Au;
 	digit_count = 5u;
 	plural_offset = 0xFFFFFFFDu;
 	test_mode_draw_count(games_a, digit_count, plural_offset, cell, &colours, &cell);
 	cell = &video->text_layer[TEXT_CELL(26, 14)];
 	games_b = shared->bookkeeping[bookkeeping_games_b];
-	colours = (colours & ~0xFFFFu) | 0x646Au;
+	colours = 0x646Au;
 	digit_count = 5u;
 	plural_offset = 0xFFFFFFFDu;
 	test_mode_draw_count(games_b, digit_count, plural_offset, cell, &colours, &cell);
@@ -3632,7 +3632,7 @@ void test_mode_draw_number(uint32_t digit_count, uint16_t *cell, uint32_t *p_num
 	{
 		digit = 0u;
 		divux_pair(0xAu, p_number, &digit);
-		digit = (digit & ~0xFFFFu) | (uint16_t)(digit + zero_character);
+		digit = (uint16_t)(digit + zero_character);
 		cell--;
 		cell[0] = digit;
 		if (*p_number == 0u)

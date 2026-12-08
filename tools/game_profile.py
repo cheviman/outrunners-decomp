@@ -917,3 +917,9 @@ memory.STRING_END_POINTERS = True
 # step 7, blocks (second round): the copies of halfwords into an array of the board's areas through a pointer the C
 # keeps as the loop of their values
 memory.KEPT_POINTER_COPIES = True
+# step 7, context (second round): a remainder of a division by a constant is below the divisor (the test mode's digits
+# a halfword, and the colours handed back with them)
+memory.DIVISION_REMAINDERS = True
+# step 7, context (second round): what a function puts in R12 or R14 and reads itself, a local of its own (the
+# global gets the same value where it writes it)
+memory.SCRATCH_OWN_WEBS = True

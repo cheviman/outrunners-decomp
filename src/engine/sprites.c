@@ -3,7 +3,7 @@
  *    Description: drawing an object: its draw modes, its sprites from its animation's frame, the rows of sprites along the road
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -18,9 +18,9 @@
    field 38; then links it into the depth list of layer 3C (screen + 5000). */
 uint16_t draw_object(uint32_t leftover_then_layer)
 {
-	uint32_t draw_mode = 0, layer_head = 0, left_caller = 0;
+	uint32_t draw_mode = 0, entry_link = 0, layer_head = 0, left_caller = 0;
 	struct depth_list *depth_list = NULL;
-	uint16_t *sprite_entry = NULL;
+	uint16_t *next_entry = NULL, *sprite_entry = NULL;
 
 	if ((current_object->flags & 2u) != 0u)
 		return leftover_then_layer;
@@ -74,16 +74,17 @@ uint16_t draw_object(uint32_t leftover_then_layer)
 	depth_list = &screen->depth_layers[leftover_then_layer];
 	if (depth_list->head == 0u)
 		host_of(depth_list)->tail = sprite_entry;
-	r12 = address_of(host_of(screen)->sprite_list_last) + 0x10u;
+	next_entry = host_of(screen)->sprite_list_last + 8;
 	layer_head = depth_list->head;
 	sprite_entry[0] = (uint16_t)layer_head;
 	sprite_entry[1] = (uint16_t)(layer_head >> 16u);
 	sprite_entry[6144] = (uint16_t)(layer_head + 0x300u);
 	sprite_entry[6145] = 0u;
 	host_of(screen)->sprite_list_last = sprite_entry;
-	r12 = r12 >> 4;
-	r12 = r12 | 0x8000u;
-	depth_list->head = r12;
+	entry_link = address_of(next_entry) >> 4;
+	entry_link = entry_link | 0x8000u;
+	r12 = entry_link;
+	depth_list->head = entry_link;
 	screen->sprite_groups++;
 	return leftover_then_layer;
 }
@@ -96,7 +97,7 @@ uint16_t draw_object(uint32_t leftover_then_layer)
 void draw_object_between_segments(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t **p_sprite_entry, uint32_t *p_left_caller)
 {
 	uint32_t near_weight = 0, next_scale = 0, next_x = 0, next_y = 0, position = 0, position_fraction = 0, projected_offset = 0, scale = 0, x = 0, y = 0;
-	struct projected_segment *projected_segment = NULL;
+	struct projected_segment *next_segment = NULL, *projected_segment = NULL;
 	uint16_t window_segment = 0, segment = 0;
 
 	position = (uint16_t)current_object->position;
@@ -111,8 +112,9 @@ void draw_object_between_segments(uint16_t *sprite_entry, uint32_t *p_leftover, 
 		if (scale != 0u)
 		{
 			projected_offset = (uint16_t)(projected_offset + 0x10u);
-			r12 = address_of(&screen->projected_segments[0]) + projected_offset;
-			next_scale = (int16_t)PROJECTED_SEGMENT(r12)->scale;
+			next_segment = &screen->projected_segments[projected_offset / 0x10u];
+			r12 = address_of(next_segment);
+			next_scale = (int16_t)next_segment->scale;
 			if (next_scale != 0u)
 			{
 				x = (int32_t)(current_object->x_offset * scale) >> 12;
@@ -121,9 +123,9 @@ void draw_object_between_segments(uint16_t *sprite_entry, uint32_t *p_leftover, 
 				next_y = (int32_t)(current_object->y_offset * next_scale) >> 12;
 				position_fraction = current_object->position_fraction;
 				near_weight = (uint16_t)(0x80u - position_fraction);
-				next_x = ((next_x & ~0xFFFFu) | (uint16_t)(next_x + PROJECTED_SEGMENT(r12)->x)) * position_fraction;
+				next_x = ((next_x & ~0xFFFFu) | (uint16_t)(next_x + next_segment->x)) * position_fraction;
 				x = (int32_t)(((x & ~0xFFFFu) | (uint16_t)(x + projected_segment->x)) * near_weight + next_x) >> 7;
-				next_y = ((next_y & ~0xFFFFu) | (uint16_t)(next_y + PROJECTED_SEGMENT(r12)->y)) * position_fraction;
+				next_y = ((next_y & ~0xFFFFu) | (uint16_t)(next_y + next_segment->y)) * position_fraction;
 				y = (int32_t)(((y & ~0xFFFFu) | (uint16_t)(y + projected_segment->y)) * near_weight + next_y) >> 7;
 				scale = (scale * next_x + next_scale * next_y) >> 7;
 				*p_leftover = x;
@@ -145,7 +147,7 @@ void draw_object_from_road_edge(uint16_t *sprite_entry, uint32_t *p_leftover, ui
 {
 	uint16_t y = 0;
 	uint32_t near_weight = 0, next_scale = 0, position = 0, position_fraction = 0, projected_offset = 0, ring_offset = 0, scale = 0, x = 0;
-	struct projected_segment *projected_segment = NULL;
+	struct projected_segment *next_segment = NULL, *projected_segment = NULL;
 	uint16_t window_segment = 0, segment = 0;
 
 	position = (uint16_t)current_object->position;
@@ -161,16 +163,17 @@ void draw_object_from_road_edge(uint16_t *sprite_entry, uint32_t *p_leftover, ui
 		if (scale != 0u)
 		{
 			projected_offset = (uint16_t)(projected_offset + 0x10u);
-			r12 = address_of(&screen->projected_segments[0]) + projected_offset;
-			next_scale = (int16_t)PROJECTED_SEGMENT(r12)->scale;
+			next_segment = &screen->projected_segments[projected_offset / 0x10u];
+			r12 = address_of(next_segment);
+			next_scale = (int16_t)next_segment->scale;
 			if (next_scale != 0u)
 			{
 				ring_offset = (uint16_t)(ring_offset << 5);
 				position_fraction = current_object->position_fraction;
 				near_weight = (uint16_t)(0x80u - position_fraction);
 				x = current_object->x_offset + (uint32_t)screen->road_segments[(ring_offset & 0xFFFu) / 0x20u].half_width * current_object->side;
-				x = (int32_t)((int16_t)(((int32_t)(x * scale) >> 12) + projected_segment->x) * near_weight + (int16_t)(((int32_t)(x * next_scale) >> 12) + PROJECTED_SEGMENT(r12)->x) * position_fraction) >> 7;
-				y = (uint16_t)((int32_t)((int16_t)projected_segment->y * near_weight + (int16_t)PROJECTED_SEGMENT(r12)->y * position_fraction) >> 7);
+				x = (int32_t)((int16_t)(((int32_t)(x * scale) >> 12) + projected_segment->x) * near_weight + (int16_t)(((int32_t)(x * next_scale) >> 12) + next_segment->x) * position_fraction) >> 7;
+				y = (uint16_t)((int32_t)((int16_t)projected_segment->y * near_weight + (int16_t)next_segment->y * position_fraction) >> 7);
 				scale = (scale * near_weight + next_scale * position_fraction) >> 7;
 				*p_leftover = x;
 				*p_sprite_entry = sprite_entry;
@@ -188,7 +191,7 @@ void draw_object_from_road_edge_unshifted(uint16_t *sprite_entry, uint32_t *p_le
 {
 	uint16_t y = 0;
 	uint32_t near_weight = 0, next_scale = 0, position = 0, position_fraction = 0, projected_offset = 0, ring_offset = 0, scale = 0, x = 0;
-	struct projected_segment *projected_segment = NULL;
+	struct projected_segment *next_segment = NULL, *projected_segment = NULL;
 	uint16_t window_segment = 0, segment = 0;
 
 	position = (uint16_t)current_object->position;
@@ -204,16 +207,17 @@ void draw_object_from_road_edge_unshifted(uint16_t *sprite_entry, uint32_t *p_le
 		if (scale != 0u)
 		{
 			projected_offset = (uint16_t)(projected_offset + 0x10u);
-			r12 = address_of(&screen->projected_segments[0]) + projected_offset;
-			next_scale = (int16_t)PROJECTED_SEGMENT(r12)->scale;
+			next_segment = &screen->projected_segments[projected_offset / 0x10u];
+			r12 = address_of(next_segment);
+			next_scale = (int16_t)next_segment->scale;
 			if (next_scale != 0u)
 			{
 				ring_offset = (uint16_t)(ring_offset << 5);
 				position_fraction = current_object->position_fraction;
 				near_weight = (uint16_t)(0x80u - position_fraction);
 				x = current_object->x_offset + (uint32_t)screen->road_segments[(ring_offset & 0xFFFu) / 0x20u].half_width * current_object->side;
-				x = (int32_t)((int16_t)(((int32_t)(x * scale) >> 12) + projected_segment->x) * near_weight + (int16_t)(((int32_t)(x * next_scale) >> 12) + PROJECTED_SEGMENT(r12)->x) * position_fraction) >> 7;
-				y = (uint16_t)((int32_t)((int16_t)projected_segment->y * near_weight + (int16_t)PROJECTED_SEGMENT(r12)->y * position_fraction) >> 7);
+				x = (int32_t)((int16_t)(((int32_t)(x * scale) >> 12) + projected_segment->x) * near_weight + (int16_t)(((int32_t)(x * next_scale) >> 12) + next_segment->x) * position_fraction) >> 7;
+				y = (uint16_t)((int32_t)((int16_t)projected_segment->y * near_weight + (int16_t)next_segment->y * position_fraction) >> 7);
 				scale = (int32_t)(scale * near_weight + next_scale * position_fraction) >> 11;
 				*p_leftover = x;
 				*p_sprite_entry = sprite_entry;
@@ -232,7 +236,7 @@ void draw_object_from_road_edge_doubled(uint16_t *sprite_entry, uint32_t *p_left
 {
 	uint16_t y = 0;
 	uint32_t near_weight = 0, next_scale = 0, position = 0, position_fraction = 0, projected_offset = 0, ring_offset = 0, scale = 0, x = 0;
-	struct projected_segment *projected_segment = NULL;
+	struct projected_segment *next_segment = NULL, *projected_segment = NULL;
 	uint16_t window_segment = 0, segment = 0;
 
 	position = (uint16_t)current_object->position;
@@ -248,16 +252,17 @@ void draw_object_from_road_edge_doubled(uint16_t *sprite_entry, uint32_t *p_left
 		if (scale != 0u)
 		{
 			projected_offset = (uint16_t)(projected_offset + 0x10u);
-			r12 = address_of(&screen->projected_segments[0]) + projected_offset;
-			next_scale = (int16_t)PROJECTED_SEGMENT(r12)->scale;
+			next_segment = &screen->projected_segments[projected_offset / 0x10u];
+			r12 = address_of(next_segment);
+			next_scale = (int16_t)next_segment->scale;
 			if (next_scale != 0u)
 			{
 				ring_offset = (uint16_t)(ring_offset << 5);
 				position_fraction = current_object->position_fraction;
 				near_weight = (uint16_t)(0x80u - position_fraction);
 				x = current_object->x_offset + (uint32_t)screen->road_segments[(ring_offset & 0xFFFu) / 0x20u].half_width * current_object->side;
-				x = (int32_t)((int16_t)(((int32_t)(x * scale) >> 12) + projected_segment->x) * near_weight + (int16_t)(((int32_t)(x * next_scale) >> 12) + PROJECTED_SEGMENT(r12)->x) * position_fraction) >> 7;
-				y = (uint16_t)((int32_t)((int16_t)projected_segment->y * near_weight + (int16_t)PROJECTED_SEGMENT(r12)->y * position_fraction) >> 7);
+				x = (int32_t)((int16_t)(((int32_t)(x * scale) >> 12) + projected_segment->x) * near_weight + (int16_t)(((int32_t)(x * next_scale) >> 12) + next_segment->x) * position_fraction) >> 7;
+				y = (uint16_t)((int32_t)((int16_t)projected_segment->y * near_weight + (int16_t)next_segment->y * position_fraction) >> 7);
 				scale = (int32_t)(scale * near_weight + next_scale * position_fraction) >> 10;
 				*p_leftover = x;
 				*p_sprite_entry = sprite_entry;
