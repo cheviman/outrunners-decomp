@@ -1024,3 +1024,8 @@ memory.SCRATCH_QUIET_INTERRUPTS = frozenset((12, 14))
 # (noise_report.SOUND_BUS_ROUTINES, refused once something calls it)
 SOUND_BUS_ROUTINES = {"read_table_word": "nothing calls it (SOUND_TABLE_READERS reads each table by name in its "
                                          "caller); it reads the table by its address, as the original does"}
+# step 7, context (fifth round): partial_writes counts too a register's two halves the C keeps as one value (two
+# variables joined, lo | (uint32_t)hi << 16, and a value's halves swapped in place, the rot #16), what
+# memory.REGISTER_HALVES leaves where a split register is handed on whole and what no split took
+# (noise_report.PARTIAL_WRITE_HALVES)
+PARTIAL_WRITE_HALVES = True
