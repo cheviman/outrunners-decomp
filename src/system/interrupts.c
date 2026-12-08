@@ -109,7 +109,8 @@ void vblank_update_mixer(void)
 	if ((screen->flags & 1u) != 0u)
 	{
 		step_screen_fade();
-		move_halfwords_at(screen->mixer + 0x3Eu, address_of(&screen->mixer_values.colour_offset_select), 7u);
+		copy_values_at(screen->mixer + 0x3Eu, &screen->mixer_values.colour_offset_select, 1u);
+		copy_values_at(screen->mixer + 0x40u, &screen->mixer_values.colour_offsets[0], 6u);
 	}
 	flags = screen->flags;
 	screen->flags = flags & ~4u;

@@ -960,3 +960,13 @@ memory.COPIES_INTO_DEVICES = True
 # step 7, context (third round): road_tiles_change_update's page, read from its slot into R12 for the string move,
 # a local of its own: the slots' walk tests nothing, it is no list's walk
 memory.SCRATCH_UNTESTED_WALKS = True
+# step 7, views (round 4): step_screen_fade's register at screen + 19F (a byte of colour_offset_select), moved on
+# to the colour offsets after it: the offsets' place (memory.FOLDED_STEP_PLACES)
+memory.FOLDED_STEP_PLACES = frozenset(("step_screen_fade",))
+# step 7, views (round 4): the name entry's letters and time through name_entry_lcd's link, in the name_entry
+# family's view (memory.LINKED_FAMILY_PLACES, memory.TYPED_SLICE_MOVES)
+memory.LINKED_FAMILY_PLACES = True
+memory.TYPED_SLICE_MOVES = True
+# step 7, views (round 4): the vertical blank's copy of colour_offset_select and the colour offsets into the mixer,
+# member by member (memory.MEMBER_DEVICE_COPIES)
+memory.MEMBER_DEVICE_COPIES = True
