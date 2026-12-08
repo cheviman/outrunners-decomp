@@ -1515,9 +1515,18 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			break;
 		case ROM_MEMBER_BOARD:
 			/* (the low half of the address of a halfword of the board's, in the page the descriptor says: the pointer
-			   to it; none for 0, a list's end) */
+			   to it; none for 0, a list's end, or for the member's closing value where it has one) */
 			memcpy(&distance, holder->data + at, sizeof(distance));
-			pointer = distance ? (const void *)board(member->page | distance) : NULL;
+			if (member->closing && distance != member->closing
+			    && (distance < member->first || distance > member->last || (distance - member->first) % 2))
+			{
+				/* (a member with a closing value: none of its array's halfwords, BOARD_LINK_CLOSINGS) */
+				snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets' link at %06X is in no array of the board's",
+				         (unsigned)(holder->address + at));
+				return 0;
+			}
+			pointer = (member->closing ? distance == member->closing : distance == 0) ? NULL
+			          : (const void *)board(member->page | distance);
 			memcpy(into, &pointer, sizeof(pointer));
 			break;
 		case ROM_MEMBER_BOARD_STEP:
@@ -1537,6 +1546,165 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 	return 1;
 }
 
+/* The records of a kind of values closed by 0 (rom_record_kind's 'closed') that follow each other in a piece, from one
+   a link or a table leads to, laid out one after another as the piece has them: each its struct (packed) and its
+   values with their 0, so that the place past a record's 0 is the record that follows. Up to a record whose first
+   member holds its closing value (a list's FFFF: a record of that member alone, which ends the stream), or to where
+   no whole record with its 0 follows, or one whose link is none of its array's (closed_other). A stream made from a
+   place before a record of another one goes on through that record with its own copy of it: the same values */
+typedef struct
+{
+	unsigned kind;
+	const piece *holder;
+	uint32_t count;
+	uint32_t *places;     /* where each record is, from the piece's start */
+	size_t *offsets;      /* where each native record is in 'bytes' */
+	size_t size;          /* the bytes of them all */
+	uint8_t *bytes;
+} closed_stream;
+
+static closed_stream *closed_streams;
+static size_t closed_count, closed_room;
+
+/* How many values, with their 0, a record of the kind at 'place' of the piece ends with; 0 where no 0 closes them
+   in the piece */
+static uint32_t closed_values(const rom_record_kind *kind, const piece *holder, uint32_t place)
+{
+	uint32_t count = 0;
+
+	for (uint32_t at = place + kind->size; at + kind->closed <= holder->size; at += kind->closed)
+	{
+		count++;
+		if (chip_number(holder, at, kind->closed) == 0)
+			return count;
+	}
+	return 0;
+}
+
+/* 1 where the record of the kind at 'place' of the piece is its stream's end: its first member a board's link that
+   holds its closing value */
+static int closed_end(const rom_record_kind *kind, const piece *holder, uint32_t place)
+{
+	const rom_record_member *first = kind->member_count ? &kind->members[0] : NULL;
+	uint16_t value;
+
+	if (!first || first->what != ROM_MEMBER_BOARD || !first->closing || place + first->offset + 2 > holder->size
+	    || !holder->units || holder->units[place + first->offset] != UNIT(2, 0))
+		return 0;
+	memcpy(&value, holder->data + place + first->offset, sizeof(value));
+	return value == first->closing;
+}
+
+/* 1 where the record of the kind at 'place' of the piece is none of its kind: its first member a board's link with a
+   closing value that holds neither that nor a value of its array (what follows a stream of texts with no FFFF) */
+static int closed_other(const rom_record_kind *kind, const piece *holder, uint32_t place)
+{
+	const rom_record_member *first = kind->member_count ? &kind->members[0] : NULL;
+	uint16_t value;
+
+	if (!first || first->what != ROM_MEMBER_BOARD || !first->closing || place + first->offset + 2 > holder->size)
+		return 0;
+	memcpy(&value, holder->data + place + first->offset, sizeof(value));
+	return value != first->closing && (value < first->first || value > first->last || (value - first->first) % 2);
+}
+
+/* The native record of a kind of values closed by 0 at 'place' of the piece, made with the ones that follow it */
+static const void *closed_view(unsigned kind, const piece *holder, uint32_t place)
+{
+	const rom_record_kind *descriptor = &game_record_kinds[kind];
+	uint32_t count = 0, at = place, values;
+	size_t bytes = 0;
+	closed_stream made;
+
+	for (size_t index = 0; index < closed_count; index++)
+	{
+		const closed_stream *stream = &closed_streams[index];
+
+		for (uint32_t record = 0; stream->kind == kind && stream->holder == holder && record < stream->count; record++)
+			if (stream->places[record] == place)
+				return stream->bytes + stream->offsets[record];
+	}
+	/* (how many records, and their bytes: each a whole record and its values, or the closing one) */
+	for (;;)
+	{
+		if (closed_end(descriptor, holder, at))
+		{
+			count++;
+			bytes += descriptor->host_size;
+			break;
+		}
+		if (record_members_at(descriptor, holder, at) != descriptor->member_count
+		    || (at != place && closed_other(descriptor, holder, at))
+		    || !(values = closed_values(descriptor, holder, at)))
+			break;
+		count++;
+		bytes += descriptor->host_size + (size_t)values * descriptor->closed;
+		at += descriptor->size + values * descriptor->closed;
+	}
+	if (count == 0)
+		return NULL;
+	if (closed_count == closed_room)
+	{
+		closed_stream *grown = realloc(closed_streams, (closed_room ? closed_room * 2 : 16) * sizeof(*closed_streams));
+
+		if (!grown)
+		{
+			views_failed = 1;
+			return NULL;
+		}
+		closed_streams = grown;
+		closed_room = closed_room ? closed_room * 2 : 16;
+	}
+	made.kind = kind;
+	made.holder = holder;
+	made.count = count;
+	made.size = bytes;
+	made.places = malloc(count * sizeof(*made.places));
+	made.offsets = malloc(count * sizeof(*made.offsets));
+	made.bytes = calloc(1, bytes);
+	if (!made.places || !made.offsets || !made.bytes)
+	{
+		free(made.places);
+		free(made.offsets);
+		free(made.bytes);
+		views_failed = 1;
+		return NULL;
+	}
+	at = place;
+	bytes = 0;
+	for (uint32_t record = 0; record < count; record++)
+	{
+		made.places[record] = at;
+		made.offsets[record] = bytes;
+		if (record + 1 == count && closed_end(descriptor, holder, at))
+		{
+			/* (the closing record: its first member alone, none) */
+			if (!fill_record(descriptor, holder, at, made.bytes + bytes, 1))
+				views_failed = 1;
+			break;
+		}
+		values = closed_values(descriptor, holder, at);
+		if (!fill_record(descriptor, holder, at, made.bytes + bytes, descriptor->member_count))
+			views_failed = 1;
+		bytes += descriptor->host_size;
+		for (uint32_t value = 0; value < values; value++, bytes += descriptor->closed)
+		{
+			/* (the values in the host's order, at their width: the C reads them so) */
+			const uint32_t number = chip_number(holder, at + descriptor->size + value * descriptor->closed,
+			                                    descriptor->closed);
+			const uint16_t halfword = (uint16_t)number;
+
+			if (descriptor->closed == 2)
+				memcpy(made.bytes + bytes, &halfword, 2);
+			else
+				made.bytes[bytes] = (uint8_t)number;
+		}
+		at += descriptor->size + values * descriptor->closed;
+	}
+	closed_streams[closed_count++] = made;
+	return made.bytes;
+}
+
 const void *rom_view(unsigned kind, uint32_t address)
 {
 	const rom_record_kind *descriptor;
@@ -1551,6 +1719,9 @@ const void *rom_view(unsigned kind, uint32_t address)
 	descriptor = &game_record_kinds[kind];
 	if (descriptor->variants)
 		return find(&program, address) ? stream_view(kind, &program.pieces[program.last],
+		                                             address - program.pieces[program.last].address) : NULL;
+	if (descriptor->closed)
+		return find(&program, address) ? closed_view(kind, &program.pieces[program.last],
 		                                             address - program.pieces[program.last].address) : NULL;
 	for (size_t index = 0; index < run_count; index++)
 	{
@@ -1770,6 +1941,28 @@ static int view_address(const void *pointer, uint32_t *address)
 			return 0;
 		*address = stream->holder->address + stream->places[offset / host_size];
 		return 1;
+	}
+	for (size_t index = 0; index < closed_count; index++)
+	{
+		/* (a record of values closed by 0: its start, or one of its values or just past its 0, the next one's) */
+		const closed_stream *stream = &closed_streams[index];
+		const rom_record_kind *kind = &game_record_kinds[stream->kind];
+		const uintptr_t offset = (uintptr_t)pointer - (uintptr_t)stream->bytes;
+
+		if (offset > stream->size)
+			continue;
+		for (uint32_t record = stream->count; record-- > 0;)
+		{
+			const size_t within = (size_t)offset - stream->offsets[record];
+
+			if (offset < stream->offsets[record])
+				continue;
+			if (within != 0 && within < kind->host_size)
+				return 0;
+			*address = stream->holder->address + stream->places[record]
+			           + (within ? kind->size + (uint32_t)(within - kind->host_size) : 0u);
+			return 1;
+		}
 	}
 	for (size_t index = 0; index < run_count; index++)
 	{

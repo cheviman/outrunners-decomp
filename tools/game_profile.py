@@ -923,3 +923,16 @@ memory.DIVISION_REMAINDERS = True
 # step 7, context (second round): what a function puts in R12 or R14 and reads itself, a local of its own (the
 # global gets the same value where it writes it)
 memory.SCRATCH_OWN_WEBS = True
+# step 7, cells (third round): a place of a device with its low byte replaced, in one page of one device, as the
+# device's place at the new byte (the input test's ports: DEVICE_PLACE(IO_CHIP_1, item[0]))
+memory.DEVICE_PAGE_PLACES = True
+# step 7, cells (third round): the text layer's font in the video RAM (318000-31AFFF, 384 characters of 32 bytes), an
+# array of the video RAM's 16-bit words as the text layer's cells are (load_text_font, the test mode's solid tiles)
+memory.BOARD_BLOCKS += ((0x318000, "text_layer_font", "text_layer_font_words", 0x1800),)
+# step 7, cells (third round): the text layer's texts as native records the loader makes, laid out one after another
+# as the ROM has them (a cell, an attribute, the characters and their 0), so that the place past a text's 0 is the next
+# text's record (print_text_layer's handback); FFFF in a cell closes a list of them, NULL
+memory.ROM_LINK_RECORDS |= frozenset(("text_layer_record",))
+memory.CLOSED_RECORDS = frozenset(("text_layer_record",))
+memory.BOARD_LINK_MEMBERS["text_layer_record.cell"] = "text_layer"
+memory.BOARD_LINK_CLOSINGS = {"text_layer_record.cell": 0xFFFF}

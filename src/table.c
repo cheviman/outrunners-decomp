@@ -1970,12 +1970,12 @@ const size_t game_link_table_count = 59;
 const unsigned game_link_table_kinds[] =
 {
 	ROM_RECORD_NONE,
-	ROM_RECORD_NONE,
-	ROM_RECORD_NONE,
-	ROM_RECORD_NONE,
-	ROM_RECORD_NONE,
-	ROM_RECORD_NONE,
-	ROM_RECORD_NONE,
+	ROM_RECORD_text_layer_record,
+	ROM_RECORD_text_layer_record,
+	ROM_RECORD_text_layer_record,
+	ROM_RECORD_text_layer_record,
+	ROM_RECORD_text_layer_record,
+	ROM_RECORD_text_layer_record,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
@@ -1989,7 +1989,7 @@ const unsigned game_link_table_kinds[] =
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
-	ROM_RECORD_NONE,
+	ROM_RECORD_text_layer_record,
 	ROM_RECORD_NONE,
 	ROM_RECORD_screen_hardware,
 	ROM_RECORD_object_start_list,
@@ -2377,6 +2377,12 @@ static const rom_record_member sunset_fade_record_members[] =
 	{ 0x04u, offsetof(struct sunset_fade_record, fade_list), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_palette_fade_list },
 };
 
+static const rom_record_member text_layer_record_members[] =
+{
+	{ 0x00u, offsetof(struct text_layer_record, cell), ROM_MEMBER_BOARD, 2u, 1u, ROM_RECORD_NONE, 0u, 0x00310000u, 0u, 0xFFFFu, 0xF000u, 0xFEFEu },
+	{ 0x02u, offsetof(struct text_layer_record, attribute), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
+};
+
 static const rom_record_member time_digit_step_members[] =
 {
 	{ 0x00u, offsetof(struct time_digit_step, divisor), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
@@ -2460,6 +2466,7 @@ const rom_record_kind game_record_kinds[ROM_RECORD_COUNT] =
 	[ROM_RECORD_stage_road_palette_record] = { "stage_road_palette_record", 0x4u, sizeof(struct stage_road_palette_record), stage_road_palette_record_members, 2u, NULL },
 	[ROM_RECORD_stage_roadside_surfaces] = { "stage_roadside_surfaces", 0x8u, sizeof(struct stage_roadside_surfaces), stage_roadside_surfaces_members, 2u, NULL },
 	[ROM_RECORD_sunset_fade_record] = { "sunset_fade_record", 0x8u, sizeof(struct sunset_fade_record), sunset_fade_record_members, 2u, NULL },
+	[ROM_RECORD_text_layer_record] = { "text_layer_record", 0x3u, sizeof(struct text_layer_record), text_layer_record_members, 2u, NULL, 1u },
 	[ROM_RECORD_time_digit_step] = { "time_digit_step", 0x8u, sizeof(struct time_digit_step), time_digit_step_members, 2u, NULL },
 	[ROM_RECORD_title_screen_layer_setup] = { "title_screen_layer_setup", 0x20u, sizeof(struct title_screen_layer_setup), title_screen_layer_setup_members, 8u, NULL },
 	[ROM_RECORD_traffic_line_record] = { "traffic_line_record", 0x4u, sizeof(struct traffic_line_record), traffic_line_record_members, 2u, NULL },
@@ -2486,6 +2493,25 @@ const game_record_table game_record_tables[] =
 	{ &mega_driver_title_data, ROM_RECORD_song_title_record },
 	{ &stage_roadside_surface_lists_data, ROM_RECORD_stage_roadside_surfaces },
 	{ &dream_flying_song_title_data, ROM_RECORD_song_title_record },
+	{ &network_check_text_data, ROM_RECORD_text_layer_record },
+	{ &communication_success_text_data, ROM_RECORD_text_layer_record },
+	{ &machine_id_text_data, ROM_RECORD_text_layer_record },
+	{ &communication_failed_text_data, ROM_RECORD_text_layer_record },
+	{ &stand_alone_machine_text_data, ROM_RECORD_text_layer_record },
+	{ &master_machine_text_data, ROM_RECORD_text_layer_record },
+	{ &slave_machine_text_data, ROM_RECORD_text_layer_record },
+	{ &isdn_machine_text_data, ROM_RECORD_text_layer_record },
+	{ &network_check_master_text_data, ROM_RECORD_text_layer_record },
+	{ &network_check_slave_text_data, ROM_RECORD_text_layer_record },
+	{ &network_check_isdn_text_data, ROM_RECORD_text_layer_record },
+	{ &board_check_text_data, ROM_RECORD_text_layer_record },
+	{ &wait_text_data, ROM_RECORD_text_layer_record },
+	{ &check_network_status_text_data, ROM_RECORD_text_layer_record },
+	{ &check_trans_end_text_data, ROM_RECORD_text_layer_record },
+	{ &network_error_text_data, ROM_RECORD_text_layer_record },
+	{ &connection_error_texts_data, ROM_RECORD_text_layer_record },
+	{ &communication_board_error_texts_data, ROM_RECORD_text_layer_record },
+	{ &communication_time_out_texts_data, ROM_RECORD_text_layer_record },
 	{ &screen_view_defaults_data, ROM_RECORD_screen_view_default },
 	{ &unfinished_ending_actors_data, ROM_RECORD_object_list_pair },
 	{ &road_surface_layer_setups_data, ROM_RECORD_road_surface_layer_setup },
@@ -2502,7 +2528,7 @@ const game_record_table game_record_tables[] =
 	{ &name_entry_palette_fades_data, ROM_RECORD_palette_fade_list },
 };
 
-const size_t game_record_table_count = 26;
+const size_t game_record_table_count = 45;
 
 /* those of them that hold the low halves of the addresses of values of an array of the board's areas, which
    the loader makes arrays of pointers to those values of (memory.BOARD_LINK_TABLES: the page's high half) */

@@ -1385,7 +1385,7 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 	port_b = register_place(IO_2_PORT_A);
 	do
 	{
-		port_a = IN_PAGE(port_a, item[0]);
+		port_a = DEVICE_PLACE(IO_CHIP_1, item[0]);
 		item++;
 		bit = item[0];
 		carry = (device_read32_at(port_a) & shl32(1u, (int)(bit))) != 0u;
@@ -1394,7 +1394,7 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 		cell_0_long = input_test_on_off_cells[carry];
 		cell[0] = (uint16_t)cell_0_long;
 		cell[1] = (uint16_t)(cell_0_long >> 16u);
-		port_b = IN_PAGE(port_b, (uint8_t)port_a);
+		port_b = DEVICE_PLACE(IO_CHIP_2, (uint8_t)port_a);
 		carry = (device_read32_at(port_b) & shl32(1u, (int)(bit))) != 0u;
 		item += 2;
 		cell = ARRAY_LINK(video->text_layer, (item[0] | ((uint32_t)item[1] << 8u)));
@@ -1403,12 +1403,12 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 		cell[1] = (uint16_t)(cell_0_long_2 >> 16u);
 		item += 2;
 	} while ((int16_t)(item[0] | ((uint32_t)item[1] << 8u)) >= 0);
-	port_a = IN_PAGE(port_a, 8u);
-	port_b = IN_PAGE(port_b, (uint8_t)port_a);
+	port_a = register_place(IO_1_PORT_E);
+	port_b = DEVICE_PLACE(IO_CHIP_2, (uint8_t)port_a);
 	test_switches = device_read8_at(port_a);
-	port_a = IN_PAGE(port_a, 0xAu);
+	port_a = register_place(IO_1_PORT_F);
 	test_switches = test_switches & (device_read8_at(port_a) >> 4);
-	test_switches_b = device_read8_at(port_b) & (device_read8_at(IN_PAGE(port_b, (uint8_t)port_a)) >> 4);
+	test_switches_b = device_read8_at(port_b) & (device_read8_at(DEVICE_PLACE(IO_CHIP_2, (uint8_t)port_a)) >> 4);
 	carry = (test_switches & 1u) != 0u;
 	item += 2;
 	cell = ARRAY_LINK(video->text_layer, (item[0] | ((uint32_t)item[1] << 8u)));
@@ -3427,7 +3427,8 @@ void test_mode_exit_caution_wait(void)
 uint16_t test_mode_set_up_colours(void)
 {
 	uint16_t background_colour = 0, level = 0, level_colour = 0, white = 0;
-	uint32_t halfword_count = 0, levels_left = 0, palette_place = 0, rows_left = 0, screen_1_colour = 0, screen_2_colour = 0, tile_place = 0, tile_row = 0, tile_step = 0, tiles_left = 0;
+	uint32_t halfword_count = 0, levels_left = 0, palette_place = 0, rows_left = 0, screen_1_colour = 0, screen_2_colour = 0, tile_row = 0, tile_step = 0, tiles_left = 0;
+	uint16_t *tile_place = NULL;
 
 	background_colour = 0x733u;
 	set_halfwords_at(DEVICE_PLACE(PALETTE_1, 0x8000u), 0x4000u, background_colour);
@@ -3467,7 +3468,7 @@ uint16_t test_mode_set_up_colours(void)
 		levels_left--;
 		palette_place += 0x20u;
 	} while (levels_left != 0u);
-	tile_place = VIDEO_RAM + 0x18020u;
+	tile_place = &video->text_layer_font[0x10];
 	tile_row = 0u;
 	tile_step = 0x11111111u;
 	tiles_left = 4u;
@@ -3477,9 +3478,9 @@ uint16_t test_mode_set_up_colours(void)
 		rows_left = 8u;
 		do
 		{
-			TILE_PIXEL_WORDS(tile_place)[0] = (uint16_t)tile_row;
-			TILE_PIXEL_WORDS(tile_place)[1] = (uint16_t)(tile_row >> 16u);
-			tile_place += 4u;
+			tile_place[0] = (uint16_t)tile_row;
+			tile_place[1] = (uint16_t)(tile_row >> 16u);
+			tile_place += 2;
 			rows_left--;
 		} while (rows_left != 0u);
 		tiles_left--;

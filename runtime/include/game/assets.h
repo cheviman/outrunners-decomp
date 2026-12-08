@@ -90,7 +90,10 @@ extern const size_t game_board_link_table_count;
    of the address of a halfword of the board's in one 64 KB page (ROM_MEMBER_BOARD: the output test's cells) is
    the pointer board() gives for it with the page's high half, 'page'; none for 0. A number of bytes the code moves
    a pointer into such an array by (ROM_MEMBER_BOARD_STEP: the cells to a time's next digit) is the number of its
-   values, of 'unit' bytes each; the assets do not load where it is no whole number of them.
+   values, of 'unit' bytes each; the assets do not load where it is no whole number of them. Where such a member
+   has a closing value ('closing': a list's FFFF), that value is none (NULL) and 0 a value like the rest, and the
+   assets do not load where a value is none of the array's halfwords, from 'first' to 'last' (the low halves of
+   their addresses).
    A run of records of one kind ends at the first record that does not lie as the descriptor says; that record
    joins the run as a partial one when its first member lies as said (a list's closing marker shorter than a
    record: the traffic lists' 8000 FFFF, the demo captions' 0000FFFF), its members from the first that does not
@@ -125,6 +128,8 @@ typedef struct
 	size_t object_place;      /* ROM_MEMBER_OBJECT_LINK: where in struct object the code stores it */
 	uint32_t page;            /* ROM_MEMBER_BOARD: the high half of the addresses of its values */
 	uint32_t unit;            /* ROM_MEMBER_BOARD_STEP: the bytes of one of its array's values */
+	uint32_t closing;         /* ROM_MEMBER_BOARD: the value that is none (NULL); 0 for 0, and no range */
+	uint32_t first, last;     /* ROM_MEMBER_BOARD with a closing value: its array's values, by their low halves */
 } rom_record_member;
 
 /* A kind whose records are of several sizes, one after another in a stream (the road's courses: a run of segments,
@@ -168,6 +173,9 @@ typedef struct
 	const rom_record_member *members;
 	size_t member_count;
 	const rom_record_variants *variants;    /* NULL for records of one size */
+	uint32_t closed;       /* the width of the values closed by 0 each record ends with, its records laid out one
+	                          after another as the data has them, packed, each one's values and their 0 right after
+	                          its struct (so that the place past a record's 0 is the next record); 0 for none */
 } rom_record_kind;
 
 #define ROM_RECORD_NONE 0xFFFFu

@@ -887,7 +887,7 @@ void network_check_blink_text(const struct text_layer_record *text_record)
 	world->network_check_blink_counter++;
 	if ((world->network_check_blink_counter & 0xFu) != 0u)
 		return;
-	cell = ARRAY_LINK(video->text_layer, 0xF000u | text_record->cell);
+	cell = text_record->cell;
 	character = (uint16_t)((uint32_t)text_record->attribute << 8);
 	characters = text_record->characters;
 	for (;;)
