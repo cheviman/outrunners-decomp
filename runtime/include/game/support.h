@@ -489,6 +489,12 @@ uint32_t place_after(uint32_t place, uint32_t end);
 #define move_bytes_backward_at(place, source, count) move_bytes_backward(device_address_of(place), (source), (count))
 #define move_halfwords_backward_at(place, source, count) \
 	move_halfwords_backward(device_address_of(place), (source), (count))
+/* the copy of 'count' values of an array the C names (the state's) into a device's places, from 'values' up: each
+   value as the C has it, written at its place as the bus writes it (copy_table's) */
+#define copy_values_at(place, values, count) ((void)_Generic((values), \
+	uint8_t *: copy_table_bytes, \
+	uint16_t *: copy_table_halfwords, \
+	uint32_t *: copy_table_words)(device_address_of(place), (values), (count)))
 
 /* MOVBSD / MOVBSU: bit strings, the offsets already split into byte address and bit */
 void move_bits_down(uint32_t source, uint32_t source_offset, uint32_t dest, uint32_t dest_offset, uint32_t length,

@@ -828,7 +828,7 @@ void road_surface_start_tiles_change(void)
    the table. */
 void road_tiles_change_update(void)
 {
-	uint32_t byte_count = 0, halfword_count = 0, page_count = 0, page_set = 0, row_bytes = 0, row_count = 0, source_end = 0, step = 0, target_end = 0;
+	uint32_t byte_count = 0, halfword_count = 0, page_count = 0, page_set = 0, row_bytes = 0, row_count = 0, source_end = 0, source_page = 0, step = 0, target_end = 0;
 	uint8_t *table_place = NULL;
 	const uint8_t *data = NULL, *page_numbers = NULL, *source_page_numbers = NULL, *table_bytes = NULL, *table_source = NULL, *target_page_numbers = NULL;
 	uint32_t *source_slot = NULL, *target_slot = NULL;
@@ -905,8 +905,9 @@ void road_tiles_change_update(void)
 		page_count = 4u;
 		do
 		{
-			r12 = source_slot[0];
-			move_string(r12, halfword_count, target_slot[0], halfword_count, 2u, 0u, 0u, 0u, &target_end, &source_end);
+			source_page = source_slot[0];
+			r12 = source_page;
+			move_string(source_page, halfword_count, target_slot[0], halfword_count, 2u, 0u, 0u, 0u, &target_end, &source_end);
 			source_slot[0] = source_end;
 			target_slot[0] = target_end;
 			page_count--;
@@ -998,8 +999,9 @@ void road_tiles_change_update(void)
 		page_count = 4u;
 		do
 		{
-			r12 = source_slot[0];
-			move_string(r12, halfword_count, target_slot[0], halfword_count, 2u, 0u, 0u, 0u, &target_end, &source_end);
+			source_page = source_slot[0];
+			r12 = source_page;
+			move_string(source_page, halfword_count, target_slot[0], halfword_count, 2u, 0u, 0u, 0u, &target_end, &source_end);
 			source_slot[0] = source_end;
 			target_slot[0] = target_end;
 			page_count--;

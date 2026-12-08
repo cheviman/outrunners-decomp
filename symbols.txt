@@ -8376,6 +8376,7 @@ local road_surface_halfway_lines 016EAE,016EBD R27 points_half   # this frame's 
 local road_surface_halfway_lines 016EB2,016EB5,016EC0 R28 last_frame_half   # the last frame's half, the other one, which points_buffer keeps for the next frame
 local road_tiles_change_update 0172DE,017405 R27 target_end
 local road_tiles_change_update 0172DE,017405 R28 source_end
+local road_tiles_change_update 0172D8,0173FF R12 source_page   # the page a frame's string move copies from, read from its slot (step 7, context, third round: a local of its own; R12 gets it too, as the original leaves it there)
 local lcd_update 018A91,018AC2 R27 text_end lcd_characters
 local test_mode_memory_test_blink 01CC85,01CC94 R27 next_cell text_layer_cells
 local test_mode_set_up_colours 01EFAE,01EFBB,01EFFC R27 palette_place
