@@ -855,8 +855,6 @@ extern const void *test_mode_menu_cursor_cells_data;
 #define test_mode_menu_cursor_cells ((uint16_t *const *)test_mode_menu_cursor_cells_data)
 extern const void *memory_test_now_testing_text_data;
 #define memory_test_now_testing_text ((const uint8_t *)memory_test_now_testing_text_data)
-extern const void *memory_test_result_cells_data;
-#define memory_test_result_cells ((const uint16_t *)memory_test_result_cells_data)
 extern const void *volume_adjustment_cursor_cells_data;
 #define volume_adjustment_cursor_cells ((uint16_t *const *)volume_adjustment_cursor_cells_data)
 extern const void *volume_adjustment_cancel_cell_data;
@@ -5097,6 +5095,8 @@ extern const void *test_mode_write_count_text_data;
 #define test_mode_write_count_text ((const uint8_t *)(test_mode_write_count_text_data))
 extern const void *memory_test_page_text_data;
 #define memory_test_page_text ((const uint8_t *)(memory_test_page_text_data))
+extern const void *memory_test_result_cells_data;
+#define memory_test_result_cells ((uint16_t *const *)memory_test_result_cells_data)
 extern const void *memory_test_result_texts_data;
 #define memory_test_result_texts ((const struct memory_test_result_text *)(memory_test_result_texts_data))
 extern const void *volume_adjustment_page_text_data;
@@ -5106,7 +5106,7 @@ extern const void *volume_adjustment_controls_text_data;
 extern const void *volume_adjusting_text_data;
 #define volume_adjusting_text ((const uint8_t *)(volume_adjusting_text_data))
 extern const void *volume_adjustment_bar_cells_data;
-#define volume_adjustment_bar_cells ((const uint16_t *)(volume_adjustment_bar_cells_data))
+#define volume_adjustment_bar_cells ((uint16_t *const *)volume_adjustment_bar_cells_data)
 extern const void *volume_adjustment_bars_text_data;
 #define volume_adjustment_bars_text ((const uint8_t *)(volume_adjustment_bars_text_data))
 extern const void *input_test_page_text_data;
@@ -5116,7 +5116,7 @@ extern const void *input_test_bars_text_data;
 extern const void *input_test_items_data;
 #define input_test_items ((const uint8_t *)(input_test_items_data))
 extern const void *input_test_bar_cells_data;
-#define input_test_bar_cells ((const uint16_t *)(input_test_bar_cells_data))
+#define input_test_bar_cells ((uint16_t *const *)input_test_bar_cells_data)
 extern const void *output_test_page_text_data;
 #define output_test_page_text ((const uint8_t *)(output_test_page_text_data))
 extern const void *output_test_outputs_data;

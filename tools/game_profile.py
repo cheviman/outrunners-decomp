@@ -857,3 +857,9 @@ memory.STATE_RING_OFFSETS = {"car.segment_offset": ("road_segments", ("player_ca
                              "car.window_offset": ("road_segments", ()),
                              "car.build_offset": ("road_segments", ("player_car_build_segment",)),
                              "view.window_offset": ("road_segments", ())}
+# step 7, cells: the tables of cells the test mode walks with a pointer (the memory test's results, the bars of the
+# volume adjustment and of the input test): arrays of pointers to the text layer's cells too, and their walking
+# pointers pointers into them (memory.BOARD_LINK_WALKS)
+memory.BOARD_LINK_WALKS = frozenset(("test_mode_cells",))
+memory.BOARD_LINK_TABLES.update({name: "text_layer" for name in (
+    "memory_test_result_cells", "volume_adjustment_bar_cells", "input_test_bar_cells")})

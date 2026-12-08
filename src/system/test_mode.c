@@ -529,11 +529,11 @@ void test_mode_memory_test_draw(uint32_t *p_cell_value, uint32_t *p_text_place)
 	uint32_t results_left = 0;
 	uint8_t *result_place = NULL;
 	const struct memory_test_result_text *result_text = NULL;
-	const uint16_t *result_cells = NULL;
+	uint16_t *const *result_cells = NULL;
 	const uint8_t *text = NULL;
 	uint16_t *text_place = NULL;
+	uint16_t *cell = NULL;
 	uint8_t colour = 0, character = 0, character_1 = 0, character_2 = 0;
-	uint16_t cell = 0;
 
 	text = memory_test_page_text;
 	test_mode_draw_texts(cell_value, text);
@@ -547,7 +547,7 @@ void test_mode_memory_test_draw(uint32_t *p_cell_value, uint32_t *p_text_place)
 		colour = result_text->colour;
 		cell = result_cells[0];
 		result_cells++;
-		text_place = ARRAY_LINK(video->text_layer, cell);
+		text_place = cell;
 		character = result_text->character_0;
 		cell_contents = (uint16_t)((uint16_t)((uint32_t)colour << 8) | character);
 		text_place[0] = cell_contents;
@@ -1208,10 +1208,10 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 	uint32_t controls_left = 0, position_step = 0, range_length = 0, range_start = 0;
 	uint8_t *calibration = NULL;
 	uint8_t *analog_input = NULL;
-	const uint16_t *bar_cells = NULL;
+	uint16_t *const *bar_cells = NULL;
 	const uint8_t *text = NULL;
 	uint16_t *cell = NULL;
-	uint16_t range_cell_a = 0, range_cell_b = 0, position_cell = 0;
+	uint16_t *range_cell_a = NULL, *range_cell_b = NULL, *position_cell = NULL;
 
 	text = volume_adjustment_bars_text;
 	test_mode_draw_texts(character, text);
@@ -1230,7 +1230,7 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 		range_length = (uint8_t)(range_length + 1u);
 		range_cell_a = bar_cells[0];
 		bar_cells++;
-		cell = ARRAY_LINK(video->text_layer, range_cell_a);
+		cell = range_cell_a;
 		cell += range_start;
 		range_character = 0x6403u;
 		calibration++;
@@ -1254,7 +1254,7 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 		range_length = (uint8_t)(range_length + 1u);
 		range_cell_b = bar_cells[0];
 		bar_cells++;
-		cell = ARRAY_LINK(video->text_layer, range_cell_b);
+		cell = range_cell_b;
 		cell += range_start;
 		range_character = 0x6403u;
 		calibration++;
@@ -1274,7 +1274,7 @@ void test_mode_volume_adjustment_draw(uint32_t *p_character, uint32_t *p_last_an
 		position_step = analog_input[0] >> 3;
 		position_cell = bar_cells[0];
 		bar_cells++;
-		cell = ARRAY_LINK(video->text_layer, position_cell);
+		cell = position_cell;
 		cell[(int32_t)position_step] = 0x6203u;
 		controls_left--;
 		analog_input++;
@@ -1343,7 +1343,7 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 	uint32_t bit = 0, controls_left = 0, digit_count = 0, port_a = 0, port_b = 0, position = 0;
 	uint8_t *analog_input = NULL;
 	const uint8_t *item = NULL;
-	const uint16_t *bar_cells = NULL;
+	uint16_t *const *bar_cells = NULL;
 	const uint8_t *text = NULL;
 	uint16_t *cell = NULL;
 	struct volume_range *range = NULL;
@@ -1374,7 +1374,7 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_port, uin
 		position = (uint16_t)(position << 8);
 		position = (uint16_t)(position - range_low);
 		position = divide_u16(position, range_high);
-		cell = ARRAY_LINK(video->text_layer, bar_cells[0]);
+		cell = bar_cells[0];
 		cell[(uint8_t)position >> 4] = 0x6403u;
 		colour = 0x64u;
 		digit_count = 2u;
