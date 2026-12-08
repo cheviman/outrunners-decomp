@@ -19,7 +19,11 @@ void clear_objects(void)
 {
 	uint32_t halfword_count = 0;
 
-	set_halfwords(address_of(&object_area_of(screen)->slots[0]), 0x7Cu, 0u);
+	memset(object_area_of(screen)->slots, 0, sizeof object_area_of(screen)->slots);
+	object_area_of(screen)->spare_object.flags = 0u;
+	object_area_of(screen)->spare_object.flags_high = 0u;
+	object_area_of(screen)->spare_object.flags_upper = 0u;
+	object_area_of(screen)->spare_object.handler = 0u;
 	host_of(object_area_of(screen))->frame_list = &object_area_of(screen)->object_lists[0];
 	object_area_of(screen)->list_first = address_of(&object_area_of(screen)->object_lists[0].objects[0]);
 	object_area_of(screen)->list_end = address_of(&object_area_of(screen)->object_lists[0].objects[0]);

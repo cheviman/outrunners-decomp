@@ -923,3 +923,10 @@ memory.DIVISION_REMAINDERS = True
 # step 7, context (second round): what a function puts in R12 or R14 and reads itself, a local of its own (the
 # global gets the same value where it writes it)
 memory.SCRATCH_OWN_WEBS = True
+# step 7, blocks (third round): the clears of the link's variables as the assignments of each, the host's and the
+# state's by name
+memory.HOST_CLEARS = True
+# step 7, blocks (third round): the values of an array of the state's at a constant address by the array's name
+memory.STATE_ARRAY_SLICES = True
+# step 7, blocks (third round): the clears over members of the state's structures as the assignments of each
+memory.MEMBER_CLEARS = True
