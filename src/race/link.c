@@ -3,7 +3,7 @@
  *    Description: the link between the cabinets: the ISDN connection, the network check at boot, the race's entries and progress, the course records, the records sent and received
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1519,7 +1519,7 @@ void entry_invitation_step(void)
    checkpoint passes, the times), from the zeros at 100800. */
 void race_record_clear(void)
 {
-	memset(&RACE(address_of(host_of(screen)->race))->state, 0, sizeof RACE(address_of(host_of(screen)->race))->state);
+	memset(&host_of(screen)->race->state, 0, sizeof host_of(screen)->race->state);
 }
 
 /* Marks the screen's player ready in its race record (ready), after its selections. */

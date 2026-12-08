@@ -882,3 +882,9 @@ memory.SCRATCH_THROUGH_PARAMS = True
 # step 7, context: the colour a text cell keeps in its high byte while the code writes characters into its low one, a
 # constant on every way there, written as the constant (0x6600u | now_testing[0])
 memory.KEPT_CONSTANT_BITS = True
+# step 7, views (round 2): a register that holds a number and then the place of the state's it picks (the points
+# buffer's half, then its first point), or a field of the screen and then the values after it (the stretches' count,
+# then their ends), a variable for each
+memory.STATE_NUMBER_PLACES = True
+# step 7, views (round 2): a fill of the race record's part through screen's race, the link the C keeps
+memory.STATE_LINKED_COPIES = True

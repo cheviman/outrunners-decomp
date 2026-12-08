@@ -3,7 +3,7 @@
  *    Description: the traffic: its cars, convoys, people and their hits
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -627,20 +627,22 @@ void traffic_hit_sound_wait(void)
 uint32_t traffic_out_of_view(uint16_t position)
 {
 	uint32_t zero = 0;
-	uint32_t stretch = 0, stretches_left = 0;
+	uint32_t stretches_left = 0;
+	struct screen *stretch_screen = NULL;
+	uint16_t *stretch = NULL;
 	uint16_t stretch_top = 0, stretch_bottom = 0;
 
-	stretch = address_of(&screen->visible_stretch_count);
-	stretches_left = screen->visible_stretch_count;
-	stretch += 2u;
+	stretch_screen = screen;
+	stretches_left = stretch_screen->visible_stretch_count;
+	stretch = &stretch_screen->visible_stretch_ends[0];
 	do
 	{
-		stretch_top = STRETCH_ENDS(stretch)[0];
-		stretch += 2u;
+		stretch_top = stretch[0];
+		stretch++;
 		if (stretch_top < position)
 			break;
-		stretch_bottom = STRETCH_ENDS(stretch)[0];
-		stretch += 2u;
+		stretch_bottom = stretch[0];
+		stretch++;
 		if (stretch_bottom < position)
 		{
 			zero = 1u == 0u;
