@@ -3,7 +3,7 @@
  *    Description: the cabinets' LCD: its driver and the race's information on it
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -424,13 +424,14 @@ void lcd_send_next_nibble(void)
 void lcd_update(void)
 {
 	uint8_t character = 0, space_character = 0;
-	uint32_t ignored = 0, mouth_shape = 0, scroll_width = 0, text_end = 0, text_place = 0;
+	uint32_t mouth_shape = 0, scroll_width = 0;
 	const uint8_t *mouth_shapes = NULL;
+	uint8_t *text_end = NULL, *text_place = NULL;
 	const uint8_t *lcd_scroll = NULL, *lcd_scroll_request = NULL;
 	uint8_t dj_mouth_frames = 0, lcd_scroll_frames = 0, lcd_scroll_frames_2 = 0;
-	uint32_t lcd_text_0_halfword = 0, lcd_text_0_halfword_2 = 0, lcd_text_0_halfword_3 = 0;
+	uint32_t text_place_0_halfword = 0, text_place_0_halfword_2 = 0, text_place_0_halfword_3 = 0;
 
-	text_place = address_of(&screen->lcd_text[0]);
+	text_place = &screen->lcd_text[0];
 	if (screen->dj_face == 0u)
 		scroll_width = 0xFu;
 	else
@@ -438,12 +439,12 @@ void lcd_update(void)
 		mouth_shapes = host_of(screen)->dj_mouth_shapes;
 		if (mouth_shapes == NULL)
 		{
-			lcd_text_0_halfword = dj_face_characters[0];
-			screen->lcd_text[0] = (uint8_t)lcd_text_0_halfword;
-			screen->lcd_text[1] = (uint8_t)(lcd_text_0_halfword >> 8u);
+			text_place_0_halfword = dj_face_characters[0];
+			text_place[0] = (uint8_t)text_place_0_halfword;
+			text_place[1] = (uint8_t)(text_place_0_halfword >> 8u);
 			screen->dj_mouth_frames = 3u;
 			scroll_width = 0xDu;
-			text_place += 2u;
+			text_place += 2;
 		}
 		else
 		{
@@ -451,7 +452,7 @@ void lcd_update(void)
 			screen->dj_mouth_frames = dj_mouth_frames - 1u;
 			if (dj_mouth_frames != 1u)
 			{
-				text_place += 2u;
+				text_place += 2;
 				scroll_width = 0xDu;
 			}
 			else
@@ -461,22 +462,22 @@ void lcd_update(void)
 				if ((int8_t)mouth_shape < 0)
 				{
 					host_of(screen)->dj_mouth_shapes = NULL;
-					lcd_text_0_halfword_2 = dj_face_characters[0];
-					screen->lcd_text[0] = (uint8_t)lcd_text_0_halfword_2;
-					screen->lcd_text[1] = (uint8_t)(lcd_text_0_halfword_2 >> 8u);
+					text_place_0_halfword_2 = dj_face_characters[0];
+					text_place[0] = (uint8_t)text_place_0_halfword_2;
+					text_place[1] = (uint8_t)(text_place_0_halfword_2 >> 8u);
 					screen->dj_mouth_frames = 3u;
 					scroll_width = 0xDu;
-					text_place += 2u;
+					text_place += 2;
 				}
 				else
 				{
-					lcd_text_0_halfword_3 = dj_face_characters[mouth_shape];
-					screen->lcd_text[0] = (uint8_t)lcd_text_0_halfword_3;
-					screen->lcd_text[1] = (uint8_t)(lcd_text_0_halfword_3 >> 8u);
+					text_place_0_halfword_3 = dj_face_characters[mouth_shape];
+					text_place[0] = (uint8_t)text_place_0_halfword_3;
+					text_place[1] = (uint8_t)(text_place_0_halfword_3 >> 8u);
 					host_of(screen)->dj_mouth_shapes = mouth_shapes;
 					screen->dj_mouth_frames = 3u;
 					scroll_width = 0xDu;
-					text_place += 2u;
+					text_place += 2;
 				}
 			}
 		}
@@ -488,7 +489,7 @@ void lcd_update(void)
 		host_of(screen)->lcd_scroll_request = NULL;
 		screen->lcd_scroll_step = 0u;
 		space_character = 0x20u;
-		set_bytes(text_place, scroll_width + 1u, space_character);
+		memset(text_place, space_character, scroll_width + 1u);
 	}
 	lcd_scroll = host_of(screen)->lcd_scroll;
 	if (lcd_scroll == NULL && screen->lcd_scroll_spaces == 0u)
@@ -500,8 +501,9 @@ void lcd_update(void)
 		host_of(screen)->lcd_scroll = lcd_scroll + 1;
 		if (character == 0x60u)
 			character = 7u;
-		move_string(text_place + 1u, scroll_width, text_place, scroll_width, 1u, 0u, 0u, 0u, &text_end, &ignored);
-		LCD_CHARACTERS(text_end)[0] = character;
+		memmove(text_place, text_place + 1, scroll_width);
+		text_end = text_place + scroll_width;
+		text_end[0] = character;
 		screen->lcd_scroll_frames = 5u;
 		screen->lcd_scroll_step++;
 		lcd_scroll_frames = screen->lcd_scroll_frames;
@@ -516,8 +518,9 @@ void lcd_update(void)
 		host_of(screen)->lcd_scroll = NULL;
 		screen->lcd_scroll_spaces = scroll_width + 1u;
 		screen->lcd_scroll_step++;
-		move_string(text_place + 1u, scroll_width, text_place, scroll_width, 1u, 0u, 0u, 0u, &text_end, &ignored);
-		LCD_CHARACTERS(text_end)[0] = 0x20u;
+		memmove(text_place, text_place + 1, scroll_width);
+		text_end = text_place + scroll_width;
+		text_end[0] = 0x20u;
 		screen->lcd_scroll_frames = 5u;
 		screen->lcd_scroll_step++;
 		break;
@@ -534,14 +537,16 @@ void lcd_update(void)
 		host_of(screen)->lcd_scroll = NULL;
 		screen->lcd_scroll_spaces = scroll_width + 1u;
 		screen->lcd_scroll_step++;
-		move_string(text_place + 1u, scroll_width, text_place, scroll_width, 1u, 0u, 0u, 0u, &text_end, &ignored);
-		LCD_CHARACTERS(text_end)[0] = 0x20u;
+		memmove(text_place, text_place + 1, scroll_width);
+		text_end = text_place + scroll_width;
+		text_end[0] = 0x20u;
 		screen->lcd_scroll_frames = 5u;
 		screen->lcd_scroll_step++;
 		break;
 	case 2:
-		move_string(text_place + 1u, scroll_width, text_place, scroll_width, 1u, 0u, 0u, 0u, &text_end, &ignored);
-		LCD_CHARACTERS(text_end)[0] = 0x20u;
+		memmove(text_place, text_place + 1, scroll_width);
+		text_end = text_place + scroll_width;
+		text_end[0] = 0x20u;
 		screen->lcd_scroll_frames = 5u;
 		screen->lcd_scroll_step++;
 		lcd_scroll_frames_2 = screen->lcd_scroll_frames;

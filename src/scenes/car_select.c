@@ -3,7 +3,7 @@
  *    Description: the car select: the attendant and the turntable, the cars, the transmission, the flags of the other cabinets' choices, the countdown and the entry traffic
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1725,7 +1725,8 @@ void waiting_banner_show(void)
 void car_select_entries_run(void)
 {
 	uint8_t own_car_number = 0;
-	uint32_t chosen_car = 0, flag_blink_frames = 0, lcd_text_end = 0, own_number = 0, players_left = 0, racer = 0, racer_car_number = 0, racers_left = 0;
+	uint32_t chosen_car = 0, flag_blink_frames = 0, own_number = 0, players_left = 0, racer = 0, racer_car_number = 0, racers_left = 0;
+	uint8_t *lcd_text_end = NULL;
 	struct object *car_flag = NULL, *object = NULL;
 	uint8_t *racer_place = NULL;
 	uint8_t blink_timer = 0;
@@ -1740,11 +1741,12 @@ void car_select_entries_run(void)
 		current_object->state++;
 		if (host_of(screen)->lcd_scroll != NULL || screen->lcd_scroll_spaces != 0u)
 			return;
-		lcd_text_end = copy_table(address_of(&screen->lcd_text[2]), entry_lcd_text, 6u);
+		memcpy(&screen->lcd_text[2], entry_lcd_text, 0x6u);
+		lcd_text_end = &screen->lcd_text[8];
 		players_left = world->player_count;
 		do
 		{
-			LCD_CHARACTERS(lcd_text_end)[world->car_numbers[players_left - 1u]] = 0x5Fu;
+			lcd_text_end[world->car_numbers[players_left - 1u]] = 0x5Fu;
 			players_left--;
 		} while (players_left != 0u);
 		own_car_number = world->car_numbers[screen->player];
@@ -1756,11 +1758,12 @@ void car_select_entries_run(void)
 	case 1:
 		if (host_of(screen)->lcd_scroll != NULL || screen->lcd_scroll_spaces != 0u)
 			return;
-		lcd_text_end = copy_table(address_of(&screen->lcd_text[2]), entry_lcd_text, 6u);
+		memcpy(&screen->lcd_text[2], entry_lcd_text, 0x6u);
+		lcd_text_end = &screen->lcd_text[8];
 		players_left = world->player_count;
 		do
 		{
-			LCD_CHARACTERS(lcd_text_end)[world->car_numbers[players_left - 1u]] = 0x5Fu;
+			lcd_text_end[world->car_numbers[players_left - 1u]] = 0x5Fu;
 			players_left--;
 		} while (players_left != 0u);
 		own_car_number = world->car_numbers[screen->player];

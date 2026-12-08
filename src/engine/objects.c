@@ -3,7 +3,7 @@
  *    Description: the objects: the object loop, starting and freeing objects and their lists, the random numbers
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -89,19 +89,23 @@ void run_objects(void)
 struct object *start_object(void)
 {
 	uint32_t zero = 0;
-	uint32_t free_flag = 0, free_index = 0;
+	uint32_t free_index = 0;
 	struct object *object = NULL;
+	uint8_t *free_flag = NULL;
 	uint32_t *object_bytes = NULL;
 	struct object_list *frame_list = NULL;
 
-	search_bytes(address_of(&object_area_of(screen)->slots[0]), 0x7Cu, 0u, 1u, &free_index, &free_flag);
+	free_index = 0u;
+	while (free_index < 0x7Cu && object_area_of(screen)->slots[free_index] != 0u)
+		free_index++;
+	free_flag = &object_area_of(screen)->slots[free_index];
 	zero = free_index == 0x7Cu;
 	if (zero)
 	{
 		object = &object_area_of(screen)->spare_object;
 		return object;
 	}
-	OBJECT_SLOT_FLAGS(free_flag)[0] = 0xFFu;
+	free_flag[0] = 0xFFu;
 	object = &object_area_of(screen)->objects[free_index];
 	object_bytes = pointer_to(address_of(object));
 	for (uint32_t repeat = 0; repeat < 31u; repeat++)
@@ -129,17 +133,21 @@ struct object *start_object(void)
 uint32_t reserve_object_slot(void)
 {
 	uint32_t zero = 0;
-	uint32_t free_flag = 0, free_index = 0, object = 0;
+	uint32_t free_index = 0, object = 0;
+	uint8_t *free_flag = NULL;
 
-	search_bytes(address_of(&object_area_of(screen)->slots[0]), 0x7Cu, 0u, 1u, &free_index, &free_flag);
+	free_index = 0u;
+	while (free_index < 0x7Cu && object_area_of(screen)->slots[free_index] != 0u)
+		free_index++;
+	free_flag = &object_area_of(screen)->slots[free_index];
 	zero = free_index == 0x7Cu;
 	if (zero)
 	{
 		object = address_of(&object_area_of(screen)->spare_object);
 		return object;
 	}
-	OBJECT_SLOT_FLAGS(free_flag)[0] = 0xFFu;
-	object = LINKED(free_flag, (uint16_t)(free_flag << 8));
+	free_flag[0] = 0xFFu;
+	object = LINKED(address_of(free_flag), (uint16_t)(address_of(free_flag) << 8));
 	set_halfwords(object, 0x80u, 0u);
 	host_sync_at(object);
 	return object;

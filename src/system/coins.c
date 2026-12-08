@@ -3,7 +3,7 @@
  *    Description: the coins and credits, and the bookkeeping
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -513,7 +513,8 @@ uint16_t bookkeeping_reset(uint32_t checksum)
    then bookkeeping_update_checksum. */
 uint16_t bookkeeping_copy(uint32_t checksum, const uint16_t *source, uint16_t *destination)
 {
-	copy_table(address_of(destination), source, 0x3Eu);
+	for (uint32_t repeat = 0; repeat < 0x3Eu; repeat++)
+		destination[repeat] = source[repeat];
 	return bookkeeping_update_checksum((uint16_t)checksum);
 }
 

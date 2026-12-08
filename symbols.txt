@@ -3652,6 +3652,7 @@ field screen 154 fade_channels u8
 struct mixer_register_set 50
 field mixer_register_set 00 registers u16[1F]   # registers 00-3D (set_up_background: the tile layers' priorities in the low four bits of 22-28)
 field mixer_register_set 3E colour_offset_select u16   # mixer register 3E: which colour offset each layer takes (bit 15, and a bit for each layer); init_mixer and the vertical blank copy it with 40-4A as halfwords, step_screen_fade sets its high byte to C0 ("mov.b #C0, [R19+]" 011713, screen + 19F)
+field mixer_register_set 4C last_registers u16[2]   # mixer registers 4C and 4E, the set's last two: vblank_update_mixer copies them from mixer_defaults into mixer_values (move_halfwords 1FC -> 1AC) and sends them with 00-3D ("4C-4F to the mixer"); init_mixer sets them from mixer_register_defaults with the rest
 member screen 160 mixer_values mixer_register_set   # the mixer's registers as the screen keeps them (init_mixer from mixer_register_defaults, the other screen's layers cleared by number: "mov.h #0, 160[R25](R0)" 0108CD); vblank_update_mixer sends them with 4C-4F (1AC); 3E-4B are the colour offsets
 member screen 1B0 mixer_defaults mixer_register_set   # the set vblank_update_mixer makes the current one (flags bit 3: its registers 00-3D into mixer_values, then 00-3D and 4C-4F to the mixer)
 field screen 700 stage_lengths u16[1F]         # the 31 roads of stage_courses, the sum of their sections' lengths (init_screen "mov.h R8, [R11+]" 013DB6); branch_road_length after them
@@ -7155,7 +7156,7 @@ local lcd_send_next_nibble 0189C5 t2 init_step
 local lcd_send_next_nibble 0188DA t1 current_step
 local lcd_update 018A0C,018A23,018A2B,018A30 R0 scroll_width   # the characters the scroll moves: F, D when the DJ's face takes the first two
 local lcd_update 018A80,018A8E R1 character
-local lcd_update 0189D9,0189FA,018A17,018A28 R10 text_place   # the LCD text (screen + F10), + 2 past the DJ's face
+local lcd_update 0189D9,0189FA,018A17,018A28 R10 text_place lcd_characters   # the LCD text (screen + F10), + 2 past the DJ's face
 local lcd_update 0189E4,0189F3 R11 mouth_shapes
 local clear_lcd 018AF7,018AFC,018AFF R10 text_place
 local lcd_race_info_update 018BE0,018BEC R0 countdown   # the player car's timer, then its seconds

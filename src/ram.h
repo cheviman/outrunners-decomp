@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -3125,7 +3125,8 @@ struct mixer_register_set
 {
 	uint16_t registers[0x1F];
 	uint16_t colour_offset_select;
-	uint8_t pad_40[0x10];
+	uint8_t pad_40[0xC];
+	uint16_t last_registers[0x2];
 };
 
 struct unpack_request

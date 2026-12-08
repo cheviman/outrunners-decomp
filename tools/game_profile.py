@@ -882,3 +882,9 @@ memory.SCRATCH_THROUGH_PARAMS = True
 # step 7, context: the colour a text cell keeps in its high byte while the code writes characters into its low one, a
 # constant on every way there, written as the constant (0x6600u | now_testing[0])
 memory.KEPT_CONSTANT_BITS = True
+# step 7, blocks (second round): the moves of bytes along an array of bytes of the state's through the pointer the C
+# keeps, and their ends as pointers of that kind
+memory.STRING_END_POINTERS = True
+# step 7, blocks (second round): the copies of halfwords into an array of the board's areas through a pointer the C
+# keeps as the loop of their values
+memory.KEPT_POINTER_COPIES = True
