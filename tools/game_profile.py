@@ -376,8 +376,10 @@ memory.STATE_ENTRY_OFFSETS = True
 # locals, when nothing else in their webs goes to another function (player_car_drive's next segment)
 memory.SCRATCH_HANDED = True
 # (the next digit's record, kept on the stack across draw_object; step 7, context, third round: the screen the
-# vertical blank interrupted, kept on the stack while it works on both screens' mixers, then put back)
-memory.STATE_SLOTS = frozenset((("time_digits_draw", "time_digit"), ("int_vector_40", "screen")))
+# vertical blank interrupted, kept on the stack while it works on both screens' mixers, then put back; the join of
+# the third round: update_coins' screen, kept on the stack the same way)
+memory.STATE_SLOTS = frozenset((("time_digits_draw", "time_digit"), ("int_vector_40", "screen"),
+                                ("update_coins", "screen")))
 # (the pointers moved by bytes that are whole records)
 memory.ROM_BYTE_COUNTS = {("route_map_update", "background_setup"): "proved",
                           ("stage_result_line_draw", "stage_result_place_text"): "proved",

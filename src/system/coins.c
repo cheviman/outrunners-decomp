@@ -50,12 +50,12 @@ void update_coins(void)
 	uint8_t *meter_bits = NULL;
 	struct screen *seat_screen = NULL;
 	uint8_t *service_sounds = NULL;
-	uint32_t saved_screen = 0;
+	struct screen *saved_screen = NULL;
 	uint8_t released_chutes = 0;
 
 	if (game->eeprom.settings.free_play != 0u)
 		return;
-	saved_screen = address_of(screen);
+	saved_screen = screen;
 	if (game->seat1_coin_sounds != 0u)
 	{
 		sound = 0x4Eu;
@@ -84,7 +84,7 @@ void update_coins(void)
 		queue_sound(sound);
 		game->seat2_service_sounds--;
 	}
-	screen = pointer_to(saved_screen);
+	screen = saved_screen;
 	pressed_switches = world->switches_pressed;
 	credits_given = 0u;
 	if ((pressed_switches & 1u) != 0u)
