@@ -92,6 +92,19 @@ void call_test_mode_bookkeeping_second_page_wait(void)
 	test_mode_bookkeeping_second_page_wait(0);
 }
 
+/* The start of the task the frame second_task_start_frame describes (the original copies the frame into the
+   task's stack, for the VBLANK's task swap to return into): the registers the whole program shares as
+   the frame has them (R12, R14, R20, R23, R25), then second_task (task_start: the runtime runs it with
+   the interrupts on, the frame's PSW) */
+void second_task_start(void)
+{
+	r12 = 0u;
+	r14 = 0u;
+	current_object = NULL;
+	player_car = &game->screen_1.car;
+	screen = &game->screen_1;
+	call_second_task();
+}
 /* the C function for each number: a slot's handler, which the runtime's call_function runs (0,
    NO_FUNCTION, is none: call_function refuses it, as a number past the table) */
 void (*const game_functions[])(void) =

@@ -24,8 +24,8 @@
 #define PSW_IS        (1u << 28)    /* running on the interrupt stack */
 #define PRIVILEGED    29            /* LDPR numbers 0-28 */
 #define TASK_FRAME    0x20E000u     /* 0[R24]: the interrupt frame of the task that waits */
-#define FRAME_PC      116           /* in such a frame (pushm #1FFFFFFF, then the V70's own): R0-R28, */
-#define FRAME_PSW     120           /* then the PC and the PSW RETIS takes */
+#define TASK_START_PSW 0x00040000u  /* the PSW a new task starts with: the interrupts on, at level 0, as the frame the
+                                       original writes for it has it (memory.TASK_START_FRAMES checks that) */
 #define CONTEXT_LIMIT 32
 
 uint32_t psw;
@@ -46,7 +46,7 @@ static uint32_t interrupts;
 typedef struct
 {
 	host_task *native;
-	uint32_t frame;                       /* the interrupt frame a new task starts from */
+	uint32_t frame;                       /* the address of the frame it started from (0[R24]: for the messages) */
 	uint32_t token;                       /* what 0[R24] holds while it waits */
 	uintptr_t context[CONTEXT_LIMIT];     /* a number, or a pointer into the game's state (game_context) */
 } game_task;
@@ -95,9 +95,9 @@ void set_interrupt_table(const uint32_t *handlers)
 
 /* ---- the frame loop and its interrupts ---- */
 
-void frame_wait(uint32_t frame_ready)
+void frame_wait(const uint8_t *frame_ready)
 {
-	if (mem_read8(frame_ready) == 0)
+	if (*frame_ready == 0)
 		s32_wait();
 }
 
@@ -160,7 +160,8 @@ void frame_end(void)
 /* ---- the game's two tasks ---- */
 
 /* OutRunners runs two tasks, each with registers and a stack of its own: boot's, and one that starts from
-   the interrupt frame boot writes at 21FF84 (its PC, 0006B0, and its registers). The VBLANK handler swaps
+   the interrupt frame boot writes at 21FF84 (its PC, 0006B0, and its registers; here the C function boot names
+   with task_start, which sets those registers and calls second_task). The VBLANK handler swaps
    them (03F5FC, swap_tasks): it keeps the running task's stack pointers at 0[R24] and 4[R24], takes the
    other one's, and returns into it. Here each task runs on a native stack of its own and keeps its own
    copy of the registers the program shares; the swap happens when the handler is done (what the handler
@@ -189,19 +190,27 @@ static void set_shared_register(size_t index, uintptr_t value)
 		*(uint32_t *)game_context[index].variable = (uint32_t)value;
 }
 
+/* (the C's start of the next new task: task_start) */
+static void (*next_task_start)(void);
+
+void task_start(void (*start)(void))
+{
+	next_task_start = start;
+}
+
 static void start_task(void)
 {
 	const uint32_t frame = running_task->frame;
 
-	for (size_t index = 0; index < game_context_count; index++)
+	if (!next_task_start)
 	{
-		const uint32_t value = mem_read32(frame + 4u * game_context_registers[index]);
-		set_shared_register(index, game_context[index].pointer ? (uintptr_t)pointer_to(value) : value);
+		fprintf(stderr, "A task started at %06X with no start (task_start) (frame %llu)\n", frame,
+			(unsigned long long)frames);
+		exit(3);
 	}
-	psw = mem_read32(frame + FRAME_PSW);
-	call_code(mem_read32(frame + FRAME_PC));
-	fprintf(stderr, "The task started from the frame at %06X came to its end (frame %llu)\n", frame,
-		(unsigned long long)frames);
+	psw = TASK_START_PSW;
+	next_task_start();
+	fprintf(stderr, "The task started at %06X came to its end (frame %llu)\n", frame, (unsigned long long)frames);
 	exit(3);
 }
 

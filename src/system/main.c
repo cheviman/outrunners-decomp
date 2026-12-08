@@ -100,7 +100,7 @@ void boot(void)
 		block_count--;
 	} while (block_count != 0u);
 	world_ram_end();
-	copy_table(WORK_RAM + 0x1FF84u, second_task_start_frame, 0x1Fu);
+	task_start(second_task_start);
 	player_car = &game->screen_2.car;
 	game->waiting_task_frame = 0x21FF84u;
 	world->waiting_task_stack = 0x21F800u;
@@ -316,7 +316,7 @@ void second_task(uint32_t entry_point)
 			block_count--;
 		} while (block_count != 0u);
 		world_ram_end();
-		copy_table(WORK_RAM + 0x1FF84u, second_task_start_frame, 0x1Fu);
+		task_start(second_task_start);
 		player_car = &game->screen_2.car;
 		game->waiting_task_frame = 0x21FF84u;
 		world->waiting_task_stack = 0x21F800u;
@@ -537,7 +537,7 @@ void wait_for_frame(void)
 		{
 			do
 			{
-				frame_wait(frame_ready_ADDRESS);
+				frame_wait(&game->frame_ready);
 				take_interrupts();
 			} while (game->frame_ready == 0u);
 			frame_end();

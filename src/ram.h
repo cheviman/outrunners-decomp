@@ -22,7 +22,6 @@
 #define RACE_COPY_1 0x20FC00u
 #define RACE_COPY_2 0x20FC80u
 #define SCREEN_2 0x218000u
-#define frame_ready_ADDRESS 0x20E023u
 #define analog_raw_ADDRESS 0x20E110u
 #define analog_inputs_ADDRESS 0x20E116u
 #define video_registers_ADDRESS 0x20E200u

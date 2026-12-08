@@ -6337,7 +6337,7 @@ local unrolled_copy 010AB0 t4 second_word_64
 12297C  data  solid_colour_blocks         # load_sprite_ram_tables (F0 halfwords -> 410000): fifteen blocks of 32 bytes, each all one nibble (1 to F)
 # What the string moves out of the program's data copy, as the C's tables (copy_table, game/support.h; the same places
 # as their data lines): their types are how the assets lay their values out
-000C98  table second_task_start_frame[31] u32              # boot, second_task: R0-R28, the PC and the PSW (start_task's reads)
+000C98  table second_task_start_frame[31] u32              # boot, second_task: R0-R28, the PC and the PSW (the decompile writes second_task_start from it: memory.TASK_START_FRAMES)
 006EB0  table entry_lcd_text[6] u8
 010AB6  table mixer_register_defaults[40] u16
 010B12  table video_register_defaults[71] u16

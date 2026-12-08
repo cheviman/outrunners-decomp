@@ -315,6 +315,7 @@ void call_test_mode_coin_assignments_run(void);
 void call_test_mode_bookkeeping_wait(void);
 void call_test_mode_bookkeeping_second_page_wait(void);
 
+void second_task_start(void);
 /* engine/objects.c: the objects: the object loop, starting and freeing objects and their lists, the random numbers */
 void clear_objects(void);
 void run_objects(void);

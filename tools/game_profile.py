@@ -1027,3 +1027,8 @@ memory.STATE_LINK_TABLES = frozenset(("seat_credits_addresses", "analog_calibrat
 # step 7, blocks (fifth round, group 2): check_game_start's way to taking a credit with free play, which takes it only
 # without free play (memory.REPEATED_TESTS; symbols.txt: unread check_game_start R2)
 memory.REPEATED_TESTS = frozenset(("check_game_start",))
+# step 7, blocks (fifth round, group 5): the second task's start as the frame boot and the test mode's end copy for
+# it says (task_start(second_task_start): screen 1's screen and car, then second_task), and the wait for a frame
+# polling frame_ready by its place (memory.TASK_START_FRAMES, FRAME_WAIT_PLACES)
+memory.TASK_START_FRAMES = {"second_task_start_frame": "second_task_start"}
+memory.FRAME_WAIT_PLACES = True
