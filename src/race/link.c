@@ -30,16 +30,16 @@ void isdn_count_players(void)
 /* Game mode 8, on ISDN only (never in the scenarios; take_screen_inputs goes to it while link_status
    says the line connects, bits 2-3), by mode_step: 0 a fade out (attract_lamps_update in 0 and 1); 1
    when it is over, no objects, the sound off, the screen's tilemaps, sprites and text off, palette
-   031740, the lamps off (checkpoint_lamp, leader_lamp by index), clear_lcd, isdn_status_update started
-   (the list at 000F70); 2 a fade in; 3 when it is over, 4; 4 when link_status says connected (bit 0:
-   isdn_count_players) or no longer connecting (bits 2-3 clear), mode_timer 150 frames; 5 counts them
-   down, then a fade out; 6 when it is over, game mode 2 (the title). */
+   031740, the lamps off (the seat's records of checkpoint_lamps and leader_lamps), clear_lcd,
+   isdn_status_update started (the list at 000F70); 2 a fade in; 3 when it is over, 4; 4 when link_status
+   says connected (bit 0: isdn_count_players) or no longer connecting (bits 2-3 clear), mode_timer 150
+   frames; 5 counts them down, then a fade out; 6 when it is over, game mode 2 (the title). */
 void game_mode_isdn_connection(void)
 {
 	uint8_t link_status = 0;
+	uint32_t seat = 0;
 	const uint32_t *handler_list = NULL;
 	const struct palette_block *colour_block = NULL;
-	struct screen_lamps *lamp_place = NULL;
 	uint8_t mode_timer = 0;
 
 	switch (screen->mode_step)
@@ -64,15 +64,15 @@ void game_mode_isdn_connection(void)
 		clear_text_layer();
 		colour_block = black_background_palette;
 		queue_palette(colour_block);
-		lamp_place = pointer_to(GAME_VARIABLES + screen->index * 4u);
-		lamp_place->checkpoint = 0u;
-		lamp_place->checkpoint_blinks = 0u;
-		lamp_place->checkpoint_period = 0u;
-		lamp_place->checkpoint_timer = 0u;
-		lamp_place->leader = 0u;
-		lamp_place->leader_blinks = 0u;
-		lamp_place->leader_period = 0u;
-		lamp_place->leader_timer = 0u;
+		seat = screen->index;
+		game->checkpoint_lamps[seat].state = 0u;
+		game->checkpoint_lamps[seat].blinks = 0u;
+		game->checkpoint_lamps[seat].period = 0u;
+		game->checkpoint_lamps[seat].timer = 0u;
+		game->leader_lamps[seat].state = 0u;
+		game->leader_lamps[seat].blinks = 0u;
+		game->leader_lamps[seat].period = 0u;
+		game->leader_lamps[seat].timer = 0u;
 		clear_lcd();
 		handler_list = isdn_connection_objects;
 		start_object_list(handler_list);
@@ -1113,7 +1113,7 @@ uint32_t race_entries_update(uint32_t entry_place)
 				player = 0u;
 				for (;;)
 				{
-					if (SCREEN(entry_place - 0x300u)->accepted_players[(int32_t)player] != 0u || request->entry_request == 0u)
+					if (screen->accepted_players[(int32_t)player] != 0u || request->entry_request == 0u)
 					{
 						player = (uint8_t)(player + 1u);
 						request = pointer_to(LINKED(address_of(&request->entry_request), (uint16_t)(address_of(&request->entry_request) + record_size)) - 0x19u);
@@ -1122,7 +1122,7 @@ uint32_t race_entries_update(uint32_t entry_place)
 							break;
 						continue;
 					}
-					SCREEN(entry_place - 0x300u)->accepted_players[(int32_t)player] = 0xFFu;
+					screen->accepted_players[(int32_t)player] = 0xFFu;
 					race->entrant = player;
 					race->entry_serial++;
 					entry_frames = next_entry_frames;
@@ -1144,7 +1144,7 @@ uint32_t race_entries_update(uint32_t entry_place)
 					player = 0u;
 					for (;;)
 					{
-						if (SCREEN(entry_place - 0x300u)->accepted_players[(int32_t)player] != 0u || request->entry_request == 0u)
+						if (screen->accepted_players[(int32_t)player] != 0u || request->entry_request == 0u)
 						{
 							player = (uint8_t)(player + 1u);
 							request = pointer_to(LINKED(address_of(&request->entry_request), (uint16_t)(address_of(&request->entry_request) + record_size)) - 0x19u);
@@ -1153,7 +1153,7 @@ uint32_t race_entries_update(uint32_t entry_place)
 								break;
 							continue;
 						}
-						SCREEN(entry_place - 0x300u)->accepted_players[(int32_t)player] = 0xFFu;
+						screen->accepted_players[(int32_t)player] = 0xFFu;
 						race->entrant = player;
 						race->entry_serial++;
 						entry_frames = next_entry_frames;
@@ -1167,15 +1167,15 @@ uint32_t race_entries_update(uint32_t entry_place)
 				{
 					race->entry_serial++;
 					race->entrant = 0xFFu;
-					SCREEN(entry_place - 0x300u)->accepted_players[0] = 0u;
-					SCREEN(entry_place - 0x300u)->accepted_players[1] = 0u;
-					SCREEN(entry_place - 0x300u)->accepted_players[2] = 0u;
-					SCREEN(entry_place - 0x300u)->accepted_players[3] = 0u;
+					screen->accepted_players[0] = 0u;
+					screen->accepted_players[1] = 0u;
+					screen->accepted_players[2] = 0u;
+					screen->accepted_players[3] = 0u;
 					entry_place += 4u;
-					SCREEN(entry_place - 0x304u)->accepted_players[4] = 0u;
-					SCREEN(entry_place - 0x304u)->accepted_players[5] = 0u;
-					SCREEN(entry_place - 0x304u)->accepted_players[6] = 0u;
-					SCREEN(entry_place - 0x304u)->accepted_players[7] = 0u;
+					screen->accepted_players[4] = 0u;
+					screen->accepted_players[5] = 0u;
+					screen->accepted_players[6] = 0u;
+					screen->accepted_players[7] = 0u;
 					link->bytes[LINK_ENTRIES_CLOSED] = 1u;
 					entry_place += 4u;
 				}
@@ -1244,17 +1244,17 @@ uint32_t race_entries_update(uint32_t entry_place)
 	if (screen->entry_accepted != 0u && screen->is_host != 0u)
 	{
 		entry_place = address_of(&race->racer_count);
-		RACE(entry_place - 0x1Fu)->racer_count = entrant_list->entrant_count;
+		race->racer_count = entrant_list->entrant_count;
 		entry_place++;
 		entrants_2 = (entrant_list->entrants[4] | ((uint32_t)entrant_list->entrants[5] << 8u) | ((uint32_t)entrant_list->entrants[6] << 16u) | ((uint32_t)entrant_list->entrants[7] << 24u));
-		RACE(entry_place - 0x20u)->race_order[0] = entrant_list->entrants[0];
-		RACE(entry_place - 0x20u)->race_order[1] = entrant_list->entrants[1];
-		RACE(entry_place - 0x20u)->race_order[2] = entrant_list->entrants[2];
-		RACE(entry_place - 0x20u)->race_order[3] = entrant_list->entrants[3];
-		RACE(entry_place - 0x20u)->race_order[4] = (uint8_t)entrants_2;
-		RACE(entry_place - 0x20u)->race_order[5] = (uint8_t)(entrants_2 >> 8u);
-		RACE(entry_place - 0x20u)->race_order[6] = (uint8_t)(entrants_2 >> 16u);
-		RACE(entry_place - 0x20u)->race_order[7] = (uint8_t)(entrants_2 >> 24u);
+		race->race_order[0] = entrant_list->entrants[0];
+		race->race_order[1] = entrant_list->entrants[1];
+		race->race_order[2] = entrant_list->entrants[2];
+		race->race_order[3] = entrant_list->entrants[3];
+		race->race_order[4] = (uint8_t)entrants_2;
+		race->race_order[5] = (uint8_t)(entrants_2 >> 8u);
+		race->race_order[6] = (uint8_t)(entrants_2 >> 16u);
+		race->race_order[7] = (uint8_t)(entrants_2 >> 24u);
 		entry_place += 8u;
 	}
 	return entry_place;
@@ -1277,7 +1277,6 @@ uint32_t race_entries_update(uint32_t entry_place)
    route_branches and the stage it leads to in route_stages. */
 void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 {
-	uint32_t racer_copy = *p_racer_copy;
 	uint8_t branch = 0, host_pass_count = 0, pass_branch = 0, pass_count = 0, place = 0, player = 0;
 	uint16_t order = 0, pass_time = 0;
 	uint32_t ahead_player = 0, checkpoint = 0, checkpoint_offset = 0, comparisons_left = 0, fork_index = 0, host_racer_count = 0, next_player = 0, pass_checkpoint = 0, pass_order = 0, pass_player = 0, racer = 0, racer_count = 0, racers_left = 0;
@@ -1392,9 +1391,9 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 		order_place++;
 		racer = order_place[0];
 		player = screen->player;
-		racer_copy = address_of(&game->race_copies[racer]);
-		screen->progress.leader_window_segment = RACE(racer_copy)->state.window_segment;
-		screen->progress.leader_stage = RACE(racer_copy)->state.stage;
+		*p_racer_copy = address_of(&game->race_copies[racer]);
+		screen->progress.leader_window_segment = game->race_copies[racer].state.window_segment;
+		screen->progress.leader_stage = game->race_copies[racer].state.stage;
 		order_place++;
 		do
 		{
@@ -1435,24 +1434,22 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 		}
 	}
 	*p_host_record = address_of(race_2);
-	*p_racer_copy = racer_copy;
 }
 
 /* Game step 7, an idle seat while another one's game takes entries (race_entries_update sends it here),
    by screen game_mode's byte 2: 0 screen fade_kind = 0 and flags bit 0; 1 once that bit has cleared: the
    seat's sound channel (012004), the screen's objects (011C60), layers (01070C), sprite count (010889)
    and text layer (01076A) set afresh, its race record's race part cleared (race_record_clear), not the
-   demo (demo_flags bit 8), the wheel motor off (wheel_motor), both of the seat's lamps blinking (bytes
-   C0-C3 and C8-CB of its entry at checkpoint_lamp); 2 starts entry_invitation_object_handlers
+   demo (demo_flags bit 8), the wheel motor off (wheel_motor), both of the seat's lamps blinking (its
+   records of checkpoint_lamps and leader_lamps); 2 starts entry_invitation_object_handlers
    (entry_countdown_start, credit_display_update, coin_prompt_update): the invitation to join with the
    entry time left; 3 the seat's screen on (its I/O chip's CNT, 6 or 86), fade_kind = 1, flags bit 0; 4
    once player 0's entry_frames is over: the sound channel again (012004), step 2, the lamps off, the LCD
    cleared (clear_lcd). */
 void entry_invitation_step(void)
 {
-	uint32_t index = 0;
+	uint32_t index = 0, seat = 0;
 	const uint32_t *object_list = NULL;
-	struct screen_lamps *lamp = NULL;
 
 	switch (screen->game_step)
 	{
@@ -1485,15 +1482,15 @@ void entry_invitation_step(void)
 		screen->mode_step = 0u;
 		screen->game_step = 0u;
 		screen->game_mode_spare = 0u;
-		lamp = pointer_to(GAME_VARIABLES + screen->index * 4u);
-		lamp->checkpoint = 0u;
-		lamp->checkpoint_blinks = 0u;
-		lamp->checkpoint_period = 0u;
-		lamp->checkpoint_timer = 0u;
-		lamp->leader = 0u;
-		lamp->leader_blinks = 0u;
-		lamp->leader_period = 0u;
-		lamp->leader_timer = 0u;
+		seat = screen->index;
+		game->checkpoint_lamps[seat].state = 0u;
+		game->checkpoint_lamps[seat].blinks = 0u;
+		game->checkpoint_lamps[seat].period = 0u;
+		game->checkpoint_lamps[seat].timer = 0u;
+		game->leader_lamps[seat].state = 0u;
+		game->leader_lamps[seat].blinks = 0u;
+		game->leader_lamps[seat].period = 0u;
+		game->leader_lamps[seat].timer = 0u;
 		clear_lcd();
 		return;
 	}
@@ -1509,15 +1506,15 @@ void entry_invitation_step(void)
 		screen->demo_flags &= ~0x100u;
 		index = screen->index;
 		world->wheel_motor[index] = 0u;
-		lamp = pointer_to(GAME_VARIABLES + index * 4u);
-		lamp->checkpoint = 2u;
-		lamp->leader = 8u;
-		lamp->checkpoint_blinks = 0xFFu;
-		lamp->checkpoint_period = 0x10u;
-		lamp->checkpoint_timer = 1u;
-		lamp->leader_blinks = 0xFFu;
-		lamp->leader_period = 0x10u;
-		lamp->leader_timer = 1u;
+		seat = index;
+		game->checkpoint_lamps[seat].state = 2u;
+		game->leader_lamps[seat].state = 8u;
+		game->checkpoint_lamps[seat].blinks = 0xFFu;
+		game->checkpoint_lamps[seat].period = 0x10u;
+		game->checkpoint_lamps[seat].timer = 1u;
+		game->leader_lamps[seat].blinks = 0xFFu;
+		game->leader_lamps[seat].period = 0x10u;
+		game->leader_lamps[seat].timer = 1u;
 	}
 }
 

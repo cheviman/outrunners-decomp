@@ -802,12 +802,11 @@ void time_left_display_check_extension(void)
 }
 
 /* Sets up the EXTEND TIME message under the time (animation 33) for 90 frames, blinks one of the
-   screen's cabinet lamps 16 times (bytes C1-C3 of its entry at checkpoint_lamp), then
+   screen's cabinet lamps 16 times (the blinks, period and timer of its record of checkpoint_lamps), then
    extend_time_message_blink. */
 void extend_time_message_start(void)
 {
-	uint32_t animation = 0;
-	struct screen_lamps *lamp = NULL;
+	uint32_t animation = 0, seat = 0;
 
 	current_object->draw_mode = 8u;
 	current_object->depth_layer = 0x19Fu;
@@ -819,10 +818,10 @@ void extend_time_message_start(void)
 	current_object->extend_time_message.frames = 0x5Au;
 	current_object->extend_time_message.blink = 0u;
 	current_object->handler = FUNCTION_extend_time_message_blink;
-	lamp = pointer_to(GAME_VARIABLES + screen->index * 4u);
-	lamp->checkpoint_timer = 1u;
-	lamp->checkpoint_period = 0x10u;
-	lamp->checkpoint_blinks = 0x10u;
+	seat = screen->index;
+	game->checkpoint_lamps[seat].timer = 1u;
+	game->checkpoint_lamps[seat].period = 0x10u;
+	game->checkpoint_lamps[seat].blinks = 0x10u;
 	extend_time_message_blink();
 }
 

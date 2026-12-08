@@ -333,47 +333,46 @@ void game_mode_ranking(void)
    bookkeeping_increment16), C00074 = game_start_c00074_bytes by index, the sound off
    (reset_screen_sound) unless the entry countdown's music plays (entry_countdown_shown), clear_screen,
    clear_race_state, palette car_select_palette, in_game, host_record (the host's race_copy record), the
-   stages (screen first_stage-A6) 0, the seat's lamps on (checkpoint_lamp 2, leader_lamp 8),
-   car_select_start started, a fade in, the screen on; 3 the car select (car_select_run goes on to 4); 4
-   a fade out, entry_countdown_shown cleared, the lamps on; 5 when the fade is over, race ready cleared,
-   silence_and_clear_screen, the screen off (C0001C = 4), the stage's palette (queue_stage_load), the
-   screen's car (player_car_object_handlers: player_car_update, its place from screen 320 + player), step
-   23; 23 once the car has published its state (race_copy published): race_running, the race's objects
-   (race_object_handlers; the demo's demo_race_object_handlers), 24; 24 and 25 a frame each; 26 step 11,
-   the input ring's places to 0, the screen on; 11 a fade in, step 6; 6 when it is over, 7; 7 the race,
-   until its ending is over (flags bit 1, race_car_start_ending): race_running cleared, a fade out, 8; 8
-   when it is over, the lamps on, 9; 9 the text and the tilemaps off (clear_text_layer,
-   reset_tile_layers), no objects, step 12; 12 the route map: short of the goal (race_copy finished
-   clear) the sound off, the song title Meaning of the Light (start_song_title with 003504) and sound 0B;
-   palette route_map_palette, route_map_update (route_map_object_handlers), a fade in; 13 when it is
-   over, 14; 14 the map until START (buttons_pressed bit 6) or route_map_update sets 16; 15 (nothing sets
-   it) 16; 16 with a new course record (course_record_beaten) a fade out and 18, else 21; 18 when the
-   fade is over, no objects, name_entry_update started, 19; 19 a fade in, 20; 20 the name entry
-   (name_entry_update sets 21); 21 set_player_ready and 22; 21 and 22 once every player of the race is
-   ready (players_not_ready): a fade out, fade_out_music, 17; 17 when the fade is over, the game's end:
-   the time played (the backup's seconds less game_start_time) added to the seat's total (701F18 + 4 *
-   index) and kept if the longest (701F20) or the shortest (701F22), a game counted at the stage level
-   reached (screen current_stage_level, 6 at the goal: 701F24 + 2 * it), C00074 = game_end_c00074_bytes
-   then game_end_c00074_next_bytes by index, sound 1E, the sound and the tilemaps off, in_game, screen
-   race_started and is_host cleared, the race record's car part cleared (race_record_clear), no objects,
-   race game_over (the screens in the attract modes go to the ranking, race_entries_update), the lamps
-   off, clear_lcd, 28; 28 game mode 5 (the ranking). The demo: 10 silence_and_clear_screen,
-   clear_race_state, the stage and the car model from attract_demo_races by attract_car (the stage into
-   screen first_stage, A1, A3, A5), host_record its own record at screen + 490 (demo_player_count 1,
-   demo_players this screen's player, demo_stage), the model into car model and race model, palette
-   title_palette, then as 27; 27 waits until race_copy published is clear, then as 5. */
+   stages (screen first_stage-A6) 0, the seat's lamps on (the state of its checkpoint_lamps record 2, of
+   its leader_lamps record 8), car_select_start started, a fade in, the screen on; 3 the car select
+   (car_select_run goes on to 4); 4 a fade out, entry_countdown_shown cleared, the lamps on; 5 when the
+   fade is over, race ready cleared, silence_and_clear_screen, the screen off (C0001C = 4), the stage's
+   palette (queue_stage_load), the screen's car (player_car_object_handlers: player_car_update, its place
+   from screen 320 + player), step 23; 23 once the car has published its state (race_copy published):
+   race_running, the race's objects (race_object_handlers; the demo's demo_race_object_handlers), 24; 24
+   and 25 a frame each; 26 step 11, the input ring's places to 0, the screen on; 11 a fade in, step 6; 6
+   when it is over, 7; 7 the race, until its ending is over (flags bit 1, race_car_start_ending):
+   race_running cleared, a fade out, 8; 8 when it is over, the lamps on, 9; 9 the text and the tilemaps
+   off (clear_text_layer, reset_tile_layers), no objects, step 12; 12 the route map: short of the goal
+   (race_copy finished clear) the sound off, the song title Meaning of the Light (start_song_title with
+   003504) and sound 0B; palette route_map_palette, route_map_update (route_map_object_handlers), a fade
+   in; 13 when it is over, 14; 14 the map until START (buttons_pressed bit 6) or route_map_update sets
+   16; 15 (nothing sets it) 16; 16 with a new course record (course_record_beaten) a fade out and 18,
+   else 21; 18 when the fade is over, no objects, name_entry_update started, 19; 19 a fade in, 20; 20 the
+   name entry (name_entry_update sets 21); 21 set_player_ready and 22; 21 and 22 once every player of the
+   race is ready (players_not_ready): a fade out, fade_out_music, 17; 17 when the fade is over, the
+   game's end: the time played (the backup's seconds less game_start_time) added to the seat's total
+   (701F18 + 4 * index) and kept if the longest (701F20) or the shortest (701F22), a game counted at the
+   stage level reached (screen current_stage_level, 6 at the goal: 701F24 + 2 * it), C00074 =
+   game_end_c00074_bytes then game_end_c00074_next_bytes by index, sound 1E, the sound and the tilemaps
+   off, in_game, screen race_started and is_host cleared, the race record's car part cleared
+   (race_record_clear), no objects, race game_over (the screens in the attract modes go to the ranking,
+   race_entries_update), the lamps off, clear_lcd, 28; 28 game mode 5 (the ranking). The demo: 10
+   silence_and_clear_screen, clear_race_state, the stage and the car model from attract_demo_races by
+   attract_car (the stage into screen first_stage, A1, A3, A5), host_record its own record at screen +
+   490 (demo_player_count 1, demo_players this screen's player, demo_stage), the model into car model and
+   race model, palette title_palette, then as 27; 27 waits until race_copy published is clear, then as 5. */
 void game_mode_play(void)
 {
 	uint32_t zero = 0;
 	uint8_t model = 0, player = 0, sound_code = 0, stage = 0;
-	uint32_t demo_record = 0, index = 0, racers_left = 0, stage_level = 0, time_played = 0;
+	uint32_t demo_record = 0, index = 0, racers_left = 0, seat = 0, stage_level = 0, time_played = 0;
 	uint16_t *bookkeeping_entry = NULL;
 	const struct demo_race_choice *demo_race_choice = NULL;
 	struct object *car = NULL, *object = NULL;
 	const uint32_t *handler_list = NULL;
 	const struct palette_block *colour_block = NULL;
 	uint8_t *race = NULL;
-	struct screen_lamps *lamp_place = NULL;
 	const struct song_title_record *song_title = NULL;
 	uint8_t racer = 0;
 	uint32_t flags = 0;
@@ -436,15 +435,15 @@ void game_mode_play(void)
 		screen->current_stage = 0u;
 		screen->route_stage = 0u;
 		screen->built_stage_level = 0u;
-		lamp_place = pointer_to(GAME_VARIABLES + screen->index * 4u);
-		lamp_place->checkpoint = 2u;
-		lamp_place->checkpoint_blinks = 0u;
-		lamp_place->checkpoint_period = 0u;
-		lamp_place->checkpoint_timer = 0u;
-		lamp_place->leader = 8u;
-		lamp_place->leader_blinks = 0u;
-		lamp_place->leader_period = 0u;
-		lamp_place->leader_timer = 0u;
+		seat = screen->index;
+		game->checkpoint_lamps[seat].state = 2u;
+		game->checkpoint_lamps[seat].blinks = 0u;
+		game->checkpoint_lamps[seat].period = 0u;
+		game->checkpoint_lamps[seat].timer = 0u;
+		game->leader_lamps[seat].state = 8u;
+		game->leader_lamps[seat].blinks = 0u;
+		game->leader_lamps[seat].period = 0u;
+		game->leader_lamps[seat].timer = 0u;
 		object = start_object();
 		object->handler = FUNCTION_car_select_start;
 		screen->fade_kind = 1u;
@@ -462,15 +461,15 @@ void game_mode_play(void)
 		screen->flags |= 1u;
 		screen->game_step++;
 		screen->entry_countdown_shown = 0u;
-		lamp_place = pointer_to(GAME_VARIABLES + screen->index * 4u);
-		lamp_place->checkpoint = 2u;
-		lamp_place->checkpoint_blinks = 0u;
-		lamp_place->checkpoint_period = 0u;
-		lamp_place->checkpoint_timer = 0u;
-		lamp_place->leader = 8u;
-		lamp_place->leader_blinks = 0u;
-		lamp_place->leader_period = 0u;
-		lamp_place->leader_timer = 0u;
+		seat = screen->index;
+		game->checkpoint_lamps[seat].state = 2u;
+		game->checkpoint_lamps[seat].blinks = 0u;
+		game->checkpoint_lamps[seat].period = 0u;
+		game->checkpoint_lamps[seat].timer = 0u;
+		game->leader_lamps[seat].state = 8u;
+		game->leader_lamps[seat].blinks = 0u;
+		game->leader_lamps[seat].period = 0u;
+		game->leader_lamps[seat].timer = 0u;
 		return;
 	case 10:
 		silence_and_clear_screen();
@@ -485,9 +484,9 @@ void game_mode_play(void)
 		screen->built_stage_level = 0u;
 		demo_record = address_of(screen) + 0x490u;
 		host_of(screen)->host_record = pointer_to(demo_record);
-		SCREEN(demo_record - 0x490u)->demo_player_count = 1u;
-		SCREEN(demo_record - 0x490u)->demo_players = screen->player;
-		SCREEN(demo_record - 0x490u)->demo_stage = stage;
+		screen->demo_player_count = 1u;
+		screen->demo_players = screen->player;
+		screen->demo_stage = stage;
 		model = demo_race_choice->model;
 		player_car->model = model;
 		host_of(screen)->race->state.car_choice_and_model = (host_of(screen)->race->state.car_choice_and_model & 0xFFu) | ((model & 0xFFu) << 8u);
@@ -580,15 +579,15 @@ void game_mode_play(void)
 	case 8:
 		if ((screen->flags & 1u) == 0u)
 		{
-			lamp_place = pointer_to(GAME_VARIABLES + screen->index * 4u);
-			lamp_place->checkpoint = 2u;
-			lamp_place->checkpoint_blinks = 0u;
-			lamp_place->checkpoint_period = 0u;
-			lamp_place->checkpoint_timer = 0u;
-			lamp_place->leader = 8u;
-			lamp_place->leader_blinks = 0u;
-			lamp_place->leader_period = 0u;
-			lamp_place->leader_timer = 0u;
+			seat = screen->index;
+			game->checkpoint_lamps[seat].state = 2u;
+			game->checkpoint_lamps[seat].blinks = 0u;
+			game->checkpoint_lamps[seat].period = 0u;
+			game->checkpoint_lamps[seat].timer = 0u;
+			game->leader_lamps[seat].state = 8u;
+			game->leader_lamps[seat].blinks = 0u;
+			game->leader_lamps[seat].period = 0u;
+			game->leader_lamps[seat].timer = 0u;
 			screen->game_step++;
 		}
 		return;
@@ -713,15 +712,15 @@ void game_mode_play(void)
 		clear_objects();
 		screen->game_step = 0x1Cu;
 		host_of(screen)->race->game_over = 0xFFu;
-		lamp_place = pointer_to(GAME_VARIABLES + screen->index * 4u);
-		lamp_place->checkpoint = 0u;
-		lamp_place->checkpoint_blinks = 0u;
-		lamp_place->checkpoint_period = 0u;
-		lamp_place->checkpoint_timer = 0u;
-		lamp_place->leader = 0u;
-		lamp_place->leader_blinks = 0u;
-		lamp_place->leader_period = 0u;
-		lamp_place->leader_timer = 0u;
+		seat = screen->index;
+		game->checkpoint_lamps[seat].state = 0u;
+		game->checkpoint_lamps[seat].blinks = 0u;
+		game->checkpoint_lamps[seat].period = 0u;
+		game->checkpoint_lamps[seat].timer = 0u;
+		game->leader_lamps[seat].state = 0u;
+		game->leader_lamps[seat].blinks = 0u;
+		game->leader_lamps[seat].period = 0u;
+		game->leader_lamps[seat].timer = 0u;
 		clear_lcd();
 		return;
 	case 28:

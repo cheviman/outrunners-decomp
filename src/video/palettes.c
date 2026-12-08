@@ -264,7 +264,7 @@ void step_screen_fade(void)
 	level = (uint8_t)(screen->fade_level + screen->fade_step) & 0x3Fu;
 	screen->fade_level = (uint8_t)level;
 	mixer_register = address_of(screen) + 0x19Fu;
-	SCREEN(mixer_register - 0x19Fu)->mixer_values.colour_offset_select = (SCREEN(mixer_register - 0x19Fu)->mixer_values.colour_offset_select & 0xFFu) | 0xC000u;
+	screen->mixer_values.colour_offset_select = (screen->mixer_values.colour_offset_select & 0xFFu) | 0xC000u;
 	channels = screen->fade_channels;
 	channels_left = 3u;
 	mixer_register++;

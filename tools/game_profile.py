@@ -841,3 +841,12 @@ memory.BOARD_LINK_TABLES = {name: "text_layer" for name in (
     "game_assignments_cursor_cells", "game_assignments_exit_cell", "coin_assignments_cursor_cells",
     "coin_manual_cursor_cells", "coin_manual_exit_cell", "network_assignments_cursor_cells",
     "network_assignments_exit_cell", "backup_data_clear_cursor_cells", "backup_data_clear_no_cell")}
+# step 7, views: parameters that point at the game's output port images and a seat's pending sounds kept as pointers
+memory.STATE_ELEMENT_PARAMS |= {"port_output_bits", "seat_sound_counts"}
+# step 7, views: the screens' lamps, a record each screen, reached by the seat's number (GAME_VARIABLES + 4 * index)
+memory.STATE_BLOCKS += ((0x20E0C0, "checkpoint_lamps", "lamp", 2), (0x20E0C8, "leader_lamps", "lamp", 2))
+memory.STATE_BLOCK_NUMBERS = frozenset(("checkpoint_lamps", "leader_lamps"))
+# step 7, views: update_coins hands each coin meter its port D image as a pointer (its R12 web of its own)
+memory.CONTEXT_ELEMENT_LOCALS = True
+# step 7, views: a state record's fields reached through a number made from the pointer the C keeps to it, through that pointer
+memory.STATE_MADE_PLACES = True

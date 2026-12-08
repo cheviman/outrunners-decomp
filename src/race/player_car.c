@@ -239,7 +239,7 @@ void player_car_update(void)
 				current_object->player_car.step++;
 				current_object->player_car.finished = 0xFFu;
 				stage_count_place = address_of(host_of(screen)->race) + 0x60u;
-				RACE(stage_count_place - 0x60u)->state.stage_count++;
+				host_of(screen)->race->state.stage_count++;
 				current_object->player_car.stop_position = player_car->segment;
 				player_car_clear_hit();
 				current_object->flags |= 8u;
@@ -567,16 +567,15 @@ void player_car_steer_to_stop(void)
    itself in the demo), screen leader_window_segment and leader_stage the leader's race window_segment
    and stage. When its place (screen 320 + player, kept in place) changes during the race: sound 37 when
    the car it passed or that passed it is within 160 across, else 3A. While first, blinks one of the
-   screen's lamps (the count, period and timer bytes C9-CB of its entry at checkpoint_lamp). */
+   screen's lamps (the blinks, period and timer of its record of leader_lamps). */
 void player_car_check_place(void)
 {
 	uint32_t zero = 0, carry = 0;
 	uint8_t sound = 0;
 	uint16_t distance_across = 0;
-	uint32_t ahead_player = 0, behind_place = 0, behind_player = 0, last_place = 0, last_player = 0, leader_player = 0, place = 0;
+	uint32_t ahead_player = 0, behind_place = 0, behind_player = 0, last_place = 0, last_player = 0, leader_player = 0, place = 0, seat = 0;
 	struct race *leader_race = NULL, *passed_race = NULL;
 	uint8_t *race = NULL;
-	struct screen_lamps *lamp = NULL;
 	uint8_t old_place = 0;
 
 	if ((screen->demo_flags & 0x100u) != 0u)
@@ -607,12 +606,12 @@ void player_car_check_place(void)
 	place = screen->places[screen->player];
 	if (place == 0u)
 	{
-		lamp = pointer_to(GAME_VARIABLES + screen->index * 4u);
-		if (lamp->leader_blinks == 0u)
+		seat = screen->index;
+		if (game->leader_lamps[seat].blinks == 0u)
 		{
-			lamp->leader_blinks = 2u;
-			lamp->leader_period = 0x10u;
-			lamp->leader_timer = 0x10u;
+			game->leader_lamps[seat].blinks = 2u;
+			game->leader_lamps[seat].period = 0x10u;
+			game->leader_lamps[seat].timer = 0x10u;
 		}
 	}
 	old_place = current_object->player_car.place;

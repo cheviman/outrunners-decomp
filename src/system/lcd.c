@@ -439,8 +439,8 @@ void lcd_update(void)
 		if (mouth_shapes == NULL)
 		{
 			lcd_text_0_halfword = dj_face_characters[0];
-			SCREEN(text_place - 0xF10u)->lcd_text[0] = (uint8_t)lcd_text_0_halfword;
-			SCREEN(text_place - 0xF10u)->lcd_text[1] = (uint8_t)(lcd_text_0_halfword >> 8u);
+			screen->lcd_text[0] = (uint8_t)lcd_text_0_halfword;
+			screen->lcd_text[1] = (uint8_t)(lcd_text_0_halfword >> 8u);
 			screen->dj_mouth_frames = 3u;
 			scroll_width = 0xDu;
 			text_place += 2u;
@@ -462,8 +462,8 @@ void lcd_update(void)
 				{
 					host_of(screen)->dj_mouth_shapes = NULL;
 					lcd_text_0_halfword_2 = dj_face_characters[0];
-					SCREEN(text_place - 0xF10u)->lcd_text[0] = (uint8_t)lcd_text_0_halfword_2;
-					SCREEN(text_place - 0xF10u)->lcd_text[1] = (uint8_t)(lcd_text_0_halfword_2 >> 8u);
+					screen->lcd_text[0] = (uint8_t)lcd_text_0_halfword_2;
+					screen->lcd_text[1] = (uint8_t)(lcd_text_0_halfword_2 >> 8u);
 					screen->dj_mouth_frames = 3u;
 					scroll_width = 0xDu;
 					text_place += 2u;
@@ -471,8 +471,8 @@ void lcd_update(void)
 				else
 				{
 					lcd_text_0_halfword_3 = dj_face_characters[mouth_shape];
-					SCREEN(text_place - 0xF10u)->lcd_text[0] = (uint8_t)lcd_text_0_halfword_3;
-					SCREEN(text_place - 0xF10u)->lcd_text[1] = (uint8_t)(lcd_text_0_halfword_3 >> 8u);
+					screen->lcd_text[0] = (uint8_t)lcd_text_0_halfword_3;
+					screen->lcd_text[1] = (uint8_t)(lcd_text_0_halfword_3 >> 8u);
 					host_of(screen)->dj_mouth_shapes = mouth_shapes;
 					screen->dj_mouth_frames = 3u;
 					scroll_width = 0xDu;
