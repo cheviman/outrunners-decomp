@@ -1048,21 +1048,18 @@ uint16_t test_mode_memory_test_nibbles(uint32_t size, uint32_t ram_start)
    call it after each pass. */
 void test_mode_memory_test_blink(void)
 {
-	uint16_t character = 0;
+	uint32_t character = 0;
 	const uint8_t *now_testing = NULL;
 	uint16_t *next_cell = NULL;
-	uint16_t *cell = NULL;
 
-	character = 0x6600u;
 	next_cell = &video->text_layer[TEXT_CELL(14, 25)];
 	now_testing = memory_test_now_testing_text;
 	do
 	{
-		character = (uint16_t)((character & ~0xFFu) | now_testing[0]);
-		cell = next_cell;
-		next_cell++;
-		cell[0] ^= character;
+		character = 0x6600u | now_testing[0];
+		next_cell[0] ^= character;
 		now_testing++;
+		next_cell++;
 	} while (now_testing[0] != 0u);
 }
 
@@ -2355,8 +2352,8 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours,
 		{
 			cell[0] = colours;
 			colours = (colours & ~0xFFu) | line_text[0];
-			cell++;
 			line_text++;
+			cell++;
 		} while ((uint8_t)colours != 0u);
 		cell = line_cell;
 		colours = (colours & ~0xFFFFu) | 0x6464u;
@@ -2370,8 +2367,8 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours,
 		plural_offset = 8u;
 		description++;
 		test_mode_draw_count(credits, digit_count, plural_offset, cell, &colours, &cell);
-		lines_left--;
 		line_cell += 64;
+		lines_left--;
 	}
 	if (lines_left != 0u)
 	{
@@ -2379,15 +2376,14 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours,
 		do
 		{
 			fill_halfwords(cell, 0x11u, blank_cell);
-			lines_left--;
 			cell += 64;
+			lines_left--;
 		} while (lines_left != 0u);
 		if (zero == 0u)
 		{
-			description_byte = 0x6200u;
 			for (;;)
 			{
-				description_byte = (description_byte & ~0xFFu) | description[0];
+				description_byte = 0x6200u | description[0];
 				description++;
 				if ((uint8_t)description_byte == 0u)
 					break;
@@ -3080,8 +3076,7 @@ uint16_t test_mode_bookkeeping_draw_totals(void)
 void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *p_cell)
 {
 	uint32_t carry = 0;
-	uint16_t character = 0, stage_games = 0, zero_character = 0;
-	uint32_t bar_blocks = 0, bar_scale = 0, car_then_time = 0, colour = 0, digit_count = 0, divisor = 0, games = 0, largest_count = 0, records_left = 0, rest_time = 0, stages_left = 0;
+	uint32_t bar_blocks = 0, bar_scale = 0, car_then_time = 0, character = 0, colour = 0, digit_count = 0, divisor = 0, games = 0, largest_count = 0, records_left = 0, rest_time = 0, stage_games = 0, stages_left = 0, zero_character = 0;
 	uint16_t *bookkeeping_block = NULL, *drawn_counts = NULL, *record = NULL, *stage_counts = NULL;
 	const uint8_t *colour_name = NULL;
 	uint16_t *bar_cell = NULL, *cell = NULL, *number_cell = NULL, *row_cell = NULL;
@@ -3125,12 +3120,12 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 			do
 			{
 				bar_cell[0] = 0x6403u;
-				bar_cell++;
 				bar_blocks--;
+				bar_cell++;
 			} while (bar_blocks != 0u);
 		}
-		stages_left--;
 		cell += 64;
+		stages_left--;
 	} while (stages_left != 0u);
 	row_cell = &video->text_layer[TEXT_CELL(19, 14)];
 	record = bookkeeping_block + 25;
@@ -3144,43 +3139,43 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 		{
 			cell = row_cell;
 			colour_name = &car_colour_names[car_then_time * 3u * 2u];
-			character = (uint16_t)(0x6400u | colour_name[0]);
+			character = 0x6400u | colour_name[0];
 			cell[0] = character;
 			colour_name++;
-			character = (uint16_t)((character & ~0xFFu) | colour_name[0]);
-			cell++;
-			cell[0] = character;
-			colour_name++;
-			character = (uint16_t)((character & ~0xFFu) | colour_name[0]);
+			character = 0x6400u | colour_name[0];
 			cell++;
 			cell[0] = character;
 			colour_name++;
-			character = (uint16_t)((character & ~0xFFu) | colour_name[0]);
+			character = 0x6400u | colour_name[0];
 			cell++;
 			cell[0] = character;
 			colour_name++;
-			character = (uint16_t)((character & ~0xFFu) | colour_name[0]);
+			character = 0x6400u | colour_name[0];
 			cell++;
 			cell[0] = character;
-			character = (uint16_t)((character & ~0xFFu) | colour_name[1]);
+			colour_name++;
+			character = 0x6400u | colour_name[0];
 			cell++;
 			cell[0] = character;
-			character = (uint16_t)((character & ~0xFFu) | (uint8_t)(record[0] >> 8u));
+			character = 0x6400u | colour_name[1];
+			cell++;
+			cell[0] = character;
+			character = 0x6400u | (uint8_t)(record[0] >> 8u);
 			cell += 2;
 			cell[0] = character;
 			record++;
-			character = (uint16_t)((character & ~0xFFu) | (uint8_t)record[0]);
+			character = 0x6400u | (uint8_t)record[0];
 			cell++;
 			cell[0] = character;
-			character = (uint16_t)((character & ~0xFFu) | (uint8_t)(record[0] >> 8u));
+			character = 0x6400u | (uint8_t)(record[0] >> 8u);
 			cell++;
 			cell[0] = character;
 			record++;
 			car_then_time = record[0];
 			zero_character = 0x6430u;
 			digit_step = time_digit_steps;
-			record++;
 			cell += 2;
+			record++;
 			do
 			{
 				rest_time = 0u;
@@ -3192,8 +3187,8 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 				digit_step++;
 			} while ((int32_t)digit_step->divisor >= 0);
 		}
-		records_left--;
 		row_cell += 64;
+		records_left--;
 	} while (records_left != 0u);
 	current.bookkeeping = bookkeeping_block;
 	*p_last_character = car_then_time;
