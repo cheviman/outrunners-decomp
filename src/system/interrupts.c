@@ -28,9 +28,10 @@ void int_vector_40(void)
 {
 	uint8_t tile_bank_bits = 0;
 	uint8_t *screen_vblank_counter = NULL;
-	uint32_t saved_screen = 0, saved_r12 = 0, saved_screen_2 = 0;
+	struct screen *saved_screen = NULL, *saved_screen_2 = NULL;
+	uint32_t saved_r12 = 0;
 
-	saved_screen = address_of(screen);
+	saved_screen = screen;
 	saved_r12 = r12;
 	world->vblank_counter++;
 	world->vblanks_since_start++;
@@ -39,12 +40,12 @@ void int_vector_40(void)
 	world->debug_timer_rounds--;
 	if (screen->index != 0u)
 	{
-		saved_screen_2 = address_of(screen);
+		saved_screen_2 = screen;
 		screen = &game->screen_1;
 		vblank_update_mixer();
 		screen = &game->screen_2;
 		vblank_update_mixer();
-		screen = pointer_to(saved_screen_2);
+		screen = saved_screen_2;
 		if (world->send_video_registers == 0u)
 		{
 			move_halfwords(nbg2_scroll_x_ADDRESS, video_registers_ADDRESS + 0x20u, 8u);
@@ -91,7 +92,7 @@ void int_vector_40(void)
 	screen_vblank_counter = pointer_to(screen_vblank_counters[screen->index]);
 	screen_vblank_counter[0]++;
 	r12 = saved_r12;
-	screen = pointer_to(saved_screen);
+	screen = saved_screen;
 	device_write8(IRQ_ACKNOWLEDGE, 0xFEu);
 }
 
@@ -115,8 +116,8 @@ void vblank_update_mixer(void)
 	if ((flags & 4u) != 0u)
 	{
 		mixer = screen->mixer;
-		move_halfwords_at(mixer, address_of(&screen->mixer_values), 0x1Fu);
-		move_halfwords_at(mixer + 0x4Cu, address_of(&screen->mixer_values.last_registers[0]), 2u);
+		copy_values_at(mixer, &screen->mixer_values.registers[0], 0x1Fu);
+		copy_values_at(mixer + 0x4Cu, &screen->mixer_values.last_registers[0], 2u);
 	}
 	flags_2 = screen->flags;
 	screen->flags = flags_2 & ~8u;
@@ -125,8 +126,8 @@ void vblank_update_mixer(void)
 		mixer = screen->mixer;
 		memcpy(screen->mixer_values.registers, screen->mixer_defaults.registers, sizeof screen->mixer_values.registers);
 		memcpy(screen->mixer_values.last_registers, screen->mixer_defaults.last_registers, sizeof screen->mixer_values.last_registers);
-		move_halfwords_at(mixer, address_of(&screen->mixer_defaults), 0x1Fu);
-		move_halfwords_at(mixer + 0x4Cu, address_of(&screen->mixer_defaults.last_registers[0]), 2u);
+		copy_values_at(mixer, &screen->mixer_defaults.registers[0], 0x1Fu);
+		copy_values_at(mixer + 0x4Cu, &screen->mixer_defaults.last_registers[0], 2u);
 	}
 	if (screen->palette_upload_count != 0u)
 		upload_queued_palettes();

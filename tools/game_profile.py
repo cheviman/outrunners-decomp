@@ -375,8 +375,9 @@ memory.STATE_ENTRY_OFFSETS = True
 # R12 and R14's values that a call hands back or takes in C, in the functions where they are the global variables:
 # locals, when nothing else in their webs goes to another function (player_car_drive's next segment)
 memory.SCRATCH_HANDED = True
-# (the next digit's record, kept on the stack across draw_object)
-memory.STATE_SLOTS = frozenset((("time_digits_draw", "time_digit"),))
+# (the next digit's record, kept on the stack across draw_object; step 7, context, third round: the screen the
+# vertical blank interrupted, kept on the stack while it works on both screens' mixers, then put back)
+memory.STATE_SLOTS = frozenset((("time_digits_draw", "time_digit"), ("int_vector_40", "screen")))
 # (the pointers moved by bytes that are whole records)
 memory.ROM_BYTE_COUNTS = {("route_map_update", "background_setup"): "proved",
                           ("stage_result_line_draw", "stage_result_place_text"): "proved",
@@ -951,3 +952,9 @@ memory.HOST_CLEARS = True
 memory.STATE_ARRAY_SLICES = True
 # step 7, blocks (third round): the clears over members of the state's structures as the assignments of each
 memory.MEMBER_CLEARS = True
+# step 7, context (third round): the copies of the screen's mixer registers into the mixer, from the array the C
+# names (int_vector_40's vblank_update_mixer: copy_values_at(mixer, &screen->mixer_values.registers[0], 0x1Fu))
+memory.COPIES_INTO_DEVICES = True
+# step 7, context (third round): road_tiles_change_update's page, read from its slot into R12 for the string move,
+# a local of its own: the slots' walk tests nothing, it is no list's walk
+memory.SCRATCH_UNTESTED_WALKS = True
