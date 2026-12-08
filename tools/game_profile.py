@@ -1017,3 +1017,6 @@ memory.LOAD_HALF_MERGES = frozenset(("player_car_check_rivals",))
 memory.STATE_LINK_ARRAYS = {"object.race_background_fade_watch.fades": (0xA, "count", None),
                             "object.sunset_fade.fades": (9, "count", ("fade_list", ("sunset_fade_wait",))),
                             "object.car_select_entries.car_flags": (8, None, None)}
+# step 7, group 3 (views): the texts an object keeps in its own bytes (the lap timer's, the goal's, the name entry's
+# time and name), drawn with draw_text, which takes the program ROM's sprite_text_record: the same first members
+memory.ROM_STRUCT_KIN = {"sprite_text_record": ("time_text", "name_text")}

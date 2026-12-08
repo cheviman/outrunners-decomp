@@ -394,8 +394,9 @@ void place_number_update(void)
    time. */
 void lap_timer_update(void)
 {
-	uint32_t animation = 0, checkpoint_time = 0, checkpoints = 0, lap_time = 0, player = 0, text = 0, time_text = 0;
+	uint32_t animation = 0, checkpoint_time = 0, checkpoints = 0, lap_time = 0, player = 0, time_text = 0;
 	struct object *object = NULL;
+	struct time_text *text = NULL;
 	uint16_t split_frames = 0;
 
 	switch (current_object->state)
@@ -420,8 +421,8 @@ void lap_timer_update(void)
 		current_object->lap_timer.split_frames = split_frames - 1u;
 		if (split_frames != 1u)
 		{
-			text = address_of(&current_object->list_data);
-			draw_text(pointer_to(text));
+			text = &current_object->lap_timer.text;
+			draw_text((const struct sprite_text_record *)text);
 			draw_object(lap_time);
 			return;
 		}
@@ -430,8 +431,8 @@ void lap_timer_update(void)
 	case 1:
 		for (;;)
 		{
-			text = address_of(&current_object->list_data);
-			time_text = text + 6u;
+			text = &current_object->lap_timer.text;
+			time_text = address_of(&text->characters[0]);
 			player = screen->player;
 			checkpoints = screen->progress.checkpoints_passed[(int32_t)player];
 			if (current_object->lap_timer.checkpoints == checkpoints)
@@ -452,8 +453,8 @@ void lap_timer_update(void)
 			current_object->lap_timer.split_frames = split_frames - 1u;
 			if (split_frames != 1u)
 			{
-				text = address_of(&current_object->list_data);
-				draw_text(pointer_to(text));
+				text = &current_object->lap_timer.text;
+				draw_text((const struct sprite_text_record *)text);
 				draw_object(lap_time);
 				return;
 			}
@@ -462,12 +463,12 @@ void lap_timer_update(void)
 		}
 		lap_time = player_car->race_time / 0xAu - player_car->checkpoint_time;
 		time_to_text(lap_time, pointer_to(time_text));
-		draw_text(pointer_to(text));
+		draw_text((const struct sprite_text_record *)text);
 		draw_object(lap_time);
 		return;
 	case 3:
-		text = address_of(&current_object->list_data);
-		draw_text(pointer_to(text));
+		text = &current_object->lap_timer.text;
+		draw_text((const struct sprite_text_record *)text);
 		draw_object(lap_time);
 		return;
 	}
@@ -889,10 +890,11 @@ void goal_update(void)
 {
 	uint8_t dj_message = 0;
 	uint16_t sound_code = 0;
-	uint32_t animation = 0, finish_time = 0, time_text = 0;
+	uint32_t animation = 0, finish_time = 0;
 	struct object *object = NULL, *result_object = NULL;
 	const struct song_title_record *song_title = NULL;
 	const struct sprite_text_record *text = NULL;
+	struct time_text *time_text = NULL;
 	uint16_t timer = 0, title_timer = 0, result_timer = 0, show_timer = 0;
 
 	switch (current_object->state)
@@ -955,8 +957,8 @@ void goal_update(void)
 		draw_object(sound_code);
 		text = total_time_text;
 		draw_text(text);
-		time_text = address_of(&current_object->list_data);
-		draw_text(pointer_to(time_text));
+		time_text = &current_object->goal.text;
+		draw_text((const struct sprite_text_record *)time_text);
 		return;
 	case 5:
 		result_timer = current_object->goal.timer;
@@ -965,8 +967,8 @@ void goal_update(void)
 		{
 			text = total_time_text;
 			draw_text(text);
-			time_text = address_of(&current_object->list_data);
-			draw_text(pointer_to(time_text));
+			time_text = &current_object->goal.text;
+			draw_text((const struct sprite_text_record *)time_text);
 			return;
 		}
 		current_object->flags = 0u;
@@ -979,8 +981,8 @@ void goal_update(void)
 		draw_object(sound_code);
 		text = total_time_text;
 		draw_text(text);
-		time_text = address_of(&current_object->list_data);
-		draw_text(pointer_to(time_text));
+		time_text = &current_object->goal.text;
+		draw_text((const struct sprite_text_record *)time_text);
 		return;
 	}
 	song_title = dream_flying_song_title;
@@ -1005,8 +1007,8 @@ void goal_update(void)
 	draw_object(sound_code);
 	text = total_time_text;
 	draw_text(text);
-	time_text = address_of(&current_object->list_data);
-	draw_text(pointer_to(time_text));
+	time_text = &current_object->goal.text;
+	draw_text((const struct sprite_text_record *)time_text);
 }
 
 /* With two players, the result at the end of the race: the screen's place in big letters (animation 2F8:
