@@ -923,3 +923,6 @@ memory.DIVISION_REMAINDERS = True
 # step 7, context (second round): what a function puts in R12 or R14 and reads itself, a local of its own (the
 # global gets the same value where it writes it)
 memory.SCRATCH_OWN_WEBS = True
+# step 7, views (round 3): init_mixer's copies of mixer_register_defaults over a screen's two mixer_register_sets, a
+# memcpy of the structure (memory.TYPED_RECORD_COPIES)
+memory.TYPED_RECORD_COPIES = True

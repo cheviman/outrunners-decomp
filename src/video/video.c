@@ -3,7 +3,7 @@
  *    Description: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -275,8 +275,8 @@ void init_mixer(void)
 
 	mixer = screen->mixer;
 	copy_table_backward_at(mixer, mixer_register_defaults, 0x28u);
-	copy_table(address_of(&screen->mixer_values), mixer_register_defaults, 0x28u);
-	copy_table(address_of(&screen->mixer_defaults), mixer_register_defaults, 0x28u);
+	memcpy(&screen->mixer_values, mixer_register_defaults, sizeof screen->mixer_values);
+	memcpy(&screen->mixer_defaults, mixer_register_defaults, sizeof screen->mixer_defaults);
 	hidden_layer_pair = &hidden_layer_pairs[screen->index];
 	first_layer = hidden_layer_pair->first_layer;
 	second_layer = hidden_layer_pair->second_layer;

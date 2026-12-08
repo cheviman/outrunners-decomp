@@ -3,7 +3,7 @@
  *    Description: the game modes: the title, the power on, the car presentation, the demo race, the ranking and the game itself
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -366,12 +366,13 @@ void game_mode_play(void)
 {
 	uint32_t zero = 0;
 	uint8_t model = 0, player = 0, sound_code = 0, stage = 0;
-	uint32_t demo_record = 0, index = 0, racers_left = 0, seat = 0, stage_level = 0, time_played = 0;
+	uint32_t index = 0, racers_left = 0, seat = 0, stage_level = 0, time_played = 0;
 	uint16_t *bookkeeping_entry = NULL;
 	const struct demo_race_choice *demo_race_choice = NULL;
 	struct object *car = NULL, *object = NULL;
 	const uint32_t *handler_list = NULL;
 	const struct palette_block *colour_block = NULL;
+	struct race *demo_record = NULL;
 	uint8_t *race = NULL;
 	const struct song_title_record *song_title = NULL;
 	uint8_t racer = 0;
@@ -482,11 +483,11 @@ void game_mode_play(void)
 		screen->current_stage_level = 0u;
 		screen->route_stage_level = stage;
 		screen->built_stage_level = 0u;
-		demo_record = address_of(screen) + 0x490u;
-		host_of(screen)->host_record = pointer_to(demo_record);
-		screen->demo_player_count = 1u;
-		screen->demo_players = screen->player;
-		screen->demo_stage = stage;
+		demo_record = &screen->demo_record;
+		host_of(screen)->host_record = demo_record;
+		demo_record->racer_count = 1u;
+		demo_record->race_order[0] = screen->player;
+		demo_record->state.stage = stage;
 		model = demo_race_choice->model;
 		player_car->model = model;
 		host_of(screen)->race->state.car_choice_and_model = (host_of(screen)->race->state.car_choice_and_model & 0xFFu) | ((model & 0xFFu) << 8u);
