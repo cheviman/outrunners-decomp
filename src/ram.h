@@ -23,12 +23,8 @@
 #define RACE_COPY_2 0x20FC80u
 #define SCREEN_2 0x218000u
 #define frame_ready_ADDRESS 0x20E023u
-#define seat1_credits_ADDRESS 0x20E0A0u
-#define seat2_credits_ADDRESS 0x20E0A8u
 #define analog_raw_ADDRESS 0x20E110u
 #define analog_inputs_ADDRESS 0x20E116u
-#define seat_1_buttons_ADDRESS 0x20E121u
-#define seat_2_buttons_ADDRESS 0x20E126u
 #define video_registers_ADDRESS 0x20E200u
 #define course_records_ADDRESS 0x20E300u
 #define test_mode_analog_inputs_ADDRESS 0x20E710u
@@ -43,11 +39,11 @@ extern const void *boot_e80000_bytes_data;
 extern const void *boot_interrupt_control_bytes_data;
 #define boot_interrupt_control_bytes ((const uint8_t *)boot_interrupt_control_bytes_data)
 extern const void *seat_credits_addresses_data;
-#define seat_credits_addresses ((const uint32_t *)seat_credits_addresses_data)
+#define seat_credits_addresses ((struct seat_credits *const *)seat_credits_addresses_data)
 extern const void *game_mode_jumps_data;
 #define game_mode_jumps ((const uint32_t *)game_mode_jumps_data)
 extern const void *analog_calibration_addresses_data;
-#define analog_calibration_addresses ((const uint32_t *)analog_calibration_addresses_data)
+#define analog_calibration_addresses ((uint8_t *const *)analog_calibration_addresses_data)
 extern const void *analog_input_counts_data;
 #define analog_input_counts ((const uint8_t *)analog_input_counts_data)
 extern const void *second_task_start_frame_data;
@@ -139,7 +135,7 @@ extern const void *passing_car_state_jumps_data;
 extern const void *ranking_background_tile_banks_data;
 #define ranking_background_tile_banks ((const uint8_t *)ranking_background_tile_banks_data)
 extern const void *ranking_mixer_addresses_data;
-#define ranking_mixer_addresses ((const uint32_t *)ranking_mixer_addresses_data)
+#define ranking_mixer_addresses ((uint16_t *const *)ranking_mixer_addresses_data)
 extern const void *ranking_background_page_numbers_data;
 #define ranking_background_page_numbers ((const uint32_t *)ranking_background_page_numbers_data)
 extern const void *ranking_background_scroll_xs_data;
@@ -959,7 +955,7 @@ extern const void *link_message_kind_jumps_data;
 extern const void *vblank_seat_inputs_jumps_data;
 #define vblank_seat_inputs_jumps ((const uint32_t *)vblank_seat_inputs_jumps_data)
 extern const void *screen_vblank_counters_data;
-#define screen_vblank_counters ((const uint32_t *)screen_vblank_counters_data)
+#define screen_vblank_counters ((uint8_t *const *)screen_vblank_counters_data)
 extern const void *ic37_checksum_data;
 #define ic37_checksum (*(const uint16_t *)ic37_checksum_data)
 extern const void *ic40_checksum_data;
@@ -5251,16 +5247,8 @@ struct game
 	uint8_t port_d_outputs[0x2];
 	uint8_t port_g_outputs[0x2];
 	uint8_t pad_20E096[0xA];
-	uint8_t seat1_credits;
-	uint8_t seat1_coin_units;
-	uint8_t pad_20E0A2[0x2];
-	uint8_t seat1_bookkeeping_byte;
-	uint8_t pad_20E0A5[0x3];
-	uint8_t seat2_credits;
-	uint8_t seat2_coin_units;
-	uint8_t pad_20E0AA[0x2];
-	uint8_t seat2_bookkeeping_byte;
-	uint8_t pad_20E0AD[0x13];
+	struct seat_credits seat_credits[2];
+	uint8_t pad_20E0B0[0x10];
 	struct lamp checkpoint_lamps[2];
 	struct lamp leader_lamps[2];
 	uint8_t wheel_motor[0x2];
@@ -5285,15 +5273,9 @@ struct game
 	uint8_t analog_brake_2;
 	uint8_t pad_20E11C[0x4];
 	uint8_t seat_1_player;
-	uint8_t seat_1_buttons;
-	uint8_t seat_1_wheel;
-	uint8_t seat_1_gas;
-	uint8_t seat_1_brake;
+	struct seat_inputs seat_1_inputs;
 	uint8_t seat_2_player;
-	uint8_t seat_2_buttons;
-	uint8_t seat_2_wheel;
-	uint8_t seat_2_gas;
-	uint8_t seat_2_brake;
+	struct seat_inputs seat_2_inputs;
 	uint8_t pad_20E12A[0xD6];
 	uint16_t video_registers[0x48];
 	uint16_t scroll_targets[0x10];
@@ -5374,6 +5356,9 @@ _Static_assert(offsetof(struct game, isdn_races) == 0x1E000, "isdn_races at its 
 _Static_assert(offsetof(struct game, stacks) == 0x1F000, "stacks at its place in the work RAM");
 _Static_assert(offsetof(struct game, checkpoint_lamps) == 0xE0C0, "checkpoint_lamps at its place in the work RAM");
 _Static_assert(offsetof(struct game, leader_lamps) == 0xE0C8, "leader_lamps at its place in the work RAM");
+_Static_assert(offsetof(struct game, seat_credits) == 0xE0A0, "seat_credits at its place in the work RAM");
+_Static_assert(offsetof(struct game, seat_1_inputs) == 0xE121, "seat_1_inputs at its place in the work RAM");
+_Static_assert(offsetof(struct game, seat_2_inputs) == 0xE126, "seat_2_inputs at its place in the work RAM");
 extern struct game *game;
 
 /* the struct object_area below a struct screen of the state's, 0x8000 bytes below it */
@@ -6208,8 +6193,6 @@ struct world
 	uint8_t isdn_players_other_side;
 	uint32_t link_wait_count;
 	uint8_t chute_entry_offset;
-	uint8_t seat1_coin_units;
-	uint8_t seat2_coin_units;
 	uint8_t wheel_motor[0x2];
 	uint8_t switches;
 	uint8_t previous_switches;
@@ -6217,13 +6200,7 @@ struct world
 	uint8_t switches_released;
 	uint8_t second_io_chip_port_f;
 	uint8_t seat_1_player;
-	uint8_t seat_1_wheel;
-	uint8_t seat_1_gas;
-	uint8_t seat_1_brake;
 	uint8_t seat_2_player;
-	uint8_t seat_2_wheel;
-	uint8_t seat_2_gas;
-	uint8_t seat_2_brake;
 	uint8_t lcd_send_buffer_1[0x10];
 	uint8_t lcd_send_buffer_2[0x10];
 	uint16_t lcd_restart_frames;

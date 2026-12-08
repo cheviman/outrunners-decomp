@@ -823,7 +823,7 @@ void pack_seat_inputs(void);
 void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uint8_t *link_place, uint32_t *p_analog_place, uint8_t **p_link_place);
 void queue_seat_inputs(void);
 void queue_screen_inputs(struct screen *seat_screen, struct seat_inputs *seat_record, uint32_t io_chip);
-uint32_t take_screen_inputs(void);
+void take_screen_inputs(void);
 
 /* system/interrupts.c: the interrupts: the VBLANK (the tasks, the mixer and scrolls, the test button, the sound requests, the lamps), the timers and the link */
 void int_vector_40(void);
@@ -868,7 +868,7 @@ uint16_t crc16(const void *data, uint32_t byte_count);
 uint16_t signature_checksum(void);
 void second_task(uint32_t entry_point);
 void second_task_frames(void);
-uint32_t check_game_start(uint32_t mode, struct seat_credits *seat_credits);
+uint32_t check_game_start(uint32_t mode);
 void wait_for_frame(void);
 void initialise_game(void);
 void initialise_screen(void);

@@ -14,13 +14,13 @@
 /* The prompt at the bottom of the title, the car presentations and the demo races, and its text on the
    cabinet's LCD; ends at once in game mode 6 (screen game_mode). Every 30 frames (round_frames): a
    little car crosses the message (coin_prompt_car with this round's car; next_car then steps through the
-   eight, from screen car_number) and the message by the seat (seat1_credits and seat1_coin_units for
-   screen 1, seat2_credits and seat2_coin_units for screen 2): with free play (free_play) or a credit
-   message 2, TURN THE IGNITION KEY (coin_prompt_start_key_prompt); else message 1 with coins in toward a
-   credit or 0, a coin_prompt_message in the car's colour (INSERT COIN(S)). Each frame the LCD's text to
-   scroll (screen lcd_scroll_request) is the message's (coin_prompt_lcd_texts: Insert Coin(s), Insert
-   More Coin(s), Turn the Ignition Key), except in game modes 6 and 7 or while a text scrolls
-   (lcd_scroll). */
+   eight, from screen car_number) and the message by the seat (seat_credits[0].credits and
+   seat_credits[0].coin_units for screen 1, seat_credits[1].credits and seat_credits[1].coin_units for
+   screen 2): with free play (free_play) or a credit message 2, TURN THE IGNITION KEY
+   (coin_prompt_start_key_prompt); else message 1 with coins in toward a credit or 0, a
+   coin_prompt_message in the car's colour (INSERT COIN(S)). Each frame the LCD's text to scroll (screen
+   lcd_scroll_request) is the message's (coin_prompt_lcd_texts: Insert Coin(s), Insert More Coin(s), Turn
+   the Ignition Key), except in game modes 6 and 7 or while a text scrolls (lcd_scroll). */
 void coin_prompt_update(void)
 {
 	uint8_t coin_units = 0, credits = 0, first_piece = 0, message = 0;
@@ -71,12 +71,12 @@ void coin_prompt_update(void)
 		switch (screen->index)
 		{
 		case 0:
-			credits = game->seat1_credits;
-			coin_units = world->seat1_coin_units;
+			credits = game->seat_credits[0].credits;
+			coin_units = game->seat_credits[0].coin_units;
 			break;
 		case 1:
-			credits = game->seat2_credits;
-			coin_units = world->seat2_coin_units;
+			credits = game->seat_credits[1].credits;
+			coin_units = game->seat_credits[1].coin_units;
 			break;
 		}
 		if (credits != 0u)
@@ -283,11 +283,11 @@ void ignition_key_prompt_update(void)
 }
 
 /* The credits line under the prompt (title, car presentations, demo races); ends in game mode 6. With
-   free play (free_play) FREE PLAY; otherwise, for the screen's seat (seat1_credits and seat1_coin_units
-   for screen 1, seat2_credits and seat2_coin_units for screen 2): Credit (0 or 1) or Credits and the
-   number of credits in the font's digits (tens at x AC when there are, units at B4), and while coins are
-   in toward the next credit the coins and the coins a credit costs (coins_per_credit) as a fraction (C0
-   and C8), each drawn with credit_display_digit. */
+   free play (free_play) FREE PLAY; otherwise, for the screen's seat (seat_credits[0].credits and
+   seat_credits[0].coin_units for screen 1, seat_credits[1].credits and seat_credits[1].coin_units for
+   screen 2): Credit (0 or 1) or Credits and the number of credits in the font's digits (tens at x AC
+   when there are, units at B4), and while coins are in toward the next credit the coins and the coins a
+   credit costs (coins_per_credit) as a fraction (C0 and C8), each drawn with credit_display_digit. */
 void credit_display_update(void)
 {
 	uint8_t coin_units = 0, coin_units_shown = 0, credits = 0, tens = 0, units = 0;
@@ -321,12 +321,12 @@ void credit_display_update(void)
 	switch (screen->index)
 	{
 	case 0:
-		credits = game->seat1_credits;
-		coin_units = world->seat1_coin_units;
+		credits = game->seat_credits[0].credits;
+		coin_units = game->seat_credits[0].coin_units;
 		break;
 	case 1:
-		credits = game->seat2_credits;
-		coin_units = world->seat2_coin_units;
+		credits = game->seat_credits[1].credits;
+		coin_units = game->seat_credits[1].coin_units;
 		break;
 	}
 	if (credits < 2u)

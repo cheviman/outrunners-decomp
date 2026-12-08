@@ -2559,8 +2559,6 @@ void world_project(void)
 	game->isdn_players_other_side = world->isdn_players_other_side;
 	game->link_wait_count = world->link_wait_count;
 	game->chute_entry_offset = world->chute_entry_offset;
-	game->seat1_coin_units = world->seat1_coin_units;
-	game->seat2_coin_units = world->seat2_coin_units;
 	for (size_t index = 0; index < 0x2; index++)
 		game->wheel_motor[index] = world->wheel_motor[index];
 	game->switches = world->switches;
@@ -2569,13 +2567,7 @@ void world_project(void)
 	game->switches_released = world->switches_released;
 	game->second_io_chip_port_f = world->second_io_chip_port_f;
 	game->seat_1_player = world->seat_1_player;
-	game->seat_1_wheel = world->seat_1_wheel;
-	game->seat_1_gas = world->seat_1_gas;
-	game->seat_1_brake = world->seat_1_brake;
 	game->seat_2_player = world->seat_2_player;
-	game->seat_2_wheel = world->seat_2_wheel;
-	game->seat_2_gas = world->seat_2_gas;
-	game->seat_2_brake = world->seat_2_brake;
 	for (size_t index = 0; index < 0x10; index++)
 		game->lcd_send_buffer_1[index] = world->lcd_send_buffer_1[index];
 	for (size_t index = 0; index < 0x10; index++)
@@ -2706,8 +2698,6 @@ void world_unproject(void)
 	world->isdn_players_other_side = game->isdn_players_other_side;
 	world->link_wait_count = game->link_wait_count;
 	world->chute_entry_offset = game->chute_entry_offset;
-	world->seat1_coin_units = game->seat1_coin_units;
-	world->seat2_coin_units = game->seat2_coin_units;
 	for (size_t index = 0; index < 0x2; index++)
 		world->wheel_motor[index] = game->wheel_motor[index];
 	world->switches = game->switches;
@@ -2716,13 +2706,7 @@ void world_unproject(void)
 	world->switches_released = game->switches_released;
 	world->second_io_chip_port_f = game->second_io_chip_port_f;
 	world->seat_1_player = game->seat_1_player;
-	world->seat_1_wheel = game->seat_1_wheel;
-	world->seat_1_gas = game->seat_1_gas;
-	world->seat_1_brake = game->seat_1_brake;
 	world->seat_2_player = game->seat_2_player;
-	world->seat_2_wheel = game->seat_2_wheel;
-	world->seat_2_gas = game->seat_2_gas;
-	world->seat_2_brake = game->seat_2_brake;
 	for (size_t index = 0; index < 0x10; index++)
 		world->lcd_send_buffer_1[index] = game->lcd_send_buffer_1[index];
 	for (size_t index = 0; index < 0x10; index++)

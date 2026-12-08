@@ -2393,9 +2393,9 @@ scoped object stage_result_line 28 stage u32
 # census ROM 000D14-000D27: 000D28 000D28 000D2A 000D2E 000D34; the lists 000D28-000D3B: 00 04 | 00 02 04 06 | 00 01 02 04 05 06 | 00-07
 elements first_attract_cars u8
 000D14  table first_attract_car_lists  u32 first_attract_cars
-0008C4  table seat_credits_addresses  u32            # check_game_start 00085B "mov.w 8C4[PC](R1), R2" by index: the seat's credits (20E0A0 seat1_credits, 20E0A8 seat2_credits), taken one off by START
+0008C4  table seat_credits_addresses[2]  u32 seat_credits   # check_game_start 00085B "mov.w 8C4[PC](R1), R2" by index: the seat's credits (20E0A0 seat_credits[0].credits, 20E0A8 seat_credits[1].credits), taken one off by START
 000B14  table analog_input_counts  u8                # read_switches_and_analog 000A89 "movz.bw B14[PC](R5), R4" by the screen's turn: the A/D inputs read on it (04, 02; the loop's count, dbr R4 000AFA)
-000B0C  table analog_calibration_addresses  u32      # read_switches_and_analog 000A91 "mov.w B0C[PC](R5), R6" by the screen's turn: where the inputs' low and high calibration bytes are (20E638, 20E640)
+000B0C  table analog_calibration_addresses[2]  u32 analog_calibration_bytes   # read_switches_and_analog 000A91 "mov.w B0C[PC](R5), R6" by the screen's turn: where the inputs' low and high calibration bytes are (20E638, 20E640)
 # A bar of the unused bar picture: its place (target_x in the low half, target_y in the high half: the bar_picture object's
 # 80 and 82) and its two scales (84); bar_picture_start 0010CD "movea.b 11B1[PC], R19", 0010E0 "mov.d [R19+], 80[R21]" (the
 # whole record), 0010E6 "test.w [R19]" + bp (a negative place ends them); census ROM 0011B1-001438: 81 bars (x 000B-0133, y 0013-00C3), then FFFFFFFF
@@ -2476,7 +2476,7 @@ elements rejected_names u32
 002C18  table ranking_background_tile_banks  u8              # ranking_background_load 002B2D "mov.b 2C18[PC](R0), [80[R20]]" by the picture; census ROM 002C18-002C43: 0-3
 002CAC  table ranking_background_page_numbers  u32   # by screen: ranking_background_load 002B5D "mov.w 2CAC[PC](R0), R0" (the pages' numbers, a byte each from the top) and 002BD5 "rvbyt 2CAC[PC](R0), [84[R20]]"; census ROM 002CAC-002CB3: 01020304 0B0C0D0E
 002CB4  table ranking_background_scroll_xs  u16      # by screen: ranking_background_load 002BDE "mov.h 2CB4[PC](R0), [88[R20]]"; census ROM 002CB4-002CB7: 0360 04A0
-002CA4  table ranking_mixer_addresses  u32           # by screen: ranking_background_load 002BEF "mov.w 2CA4[PC](R0), R10" (the tilemap's priority, then the second one off); census ROM 002CA4-002CAB: 208182 218184
+002CA4  table ranking_mixer_addresses[2]  u32 mixer_register_copies   # by screen: ranking_background_load 002BEF "mov.w 2CA4[PC](R0), R10" (the tilemap's priority, then the second one off); census ROM 002CA4-002CAB: 208182 218184
 # The addresses of the copies of a screen's tilemap registers the ranking's picture sets (ranking_background_load 002ACF
 # "movea.w 2C44[PC](R0), R19" by index * C, then "mov.w [R19+], 80[R20]" to AC); census ROM 002C44-002CA3: 20E2B0 20E240
 # 20E292 20E296 20E250 20E252 20E230 20E232 20E292 20E296 20E2A2 20E2A6 for screen 1, 20E2B1 20E244 20E29A... for screen 2
@@ -2946,12 +2946,12 @@ comment title_logo_stripe_update One of the three thin coloured lines across the
 comment title_board_palms_update The palm trees at the right end of the logo's board: grow in from 3/4 of their size (8 frames), then sway each time the logo shines (screen title_logo_shine).
 comment title_seagull_fly One of the two seagulls over the title (index 0, 1): flies up out of the logo for 8 frames growing to full size, then circles about that place in a figure of eight (the sine of x_angle, a turn in 128 frames, and of y_angle, twice as fast), flapping (its animation).
 comment title_picture_draw One of the title's still pictures (title_logo starts them): by index, from its record at 01AC70 (animation, palette, width_scale, height_scale, x, y, depth_layer): 0 (C) SEGA 1992, 1 the oval board behind the logo, 2 the SEGA logo.
-comment coin_prompt_update The prompt at the bottom of the title, the car presentations and the demo races, and its text on the cabinet's LCD; ends at once in game mode 6 (screen game_mode). Every 30 frames (round_frames): a little car crosses the message (coin_prompt_car with this round's car; next_car then steps through the eight, from screen car_number) and the message by the seat (seat1_credits and seat1_coin_units for screen 1, seat2_credits and seat2_coin_units for screen 2): with free play (free_play) or a credit message 2, TURN THE IGNITION KEY (coin_prompt_start_key_prompt); else message 1 with coins in toward a credit or 0, a coin_prompt_message in the car's colour (INSERT COIN(S)). Each frame the LCD's text to scroll (screen lcd_scroll_request) is the message's (coin_prompt_lcd_texts: Insert Coin(s), Insert More Coin(s), Turn the Ignition Key), except in game modes 6 and 7 or while a text scrolls (lcd_scroll).
+comment coin_prompt_update The prompt at the bottom of the title, the car presentations and the demo races, and its text on the cabinet's LCD; ends at once in game mode 6 (screen game_mode). Every 30 frames (round_frames): a little car crosses the message (coin_prompt_car with this round's car; next_car then steps through the eight, from screen car_number) and the message by the seat (seat_credits[0].credits and seat_credits[0].coin_units for screen 1, seat_credits[1].credits and seat_credits[1].coin_units for screen 2): with free play (free_play) or a credit message 2, TURN THE IGNITION KEY (coin_prompt_start_key_prompt); else message 1 with coins in toward a credit or 0, a coin_prompt_message in the car's colour (INSERT COIN(S)). Each frame the LCD's text to scroll (screen lcd_scroll_request) is the message's (coin_prompt_lcd_texts: Insert Coin(s), Insert More Coin(s), Turn the Ignition Key), except in game modes 6 and 7 or while a text scrolls (lcd_scroll).
 comment coin_prompt_start_key_prompt Starts R1 pieces of the ignition key prompt (ignition_key_prompt), pieces R2 on, and returns the last one.
 comment coin_prompt_car_drive The little car that drives across the prompt from right to left each round (coin_prompt starts it): one of the eight cars (car) at a quarter of its size, 14 a frame, ending at the left edge.
 comment coin_prompt_message_update The prompt's message for a round (coin_prompt starts one every 30 frames): after 6 frames, INSERT COIN(S) (message 0; 1 when coins are in, animation coin_prompt_message_animations) in the colour of the round's car (coin_prompt_message_palettes by car_colour), animating in for 22 frames over the one before, then a layer back for 30 frames, and ends; ends at once when the prompt's message changes.
 comment ignition_key_prompt_update A piece of the prompt when a game can start (coin_prompt starts both every round): by piece, from its record at 01A95B (animation, palette, width_scale, height_scale, x, y, depth_layer, frames_left): 0 the words TURN THE IGNITION KEY, 1 the START / IGNITION key with its arrow; animates until frames_left runs out (24 or 30 frames) and ends.
-comment credit_display_update The credits line under the prompt (title, car presentations, demo races); ends in game mode 6. With free play (free_play) FREE PLAY; otherwise, for the screen's seat (seat1_credits and seat1_coin_units for screen 1, seat2_credits and seat2_coin_units for screen 2): Credit (0 or 1) or Credits and the number of credits in the font's digits (tens at x AC when there are, units at B4), and while coins are in toward the next credit the coins and the coins a credit costs (coins_per_credit) as a fraction (C0 and C8), each drawn with credit_display_digit.
+comment credit_display_update The credits line under the prompt (title, car presentations, demo races); ends in game mode 6. With free play (free_play) FREE PLAY; otherwise, for the screen's seat (seat_credits[0].credits and seat_credits[0].coin_units for screen 1, seat_credits[1].credits and seat_credits[1].coin_units for screen 2): Credit (0 or 1) or Credits and the number of credits in the font's digits (tens at x AC when there are, units at B4), and while coins are in toward the next credit the coins and the coins a credit costs (coins_per_credit) as a fraction (C0 and C8), each drawn with credit_display_digit.
 comment credit_display_digit Draws one digit of the credits line at x and y: digit_kind picks the animation and palette (credit_display_animations, credit_display_palettes: 0 the font, whose frames are its characters, 1 the coins, 2 the coins a credit costs) and digit the frame.
 comment demo_captions_run The captions over the demo race of the attract mode: counts its frames and runs the routines of timeline_1AFC0 as it reaches their frames (30 demo_captions_head_to_head, 225 demo_captions_checkpoint, 420 demo_captions_music_select); ends once the count passes a record's frame (the closing FFFF).
 comment demo_captions_head_to_head Frame 30 of the demo captions: HEAD TO HEAD! 2 PLAYER RACING (demo_caption records 0, 1 and 3 + machine_count, or 4 when stand_alone is set; 4 in attract.txt).
@@ -3190,12 +3190,12 @@ comment initialise_game Sets the game up, at start-up and after the test mode: 1
 comment initialise_screen Sets a screen up: its sound off (reset_screen_sound), no objects (clear_objects), its tilemaps' registers and their copies (init_mixer), three palettes uploaded (upload_boot_palettes) and the courses' records (load_course_records).
 comment initialise_board Sets the board up: the I/O chips (init_io_chips), the settings (load_settings), the sprite chip and its RAM (init_sprite_chip, load_sprite_ram_tables), the video RAM and its control (init_video), the backup RAM checked (bookkeeping_check), the credits (init_coins), the sound requests (start_sound_program), three lists of tile pages unpacked at once (unpack_tile_pages: 109420, 109428, 109578), then the inputs read and taken twice (read_switches_and_analog, take_screen_inputs) so that their previous values hold.
 comment read_switches_and_analog Reads the inputs in the VBLANK (int_vector_40; twice at start-up): the switches of both I/O chips (ports E and F: bits 0-1 the seats' service switches, 2-5 the coin switches, 7 a test switch) into switches, with previous_switches, switches_pressed and switches_released; then, on the turn of the screen whose task runs, half the analog inputs through the A/D converter (C00050 + 4 * index): screen 1's turn seat 1's wheel, gas and brake and seat 2's wheel, screen 2's seat 2's gas and brake (the converter's second bank), each raw into analog_raw on and scaled to 0-FF between its calibration (a low and a high byte from 20E638, in the settings) into analog_inputs on; then the converter's bank for the other turn (C00060).
-comment pack_seat_inputs Packs both seats' inputs for the coming frame (the VBLANK, on screen 1's turn) into their records: the screen's player + 1, the buttons (port A's high bits into 0-3, its low two into 4-5, the shift; port E bit 4 into bit 6, START), the wheel (analog_inputs inverted), the gas and the brake: seat_1_player to seat_1_brake and seat_2_player to seat_2_brake. On ISDN (isdn_mode) they go to the link board instead (link_send_seat_inputs).
+comment pack_seat_inputs Packs both seats' inputs for the coming frame (the VBLANK, on screen 1's turn) into their records: the screen's player + 1, the buttons (port A's high bits into 0-3, its low two into 4-5, the shift; port E bit 4 into bit 6, START), the wheel (analog_inputs inverted), the gas and the brake: seat_1_player to seat_1_inputs.brake and seat_2_player to seat_2_inputs.brake. On ISDN (isdn_mode) they go to the link board instead (link_send_seat_inputs).
 comment link_send_seat_inputs Never runs in the scenarios (ISDN only): writes a seat's five bytes as halfwords on the link board at R11 (800020 on): 0, the buttons (R0), the wheel (inverted), gas and brake from analog_inputs at R10; or, when its screen has a link_event (R2: screen + 40), the event and the four bytes after it, which it then clears (without moving R10 on, so the next seat would read this one's analog inputs).
-comment queue_seat_inputs queue_screen_inputs for screen 1 (seat_1_buttons, the first I/O chip) and screen 2 (seat_2_buttons, the second): the VBLANK on screen 2's turn.
+comment queue_seat_inputs queue_screen_inputs for screen 1 (seat_1_inputs.buttons, the first I/O chip) and screen 2 (seat_2_inputs.buttons, the second): the VBLANK on screen 2's turn.
 comment queue_screen_inputs Puts a screen's inputs into its ring of eight (screen + 130, at input_write_place): the seat's buttons (R11) with ~port B of its I/O chip (R12 + 2) in bits 8-15; and the record's wheel, gas and brake into the screen's wheel, gas and brake. On ISDN the record is the screen's race_copy's +2C (the inputs the link brought).
 comment take_screen_inputs Takes the screen's inputs for the frame from its ring (input_read_place; both frame loops, before check_game_start): buttons, with previous_buttons, buttons_pressed and buttons_released (bit 6 START, 4-5 the shift up and down, 0-3 the others, 8-15 port B). On ISDN also the link's status (race_copy link_status) into link_status, with link_status_set, link_status_cleared and link_status_changed, and, unless in it already, game mode 8 (game_mode_isdn_connection) while it says the line connects (bits 2-3).
-comment check_game_start Each frame before the game mode's code: in the attract modes (not 0, not 6), with a credit on the seat (seat1_credits, seat2_credits for screen 2) or free play (free_play), blinks the START lamp (bit 2 of the seat's port_d_outputs, 8 frames on and 8 off by start_lamp_blink); START pressed (buttons_pressed bit 6) takes the credit (not with free play; and clears the bytes at 20E0A2 and 20E0AA, after each seat's coin units), turns the lamp off and starts a game: game mode 6 at step 0, link_event 1, the race record's car part cleared (race_record_clear) and race entry_request = FF. Returns the game mode.
+comment check_game_start Each frame before the game mode's code: in the attract modes (not 0, not 6), with a credit on the seat (seat_credits[0].credits, seat_credits[1].credits for screen 2) or free play (free_play), blinks the START lamp (bit 2 of the seat's port_d_outputs, 8 frames on and 8 off by start_lamp_blink); START pressed (buttons_pressed bit 6) takes the credit (not with free play; and clears the bytes at 20E0A2 and 20E0AA, after each seat's coin units), turns the lamp off and starts a game: game mode 6 at step 0, link_event 1, the race record's car part cleared (race_record_clear) and race entry_request = FF. Returns the game mode.
 comment game_mode_power_on Game mode 0 (the first frame after start-up): game mode 2 and its first step (game_mode_title).
 comment game_mode_restart Game mode 1 (after the ranking, game_mode_ranking, and after the test mode): game mode 2 and its first step (game_mode_title).
 comment game_mode_title Game mode 2, the title (title_screen_update), by mode_step: 0 the screen cleared (as clear_screen), the title's palette (title_palette), title_screen_update started, a fade in (fade 1), the input ring's places to 0 (input_write_place, input_read_place), the screen on (C0001C = 6, C8001C = 86 for screen 2); 1 when the fade is over, mode_timer 450 frames (15 seconds); 2 counts them down, then a fade out (fade 0); 3 when it is over, game mode 3 (the car presentation). attract_lamps_update every frame first.
@@ -3288,15 +3288,7 @@ field race_state 2F published u8
 20E11A  var  analog_gas_2 u8
 20E11B  var  analog_brake_2 u8
 20E120  var  seat_1_player u8
-20E121  var  seat_1_buttons u8
-20E122  var  seat_1_wheel u8
-20E123  var  seat_1_gas u8
-20E124  var  seat_1_brake u8
 20E125  var  seat_2_player u8
-20E126  var  seat_2_buttons u8
-20E127  var  seat_2_wheel u8
-20E128  var  seat_2_gas u8
-20E129  var  seat_2_brake u8
 20E304  var  course_record_times[28] u16
 
 # ======== the race's logic, the link between cabinets, the draw modes and the LCD (naming batch H) ========
@@ -3614,9 +3606,9 @@ comment fade_out_music_at Fades out the screen's music: R0 into byte 18 of the s
 comment reset_screen_sound Sends sound command 1F straight to the screen's request byte in the shared sound RAM (700700 + 100 * screen, without going through the ring of requests) and mutes the car's engine (710 = 0, 712 bit 5, as set_tyre_noise does in the silent demo). As the game modes start. Command 1F plays song 03, then FF: song 03 sends CC 50 7F on channel E, which stops every MultiPCM voice of the screen, and FF clears the screen's eight sequence players (music and effects); FM notes go on.
 comment update_coins The coins and service credits, in the vertical blank unless on free play (free_play): queues each seat's pending coin sound (4E, seat1_coin_sounds, seat2_coin_sounds) and service sound (50, seat1_service_sounds, seat2_service_sounds), one each vertical blank; SERVICE newly pressed (switches_pressed bits 0-1) gives that seat a credit (add_service_credit), counted in the bookkeeping's service credits (701F04); a coin chute let go (switches_released bits 2-3 seat 1's two chutes, 4-5 seat 2's) counts its coin (insert_coin, entries at 0114D4) and the credits it gives in the bookkeeping (701F02); then drives the coin meters (pulse_coin_meter: each seat's first, and its second unless the chutes are shared, chute_entry_offset).
 comment pulse_coin_meter Drives coin meter R1 (its bit in the port D outputs at R12, port_d_outputs: bit 0 a seat's first chute's meter, bit 1 its second's) from its record R7 in coin_meters (frames on, frames off, pulses owed): when idle with a pulse owed, the bit goes on for 6 vertical blanks and off for 6. Then writes the credits into the bookkeeping and its backup (write_bookkeeping_credits) with the checksum.
-comment write_bookkeeping_credits Writes the seats' credits (the halfwords at seat1_credits, seat1_bookkeeping_byte, seat2_credits, seat2_bookkeeping_byte) at R12: 701F74 in the bookkeeping or 701FF0 in its backup.
-comment add_service_credit A service credit for the seat whose credits are at R10 (seat1_credits or seat2_credits): one credit more, up to 9 (at 9 its coin units are cleared; beyond, nothing); a credit given brings the screen R12 to the title from the attract mode (show_title_on_credit), asks for the seat's service sound (R11) and counts one in R9, which it returns. Not run in the scenarios.
-comment insert_coin A coin from the chute of entry R19 (when its bit is in R6): takes the entry's variant (chute_entry_offset: with the chutes shared, the second counts as the first), writes its byte to I/O C00074, owes the chute's coin meter a pulse (coin_meters) and counts the coin in the bookkeeping (701F06-701F0C, bookkeeping_increment16); with fewer than 9 credits: the screen's coin sound, and the chute's coin units (first_chute_multiplier or second_chute_multiplier) go toward a bonus unit (the credit record's third byte; one more unit each bonus_adder, when set) and toward a credit (its second byte, seat1_coin_units: a credit each coins_per_credit, up to 9, show_title_on_credit). Returns R9 plus the credits given.
+comment write_bookkeeping_credits Writes the seats' credits (the halfwords at seat_credits[0].credits, seat_credits[0].bookkeeping_byte, seat_credits[1].credits, seat_credits[1].bookkeeping_byte) at R12: 701F74 in the bookkeeping or 701FF0 in its backup.
+comment add_service_credit A service credit for the seat whose credits are at R10 (seat_credits[0].credits or seat_credits[1].credits): one credit more, up to 9 (at 9 its coin units are cleared; beyond, nothing); a credit given brings the screen R12 to the title from the attract mode (show_title_on_credit), asks for the seat's service sound (R11) and counts one in R9, which it returns. Not run in the scenarios.
+comment insert_coin A coin from the chute of entry R19 (when its bit is in R6): takes the entry's variant (chute_entry_offset: with the chutes shared, the second counts as the first), writes its byte to I/O C00074, owes the chute's coin meter a pulse (coin_meters) and counts the coin in the bookkeeping (701F06-701F0C, bookkeeping_increment16); with fewer than 9 credits: the screen's coin sound, and the chute's coin units (first_chute_multiplier or second_chute_multiplier) go toward a bonus unit (the credit record's third byte; one more unit each bonus_adder, when set) and toward a credit (its second byte, seat_credits[0].coin_units: a credit each coins_per_credit, up to 9, show_title_on_credit). Returns R9 plus the credits given.
 comment show_title_on_credit A credit on the screen R12 during the attract mode (game modes 1-5, the low byte of its game_mode) brings it to the title: game_mode = 2 (game mode 2, game_mode_title, from its first step).
 comment init_coins Sets up the coins: chute_entry_offset 14 (the two chutes shared: the second's coins counted as the first's, on its meter) when not on free play and both chutes give the same units (first_chute_multiplier = second_chute_multiplier), else 0; the seats' credits back from the bookkeeping (701F74-701F7A, bytes); and the low four bits of I/O chip 1's port F, inverted, into second_io_chip_port_f (nothing reads it).
 comment bookkeeping_checksum Returns the checksum of the 3E halfwords at R2 (the bookkeeping or its backup): from 1, each halfword XORed in, then a shift right by one, with 8810 XORed in when the bit shifted out was 1.
@@ -3676,10 +3668,6 @@ field screen 1F30 crest_heights u16[10]   # by crest (entry 0 the bottom of the 
 20E08F  var  seat2_service_sounds u8
 20E091  var  chute_entry_offset u8
 20E092  var  port_d_outputs[2] u8
-20E0A0  var  seat1_credits u8
-20E0A1  var  seat1_coin_units u8
-20E0A8  var  seat2_credits u8
-20E0A9  var  seat2_coin_units u8
 20E200  var  video_registers[72] u16
 
 # ======== the test mode, first part (naming batch J1) ========
@@ -4233,7 +4221,7 @@ local test_mode_bookkeeping_draw_histogram 01E94A,01E956 r13 digit_step
 # The interrupts
 03F82A  table  vblank_timer_period  u16         # int_vector_40 starts timer 0 with it ("mov.h 3F82A[PC], D00008", 03F50C): 1
 03F82C  table  lcd_timer_period  u16            # int_vector_43 starts timer 0 again with it ("mov.h 3F82C[PC], D00008", 03F7F5): 1
-03FACC  table  screen_vblank_counters  u32      # by the screen's index ("mov.w 3FACC[PC](R0), R0; inc.b [R0]", 03F610): screen_1_vblanks (20E0FE), screen_2_vblanks (20E0FC)
+03FACC  table  screen_vblank_counters[2]  u32 vblank_count   # by the screen's index ("mov.w 3FACC[PC](R0), R0; inc.b [R0]", 03F610): screen_1_vblanks (20E0FE), screen_2_vblanks (20E0FC)
 
 # ======== the code nothing that runs reaches (naming batch U) ========
 0010EB  func  bar_picture_bar_start
@@ -4435,8 +4423,6 @@ field race_state 2E finished u8
 20E02E  var  cleared_on_race_over u8
 20E038  var  link_wait_frames_start u16
 20E094  var  port_g_outputs[2] u8
-20E0A4  var  seat1_bookkeeping_byte u8
-20E0AC  var  seat2_bookkeeping_byte u8
 20E0D0  var  wheel_motor[2] u8
 20E0FD  var  screen_2_vblanks_high u8
 20E0FF  var  screen_1_vblanks_high u8
@@ -4664,8 +4650,11 @@ local second_task 0007BB,0007D5 R2 block_count
 local second_task entry,000684,0006EC,000751 R2 input_changes   # take_screen_inputs' (screen 2's car_number at first)
 local second_task_frames 0006EC,000751 R2 input_changes
 param check_game_start R0 mode
-param check_game_start R2 seat_credits seat_credits
-local check_game_start 00085B R2 seat_credits seat_credits
+# check_game_start reads R2 before it sets it (00085B) only on the free play's way to taking a credit, which takes it
+# only without free play: free_play is read twice with nothing written between (00083A, 000895), so that way never
+# reaches the "dec.b [R2]"; R2 is what take_screen_inputs left there, no seat's credits
+unread check_game_start R2
+local check_game_start entry,00085B R2 seat_credits seat_credits
 local check_game_start 00086C R3 lamp_blink
 local check_game_start 0008B0 R0 play_mode
 local initialise_game 000955 R0 checksum                             # what init_screen leaves in R0, which load_settings passes on as bookkeeping_reset's checksum
@@ -4714,7 +4703,7 @@ local queue_seat_inputs 000BF3,000C09 R10 seat_screen
 local queue_seat_inputs 000BFA,000C10 R11 seat_record
 local queue_seat_inputs 000BFF,000C15 R12 io_chip
 param queue_screen_inputs R10 seat_screen
-param queue_screen_inputs R11 seat_record seat_inputs   # seat_1_buttons or seat_2_buttons; on ISDN the race_copy's link_buttons
+param queue_screen_inputs R11 seat_record seat_inputs   # seat_1_inputs.buttons or seat_2_inputs.buttons; on ISDN the race_copy's link_buttons
 local queue_screen_inputs 000C2B,000C38 R0 inputs
 local queue_screen_inputs 000C35 R2 seat_inputs
 local take_screen_inputs 000C5F R0 inputs
@@ -6366,9 +6355,9 @@ local unrolled_copy 010AB0 t4 second_word_64
 # Places in the ROM
 011458  data  bookkeeping_defaults          # bookkeeping_reset 0113E5 "movea.b 11458[PC], R2": the 3E halfwords bookkeeping_copy copies over the block (701F02) when it resets: zeros but SHORTEST GAME TIME (FFFF)
 011458  table bookkeeping_defaults bookkeeping_words
-0114D4  table  seat1_first_chute_entry  coin_chute       # update_coins 011149 "movea.b 114D4[PC], R19" (insert_coin's R19): switch bit 2, seat1_coin_sounds, then twice (alone, shared: chute_entry_offset 0 or 14) the credits (seat1_credits), the meter's pulses owed (20E082), the bookkeeping counter (701F06), the coin units (20E611) and the byte for C00074 (11)
+0114D4  table  seat1_first_chute_entry  coin_chute       # update_coins 011149 "movea.b 114D4[PC], R19" (insert_coin's R19): switch bit 2, seat1_coin_sounds, then twice (alone, shared: chute_entry_offset 0 or 14) the credits (seat_credits[0].credits), the meter's pulses owed (20E082), the bookkeeping counter (701F06), the coin units (20E611) and the byte for C00074 (11)
 011504  table  seat1_second_chute_entry  coin_chute      # update_coins 011153: switch bit 3; alone 20E085, 701F08, 20E612, 10; shared as seat1_first_chute_entry's
-011534  table  seat2_first_chute_entry  coin_chute       # update_coins 011164: switch bit 4, seat2_coin_sounds; seat2_credits, 20E088, 701F0A, 20E611, 11 (both ways)
+011534  table  seat2_first_chute_entry  coin_chute       # update_coins 011164: switch bit 4, seat2_coin_sounds; seat_credits[1].credits, 20E088, 701F0A, 20E611, 11 (both ways)
 011564  table  seat2_second_chute_entry  coin_chute      # update_coins 01116E: switch bit 5; alone 20E08B, 701F0C, 20E612, 10; shared as seat2_first_chute_entry's
 01173E  table  screen_fade_from_black  screen_fade_start     # step_screen_fade 0116B1 (fade_kind 1): screen_fade_starts' second record, 20 01 00 E0
 011742  table  screen_fade_to_white  screen_fade_start       # step_screen_fade 0116BA (fade_kind 2): 00 01 1F E0
@@ -8033,11 +8022,11 @@ field projected_segment 0D road_event u8
 # ======== records reached through pointers (batch M1) ========
 # The coins: each seat's credits, the coin meters' pulses and the coin chutes' entries (update_coins, pulse_coin_meter,
 # add_service_credit, insert_coin)
-struct seat_credits 8          # a seat's credits, 8 bytes a seat: seat1_credits (20E0A0) and seat2_credits (20E0A8); add_service_credit takes it in R10, insert_coin from its chute's entry (coin_chute_variant credits)
-field seat_credits 00 credits u8          # the credits, up to 9 (seat1_credits, seat2_credits)
-field seat_credits 01 coin_units u8       # the coin units toward the next credit: a credit each coins_per_credit (seat1_coin_units, seat2_coin_units)
+struct seat_credits 8          # a seat's credits, 8 bytes a seat: seat_credits[0] (20E0A0) and seat_credits[1] (20E0A8), blocks of the state; add_service_credit takes it in R10, insert_coin from its chute's entry (coin_chute_variant credits)
+field seat_credits 00 credits u8          # the credits, up to 9 (seat_credits[0].credits, seat_credits[1].credits)
+field seat_credits 01 coin_units u8       # the coin units toward the next credit: a credit each coins_per_credit (seat_credits[0].coin_units, seat_credits[1].coin_units)
 field seat_credits 02 bonus_units u8      # the coin units toward the next bonus unit: one unit more each bonus_adder (insert_coin)
-field seat_credits 04 bookkeeping_byte u8      # seat1_bookkeeping_byte, seat2_bookkeeping_byte (check_game_start takes a credit: "dec.b [R2]" 00089B, "mov.b #0, 2[R2]" 00089D)
+field seat_credits 04 bookkeeping_byte u8      # seat_credits[0].bookkeeping_byte, seat_credits[1].bookkeeping_byte (check_game_start takes a credit: "dec.b [R2]" 00089B, "mov.b #0, 2[R2]" 00089D)
 struct coin_meter 3            # a coin meter's pulse: coin_meters (20E080), 3 bytes for each chute's meter (seat 1's first and second, then seat 2's); pulse_coin_meter drives it
 # coin_meter 00: the vertical blanks its bit stays on (low byte), then off (high byte): 6 and 6 at a pulse; pulse_coin_meter reads and writes the two as one halfword (the C reads and writes its two bytes)
 field coin_meter 00 frames_on u8          # the first of them, counted down first
@@ -8048,7 +8037,7 @@ field coin_chute 00 switch_bit u32        # the chute's switch: its bit in switc
 field coin_chute 04 coin_sounds u32 seat_sound_counts       # the address of the seat's pending coin sounds (seat1_coin_sounds, seat2_coin_sounds): one more a coin
 member coin_chute 08 variants coin_chute_variant[2]
 struct coin_chute_variant 14 rom   # the rest of a coin chute's entry, twice from its 8: the chute alone (chute_entry_offset 0) and the chutes shared (14); insert_coin goes on with the one chute_entry_offset picks
-field coin_chute_variant 00 credits u32 seat_credits   # the seat's credits (seat1_credits, seat2_credits)
+field coin_chute_variant 00 credits u32 seat_credits   # the seat's credits (seat_credits[0].credits, seat_credits[1].credits)
 field coin_chute_variant 04 pulses_owed u32 coin_meter+2   # its coin meter's pulses owed (20E082, 20E085, 20E088, 20E08B; the second chute's meter counts the first's when shared)
 field coin_chute_variant 08 counter u32 bookkeeping_halfwords   # the address of the bookkeeping's coin count for the chute (701F06-701F0C, bookkeeping_increment16)
 field coin_chute_variant 0C coin_units u32 chute_unit_settings    # the address of the chute's coin units: first_chute_multiplier (20E611) or second_chute_multiplier (20E612)
@@ -8057,7 +8046,7 @@ local insert_coin 011260 R19 variant coin_chute_variant   # "add.w R0, R19": pas
 # The settings: a copy of them and its checksum, twice (load_settings checks each against its crc16)
 local load_settings 000268,000281 R10 settings settings   # eeprom settings or backup_settings: the copy whose checksum held, whose eeprom_write_count it reads
 # The seats' inputs
-struct seat_inputs 4           # a seat's buttons and analog inputs for the coming frame: seat_1_buttons (20E121) and seat_2_buttons (20E126), which pack_seat_inputs writes, or on ISDN those the link brought (race link_buttons); queue_screen_inputs reads the four at once
+struct seat_inputs 4           # a seat's buttons and analog inputs for the coming frame: seat_1_inputs (20E121) and seat_2_inputs (20E126), blocks of the state, which pack_seat_inputs writes, or on ISDN those the link brought (race link_buttons); queue_screen_inputs reads the four at once
 field seat_inputs 00 buttons u8           # bit 6 START, 4-5 the shift up and down, 0-3 the others
 field seat_inputs 01 wheel u8             # the wheel (analog_inputs inverted), the gas and the brake
 field seat_inputs 02 gas u8
@@ -8082,8 +8071,8 @@ C8001C  io  IO_2_CNT  u8                  # the second chip's: bit 1 its screen 
 C00060  io  ANALOG_BANK  u8               # the A/D converter's bank of inputs for the next reading (read_switches_and_analog: the other screen's turn)
 # The bookkeeping in the sound board's shared RAM (the seats' credits and the block's checksum) and the sound program's start
 701F00  io  bookkeeping_stored_checksum  u16     # the bookkeeping's checksum (701F02-701F7D: bookkeeping_checksum)
-701F74  io  bookkeeping_seat_1_credits  u16   # seat 1's credits and coin units (write_bookkeeping_credits from seat1_credits; init_coins takes the credits back)
-701F76  io  bookkeeping_seat_1_byte  u16      # the halfword at seat1_bookkeeping_byte (bytes 4-5 of the seat's credit record), kept the same way
+701F74  io  bookkeeping_seat_1_credits  u16   # seat 1's credits and coin units (write_bookkeeping_credits from seat_credits[0].credits; init_coins takes the credits back)
+701F76  io  bookkeeping_seat_1_byte  u16      # the halfword at seat_credits[0].bookkeeping_byte (bytes 4-5 of the seat's credit record), kept the same way
 701F78  io  bookkeeping_seat_2_credits  u16
 701F7A  io  bookkeeping_seat_2_byte  u16
 701FF0  io  bookkeeping_backup_seat_1_credits  u16   # their copy in the bookkeeping's backup (7C on): seat 1's two halfwords (write_bookkeeping_credits, bookkeeping_clear_credits)

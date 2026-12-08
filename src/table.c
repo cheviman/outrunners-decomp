@@ -1902,6 +1902,8 @@ const size_t game_table_count = 653;
    pointers of (memory.ROM_LINK_TABLES) */
 const void **const game_link_tables[] =
 {
+	&seat_credits_addresses_data,
+	&analog_calibration_addresses_data,
 	&first_attract_car_lists_data,
 	&isdn_connecting_texts_data,
 	&isdn_failed_text_data,
@@ -1911,6 +1913,7 @@ const void **const game_link_tables[] =
 	&isdn_total_text_data,
 	&car_presentation_palette_cycle_data,
 	&attract_car_names_data,
+	&ranking_mixer_addresses_data,
 	&entry_countdown_lcd_texts_data,
 	&automatic_panel_palette_lists_data,
 	&manual_panel_palette_lists_data,
@@ -1957,18 +1960,22 @@ const void **const game_link_tables[] =
 	&sprite_animations_data,
 	&fork_branch_piece_animation_data,
 	&stage_courses_data,
+	&screen_vblank_counters_data,
 	&background_tile_page_lists_data,
 	&road_row_size_step_lists_data,
 	&road_row_size_shift_lists_data,
 	&race_car_rider_places_data,
 };
 
-const size_t game_link_table_count = 59;
+const size_t game_link_table_count = 63;
 
 /* the kinds those tables lead to: the loader makes pointers to native records (game_record_kinds)
-   where the kind is one, to the pieces' bytes elsewhere (ROM_RECORD_NONE) */
+   where the kind is one, to places of the state (ROM_RECORD_STATE, memory.STATE_LINK_TABLES), to the
+   pieces' bytes elsewhere (ROM_RECORD_NONE) */
 const unsigned game_link_table_kinds[] =
 {
+	ROM_RECORD_STATE,
+	ROM_RECORD_STATE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_text_layer_record,
 	ROM_RECORD_text_layer_record,
@@ -1978,6 +1985,7 @@ const unsigned game_link_table_kinds[] =
 	ROM_RECORD_text_layer_record,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
+	ROM_RECORD_STATE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
@@ -2024,6 +2032,7 @@ const unsigned game_link_table_kinds[] =
 	ROM_RECORD_sprite_animation,
 	ROM_RECORD_sprite_animation,
 	ROM_RECORD_course_entry,
+	ROM_RECORD_STATE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,

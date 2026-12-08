@@ -219,10 +219,10 @@ void second_task(uint32_t entry_point)
 			r12 = address_of(course_records_update(pointer_to(r12)));
 			world->game_frame_count++;
 			screen = &game->screen_1;
-			input_changes = take_screen_inputs();
+			take_screen_inputs();
 			mode = screen->game_mode;
 			player_car = &screen->car;
-			mode = check_game_start(mode, pointer_to(input_changes));
+			mode = check_game_start(mode);
 			switch (mode)
 			{
 			case 0:
@@ -358,7 +358,7 @@ void second_task(uint32_t entry_point)
    single_task is clear, and back to screen 2's when it is set. */
 void second_task_frames(void)
 {
-	uint32_t input_changes = 0, mode = 0;
+	uint32_t mode = 0;
 
 	for (;;)
 	{
@@ -373,10 +373,10 @@ void second_task_frames(void)
 		race_progress_update(&r12, &r14);
 		r12 = address_of(course_records_update(pointer_to(r12)));
 		screen = &game->screen_2;
-		input_changes = take_screen_inputs();
+		take_screen_inputs();
 		mode = screen->game_mode;
 		player_car = &screen->car;
-		mode = check_game_start(mode, pointer_to(input_changes));
+		mode = check_game_start(mode);
 		switch (mode)
 		{
 		case 0:
@@ -425,10 +425,10 @@ void second_task_frames(void)
 			r12 = address_of(course_records_update(pointer_to(r12)));
 			world->game_frame_count++;
 			screen = &game->screen_1;
-			input_changes = take_screen_inputs();
+			take_screen_inputs();
 			mode = screen->game_mode;
 			player_car = &screen->car;
-			mode = check_game_start(mode, pointer_to(input_changes));
+			mode = check_game_start(mode);
 			switch (mode)
 			{
 			case 0:
@@ -466,15 +466,17 @@ void second_task_frames(void)
 }
 
 /* Each frame before the game mode's code: in the attract modes (not 0, not 6), with a credit on the seat
-   (seat1_credits, seat2_credits for screen 2) or free play (free_play), blinks the START lamp (bit 2 of
-   the seat's port_d_outputs, 8 frames on and 8 off by start_lamp_blink); START pressed (buttons_pressed
-   bit 6) takes the credit (not with free play; and clears the bytes at 20E0A2 and 20E0AA, after each
-   seat's coin units), turns the lamp off and starts a game: game mode 6 at step 0, link_event 1, the
-   race record's car part cleared (race_record_clear) and race entry_request = FF. Returns the game mode. */
-uint32_t check_game_start(uint32_t mode, struct seat_credits *seat_credits)
+   (seat_credits[0].credits, seat_credits[1].credits for screen 2) or free play (free_play), blinks the
+   START lamp (bit 2 of the seat's port_d_outputs, 8 frames on and 8 off by start_lamp_blink); START
+   pressed (buttons_pressed bit 6) takes the credit (not with free play; and clears the bytes at 20E0A2
+   and 20E0AA, after each seat's coin units), turns the lamp off and starts a game: game mode 6 at step
+   0, link_event 1, the race record's car part cleared (race_record_clear) and race entry_request = FF.
+   Returns the game mode. */
+uint32_t check_game_start(uint32_t mode)
 {
 	uint8_t lamp_blink = 0;
 	uint32_t index = 0, play_mode = 0;
+	struct seat_credits *seat_credits = NULL;
 
 	if (mode == 0u || mode == 6u)
 		return mode;
@@ -486,11 +488,6 @@ uint32_t check_game_start(uint32_t mode, struct seat_credits *seat_credits)
 		game->port_d_outputs[index] = (game->port_d_outputs[index] & ~4u) | ((lamp_blink & 8u) >> 1);
 		if ((screen->buttons_pressed & 0x40u) == 0u)
 			return mode;
-		if (game->eeprom.settings.free_play == 0u)
-		{
-			seat_credits->credits--;
-			seat_credits->bonus_units = 0u;
-		}
 		screen->start_lamp_blink = 0u;
 		game->port_d_outputs[index] &= ~4u;
 		play_mode = 6u;
@@ -503,7 +500,7 @@ uint32_t check_game_start(uint32_t mode, struct seat_credits *seat_credits)
 		host_of(screen)->race->entry_request = 0xFFu;
 		return play_mode;
 	}
-	seat_credits = pointer_to(seat_credits_addresses[index]);
+	seat_credits = seat_credits_addresses[index];
 	if (seat_credits->credits == 0u)
 		return mode;
 	lamp_blink = (uint8_t)(screen->start_lamp_blink + 1u);

@@ -786,7 +786,7 @@ void ranking_background_load(void)
 	host_of(current_object)->ranking_background.pages_address[1] = (uint16_t)(pages_address_long >> 16u);
 	host_of(current_object)->ranking_background.scroll_x_address[0] = ranking_background_scroll_xs[index];
 	host_of(current_object)->ranking_background.scroll_y_address[0] = 0x60u;
-	mixer_place = pointer_to(ranking_mixer_addresses[index]);
+	mixer_place = ranking_mixer_addresses[index];
 	mixer_priority = (mixer_place[0] | ((uint32_t)mixer_place[1] << 16u));
 	mixer_priority = mixer_priority & ~0xFu;
 	mixer_place_0_long = mixer_priority | 1u;
