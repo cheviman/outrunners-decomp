@@ -1188,7 +1188,7 @@ void player_car_check_rivals(void)
 	position = (race->state.segment_fraction | ((uint32_t)race->state.segment << 16u));
 	speed = race->state.speed;
 	position = (position & ~0xFFFFu) | (uint16_t)(position << 9);
-	if (address_of(ahead_race) != address_of(race))
+	if (ahead_race != race)
 	{
 		gap = (ahead_race->state.segment_fraction | ((uint32_t)ahead_race->state.segment << 16u));
 		gap = ((gap & ~0xFFFFu) | (uint16_t)(gap << 9)) - position;
@@ -1235,7 +1235,7 @@ void player_car_check_rivals(void)
 			}
 		}
 	}
-	if (address_of(race_2) == address_of(race))
+	if (race_2 == race)
 	{
 		if (current_object->player_car.rival_hold == 0u)
 		{

@@ -282,7 +282,7 @@ void player_car_build_segment(uint16_t ring_mask)
 		ring_segment->width_code = player_car->width_code;
 	else
 		ring_segment->width_code = 0u;
-	player_car->build_offset = (address_of(ring_segment) + 0x20u) & ring_mask;
+	player_car->build_offset = (ring_segment - screen->road_segments + 1) * 0x20u & ring_mask;
 	player_car->built_segments++;
 	player_car->stage_segments++;
 }

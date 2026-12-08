@@ -3,7 +3,7 @@
  *    Description: the road's objects: the streams that start them along the course, the scenery, the signs, the start gate and flagmen, the goal parades, the fork's branch
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1880,14 +1880,14 @@ void fork_branch_draw(void)
 	} while (view_record->scale == 0u);
 	if (view_record->scale == 0u)
 		return;
-	segment_position = (uint16_t)(((address_of(view_record) & 0xFFFu) >> 4) + window_segment);
+	segment_position = (uint16_t)(((view_record - screen->projected_segments) & 0xFFu) + window_segment);
 	view_record--;
 	do
 	{
 		view_record++;
 		if (view_record->scale == 0u)
 			return;
-		segment = address_of(view_record) & 0xFFFu;
+		segment = (view_record - screen->projected_segments) * 0x10u & 0xFFFu;
 		segment = segment >> 4;
 		segment = (uint16_t)(segment + window_segment);
 		distance_from_start = segment - start_position;
@@ -1917,7 +1917,7 @@ void fork_branch_draw(void)
 		piece_scale = view_record->scale;
 		if (piece_scale >= 0x1FF8u)
 			piece_scale = 0x1FF8u;
-		segment = address_of(view_record) & 0xFFFu;
+		segment = (view_record - screen->projected_segments) * 0x10u & 0xFFFu;
 		segment = segment >> 4;
 		segment = (uint16_t)(segment + window_segment);
 		if (end_position < segment)

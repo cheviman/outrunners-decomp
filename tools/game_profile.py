@@ -923,3 +923,8 @@ memory.DIVISION_REMAINDERS = True
 # step 7, context (second round): what a function puts in R12 or R14 and reads itself, a local of its own (the
 # global gets the same value where it writes it)
 memory.SCRATCH_OWN_WEBS = True
+# step 7, ring, third round: scenery's segments by their number in the screen's list of projected segments (at
+# screen + 3000 in both screens: the address & FFF is the record's offset in the list)
+memory.STATE_RECORD_NUMBERS = True
+# step 7, ring, third round: two race records compared as pointers (the screen's record and the one ahead or behind)
+memory.STATE_POINTER_COMPARES = True
