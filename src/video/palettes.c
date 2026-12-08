@@ -430,7 +430,7 @@ struct object *start_palette_fade(uint8_t blocks, uint8_t period, const uint16_t
 	object = start_object();
 	object->handler = FUNCTION_palette_fade_prepare;
 	object->palette_fade.upload_length = 8u;
-	object->palette_fade.upload_colours = address_of(&object->width_scale);
+	host_of(object)->palette_fade.upload_colours = &object->palette_fade.colours[0];
 	object->palette_fade.palette_offset = palette_offset;
 	object->palette_fade.blocks = blocks;
 	phase = remainder_u8(screen->palette_fades_started, period);

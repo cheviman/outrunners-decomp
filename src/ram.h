@@ -5704,6 +5704,8 @@ union object_host
 		const uint16_t *to;
 		uint16_t *colour_place;
 		int8_t *difference_place;
+		const void *unused_A[0x1];
+		uint16_t *upload_colours;
 	} palette_fade;
 	struct
 	{
@@ -6257,6 +6259,7 @@ void world_clear(void);
 union object_host *object_host(const struct object *object);
 void object_sync(const struct object *object);
 void object_sync_field(const struct object *object, const void *place);
+void host_set_parent(struct object *object, const void *parent);
 void host_set_sunset_fade_fade_list(struct object *object, const struct palette_fade_list *fade_list);
 struct race_car_rider_host *race_car_rider_host(const struct race_car_rider *race_car_rider);
 struct race_car_spray_host *race_car_spray_host(const struct race_car_spray *race_car_spray);

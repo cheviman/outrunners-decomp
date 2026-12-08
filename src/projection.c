@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -832,6 +832,7 @@ static void object_project(struct object *object, const union object_host *host)
 		object->palette_fade.to = rom_address(host->palette_fade.to, 0u);
 		object->palette_fade.colour_place = ram_link_address(host->palette_fade.colour_place, object->palette_fade.colour_place);
 		object->palette_fade.difference_place = ram_link_address(host->palette_fade.difference_place, object->palette_fade.difference_place);
+		object->palette_fade.upload_colours = ram_link_address(host->palette_fade.upload_colours, object->palette_fade.upload_colours);
 		break;
 	case OBJECT_FAMILY_place_count:
 		object->place_count.number = ram_link_address(host->place_count.number, object->place_count.number);
@@ -1193,6 +1194,7 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->palette_fade.to = rom_place(object->palette_fade.to, 0u);
 		host->palette_fade.colour_place = ram_link(object->palette_fade.colour_place);
 		host->palette_fade.difference_place = ram_link(object->palette_fade.difference_place);
+		host->palette_fade.upload_colours = ram_link(object->palette_fade.upload_colours);
 		break;
 	case OBJECT_FAMILY_place_count:
 		host->place_count.number = ram_link(object->place_count.number);
@@ -1452,6 +1454,8 @@ static void spare_object_project(struct object *object, const union object_host 
 		object->palette_fade.difference_place = linked.palette_fade.difference_place;
 	if (host->race_background.next_page_words != NULL)
 		object->race_background.next_page_words = linked.race_background.next_page_words;
+	if (host->palette_fade.upload_colours != NULL)
+		object->palette_fade.upload_colours = linked.palette_fade.upload_colours;
 	if (host->car_radio.remark_list != NULL)
 		object->car_radio.remark_list = linked.car_radio.remark_list;
 	if (host->road_tiles_change.flag != NULL)
@@ -1723,6 +1727,8 @@ void object_sync_field(const struct object *object, const void *place)
 			host->palette_fade.colour_place = ram_link(object->palette_fade.colour_place);
 		if (slot == offsetof(struct object, palette_fade.difference_place) / 4u)
 			host->palette_fade.difference_place = ram_link(object->palette_fade.difference_place);
+		if (slot == offsetof(struct object, palette_fade.upload_colours) / 4u)
+			host->palette_fade.upload_colours = ram_link(object->palette_fade.upload_colours);
 		break;
 	case OBJECT_FAMILY_place_count:
 		if (slot == offsetof(struct object, place_count.number) / 4u)
@@ -2079,6 +2085,15 @@ void object_sync_field(const struct object *object, const void *place)
 	default:
 		break;
 	}
+}
+
+/* a link into the state (the pointer the C keeps) into an object's parent, which every family
+   has: the address the original holds into the bytes, and the slot of the object's live family
+   from them (object_sync_field) */
+void host_set_parent(struct object *object, const void *parent)
+{
+	object->parent = ram_link_address(parent, 0u);
+	object_sync_field(object, &object->parent);
 }
 
 /* the link 'address' a record of the program's data gives an object to start with at 'place', as the

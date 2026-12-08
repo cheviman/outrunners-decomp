@@ -502,8 +502,7 @@ void race_background_start_objects(uint32_t stage)
 			object = start_object();
 			object->handler = pair->handler;
 			host_of(object)->list_data = pair->data;
-			object->parent = address_of(current_object);
-			object_sync_field(object, &object->parent);
+			host_set_parent(object, current_object);
 			objects_left--;
 			pair++;
 		} while (objects_left != 0u);

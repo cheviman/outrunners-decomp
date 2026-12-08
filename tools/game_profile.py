@@ -970,3 +970,9 @@ memory.TYPED_SLICE_MOVES = True
 # step 7, views (round 4): the vertical blank's copy of colour_offset_select and the colour offsets into the mixer,
 # member by member (memory.MEMBER_DEVICE_COPIES)
 memory.MEMBER_DEVICE_COPIES = True
+# step 7, group 1 (views): the palette fade's upload record's colours, its own colours at 34, kept as a pointer as
+# colour_place is (the record's bytes hold the address, as the projection puts it, for queue_palette_list)
+memory.RAM_FIELDS |= frozenset(("object.palette_fade.upload_colours",))
+# step 7, group 1 (views): the parent a background's object takes (race_background_start_objects: the objects of
+# stage_background_object_lists, whose handlers come from the data), stored through host_set_parent
+memory.STATE_OBJECT_SETTERS = frozenset(("parent",))
