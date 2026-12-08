@@ -24,7 +24,6 @@
 #define SCREEN_2 0x218000u
 #define frame_ready_ADDRESS 0x20E023u
 #define machine_count_ADDRESS 0x20E040u
-#define port_d_outputs_ADDRESS 0x20E092u
 #define seat1_credits_ADDRESS 0x20E0A0u
 #define seat2_credits_ADDRESS 0x20E0A8u
 #define analog_raw_ADDRESS 0x20E110u
