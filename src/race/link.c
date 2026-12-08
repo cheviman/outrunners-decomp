@@ -921,21 +921,18 @@ void network_check_clear_status_line(void)
    network_check_memory_test. */
 void network_check_toggle_memory_text(void)
 {
-	uint16_t character = 0;
+	uint32_t character = 0;
 	const uint8_t *memory_text = NULL;
 	uint16_t *next_cell = NULL;
-	uint16_t *cell = NULL;
 
-	character = 0x6000u;
 	next_cell = &video->text_layer[TEXT_CELL(8, 24)];
 	memory_text = check_dualport_ram_characters;
 	do
 	{
-		character = (uint16_t)((character & ~0xFFu) | memory_text[0]);
-		cell = next_cell;
-		next_cell++;
-		cell[0] ^= character;
+		character = 0x6000u | memory_text[0];
+		next_cell[0] ^= character;
 		memory_text++;
+		next_cell++;
 	} while (memory_text[0] != 0u);
 }
 

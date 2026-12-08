@@ -841,3 +841,10 @@ memory.BOARD_LINK_TABLES = {name: "text_layer" for name in (
     "game_assignments_cursor_cells", "game_assignments_exit_cell", "coin_assignments_cursor_cells",
     "coin_manual_cursor_cells", "coin_manual_exit_cell", "network_assignments_cursor_cells",
     "network_assignments_exit_cell", "backup_data_clear_cursor_cells", "backup_data_clear_no_cell")}
+# step 7, context: R12 and R14 are parameters and results like any register's in the functions they only go through
+# (insert_coin and add_service_credit hand R12, the seat's screen, to show_title_on_credit): such a function, and a
+# caller that is a global user only for it (update_coins), are no global users of them
+memory.SCRATCH_THROUGH_PARAMS = True
+# step 7, context: the colour a text cell keeps in its high byte while the code writes characters into its low one, a
+# constant on every way there, written as the constant (0x6600u | now_testing[0])
+memory.KEPT_CONSTANT_BITS = True

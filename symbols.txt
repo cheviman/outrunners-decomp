@@ -6439,6 +6439,7 @@ local update_coins 011104,01112A,011178 R7 counter
 local update_coins 011188,011198,0111AE,0111BE R7 coin_meter
 local update_coins 0110E8,011101,01110E,011127,01113F,011150,01115A,01116B,011175 R9 credits_given
 local update_coins 011139 t2 released_chutes
+local update_coins 0110FA,011120,011142,01115D R12 seat_screen      # the seat's screen, for show_title_on_credit (memory.SCRATCH_THROUGH_PARAMS)
 param pulse_coin_meter R1 meter_bit
 param pulse_coin_meter R7 coin_meter coin_meter            # its record in coin_meters: frames on, frames off, pulses owed
 local pulse_coin_meter 0111CB,011209 R0 meter_frames      # the record's frames on and off (bookkeeping_update_checksum then leaves its checksum under the high half)
@@ -6446,10 +6447,12 @@ local pulse_coin_meter 0111D6 t2 frames_on
 param add_service_credit R9 credits_given
 param add_service_credit R10 seat_credits seat_credits
 param add_service_credit R11 service_sounds seat_sound_counts
+param add_service_credit R12 seat_screen                   # the seat's screen (update_coins), for show_title_on_credit
 local add_service_credit 01122F t1 credits
 param insert_coin R6 released_switches
 param insert_coin R9 credits_given
 param insert_coin R19 chute_entry coin_chute
+param insert_coin R12 seat_screen                          # the seat's screen (update_coins), for show_title_on_credit
 local insert_coin 011284 R1 chute_units
 local insert_coin 011263 R10 seat_credits seat_credits
 local insert_coin 01125D R11 coin_sounds seat_sound_counts
@@ -7781,7 +7784,7 @@ local test_mode_bookkeeping_draw_totals 01E803,01E80E,01E811,01E81A,01E81D,01E82
 local test_mode_bookkeeping_draw_histogram 01E86D,01E87B R0 largest_count
 local test_mode_bookkeeping_draw_histogram 01E8A1,01E8B1 R0 games              # how many games got as far as the stage
 local test_mode_bookkeeping_draw_histogram 01E8E5,01E93A,01E94D,01E959 R0 car_then_time   # the record's car, by its colour (car_colour_names; negative: no record), then its time in hundredths and what is left of it digit by digit
-local test_mode_bookkeeping_draw_histogram 01E8FE,01E904,01E90A,01E910,01E916,01E91C,01E925,01E92B R0 character
+local test_mode_bookkeeping_draw_histogram 01E8FE,01E904,01E90A,01E910,01E916,01E91C,01E925,01E92B,01E931 R0 character
 local test_mode_bookkeeping_draw_histogram 01E873 R1 stage_games
 local test_mode_bookkeeping_draw_histogram 01E8AA,01E8B1 R1 colour
 local test_mode_bookkeeping_draw_histogram 01E947,01E94D R1 rest_time

@@ -47,6 +47,7 @@ void update_coins(void)
 	uint16_t *counter = NULL;
 	const struct coin_chute *chute_entry = NULL;
 	struct coin_meter *coin_meter = NULL;
+	struct screen *seat_screen = NULL;
 	uint32_t saved_screen = 0;
 	uint8_t released_chutes = 0;
 
@@ -88,8 +89,8 @@ void update_coins(void)
 	{
 		seat_credits = seat1_credits_ADDRESS;
 		service_sounds = seat1_service_sounds_ADDRESS;
-		r12 = SCREEN_1;
-		credits_given = add_service_credit(credits_given, pointer_to(seat_credits), service_sounds);
+		seat_screen = &game->screen_1;
+		credits_given = add_service_credit(credits_given, pointer_to(seat_credits), service_sounds, seat_screen);
 		counter = &shared->bookkeeping[bookkeeping_service_credits];
 		bookkeeping_add16(counter, credits_given);
 	}
@@ -98,8 +99,8 @@ void update_coins(void)
 	{
 		seat_credits = seat2_credits_ADDRESS;
 		service_sounds = seat2_service_sounds_ADDRESS;
-		r12 = SCREEN_2;
-		credits_given = add_service_credit(credits_given, pointer_to(seat_credits), service_sounds);
+		seat_screen = &game->screen_2;
+		credits_given = add_service_credit(credits_given, pointer_to(seat_credits), service_sounds, seat_screen);
 		counter = &shared->bookkeeping[bookkeeping_service_credits];
 		bookkeeping_add16(counter, credits_given);
 	}
@@ -108,16 +109,16 @@ void update_coins(void)
 	if (released_chutes != 0u)
 	{
 		credits_given = 0u;
-		r12 = SCREEN_1;
+		seat_screen = &game->screen_1;
 		chute_entry = seat1_first_chute_entry;
-		credits_given = insert_coin(released_switches, credits_given, chute_entry);
+		credits_given = insert_coin(released_switches, credits_given, seat_screen, chute_entry);
 		chute_entry = seat1_second_chute_entry;
-		credits_given = insert_coin(released_switches, credits_given, chute_entry);
-		r12 = SCREEN_2;
+		credits_given = insert_coin(released_switches, credits_given, seat_screen, chute_entry);
+		seat_screen = &game->screen_2;
 		chute_entry = seat2_first_chute_entry;
-		credits_given = insert_coin(released_switches, credits_given, chute_entry);
+		credits_given = insert_coin(released_switches, credits_given, seat_screen, chute_entry);
 		chute_entry = seat2_second_chute_entry;
-		credits_given = insert_coin(released_switches, credits_given, chute_entry);
+		credits_given = insert_coin(released_switches, credits_given, seat_screen, chute_entry);
 		counter = &shared->bookkeeping[bookkeeping_coin_credits];
 		bookkeeping_add16(counter, credits_given);
 	}
@@ -141,8 +142,8 @@ void update_coins(void)
 	}
 	coin_meter = &game->coin_meters[2];
 	meter_bit = 0u;
-	r12 = port_d_outputs_ADDRESS + 0x1u;
-	pulse_coin_meter(meter_bit, coin_meter, r12);
+	meter_bits = port_d_outputs_ADDRESS + 0x1u;
+	pulse_coin_meter(meter_bit, coin_meter, meter_bits);
 }
 
 /* Drives coin meter R1 (its bit in the port D outputs at R12, port_d_outputs: bit 0 a seat's first
@@ -217,7 +218,7 @@ void write_bookkeeping_credits(uint16_t *bookkeeping_place)
    more, up to 9 (at 9 its coin units are cleared; beyond, nothing); a credit given brings the screen R12
    to the title from the attract mode (show_title_on_credit), asks for the seat's service sound (R11) and
    counts one in R9, which it returns. Not run in the scenarios. */
-uint16_t add_service_credit(uint16_t credits_given, struct seat_credits *seat_credits, uint32_t service_sounds)
+uint16_t add_service_credit(uint16_t credits_given, struct seat_credits *seat_credits, uint32_t service_sounds, struct screen *seat_screen)
 {
 	uint32_t zero = 0;
 	uint8_t credits = 0;
@@ -235,7 +236,7 @@ uint16_t add_service_credit(uint16_t credits_given, struct seat_credits *seat_cr
 			return credits_given;
 		}
 	}
-	show_title_on_credit(pointer_to(r12));
+	show_title_on_credit(seat_screen);
 	SEAT_SOUND_COUNTS(service_sounds)[0] = 1u;
 	credits_given = (uint8_t)(credits_given + 1u);
 	return credits_given;
@@ -249,7 +250,7 @@ uint16_t add_service_credit(uint16_t credits_given, struct seat_credits *seat_cr
    credit record's third byte; one more unit each bonus_adder, when set) and toward a credit (its second
    byte, seat1_coin_units: a credit each coins_per_credit, up to 9, show_title_on_credit). Returns R9
    plus the credits given. */
-uint16_t insert_coin(uint8_t released_switches, uint16_t credits_given, const struct coin_chute *chute_entry)
+uint16_t insert_coin(uint8_t released_switches, uint16_t credits_given, struct screen *seat_screen, const struct coin_chute *chute_entry)
 {
 	uint8_t bonus_units = 0, chute_units = 0, credit_units = 0, units_per_credit = 0;
 	uint32_t units_per_bonus = 0;
@@ -295,7 +296,7 @@ uint16_t insert_coin(uint8_t released_switches, uint16_t credits_given, const st
 			return credits_given;
 		}
 		seat_credits->credits++;
-		show_title_on_credit(pointer_to(r12));
+		show_title_on_credit(seat_screen);
 		credits_given = (uint8_t)(credits_given + 1u);
 		credit_units -= units_per_credit;
 	} while (seat_credits->credits < 9u);
