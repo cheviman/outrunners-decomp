@@ -1613,7 +1613,7 @@ static const void *closed_view(unsigned kind, const piece *holder, uint32_t plac
 {
 	const rom_record_kind *descriptor = &game_record_kinds[kind];
 	uint32_t count = 0, at = place, values;
-	size_t bytes = 0;
+	size_t bytes = 0, ending = descriptor->host_size;    /* (a zeroed record after a stream with no closing one) */
 	closed_stream made;
 
 	for (size_t index = 0; index < closed_count; index++)
@@ -1631,6 +1631,7 @@ static const void *closed_view(unsigned kind, const piece *holder, uint32_t plac
 		{
 			count++;
 			bytes += descriptor->host_size;
+			ending = 0;
 			break;
 		}
 		if (record_members_at(descriptor, holder, at) != descriptor->member_count
@@ -1661,7 +1662,9 @@ static const void *closed_view(unsigned kind, const piece *holder, uint32_t plac
 	made.size = bytes;
 	made.places = malloc(count * sizeof(*made.places));
 	made.offsets = malloc(count * sizeof(*made.offsets));
-	made.bytes = calloc(1, bytes);
+	/* (a stream that ends with no closing record gets a zeroed one after it, none of the stream's: its link NULL, so
+	   that a walk on past the last record, which the data's lists never make, stops inside the stream) */
+	made.bytes = calloc(1, bytes + ending);
 	if (!made.places || !made.offsets || !made.bytes)
 	{
 		free(made.places);
