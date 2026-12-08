@@ -1365,7 +1365,7 @@ scoped object palette_cycle 16 step_countdown u16
 scoped object palette_cycle 38 palette_list u32 palette_cycle_step
 scoped object palette_cycle 80 data u32 palette_cycle_record
 scoped object sunset_fade 10 count u32
-scoped object sunset_fade 18 fades u32 object
+scoped object sunset_fade 18 fades u32[8] object   # the fades it starts, by their place in its fade list (sunset_fade_start); a ninth over fade_list (Hawaii's sunset: memory.STATE_LINK_ARRAYS)
 scoped object sunset_fade 38 fade_list u32 palette_fade_list
 scoped object sunset_fade 80 data u32 sunset_fade_record
 scoped object backdrop 0D leaving u8
@@ -3112,7 +3112,7 @@ scoped object race_background_upper_animation 12 step u8
 scoped object race_background_upper_animation 20 page_word_address u32 tilemap_pages
 scoped object race_background_fade_watch 10 count u32
 scoped object race_background_fade_watch 14 background u32 object
-scoped object race_background_fade_watch 80 fades u32 object
+scoped object race_background_fade_watch 80 fades u32[A] object   # the fades it keeps, by their place in the list (background_palette_fades' lists: 10 at most)
 scoped object palette_fade 10 delay u8
 scoped object palette_fade 12 period u8
 scoped object palette_fade 13 colours_left u8

@@ -2011,7 +2011,7 @@ struct object
 			uint32_t count;
 			uint32_t background;
 			uint8_t pad_18[0x68];
-			uint32_t fades;
+			uint32_t fades[0xA];
 		} race_background_fade_watch;
 		struct
 		{
@@ -2603,8 +2603,7 @@ struct object
 			uint8_t pad_02[0xE];
 			uint32_t count;
 			uint8_t pad_14[0x4];
-			uint32_t fades;
-			uint8_t pad_1C[0x1C];
+			uint32_t fades[0x8];
 			uint32_t fade_list;
 			uint8_t pad_3C[0x44];
 			uint32_t data;
@@ -5606,6 +5605,8 @@ union object_host
 		const void *unused_0[0x5];
 		struct object *car_select;
 		uint8_t *race_order;
+		const void *unused_7[0x19];
+		struct object *car_flags[0x8];
 	} car_select_entries;
 	struct
 	{
@@ -5742,6 +5743,8 @@ union object_host
 	{
 		const void *unused_0[0x5];
 		struct object *background;
+		const void *unused_6[0x1A];
+		struct object *fades[0xA];
 	} race_background_fade_watch;
 	struct
 	{
@@ -5996,8 +5999,16 @@ union object_host
 	} step_palette;
 	struct
 	{
-		const void *unused_0[0xE];
-		const struct palette_fade_list *fade_list;
+		const void *unused_0[0x6];
+		union
+		{
+			struct object *fades[0x9];
+			struct
+			{
+				const void *unused_6[0x8];
+				const struct palette_fade_list *fade_list;
+			};
+		};
 		const void *unused_F[0x11];
 		const struct sunset_fade_record *data;
 	} sunset_fade;

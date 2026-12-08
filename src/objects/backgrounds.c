@@ -628,8 +628,8 @@ void sunset_fade_start(void)
 {
 	uint8_t blocks = 0, period = 0;
 	uint16_t palette_offset = 0;
-	uint32_t fade_object = 0, fades_left = 0;
-	uint32_t *fade_slot = NULL;
+	uint32_t fades_left = 0;
+	struct object **fade_slot = NULL;
 	const uint16_t *from = NULL, *to = NULL;
 	const struct palette_fade_entry *fade = NULL;
 	const struct palette_fade_list *fade_list = NULL;
@@ -674,7 +674,7 @@ void sunset_fade_start(void)
 		return;
 	}
 	current_object->sunset_fade.count = fades_left;
-	fade_slot = &current_object->sunset_fade.fades;
+	fade_slot = &host_of(current_object)->sunset_fade.fades[0];
 	do
 	{
 		from = fade->from;
@@ -683,8 +683,7 @@ void sunset_fade_start(void)
 		blocks = fade->blocks;
 		period = fade->period;
 		fade++;
-		fade_object = address_of(start_palette_fade(blocks, period, from, to, palette_offset));
-		fade_slot[0] = fade_object;
+		fade_slot[0] = start_palette_fade(blocks, period, from, to, palette_offset);
 		fades_left--;
 		fade_slot++;
 	} while (fades_left != 0u);
@@ -697,22 +696,22 @@ void sunset_fade_wait(void)
 {
 	uint8_t all_flags = 0, fade_flags = 0;
 	uint32_t fades_left = 0;
-	uint32_t *fade_slot = NULL;
+	struct object **fade_slot = NULL;
 	struct object *fade = NULL;
 
 	all_flags = 0u;
-	fade_slot = &current_object->sunset_fade.fades;
+	fade_slot = &host_of(current_object)->sunset_fade.fades[0];
 	fades_left = current_object->sunset_fade.count;
 	do
 	{
-		fade = pointer_to(fade_slot[0]);
+		fade = fade_slot[0];
 		fade_slot++;
 		if (fade != NULL)
 		{
 			fade_flags = (uint8_t)(fade->flags | ((uint32_t)fade->flags_high << 8u) | ((uint32_t)fade->flags_upper << 16u));
 			all_flags |= fade_flags;
 			if ((fade_flags & 1u) == 0u)
-				fade_slot[-1] = 0u;
+				fade_slot[-1] = NULL;
 		}
 		fades_left--;
 	} while (fades_left != 0u);
@@ -720,11 +719,11 @@ void sunset_fade_wait(void)
 		current_object->flags = 0u;
 	if (screen->background_fading == 0u)
 		return;
-	fade_slot = &current_object->sunset_fade.fades;
+	fade_slot = &host_of(current_object)->sunset_fade.fades[0];
 	fades_left = current_object->sunset_fade.count;
 	do
 	{
-		fade = pointer_to(fade_slot[0]);
+		fade = fade_slot[0];
 		fade_slot++;
 		if (fade != NULL)
 			fade->flags = 0u;

@@ -1011,3 +1011,9 @@ memory.REGISTER_HALVES = frozenset((("song_title_show", 3), ("road_row_pair_draw
 # step 7, context (fourth round): a long loaded and its low half written right after as one write of the two halves
 # (player_car_check_rivals' position and gaps: segment << 16 | the fraction << 9)
 memory.LOAD_HALF_MERGES = frozenset(("player_car_check_rivals",))
+# step 7, views (fifth round, group 1): the arrays of an object's links kept in its host part: the palette fades a
+# background keeps (background_palette_fades' lists: 10 at most, count of them) and a sunset (8, and a ninth over
+# fade_list once sunset_fade_wait has them: Hawaii's), and the car select's flag by car (8, no count)
+memory.STATE_LINK_ARRAYS = {"object.race_background_fade_watch.fades": (0xA, "count", None),
+                            "object.sunset_fade.fades": (9, "count", ("fade_list", ("sunset_fade_wait",))),
+                            "object.car_select_entries.car_flags": (8, None, None)}

@@ -1799,14 +1799,14 @@ void car_select_entries_run(void)
 			chosen_car = car_choice;
 			if ((int32_t)car_choice >= 0)
 			{
-				car_flag = pointer_to(current_object->car_select_entries.car_flags[(int32_t)chosen_car]);
+				car_flag = host_of(current_object)->car_select_entries.car_flags[(int32_t)chosen_car];
 				object = start_object();
 				if (car_flag == NULL)
 				{
 					object->handler = FUNCTION_choice_flag_start;
 					host_of(object)->choice_flag.top_flag = object;
 					host_of(object)->choice_flag.entries = current_object;
-					current_object->car_select_entries.car_flags[(int32_t)chosen_car] = address_of(object);
+					host_of(current_object)->car_select_entries.car_flags[(int32_t)chosen_car] = object;
 				}
 				else
 				{
