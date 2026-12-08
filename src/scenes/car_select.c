@@ -107,7 +107,7 @@ void car_select_run(void)
 		set_halfwords(rowscroll_address + 0x800u, 0xE0u, 0u);
 		set_halfwords(rowscroll_address + 0x1000u, 0xE0u, 0u);
 		set_halfwords(rowscroll_address + 0x1800u, 0xE0u, 0u);
-		set_halfwords(address_of(&screen->road_buffer[0]), 0xE0u, 0u);
+		memset(&screen->road_buffer[0], 0, 0x1C0u);
 		return;
 	case 1:
 		if (screen->unpack_state != 0u)

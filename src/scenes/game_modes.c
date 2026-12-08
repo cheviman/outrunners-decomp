@@ -756,7 +756,7 @@ void clear_screen(void)
 void clear_race_state(void)
 {
 	race_record_clear();
-	set_halfwords(address_of(player_car), 0x180u, 0u);
+	memset(player_car, 0, sizeof *player_car);
 	car_sync(player_car);
 	memset(&screen->progress, 0, sizeof screen->progress);
 	memset(screen->views, 0, sizeof screen->views);
