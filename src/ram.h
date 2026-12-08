@@ -5503,6 +5503,7 @@ struct race_car_spray_host
 {
 	const uint16_t *kind_animations;
 	const struct car_part_place *wheel_places;
+	uint8_t *effect;
 };
 
 /* an object's fields that hold an address in the program ROM, as the pointers the C keeps (memory.ROM_FIELDS):
@@ -5765,16 +5766,18 @@ union object_host
 			{
 				const uint16_t *spray_2_animations;
 				const struct car_part_place *spray_2_places;
+				uint8_t *spray_2_effect;
 			};
 			struct race_car_spray_host spray_2;
 		};
-		const void *unused_32[0x2];
+		const void *unused_33[0x1];
 		union
 		{
 			struct
 			{
 				const uint16_t *spray_1_animations;
 				const struct car_part_place *spray_1_places;
+				uint8_t *spray_1_effect;
 			};
 			struct race_car_spray_host spray_1;
 		};

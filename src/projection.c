@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -863,8 +863,10 @@ static void object_project(struct object *object, const union object_host *host)
 		object->race_car.passenger_places = rom_address(host->race_car.passenger_places, 0u);
 		object->race_car.spray_2_animations = rom_address(host->race_car.spray_2_animations, 0u);
 		object->race_car.spray_2_places = rom_address(host->race_car.spray_2_places, 0u);
+		object->race_car.spray_2_effect = ram_link_address(host->race_car.spray_2_effect, object->race_car.spray_2_effect);
 		object->race_car.spray_1_animations = rom_address(host->race_car.spray_1_animations, 0u);
 		object->race_car.spray_1_places = rom_address(host->race_car.spray_1_places, 0u);
+		object->race_car.spray_1_effect = ram_link_address(host->race_car.spray_1_effect, object->race_car.spray_1_effect);
 		break;
 	case OBJECT_FAMILY_race_car_occupant:
 		object->race_car_occupant.car = LOW_LINK(host->race_car_occupant.car);
@@ -1224,8 +1226,10 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->race_car.passenger_places = rom_place(object->race_car.passenger_places, 0u);
 		host->race_car.spray_2_animations = rom_place(object->race_car.spray_2_animations, 0u);
 		host->race_car.spray_2_places = rom_place(object->race_car.spray_2_places, 0u);
+		host->race_car.spray_2_effect = ram_link(object->race_car.spray_2_effect);
 		host->race_car.spray_1_animations = rom_place(object->race_car.spray_1_animations, 0u);
 		host->race_car.spray_1_places = rom_place(object->race_car.spray_1_places, 0u);
+		host->race_car.spray_1_effect = ram_link(object->race_car.spray_1_effect);
 		break;
 	case OBJECT_FAMILY_race_car_occupant:
 		host->race_car_occupant.car = object->race_car_occupant.car != 0u ? ram_link((address_of(object) & 0xFFFF0000u) | object->race_car_occupant.car) : NULL;
@@ -1496,10 +1500,14 @@ static void spare_object_project(struct object *object, const union object_host 
 		object->race_car.spray_2_animations = linked.race_car.spray_2_animations;
 	if (host->race_car.spray_2_places != NULL)
 		object->race_car.spray_2_places = linked.race_car.spray_2_places;
+	if (host->race_car.spray_2_effect != NULL)
+		object->race_car.spray_2_effect = linked.race_car.spray_2_effect;
 	if (host->race_car.spray_1_animations != NULL)
 		object->race_car.spray_1_animations = linked.race_car.spray_1_animations;
 	if (host->race_car.spray_1_places != NULL)
 		object->race_car.spray_1_places = linked.race_car.spray_1_places;
+	if (host->race_car.spray_1_effect != NULL)
+		object->race_car.spray_1_effect = linked.race_car.spray_1_effect;
 }
 
 /* an object's fields that hold a device's place, by its handler's family, through 'convert' (memory.DEVICE_FIELDS) */
@@ -1771,10 +1779,14 @@ void object_sync_field(const struct object *object, const void *place)
 			host->race_car.spray_2_animations = rom_place(object->race_car.spray_2_animations, 0u);
 		if (slot == offsetof(struct object, race_car.spray_2_places) / 4u)
 			host->race_car.spray_2_places = rom_place(object->race_car.spray_2_places, 0u);
+		if (slot == offsetof(struct object, race_car.spray_2_effect) / 4u)
+			host->race_car.spray_2_effect = ram_link(object->race_car.spray_2_effect);
 		if (slot == offsetof(struct object, race_car.spray_1_animations) / 4u)
 			host->race_car.spray_1_animations = rom_place(object->race_car.spray_1_animations, 0u);
 		if (slot == offsetof(struct object, race_car.spray_1_places) / 4u)
 			host->race_car.spray_1_places = rom_place(object->race_car.spray_1_places, 0u);
+		if (slot == offsetof(struct object, race_car.spray_1_effect) / 4u)
+			host->race_car.spray_1_effect = ram_link(object->race_car.spray_1_effect);
 		break;
 	case OBJECT_FAMILY_race_car_occupant:
 		if (slot == offsetof(struct object, race_car_occupant.car) / 4u)

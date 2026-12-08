@@ -4470,13 +4470,13 @@ scoped object race_car AB passenger_frames u8
 scoped object race_car BF hard_acceleration_frame u8
 scoped object race_car C0 spray_2_animations u32 spray_animation_numbers
 scoped object race_car C4 spray_2_places u32 car_part_place
-scoped object race_car C8 spray_2_effect u32
+scoped object race_car C8 spray_2_effect u32 wheel_effect_values
 scoped object race_car CC spray_2_frame u8
 scoped object race_car CD spray_2_side u8
 scoped object race_car CE spray_2_kind u8
 scoped object race_car D0 spray_1_animations u32 spray_animation_numbers
 scoped object race_car D4 spray_1_places u32 car_part_place
-scoped object race_car D8 spray_1_effect u32
+scoped object race_car D8 spray_1_effect u32 wheel_effect_values
 scoped object race_car DC spray_1_frame u8
 scoped object race_car DD spray_1_side u8
 scoped object race_car DE spray_1_kind u8

@@ -966,3 +966,9 @@ memory.STATE_LINKED_FIELD_INDEXES = True
 # step 7, ring, fourth round: player_car_update's stage count place ("inc.b 60[24[R25]]"), which the C reaches by the
 # race's field and reads nowhere: its temporary's assignment is not written
 memory.STATE_UNREAD_TEMPS = True
+# step 7, ring, fourth round, group 1: links into the state kept as host pointers: the race record's wheel effect each
+# of the race car's sprays shows, in the family's fields and in the spray's view of them (memory.STATE_VIEW_LINKS)
+memory.RAM_FIELDS |= frozenset(("object.race_car.spray_2_effect", "object.race_car.spray_1_effect", "race_car_spray.effect"))
+memory.STATE_VIEW_LINKS = True
+# (and the address of the race record's wheel effect, in the record's state, by its path: &record->state.wheel_effect_2)
+memory.STATE_NESTED_ELEMENTS = True
