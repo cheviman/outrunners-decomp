@@ -3,7 +3,7 @@
  *    Description: the name entry after a record: the certificate, the letters' drum, the LCD, the car, the drivers and the course's name
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -594,14 +594,14 @@ void name_entry_lcd_update(void)
 	case 0:
 		clear_lcd();
 		screen->dj_face = 0xFFu;
-		move_bytes(address_of(&screen->lcd_text[3]), address_of(host_of(current_object)->name_entry_lcd.name_entry) + 0xAAu, 7u);
+		memcpy(&screen->lcd_text[3], &host_of(current_object)->name_entry_lcd.name_entry->name_entry.time.characters[0], 0x7u);
 		current_object->state++;
 		break;
 	case 1:
 		break;
 	}
 	object = host_of(current_object)->name_entry_lcd.name_entry;
-	name_place = pointer_to(address_of(object) + 0xA0u);
+	name_place = &object->name_entry.name.letters[0];
 	lcd_place = &screen->lcd_text[12];
 	characters_left = 3u;
 	do

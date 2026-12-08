@@ -205,7 +205,8 @@ void step_screen_fade(void)
 	uint32_t carry = 0;
 	uint8_t channels = 0;
 	uint16_t level = 0;
-	uint32_t channels_left = 0, mixer_register = 0;
+	uint32_t channels_left = 0;
+	uint16_t *mixer_register = NULL;
 	const struct screen_fade_start *fade_start = NULL;
 
 	switch (screen->fade_kind)
@@ -263,19 +264,18 @@ void step_screen_fade(void)
 	}
 	level = (uint8_t)(screen->fade_level + screen->fade_step) & 0x3Fu;
 	screen->fade_level = (uint8_t)level;
-	mixer_register = address_of(screen) + 0x19Fu;
 	screen->mixer_values.colour_offset_select = (screen->mixer_values.colour_offset_select & 0xFFu) | 0xC000u;
 	channels = screen->fade_channels;
 	channels_left = 3u;
-	mixer_register++;
+	mixer_register = &screen->mixer_values.colour_offsets[0];
 	do
 	{
 		carry = (uint8_t)(channels * 2u) < channels;
 		channels = (uint8_t)(channels * 2u);
 		if (carry)
 		{
-			MIXER_COLOUR_OFFSETS(mixer_register)[0] = level;
-			mixer_register += 2u;
+			mixer_register[0] = level;
+			mixer_register++;
 		}
 		channels_left--;
 	} while (channels_left != 0u);
@@ -430,7 +430,7 @@ struct object *start_palette_fade(uint8_t blocks, uint8_t period, const uint16_t
 	object = start_object();
 	object->handler = FUNCTION_palette_fade_prepare;
 	object->palette_fade.upload_length = 8u;
-	object->palette_fade.upload_colours = address_of(&object->width_scale);
+	host_of(object)->palette_fade.upload_colours = &object->palette_fade.colours[0];
 	object->palette_fade.palette_offset = palette_offset;
 	object->palette_fade.blocks = blocks;
 	phase = remainder_u8(screen->palette_fades_started, period);

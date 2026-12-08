@@ -980,3 +980,19 @@ memory.V70_ORDER_INDEXES = {"eeprom_read_settings": "word", "eeprom_write_settin
 # tile pages, the text layer's font and the text layer are when the tilemaps are on (the members that share its bytes,
 # a union: a place in one of them is that member's), which clear_video_ram clears whole
 memory.BOARD_BLOCKS += ((0x300000, "ram_words", "video_ram_words", 0xFF80),)
+# step 7, views (round 4): step_screen_fade's register at screen + 19F (a byte of colour_offset_select), moved on
+# to the colour offsets after it: the offsets' place (memory.FOLDED_STEP_PLACES)
+memory.FOLDED_STEP_PLACES = frozenset(("step_screen_fade",))
+# step 7, views (round 4): the name entry's letters and time through name_entry_lcd's link, in the name_entry
+# family's view (memory.LINKED_FAMILY_PLACES, memory.TYPED_SLICE_MOVES)
+memory.LINKED_FAMILY_PLACES = True
+memory.TYPED_SLICE_MOVES = True
+# step 7, views (round 4): the vertical blank's copy of colour_offset_select and the colour offsets into the mixer,
+# member by member (memory.MEMBER_DEVICE_COPIES)
+memory.MEMBER_DEVICE_COPIES = True
+# step 7, group 1 (views): the palette fade's upload record's colours, its own colours at 34, kept as a pointer as
+# colour_place is (the record's bytes hold the address, as the projection puts it, for queue_palette_list)
+memory.RAM_FIELDS |= frozenset(("object.palette_fade.upload_colours",))
+# step 7, group 1 (views): the parent a background's object takes (race_background_start_objects: the objects of
+# stage_background_object_lists, whose handlers come from the data), stored through host_set_parent
+memory.STATE_OBJECT_SETTERS = frozenset(("parent",))

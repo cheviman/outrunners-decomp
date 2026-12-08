@@ -4506,7 +4506,7 @@ scoped object santa_sleigh 58 trigger_position s16
 scoped object goal_parade 58 trigger_position s16
 scoped object sounding_scenery 60 sound_entry u32 sounding_scenery_sound   # the address of its record's sound, where road_row_start's record has its hit box; nothing reads it
 scoped object palette_fade 28 upload_length u16
-scoped object palette_fade 2C upload_colours u32
+scoped object palette_fade 2C upload_colours u32 palette_fade_colours   # its upload record's colours (the record at 28 queue_palette_list reads): the fade's own colours at 34 (start_palette_fade)
 scoped object checkpoint_board F0 row_steps u8[8]   # each row's step (checkpoint_board_row_state_jumps), by the row's player
 scoped object ranking_background 14 ranking u32 object.ranking
 scoped object name_entry_letter 14 name_entry u32 object.name_entry
