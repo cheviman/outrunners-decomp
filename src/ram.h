@@ -4005,13 +4005,6 @@ struct coin_chute
 	struct coin_chute_variant variants[0x2];
 };
 
-struct text_layer_record
-{
-	uint16_t cell;
-	uint8_t attribute;
-	uint8_t characters[];
-};
-
 struct text_layer_halfword_record
 {
 	uint16_t cell;
@@ -4454,6 +4447,15 @@ struct packed_block_entry
 	uint32_t destination;
 };
 
+#pragma pack(push, 1)
+struct text_layer_record
+{
+	uint16_t *cell;
+	uint8_t attribute;
+	uint8_t characters[];
+};
+#pragma pack(pop)
+
 struct object_list_pair
 {
 	uint32_t handler;
@@ -4515,6 +4517,7 @@ enum rom_record_kind
 	ROM_RECORD_output_test_output,
 	ROM_RECORD_time_digit_step,
 	ROM_RECORD_packed_block_entry,
+	ROM_RECORD_text_layer_record,
 	ROM_RECORD_remark_routines,
 	ROM_RECORD_object_list_pair,
 	ROM_RECORD_object_start_list,
@@ -4617,7 +4620,6 @@ _Static_assert(offsetof(struct coin_chute, variants) == 0x8, "variants at its pl
 _Static_assert(sizeof(struct coin_chute_variant) == 0x14, "struct coin_chute_variant has the size of the program ROM's records");
 _Static_assert(sizeof(struct seat_inputs) == 0x4, "struct seat_inputs has the size of the game's blocks");
 _Static_assert(sizeof(struct unpack_request) == 0x8, "struct unpack_request has the size of the game's blocks");
-_Static_assert(sizeof(struct text_layer_record) == 0x3, "struct text_layer_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct text_layer_halfword_record) == 0x3, "struct text_layer_halfword_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct sprite_text_record) == 0x6, "struct sprite_text_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct palette_block) == 0x4, "struct palette_block has the size of the program ROM's records");
@@ -4763,7 +4765,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define UNPACK_REQUEST(address) ((struct unpack_request *)ram(address))
 #define PACKED_BYTES(address) ((const uint8_t *)data_at(address))
 #define TILE_PAGE_ENTRIES(address) ((const uint32_t *)data_at(address))
-#define TEXT_LAYER_RECORD(address) ((const struct text_layer_record *)data_at(address))
 #define TEXT_HALFWORD_CHARACTERS(address) ((const unaligned_uint16 *)data_at(address))
 #define TEXT_LAYER_HALFWORD_RECORD(address) ((const struct text_layer_halfword_record *)data_at(address))
 #define SPRITE_TEXT_RECORD(address) ((const struct sprite_text_record *)data_at(address))
@@ -5469,7 +5470,9 @@ extern struct sprite_ram *sprites;
 #pragma pack(push, 1)
 struct video_ram
 {
-	uint8_t pad_300000[0x1F000];
+	uint8_t pad_300000[0x18000];
+	uint16_t text_layer_font[0x1800];
+	uint8_t pad_31B000[0x4000];
 	uint16_t text_layer[0x780];
 	uint16_t video_control;
 	uint8_t pad_31FF02[0x2];
@@ -5483,6 +5486,7 @@ struct video_ram
 #pragma pack(pop)
 _Static_assert(sizeof(struct video_ram) == 0x20000, "struct video_ram is the board's memory");
 _Static_assert(offsetof(struct video_ram, text_layer) == 0x1F000, "text_layer at its place in the board's memory");
+_Static_assert(offsetof(struct video_ram, text_layer_font) == 0x18000, "text_layer_font at its place in the board's memory");
 extern struct video_ram *video;
 
 /* the host part of a struct race_car_rider, a view of race_car's ROM fields at its driver and passenger

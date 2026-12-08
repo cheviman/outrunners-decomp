@@ -7845,7 +7845,7 @@ local test_mode_set_up_colours 01EFD2,01EFDE,01EFEA R1 level_colour   # the leve
 local test_mode_set_up_colours 01EFDB,01EFE7,01EFF3 R2 white
 local test_mode_set_up_colours 01EFC5,01EFD8,01EFE4 R10 screen_2_colour io
 local test_mode_set_up_colours 01EFCB,01EFD5,01EFE1 R11 screen_1_colour io
-local test_mode_set_up_colours 01F006,01F020 R10 tile_place tile_pixel_words
+local test_mode_set_up_colours 01F006,01F020 R10 tile_place text_layer_font_words
 local test_mode_set_up_colours 01F01D,01F023 R8 rows_left
 local test_mode_set_up_colours 01EFC1,01F002 R9 levels_left
 local test_mode_set_up_colours 01F017,01F027 R9 tiles_left

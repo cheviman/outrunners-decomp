@@ -3,7 +3,7 @@
  *    Description: the text: the fonts, the text layer's strings, numbers in hexadecimal and BCD, text in sprites
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -15,7 +15,7 @@
    RAM at 318000. */
 void load_text_font(void)
 {
-	copy_table(VIDEO_RAM + 0x18000u, text_font, 0x1800u);
+	memcpy(&video->text_layer_font[0], text_font, 0x3000u);
 }
 
 /* Unused: builds the text layer's first 128 characters (318000, where load_text_font puts its 384) from
@@ -25,12 +25,13 @@ void load_shadowed_text_font(void)
 {
 	uint32_t carry = 0;
 	uint8_t row_bits = 0;
-	uint32_t characters_left = 0, destination = 0, pen = 0, pixel_mask = 0, pixel_pairs_left = 0, row_pixels = 0, rows_left = 0, shadow = 0, shadow_pixels = 0;
+	uint32_t characters_left = 0, pen = 0, pixel_mask = 0, pixel_pairs_left = 0, row_pixels = 0, rows_left = 0, shadow = 0, shadow_pixels = 0;
 	const uint8_t *font_rows = NULL;
-	uint32_t text_layer_font_words_long = 0;
+	uint16_t *destination = NULL;
+	uint32_t destination_0_long = 0;
 
 	font_rows = one_bit_font;
-	destination = VIDEO_RAM + 0x18000u;
+	destination = &video->text_layer_font[0];
 	pen = 1u;
 	characters_left = 0x80u;
 	do
@@ -57,11 +58,11 @@ void load_shadowed_text_font(void)
 			shadow_pixels = row_pixels;
 			pixel_mask = row_pixels * 0xFu;
 			row_pixels = row_pixels * pen;
-			text_layer_font_words_long = byte_swap32((shadow & ~pixel_mask) | row_pixels);
-			TEXT_LAYER_FONT_WORDS(destination)[0] = (uint16_t)text_layer_font_words_long;
-			TEXT_LAYER_FONT_WORDS(destination)[1] = (uint16_t)(text_layer_font_words_long >> 16u);
+			destination_0_long = byte_swap32((shadow & ~pixel_mask) | row_pixels);
+			destination[0] = (uint16_t)destination_0_long;
+			destination[1] = (uint16_t)(destination_0_long >> 16u);
 			shadow = (row_pixels + shadow_pixels) >> 4;
-			destination += 4u;
+			destination += 2;
 			rows_left--;
 		} while (rows_left != 0u);
 		characters_left--;
@@ -75,7 +76,7 @@ void print_text_layer_list(const struct text_layer_record *text_record)
 	do
 	{
 		text_record = print_text_layer(text_record);
-	} while (text_record->cell != 0xFFFFu);
+	} while (text_record->cell != NULL);
 }
 
 /* Writes a string on the text layer: from the record R19, the cell's address (310000 + its first
@@ -87,7 +88,7 @@ const void *print_text_layer(const struct text_layer_record *text_record)
 	const uint8_t *characters = NULL;
 	uint16_t *cell_place = NULL;
 
-	cell_place = ARRAY_LINK(video->text_layer, text_record->cell);
+	cell_place = text_record->cell;
 	cell = (uint16_t)((uint32_t)text_record->attribute << 8);
 	characters = text_record->characters;
 	cell |= characters[0];
@@ -112,7 +113,7 @@ void erase_text_layer_to_blank_character(const struct text_layer_record *text_re
 	uint16_t blank_cell = 0;
 	uint16_t *cell_place = NULL;
 
-	cell_place = ARRAY_LINK(video->text_layer, text_record->cell);
+	cell_place = text_record->cell;
 	blank_cell = 0u;
 	do
 	{
@@ -154,7 +155,7 @@ void erase_text_layer_to_blank_cell(const struct text_layer_record *text_record)
 	uint16_t blank_cell = 0;
 	uint16_t *cell_place = NULL;
 
-	cell_place = ARRAY_LINK(video->text_layer, text_record->cell);
+	cell_place = text_record->cell;
 	blank_cell = 0u;
 	do
 	{
