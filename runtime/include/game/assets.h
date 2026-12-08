@@ -86,7 +86,11 @@ extern const size_t game_board_link_table_count;
    (ROM_MEMBER_LINK_SELF) is the pointer to that record. A link that is a number at other times has a value beside
    it, at the same offset: the number (its pointer is none where it is no link). A link into the game's state
    (ROM_MEMBER_STATE_LINK: the copies of the video registers a tilemap's set-up says) is the place ram() gives for
-   it; none for any value that is no address of the work RAM (0, or past a table, over other data).
+   it; none for any value that is no address of the work RAM (0, or past a table, over other data). The low half
+   of the address of a halfword of the board's in one 64 KB page (ROM_MEMBER_BOARD: the output test's cells) is
+   the pointer board() gives for it with the page's high half, 'page'; none for 0. A number of bytes the code moves
+   a pointer into such an array by (ROM_MEMBER_BOARD_STEP: the cells to a time's next digit) is the number of its
+   values, of 'unit' bytes each; the assets do not load where it is no whole number of them.
    A run of records of one kind ends at the first record that does not lie as the descriptor says; that record
    joins the run as a partial one when its first member lies as said (a list's closing marker shorter than a
    record: the traffic lists' 8000 FFFF, the demo captions' 0000FFFF), its members from the first that does not
@@ -105,7 +109,9 @@ typedef enum
 	ROM_MEMBER_OBJECT_LINK,
 	ROM_MEMBER_LINK_SELF,
 	ROM_MEMBER_STATE_LINK,
-	ROM_MEMBER_DEVICE
+	ROM_MEMBER_DEVICE,
+	ROM_MEMBER_BOARD,
+	ROM_MEMBER_BOARD_STEP
 } rom_member_what;
 
 typedef struct
@@ -117,6 +123,8 @@ typedef struct
 	uint32_t count;
 	unsigned kind;
 	size_t object_place;      /* ROM_MEMBER_OBJECT_LINK: where in struct object the code stores it */
+	uint32_t page;            /* ROM_MEMBER_BOARD: the high half of the addresses of its values */
+	uint32_t unit;            /* ROM_MEMBER_BOARD_STEP: the bytes of one of its array's values */
 } rom_record_member;
 
 /* A kind whose records are of several sizes, one after another in a stream (the road's courses: a run of segments,

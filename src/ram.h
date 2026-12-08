@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -3939,13 +3939,6 @@ struct memory_test_result_text
 	uint8_t pad_05[0x1];
 };
 
-struct output_test_output
-{
-	uint16_t cell;
-	uint8_t variable;
-	uint8_t bit;
-};
-
 struct coin_setting_record
 {
 	uint8_t coins;
@@ -3958,12 +3951,6 @@ struct privilege_mode_setting
 {
 	uint8_t master;
 	uint8_t isdn;
-};
-
-struct time_digit_step
-{
-	uint32_t divisor;
-	uint32_t cell_step;
 };
 
 struct screen_sound_page
@@ -4445,6 +4432,19 @@ struct demo_caption_cue
 	uint32_t routine;
 };
 
+struct output_test_output
+{
+	uint16_t *cell;
+	uint8_t variable;
+	uint8_t bit;
+};
+
+struct time_digit_step
+{
+	uint32_t divisor;
+	uint32_t cell_step;
+};
+
 struct packed_block_entry
 {
 	const uint8_t *source;
@@ -4510,6 +4510,8 @@ enum rom_record_kind
 	ROM_RECORD_song_title_record,
 	ROM_RECORD_title_screen_layer_setup,
 	ROM_RECORD_demo_caption_cue,
+	ROM_RECORD_output_test_output,
+	ROM_RECORD_time_digit_step,
 	ROM_RECORD_packed_block_entry,
 	ROM_RECORD_remark_routines,
 	ROM_RECORD_object_list_pair,
@@ -4599,10 +4601,8 @@ _Static_assert(sizeof(struct mixer_register_set) == 0x50, "struct mixer_register
 _Static_assert(sizeof(struct title_place) == 0x4, "struct title_place has the size of the program ROM's records");
 _Static_assert(sizeof(struct picture_record) == 0x10, "struct picture_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct memory_test_result_text) == 0x6, "struct memory_test_result_text has the size of the program ROM's records");
-_Static_assert(sizeof(struct output_test_output) == 0x4, "struct output_test_output has the size of the program ROM's records");
 _Static_assert(sizeof(struct coin_setting_record) == 0x4, "struct coin_setting_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct privilege_mode_setting) == 0x2, "struct privilege_mode_setting has the size of the program ROM's records");
-_Static_assert(sizeof(struct time_digit_step) == 0x8, "struct time_digit_step has the size of the program ROM's records");
 _Static_assert(sizeof(struct screen_sound_page) == 0x100, "struct screen_sound_page has the size of the board's memory");
 _Static_assert(sizeof(struct palette_upload) == 0x4, "struct palette_upload has the size of the game's blocks");
 _Static_assert(sizeof(struct road_segment) == 0x20, "struct road_segment has the size of the game's blocks");
@@ -4742,11 +4742,9 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define TEST_MODE_CELLS(address) ((const uint16_t *)data_at(address))
 #define MEMORY_TEST_RESULT_TEXT(address) ((const struct memory_test_result_text *)data_at(address))
 #define TEST_MODE_CHARACTERS(address) ((const uint8_t *)data_at(address))
-#define OUTPUT_TEST_OUTPUT(address) ((const struct output_test_output *)data_at(address))
 #define TEST_MODE_SETTING_PLACES(address) ((const uint8_t *)data_at(address))
 #define COIN_SETTING_RECORD(address) ((const struct coin_setting_record *)data_at(address))
 #define PRIVILEGE_MODE_SETTING(address) ((const struct privilege_mode_setting *)data_at(address))
-#define TIME_DIGIT_STEP(address) ((const struct time_digit_step *)data_at(address))
 #define SCREEN_SOUND_PAGE(address) ((struct screen_sound_page *)board(address))
 #define PALETTE_UPLOAD(address) ((struct palette_upload *)ram(address))
 #define CHECKED_BYTES(address) ((const uint8_t *)data_at(address))

@@ -3,7 +3,7 @@
  *    Description: the registers the whole program shares, the code calls through memory slots reach (by address), and the reset entry
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -2179,6 +2179,13 @@ static const rom_record_member object_start_list_members[] =
 	{ 0x04u, offsetof(struct object_start_list, pairs), ROM_MEMBER_RECORDS_AFTER, 4u, 0u, ROM_RECORD_object_list_pair },
 };
 
+static const rom_record_member output_test_output_members[] =
+{
+	{ 0x00u, offsetof(struct output_test_output, cell), ROM_MEMBER_BOARD, 2u, 1u, ROM_RECORD_NONE, 0u, 0x00310000u },
+	{ 0x02u, offsetof(struct output_test_output, variable), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
+	{ 0x03u, offsetof(struct output_test_output, bit), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
+};
+
 static const rom_record_member packed_block_entry_members[] =
 {
 	{ 0x00u, offsetof(struct packed_block_entry, source), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
@@ -2370,6 +2377,12 @@ static const rom_record_member sunset_fade_record_members[] =
 	{ 0x04u, offsetof(struct sunset_fade_record, fade_list), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_palette_fade_list },
 };
 
+static const rom_record_member time_digit_step_members[] =
+{
+	{ 0x00u, offsetof(struct time_digit_step, divisor), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct time_digit_step, cell_step), ROM_MEMBER_BOARD_STEP, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 2u },
+};
+
 static const rom_record_member title_screen_layer_setup_members[] =
 {
 	{ 0x00u, offsetof(struct title_screen_layer_setup, tile_bank_address), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
@@ -2426,6 +2439,7 @@ const rom_record_kind game_record_kinds[ROM_RECORD_COUNT] =
 	[ROM_RECORD_flashing_scenery_record] = { "flashing_scenery_record", 0x1Au, sizeof(struct flashing_scenery_record), flashing_scenery_record_members, 14u, NULL },
 	[ROM_RECORD_object_list_pair] = { "object_list_pair", 0x8u, sizeof(struct object_list_pair), object_list_pair_members, 2u, NULL },
 	[ROM_RECORD_object_start_list] = { "object_start_list", 0x4u, sizeof(struct object_start_list), object_start_list_members, 2u, NULL },
+	[ROM_RECORD_output_test_output] = { "output_test_output", 0x4u, sizeof(struct output_test_output), output_test_output_members, 3u, NULL },
 	[ROM_RECORD_packed_block_entry] = { "packed_block_entry", 0x8u, sizeof(struct packed_block_entry), packed_block_entry_members, 3u, NULL },
 	[ROM_RECORD_palette_cycle_record] = { "palette_cycle_record", 0xCu, sizeof(struct palette_cycle_record), palette_cycle_record_members, 4u, NULL },
 	[ROM_RECORD_palette_cycle_step] = { "palette_cycle_step", 0x4u, sizeof(struct palette_cycle_step), palette_cycle_step_members, 2u, NULL },
@@ -2446,6 +2460,7 @@ const rom_record_kind game_record_kinds[ROM_RECORD_COUNT] =
 	[ROM_RECORD_stage_road_palette_record] = { "stage_road_palette_record", 0x4u, sizeof(struct stage_road_palette_record), stage_road_palette_record_members, 2u, NULL },
 	[ROM_RECORD_stage_roadside_surfaces] = { "stage_roadside_surfaces", 0x8u, sizeof(struct stage_roadside_surfaces), stage_roadside_surfaces_members, 2u, NULL },
 	[ROM_RECORD_sunset_fade_record] = { "sunset_fade_record", 0x8u, sizeof(struct sunset_fade_record), sunset_fade_record_members, 2u, NULL },
+	[ROM_RECORD_time_digit_step] = { "time_digit_step", 0x8u, sizeof(struct time_digit_step), time_digit_step_members, 2u, NULL },
 	[ROM_RECORD_title_screen_layer_setup] = { "title_screen_layer_setup", 0x20u, sizeof(struct title_screen_layer_setup), title_screen_layer_setup_members, 8u, NULL },
 	[ROM_RECORD_traffic_line_record] = { "traffic_line_record", 0x4u, sizeof(struct traffic_line_record), traffic_line_record_members, 2u, NULL },
 	[ROM_RECORD_traffic_record] = { "traffic_record", 0xAu, sizeof(struct traffic_record), traffic_record_members, 4u, NULL },
@@ -2481,11 +2496,13 @@ const game_record_table game_record_tables[] =
 	{ &title_screen_layer_setups_data, ROM_RECORD_title_screen_layer_setup },
 	{ &title_background_setups_data, ROM_RECORD_background_setup },
 	{ &timeline_1AFC0_data, ROM_RECORD_demo_caption_cue },
+	{ &output_test_outputs_data, ROM_RECORD_output_test_output },
+	{ &time_digit_steps_data, ROM_RECORD_time_digit_step },
 	{ &entry_countdown_palette_fades_data, ROM_RECORD_palette_fade_list },
 	{ &name_entry_palette_fades_data, ROM_RECORD_palette_fade_list },
 };
 
-const size_t game_record_table_count = 24;
+const size_t game_record_table_count = 26;
 
 /* those of them that hold the low halves of the addresses of values of an array of the board's areas, which
    the loader makes arrays of pointers to those values of (memory.BOARD_LINK_TABLES: the page's high half) */
