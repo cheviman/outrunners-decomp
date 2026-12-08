@@ -613,7 +613,7 @@ void draw_object_smoothed(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t
 	uint16_t source_size = 0, rom_offset = 0, height = 0, height_bits = 0, width = 0, width_bits = 0, palette_word = 0;
 	uint32_t flags = 0, flags_long = 0;
 
-	previous_place = pointer_to(current_object->previous_place);
+	previous_place = host_of(current_object)->previous_place;
 	sprite_place = host_of(screen)->next_sprite_place;
 	x = (uint32_t)(int16_t)current_object->x - screen->sprite_origin_x;
 	y = (uint32_t)(int16_t)current_object->y - screen->sprite_origin_y;
@@ -640,7 +640,7 @@ void draw_object_smoothed(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t
 		halfway_width_scale = (halfway_width_scale + width_scale) >> 1;
 		halfway_height_scale = (halfway_height_scale + height_scale) >> 1;
 	}
-	current_object->previous_place = address_of(sprite_place);
+	host_set_previous_place(current_object, sprite_place);
 	sprite_place->height = height_scale;
 	sprite_place->width = width_scale;
 	sprite_place->y = y;
@@ -1004,6 +1004,7 @@ void road_row_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 		}
 	}
 	current_object->road_row.previous_sprites = address_of(sprite_place);
+	object_sync_field(current_object, &current_object->road_row.previous_sprites);
 	ring_segment = &screen->road_segments[((item_position << 5) & 0xFFFu) / 0x20u];
 	projected_segment = &screen->projected_segments[(item_position - window_then_width_bits)];
 	projected_step = spacing << 4;
@@ -1231,6 +1232,7 @@ void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 		}
 	}
 	current_object->road_row.previous_sprites = address_of(sprite_place);
+	object_sync_field(current_object, &current_object->road_row.previous_sprites);
 	ring_segment = &screen->road_segments[((item_position << 5) & 0xFFFu) / 0x20u];
 	projected_segment = &screen->projected_segments[(item_position - window_then_width_bits)];
 	projected_step = spacing << 4;

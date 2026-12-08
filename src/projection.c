@@ -1082,6 +1082,7 @@ static void object_project(struct object *object, const union object_host *host)
 static void object_unproject(const struct object *object, union object_host *host)
 {
 	memset(host, 0, sizeof *host);
+	host->previous_place = ram_link(object->previous_place);
 	switch (object_family(object))
 	{
 	case OBJECT_FAMILY_aurora:
@@ -1575,6 +1576,8 @@ void object_sync_field(const struct object *object, const void *place)
 	union object_host *host = object_host(object);
 	const size_t slot = (size_t)((const uint8_t *)place - (const uint8_t *)object) / 4u;
 
+	if (slot == offsetof(struct object, previous_place) / 4u)
+		host->previous_place = ram_link(object->previous_place);
 	if (object == &game->object_area_1.spare_object || object == &game->object_area_2.spare_object)
 		return;    /* (a spare object's slots are only the links stored there) */
 	switch (object_family(object))
@@ -2134,6 +2137,15 @@ void host_set_parent(struct object *object, const void *parent)
 {
 	object->parent = ram_link_address(parent, 0u);
 	object_sync_field(object, &object->parent);
+}
+
+/* a link into the state (the pointer the C keeps) into an object's previous_place, which every family
+   has: the address the original holds into the bytes, and the slot of the object's live family
+   from them (object_sync_field) */
+void host_set_previous_place(struct object *object, const void *previous_place)
+{
+	object->previous_place = ram_link_address(previous_place, 0u);
+	object_sync_field(object, &object->previous_place);
 }
 
 /* the link 'address' a record of the program's data gives an object to start with at 'place', as the

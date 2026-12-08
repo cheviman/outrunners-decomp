@@ -1020,3 +1020,8 @@ memory.STATE_LINK_ARRAYS = {"object.race_background_fade_watch.fades": (0xA, "co
 # step 7, group 3 (views): the texts an object keeps in its own bytes (the lap timer's, the goal's, the name entry's
 # time and name), drawn with draw_text, which takes the program ROM's sprite_text_record: the same first members
 memory.ROM_STRUCT_KIN = {"sprite_text_record": ("time_text", "name_text")}
+# step 7, views (fifth round, item 2): previous_place, which every family has (draw_object_smoothed's sprite place of
+# the frame before), in a slot of union object_host common to them all: stored through host_set_previous_place,
+# any other store into its bytes (turntable_scenery's number, road_row's previous_sprites) followed by its sync
+memory.STATE_OBJECT_SETTERS |= frozenset(("previous_place",))
+memory.STATE_OBJECT_SLOTS = frozenset(("previous_place",))

@@ -6118,6 +6118,11 @@ union object_host
 		const void *unused_7[0x19];
 		const void *list_data;
 	};
+	struct
+	{
+		const void *unused_before_previous_place[0x14];
+		struct sprite_place *previous_place;
+	};
 };
 
 /* a struct depth_list's fields that hold an address in the program ROM, as the pointers the C keeps
@@ -6282,6 +6287,7 @@ union object_host *object_host(const struct object *object);
 void object_sync(const struct object *object);
 void object_sync_field(const struct object *object, const void *place);
 void host_set_parent(struct object *object, const void *parent);
+void host_set_previous_place(struct object *object, const void *previous_place);
 void host_set_sunset_fade_fade_list(struct object *object, const struct palette_fade_list *fade_list);
 struct race_car_rider_host *race_car_rider_host(const struct race_car_rider *race_car_rider);
 struct race_car_spray_host *race_car_spray_host(const struct race_car_spray *race_car_spray);

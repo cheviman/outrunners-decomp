@@ -887,6 +887,7 @@ void turntable_scenery_show(void)
 		point_depth += 0x140u;
 		kept_saved_place = address_of(saved_place);
 		current_object->previous_place = LINKED(address_of(screen), saved_place[0]);
+		object_sync_field(current_object, &current_object->previous_place);
 		current_object->flags = (current_object->flags & 0xDFu) | saved_place[1];
 		kept_item_place = item_place + 1;
 		leftover = turntable_draw(across, down, point_depth);
