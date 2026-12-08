@@ -3,7 +3,7 @@
  *    Description: the cars of the race drawn as the screen's view sees them: the body, the spray, the pieces
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -109,7 +109,7 @@ void race_car_draw(void)
 {
 	uint8_t gestures_shown = 0, hard_acceleration_frame = 0, wheel_effect_sides = 0;
 	uint16_t crash_text_y = 0, element = 0, far_segment = 0, other_spray = 0, segment = 0, sprite_x = 0, sprite_y = 0, window_segment = 0, x_offset = 0, y_offset = 0;
-	uint32_t animation = 0, blink_counter = 0, body_animation = 0, body_attributes = 0, depth = 0, depth_layer = 0, frame = 0, ignored = 0, ignored_2 = 0, last_piece = 0, palette = 0, relative_y = 0, scale = 0, screen_x = 0, screen_y = 0, second_rider_frame = 0, spray = 0, view = 0, view_offset = 0, x_term = 0, y_term = 0;
+	uint32_t animation = 0, blink_counter = 0, body_animation = 0, body_attributes = 0, depth = 0, depth_layer = 0, first_rider_frame = 0, frame = 0, ignored = 0, ignored_2 = 0, last_piece = 0, palette = 0, relative_x = 0, relative_y = 0, relative_z = 0, scale = 0, screen_x = 0, screen_y = 0, second_rider_frame = 0, spray = 0, view = 0, view_offset = 0, x_term = 0, y_term = 0;
 	struct car *car = NULL;
 	const struct car_part_place *rider_places = NULL;
 	struct race *race = NULL;
@@ -145,16 +145,18 @@ void race_car_draw(void)
 			return;
 	}
 	car = player_car;
-	r12 = (uint32_t)race->state.world_x - player_car->view_x;
+	relative_x = (uint32_t)race->state.world_x - player_car->view_x;
+	r12 = relative_x;
 	relative_y = (uint32_t)race->state.world_y - player_car->view_y;
-	r14 = (uint32_t)race->state.world_z - player_car->view_z;
-	x_term = r12 * car->view_matrix_xx;
+	relative_z = (uint32_t)race->state.world_z - player_car->view_z;
+	r14 = relative_z;
+	x_term = relative_x * car->view_matrix_xx;
 	y_term = relative_y * car->view_matrix_xy;
-	screen_x = (int32_t)(x_term + r14 * car->view_matrix_xz + y_term) >> 14;
-	x_term = r12 * car->view_matrix_yx;
+	screen_x = (int32_t)(x_term + relative_z * car->view_matrix_xz + y_term) >> 14;
+	x_term = relative_x * car->view_matrix_yx;
 	y_term = relative_y * car->view_matrix_yy;
-	screen_y = (int32_t)(x_term + r14 * car->view_matrix_yz + y_term) >> 14;
-	depth = (int32_t)(r12 * car->view_matrix_zx + r14 * car->view_matrix_zz + relative_y * car->view_matrix_zy) >> 14;
+	screen_y = (int32_t)(x_term + relative_z * car->view_matrix_yz + y_term) >> 14;
+	depth = (int32_t)(relative_x * car->view_matrix_zx + relative_z * car->view_matrix_zz + relative_y * car->view_matrix_zy) >> 14;
 	if (depth <= 0x40u || depth >= 0x3000u)
 	{
 		if (current_object->race_car.rival != 0u)
@@ -225,23 +227,30 @@ void race_car_draw(void)
 			}
 			if (race->state.speed == 0u)
 			{
+				first_rider_frame = 0u;
 				r14 = 0u;
 				second_rider_frame = 0u;
 			}
 			else
 			{
-				r14 = first_rider->frame;
+				first_rider_frame = first_rider->frame;
 				second_rider_frame = second_rider->frame;
-				if (first_rider->frames <= r14)
-					r14 = 1u;
+				if (first_rider->frames <= first_rider_frame)
+				{
+					first_rider_frame = 1u;
+					r14 = first_rider_frame;
+				}
 				else
-					r14 = (uint8_t)(r14 + 1u);
+				{
+					first_rider_frame = (uint8_t)(first_rider_frame + 1u);
+					r14 = first_rider_frame;
+				}
 				if (second_rider->frames <= second_rider_frame)
 					second_rider_frame = 1u;
 				else
 					second_rider_frame = (uint8_t)(second_rider_frame + 1u);
 			}
-			first_rider->frame = r14;
+			first_rider->frame = first_rider_frame;
 			second_rider->frame = second_rider_frame;
 			piece = sprite_animations[animation]->frames[race->state.frame]->pieces;
 			view = piece->attributes;

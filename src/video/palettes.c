@@ -3,7 +3,7 @@
  *    Description: the palettes: the boot's, the stages', the upload queue, the screen fades and the palette fades
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -452,17 +452,19 @@ void palette_fade_prepare(void)
 {
 	uint16_t from_colour = 0, to_colour = 0;
 	const uint16_t *from = NULL, *to = NULL;
+	uint16_t *colour_place = NULL;
 	int8_t *difference_place = NULL;
 	uint8_t colours_left = 0;
 
 	from = host_of(current_object)->palette_fade.from;
 	to = host_of(current_object)->palette_fade.to;
-	r12 = address_of(host_of(current_object)->palette_fade.colour_place);
+	colour_place = host_of(current_object)->palette_fade.colour_place;
 	difference_place = host_of(current_object)->palette_fade.difference_place;
 	from_colour = from[0];
 	to_colour = to[0];
-	PALETTE_FADE_COLOURS(r12)[0] = from_colour;
-	r12 += 2u;
+	colour_place[0] = from_colour;
+	colour_place++;
+	r12 = address_of(colour_place);
 	difference_place[0] = (from_colour & 0x1Fu) - (to_colour & 0x1Fu);
 	difference_place++;
 	from_colour = from_colour >> 5;
@@ -483,7 +485,7 @@ void palette_fade_prepare(void)
 	}
 	host_of(current_object)->palette_fade.from = from;
 	host_of(current_object)->palette_fade.to = to;
-	host_of(current_object)->palette_fade.colour_place = pointer_to(r12);
+	host_of(current_object)->palette_fade.colour_place = colour_place;
 	host_of(current_object)->palette_fade.difference_place = difference_place;
 }
 

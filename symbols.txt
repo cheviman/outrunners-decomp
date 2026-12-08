@@ -4975,7 +4975,8 @@ local car_select_run 0050AA,0053BA R0 dj_message
 local car_select_run 0050E8 s4 kept_setup                                # the setup, at its video register bits (after its background)
 local car_select_run 0062E3,0062FF R10 first_rowselect
 local car_select_run 0062E8,006302 R11 second_rowselect
-local car_select_run 0062F2,006308 R13 fourth_rowselect                  # the third is R12, which the whole program shares
+local car_select_run 0062F2,006308 R13 fourth_rowselect
+local car_select_run 0062ED,006305 R12 third_rowselect                   # in R12, which the whole program shares: a local of its own (memory.SCRATCH_OWN_WEBS), the global given what it leaves
 local car_select_run 0062F7,00630B R0 row_number
 local car_select_run 0062FB,00630D R9 rows_to_fill
 local car_select_run 00513C,005150 R0 car_index
@@ -5401,7 +5402,9 @@ local race_car_draw 00976D R1 far_segment
 local race_car_draw 009750,0098BD,0099B4,0099D4,0099F0,0099F6,009A29,009A2C,009A91,009AA7,009B21 R10 sprite_entry sprite_words
 local race_car_draw_behind 009BBA,009BD9 R10 sprite_entry sprite_words
 local race_car_draw 0099A9,0099C9 R11 rider_places
+local race_car_draw 0097B4 R12 relative_x    # in R12 and R14, which the whole program shares: locals of their own (memory.SCRATCH_OWN_WEBS)
 local race_car_draw 0097B8 R13 relative_y
+local race_car_draw 0097BC R14 relative_z
 local race_car_draw 00987D,009882,009897,00989B,0099AD,0099CD,009A1E,009B06 R13 palette   # the number; what race_car_put_frame hands back in R13 (0098BD, 009A29, 009A2C, 009B21) is the palette's words, palette_words
 local race_car_draw_behind 009BB2,009BD1 R13 palette   # the same: 009BBA and 009BD9 hand back the words
 local race_car_draw 0097DE,009847,009B41 R15 screen_x
@@ -8986,3 +8989,19 @@ local player_car_build_hit_boxes 012298 R11 hit_box car_hit_box+2   # the screen
 local test_mode_bookkeeping_draw_totals 01E740 R17 bookkeeping_block bookkeeping_halfwords   # 701F00, the bookkeeping's start: "movea.b 701F00, R20", its values read at offsets from it (6[R20] COIN CHUTE A...)
 local test_mode_memory_test 01C5EE R17 chip_result_place chip_test_results   # memory_test_results' first ("movea.b 716[R24], R20"), one on for each chip tested ("mov.b R0, [R20+]")
 local test_mode_bookkeeping_draw_histogram 01E862 R17 bookkeeping_block bookkeeping_halfwords   # 701F00, the bookkeeping's start ("movea.b 701F00, R20"): the histogram at 24[R20], the course records at 32[R20]
+# step 7, context (second round): the coin assignment screens' counts, digits and plural S both in colour 64 (R1 of
+# test_mode_draw_count: the digits' colour in its second byte, the S's in its low one), a number, not the address
+# 006464 it equals
+constant test_mode_coin_assignments_draw 6464 COIN_ASSIGNMENT_COUNT_COLOURS          # 01DDFB, 01DE10 "mov.h #6464, R1"
+constant test_mode_coin_assignments_manual_draw 6464 COIN_ASSIGNMENT_COUNT_COLOURS   # 01DF61, 01DFAF
+# step 7, context (second round): what the draw routines, the background update and the palette fade put in R12 and
+# read themselves, locals of their own (memory.SCRATCH_OWN_WEBS: the global given the same value where they write it)
+local draw_object_between_segments 00EB9B R12 next_segment          # "movea.b 3000[R25](R0), R12": the projected segment after the object's
+local draw_object_from_road_edge 00EC42 R12 next_segment
+local draw_object_from_road_edge_unshifted 00ECF4 R12 next_segment
+local draw_object_from_road_edge_doubled 00EDA9 R12 next_segment
+local race_background_update 0175BB,0175D4,0176B4,0176D4 R12 tile_page_place   # "mov.w R1, [R12+]": the object's tile page list, written on
+local draw_object 00EB15 R12 next_entry                              # "movea.b 10[C0[R25]], R12": the entry after the list's last
+local draw_object 00EB31,00EB35 R12 entry_link                        # "shl.w #FC, R12", "or.h #8000, R12": its link, its place / 16 | 8000, the depth list's head
+local race_car_draw 009924,009932,009936,009948 R14 first_rider_frame   # "movz.bw A[R27], R14": the first rider's frame, moved on (R7 the second's)
+local palette_fade_prepare 0185DA,0185EF R12 colour_place           # "mov.w 20[R20], R12", "mov.h R0, [R12+]": the fade's colour place

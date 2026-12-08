@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1144,6 +1144,7 @@ enum board_device
 #define ORCA 0x3A2u
 #define SECONDS_PER_HOUR 0xE10u
 #define EEPROM_WRITE_LIMIT 0x2710u
+#define COIN_ASSIGNMENT_COUNT_COLOURS 0x6464u
 #define SECONDS_PER_DAY 0x15180u
 #define BOARD_OFF_LOOPS 0x16000u
 #define LOW_ROM_TESTED_BYTES 0x3FFF8u

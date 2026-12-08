@@ -3,7 +3,7 @@
  *    Description: the backgrounds: their layers and animations, the palette cycles, the sunset, the backdrops
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    05-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -38,7 +38,7 @@ void race_background_update(void)
 	uint32_t animation = 0, background = 0, background_inverted = 0, first_stage = 0, index = 0, mixer_bits = 0, new_background = 0, page_count = 0, page_half = 0, page_number = 0, page_word_set = 0, route_stage = 0;
 	const uint32_t *next_page_words = NULL;
 	uint16_t *mixer_address = NULL;
-	uint32_t *tile_page_list = NULL;
+	uint32_t *tile_page_list = NULL, *tile_page_place = NULL;
 	const struct palette_block_list *palettes = NULL;
 	const struct palette_fade_list *fades = NULL, *road_fades = NULL;
 	const struct race_background_layer_setup *race_background_layer_setup = NULL;
@@ -80,18 +80,19 @@ void race_background_update(void)
 		tile_pages = &no_background_tile_pages;
 		if ((int8_t)first_background >= 0)
 			tile_pages = background_tile_page_lists[(uint8_t)~background_inverted] + 4;
-		r12 = address_of(tile_page_list);
+		tile_page_place = tile_page_list;
 		page_number = current_object->race_background.page_half * 5u * 2u + 1u;
 		page_count = 4u;
 		do
 		{
-			OBJECT_TILE_PAGES(r12)[0] = byte_swap32(page_number) | tile_pages[0];
-			r12 += 4u;
+			tile_page_place[0] = byte_swap32(page_number) | tile_pages[0];
+			tile_page_place++;
+			r12 = address_of(tile_page_place);
 			page_number++;
 			page_count--;
 			tile_pages++;
 		} while (page_count != 0u);
-		OBJECT_TILE_PAGES(r12)[0] = 0xFFFFFFFFu;
+		tile_page_place[0] = 0xFFFFFFFFu;
 		r12 = unpack_tile_pages(tile_page_list, r12);
 		host_of(current_object)->race_background.tile_bank_address->tile_bank = stage_tile_banks[screen->first_stage];
 		screen->background_changing = 0u;
@@ -145,7 +146,7 @@ void race_background_update(void)
 		current_object->race_background.background = new_background;
 		tile_page_list = &current_object->race_background.page_list[0];
 		tile_pages = background_tile_page_lists[new_background];
-		r12 = address_of(tile_page_list);
+		tile_page_place = tile_page_list;
 		page_half = current_object->race_background.page_half;
 		page_half = page_half ^ 2u;
 		current_object->race_background.page_half = page_half;
@@ -153,13 +154,14 @@ void race_background_update(void)
 		page_count = 9u;
 		do
 		{
-			OBJECT_TILE_PAGES(r12)[0] = byte_swap32(page_half) | tile_pages[0];
-			r12 += 4u;
+			tile_page_place[0] = byte_swap32(page_half) | tile_pages[0];
+			tile_page_place++;
+			r12 = address_of(tile_page_place);
 			page_half++;
 			page_count--;
 			tile_pages++;
 		} while (page_count != 0u);
-		OBJECT_TILE_PAGES(r12)[0] = 0xFFFFFFFFu;
+		tile_page_place[0] = 0xFFFFFFFFu;
 		queue_tile_pages(tile_page_list);
 		page_word_set = current_object->race_background.page_half * 2u;
 		branch = screen->stage_background_branch;

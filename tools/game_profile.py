@@ -882,3 +882,9 @@ memory.SCRATCH_THROUGH_PARAMS = True
 # step 7, context: the colour a text cell keeps in its high byte while the code writes characters into its low one, a
 # constant on every way there, written as the constant (0x6600u | now_testing[0])
 memory.KEPT_CONSTANT_BITS = True
+# step 7, context (second round): a remainder of a division by a constant is below the divisor (the test mode's digits
+# a halfword, and the colours handed back with them)
+memory.DIVISION_REMAINDERS = True
+# step 7, context (second round): what a function puts in R12 or R14 and reads itself, a local of its own (the
+# global gets the same value where it writes it)
+memory.SCRATCH_OWN_WEBS = True

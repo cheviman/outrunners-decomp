@@ -3,7 +3,7 @@
  *    Description: the car select: the attendant and the turntable, the cars, the transmission, the flags of the other cabinets' choices, the countdown and the entry traffic
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -39,7 +39,7 @@ void car_select_run(void)
 	uint32_t zero = 0;
 	uint8_t car_index = 0, car_sound = 0, dj_message = 0, group_index = 0, new_turn = 0, sound_code = 0, turn_now = 0;
 	uint16_t default_car = 0, new_angle = 0, row_number = 0;
-	uint32_t first_rowselect = 0, fourth_rowselect = 0, model = 0, remaining_time = 0, rows_to_fill = 0, rowscroll_address = 0, second_rowselect = 0, wheel = 0, wheel_position = 0;
+	uint32_t first_rowselect = 0, fourth_rowselect = 0, model = 0, remaining_time = 0, rows_to_fill = 0, rowscroll_address = 0, second_rowselect = 0, third_rowselect = 0, wheel = 0, wheel_position = 0;
 	const struct background_setup *background = NULL;
 	const struct car_select_tilemap_setup *setup = NULL;
 	struct object *object = NULL;
@@ -85,7 +85,7 @@ void car_select_run(void)
 		current_object->state++;
 		first_rowselect = current_object->car_select.rowselect_address;
 		second_rowselect = first_rowselect + 0x800u;
-		r12 = first_rowselect + 0x1000u;
+		third_rowselect = first_rowselect + 0x1000u;
 		fourth_rowselect = first_rowselect + 0x1800u;
 		row_number = 0x98u;
 		rows_to_fill = 0xE0u;
@@ -93,8 +93,9 @@ void car_select_run(void)
 		{
 			LINE_SELECTS(first_rowselect)[0] = row_number;
 			LINE_SELECTS(second_rowselect)[0] = row_number;
-			LINE_SELECTS(r12)[0] = row_number;
-			r12 += 2u;
+			LINE_SELECTS(third_rowselect)[0] = row_number;
+			third_rowselect += 2u;
+			r12 = third_rowselect;
 			LINE_SELECTS(fourth_rowselect)[0] = row_number;
 			fourth_rowselect += 2u;
 			row_number++;
