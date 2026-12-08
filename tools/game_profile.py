@@ -960,3 +960,9 @@ memory.COPIES_INTO_DEVICES = True
 # step 7, context (third round): road_tiles_change_update's page, read from its slot into R12 for the string move,
 # a local of its own: the slots' walk tests nothing, it is no list's walk
 memory.SCRATCH_UNTESTED_WALKS = True
+# step 7, context (fourth round): the registers that hold two halfwords as two variables: the song title's slide and
+# its y (R3), road_row_pair_draw's two x places of a pair, swapped by "rot #16" (R6)
+memory.REGISTER_HALVES = frozenset((("song_title_show", 3), ("road_row_pair_draw", 6)))
+# step 7, context (fourth round): a long loaded and its low half written right after as one write of the two halves
+# (player_car_check_rivals' position and gaps: segment << 16 | the fraction << 9)
+memory.LOAD_HALF_MERGES = frozenset(("player_car_check_rivals",))

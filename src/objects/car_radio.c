@@ -3,7 +3,7 @@
  *    Description: the car radio: the songs, the DJ and his messages, the songs' titles
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -538,7 +538,7 @@ struct object *start_song_title(const struct song_title_record *song_title)
 void song_title_show(void)
 {
 	uint32_t negative = 0;
-	uint16_t colour = 0, next_speed = 0, speed = 0;
+	uint16_t colour = 0, next_speed = 0, speed = 0, y = 0;
 	uint32_t colour_step = 0, position = 0;
 	const struct song_title_record *record = NULL;
 	const uint8_t *text = NULL, *title_text = NULL;
@@ -559,13 +559,13 @@ void song_title_show(void)
 	case 1:
 		if ((uint16_t)current_object->song_title.time_left != 0u)
 		{
-			position = ((uint16_t)current_object->song_title.slide | ((uint32_t)current_object->song_title.y << 16u));
+			y = current_object->song_title.y;
 			speed = current_object->song_title.speed;
-			position = (position & ~0xFFFFu) | (uint16_t)(position - speed);
+			position = (uint16_t)(current_object->song_title.slide - speed);
 			current_object->song_title.speed = speed - 1u;
-			current_object->song_title.slide = (uint16_t)position;
-			current_object->song_title.y = (uint16_t)(position >> 16u);
-			if ((uint16_t)position != 0u)
+			current_object->song_title.slide = position;
+			current_object->song_title.y = y;
+			if (position != 0u)
 				break;
 		}
 		current_object->state++;
@@ -576,16 +576,17 @@ void song_title_show(void)
 		current_object->song_title.time_left = new_time_left;
 		if ((int16_t)time_left > 1)
 		{
-			position = ((uint16_t)current_object->song_title.slide | ((uint32_t)current_object->song_title.y << 16u));
+			position = (uint16_t)current_object->song_title.slide;
+			y = current_object->song_title.y;
 			break;
 		}
 		if (negative)
 		{
 			current_object->state += 2u;
-			position = ((uint16_t)current_object->song_title.slide | ((uint32_t)current_object->song_title.y << 16u));
-			position = (position & ~0xFFFFu) | (uint16_t)(position - 0x28u);
-			current_object->song_title.slide = (uint16_t)position;
-			current_object->song_title.y = (uint16_t)(position >> 16u);
+			y = current_object->song_title.y;
+			position = (uint16_t)(current_object->song_title.slide - 0x28u);
+			current_object->song_title.slide = position;
+			current_object->song_title.y = y;
 			if ((int16_t)position <= -0xD2)
 			{
 				current_object->flags = 0u;
@@ -595,12 +596,12 @@ void song_title_show(void)
 		}
 		current_object->state++;
 	case 3:
-		position = ((uint16_t)current_object->song_title.slide | ((uint32_t)current_object->song_title.y << 16u));
+		y = current_object->song_title.y;
 		next_speed = (uint16_t)(current_object->song_title.speed + 1u);
-		position = (position & ~0xFFFFu) | (uint16_t)(position - next_speed);
+		position = (uint16_t)(current_object->song_title.slide - next_speed);
 		current_object->song_title.speed = next_speed;
-		current_object->song_title.slide = (uint16_t)position;
-		current_object->song_title.y = (uint16_t)(position >> 16u);
+		current_object->song_title.slide = position;
+		current_object->song_title.y = y;
 		if ((int16_t)position <= -0xD2)
 		{
 			current_object->flags = 0u;
@@ -608,10 +609,10 @@ void song_title_show(void)
 		}
 		break;
 	case 4:
-		position = ((uint16_t)current_object->song_title.slide | ((uint32_t)current_object->song_title.y << 16u));
-		position = (position & ~0xFFFFu) | (uint16_t)(position - 0x28u);
-		current_object->song_title.slide = (uint16_t)position;
-		current_object->song_title.y = (uint16_t)(position >> 16u);
+		y = current_object->song_title.y;
+		position = (uint16_t)(current_object->song_title.slide - 0x28u);
+		current_object->song_title.slide = position;
+		current_object->song_title.y = y;
 		if ((int16_t)position <= -0xD2)
 		{
 			current_object->flags = 0u;
@@ -619,13 +620,14 @@ void song_title_show(void)
 		}
 		break;
 	}
-	position = (position & ~0xFFFFu) | (uint16_t)(position + current_object->x);
+	position = (uint16_t)(position + current_object->x);
 	colour_step = current_object->song_title.colour_step;
 	colour_step = (uint8_t)(colour_step + 1u);
 	current_object->song_title.colour_step = colour_step;
 	colour_step = colour_step >> 1;
 	colour = song_title_colours[colour_step & 7u];
 	text = host_of(current_object)->song_title.text;
+	position = position | ((uint32_t)y << 16);
 	draw_text_at(position, colour, text);
 }
 
