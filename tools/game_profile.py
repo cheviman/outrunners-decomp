@@ -960,3 +960,9 @@ memory.COPIES_INTO_DEVICES = True
 # step 7, context (third round): road_tiles_change_update's page, read from its slot into R12 for the string move,
 # a local of its own: the slots' walk tests nothing, it is no list's walk
 memory.SCRATCH_UNTESTED_WALKS = True
+# step 7, ring, fourth round: road_tiles_change_update's place in the road's page table through the road link the
+# object holds, by the page table's name (&host_of(current_object)->road_tiles_change.road->road_surface.page_table[...])
+memory.STATE_LINKED_FIELD_INDEXES = True
+# step 7, ring, fourth round: player_car_update's stage count place ("inc.b 60[24[R25]]"), which the C reaches by the
+# race's field and reads nowhere: its temporary's assignment is not written
+memory.STATE_UNREAD_TEMPS = True

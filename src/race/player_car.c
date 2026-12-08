@@ -47,7 +47,6 @@ void player_car_update(void)
 	const struct screen_view_default *screen_view_default = NULL;
 	uint8_t hit_guard = 0;
 	uint16_t timer = 0, timer_2 = 0, timer_3 = 0, timer_4 = 0;
-	uint32_t stage_count_place = 0;
 
 	world->wheel_motor[screen->index] = 0u;
 	player_car_check_place();
@@ -238,7 +237,6 @@ void player_car_update(void)
 			case 0:
 				current_object->player_car.step++;
 				current_object->player_car.finished = 0xFFu;
-				stage_count_place = address_of(host_of(screen)->race) + 0x60u;
 				host_of(screen)->race->state.stage_count++;
 				current_object->player_car.stop_position = player_car->segment;
 				player_car_clear_hit();
