@@ -2492,8 +2492,11 @@ const size_t game_record_table_count = 24;
 const game_board_link_table game_board_link_tables[] =
 {
 	{ &test_mode_menu_cursor_cells_data, 0x00310000u },
+	{ &memory_test_result_cells_data, 0x00310000u },
 	{ &volume_adjustment_cursor_cells_data, 0x00310000u },
 	{ &volume_adjustment_cancel_cell_data, 0x00310000u },
+	{ &volume_adjustment_bar_cells_data, 0x00310000u },
+	{ &input_test_bar_cells_data, 0x00310000u },
 	{ &output_test_cursor_cells_data, 0x00310000u },
 	{ &output_test_exit_cell_data, 0x00310000u },
 	{ &sound_test_cursor_cells_data, 0x00310000u },
@@ -2509,7 +2512,7 @@ const game_board_link_table game_board_link_tables[] =
 	{ &backup_data_clear_no_cell_data, 0x00310000u },
 };
 
-const size_t game_board_link_table_count = 16;
+const size_t game_board_link_table_count = 19;
 
 /* those of them that hold the addresses of the board's devices, which the loader makes arrays of
    their places of (memory.DEVICE_FIELDS: DEVICE_PLACE, 0 as it is) */

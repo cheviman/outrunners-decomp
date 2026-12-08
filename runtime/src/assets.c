@@ -1667,6 +1667,16 @@ static int read_device_places(const void **table)
 	return 1;
 }
 
+/* The arrays read_board_links makes, by game_board_link_tables' index: where each is, how many pointers, and the
+   address of the program's data it was made from (a pointer that walks one stands for that address: view_address) */
+typedef struct
+{
+	uint16_t *const *cells;
+	uint32_t count, address;
+} board_link_array;
+
+static board_link_array *board_link_arrays;
+
 /* Makes a table of the low halves of the addresses of halfwords of the board's (game_board_link_tables) an array of
    pointers to those halfwords, as many as the 16-bit values at its address in its piece */
 static int read_board_links(const game_board_link_table *table)
@@ -1702,6 +1712,12 @@ static int read_board_links(const game_board_link_table *table)
 		cells[index] = (uint16_t *)(void *)board(table->page | link);
 	}
 	*table->data = (const void *)cells;
+	if (!board_link_arrays && !(board_link_arrays = calloc(game_board_link_table_count, sizeof(*board_link_arrays))))
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
+		return 0;
+	}
+	board_link_arrays[table - game_board_link_tables] = (board_link_array){ cells, count, address };
 	return 1;
 }
 
@@ -1710,6 +1726,19 @@ static int read_board_links(const game_board_link_table *table)
    a record of several sizes, the record's only */
 static int view_address(const void *pointer, uint32_t *address)
 {
+	for (size_t index = 0; board_link_arrays && index < game_board_link_table_count; index++)
+	{
+		/* (a pointer that walks an array of board_link_arrays, up to just past its end: its link's address) */
+		const board_link_array *array = &board_link_arrays[index];
+		const uintptr_t offset = (uintptr_t)pointer - (uintptr_t)array->cells;
+
+		if (array->cells && offset <= (uintptr_t)array->count * sizeof(*array->cells)
+		    && offset % sizeof(*array->cells) == 0)
+		{
+			*address = array->address + (uint32_t)(offset / sizeof(*array->cells)) * 2u;
+			return 1;
+		}
+	}
 	for (size_t index = 0; index < stream_count; index++)
 	{
 		const record_stream *stream = &streams[index];

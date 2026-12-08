@@ -4081,7 +4081,7 @@ handback kanji_text_viewer_draw_quarter R13 next_rows kanji_character_rows   # t
 # volume adjustment's bars (01D030, 6: test_mode_volume_adjustment_draw 01CEEA and 01CF4E), the input
 # test's bars (01D3D8, 6: test_mode_input_test_draw 01D16F, R14)
 elements test_mode_cells u16
-01CD96  table  memory_test_result_cells[25]  u16   # test_mode_memory_test_draw: the cell of each chip's result, the program ROM's 4, then the RAM's 21
+01CD96  table  memory_test_result_cells[25]  test_mode_cells   # test_mode_memory_test_draw: the cell of each chip's result, the program ROM's 4, then the RAM's 21
 01D030  table  volume_adjustment_bar_cells  test_mode_cells
 01D380  table  input_test_items  input_test_bytes                # test_mode_input_test_draw 01D160 (R11): six numbers' cells, then the switches (port, bit, cell A, cell B; FFFF ends them), then TEST's three cells: one pointer over two layouts, left untyped
 01D3D8  table  input_test_bar_cells  test_mode_cells

@@ -841,3 +841,9 @@ memory.BOARD_LINK_TABLES = {name: "text_layer" for name in (
     "game_assignments_cursor_cells", "game_assignments_exit_cell", "coin_assignments_cursor_cells",
     "coin_manual_cursor_cells", "coin_manual_exit_cell", "network_assignments_cursor_cells",
     "network_assignments_exit_cell", "backup_data_clear_cursor_cells", "backup_data_clear_no_cell")}
+# step 7, cells: the tables of cells the test mode walks with a pointer (the memory test's results, the bars of the
+# volume adjustment and of the input test): arrays of pointers to the text layer's cells too, and their walking
+# pointers pointers into them (memory.BOARD_LINK_WALKS)
+memory.BOARD_LINK_WALKS = frozenset(("test_mode_cells",))
+memory.BOARD_LINK_TABLES.update({name: "text_layer" for name in (
+    "memory_test_result_cells", "volume_adjustment_bar_cells", "input_test_bar_cells")})
