@@ -882,3 +882,11 @@ memory.SCRATCH_THROUGH_PARAMS = True
 # step 7, context: the colour a text cell keeps in its high byte while the code writes characters into its low one, a
 # constant on every way there, written as the constant (0x6600u | now_testing[0])
 memory.KEPT_CONSTANT_BITS = True
+# step 7, cells (second round): the output test's list of outputs as native records, each one's cell the pointer to the
+# text layer's cell the loader makes (memory.BOARD_LINK_MEMBERS; the 0 that ends the list: NULL)
+memory.ROM_LINK_RECORDS |= frozenset(("output_test_output",))
+memory.BOARD_LINK_MEMBERS = {"output_test_output.cell": "text_layer"}
+# the bookkeeping histogram's times, digit by digit: each step to the next digit's cell a number of cells
+# (memory.BOARD_STEP_MEMBERS: the table holds them in bytes, 2 or 4)
+memory.ROM_LINK_RECORDS |= frozenset(("time_digit_step",))
+memory.BOARD_STEP_MEMBERS = {"time_digit_step.cell_step": "text_layer"}

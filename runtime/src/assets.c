@@ -1513,6 +1513,25 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			number = device_place_if_any(word_at(holder, at));
 			memcpy(into, &number, sizeof(number));
 			break;
+		case ROM_MEMBER_BOARD:
+			/* (the low half of the address of a halfword of the board's, in the page the descriptor says: the pointer
+			   to it; none for 0, a list's end) */
+			memcpy(&distance, holder->data + at, sizeof(distance));
+			pointer = distance ? (const void *)board(member->page | distance) : NULL;
+			memcpy(into, &pointer, sizeof(pointer));
+			break;
+		case ROM_MEMBER_BOARD_STEP:
+			/* (a number of bytes of an array's values: the number of values) */
+			number = word_at(holder, at);
+			if (number % member->unit)
+			{
+				snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets' step at %06X is no whole number of values",
+				         (unsigned)(holder->address + at));
+				return 0;
+			}
+			number /= member->unit;
+			memcpy(into, &number, sizeof(number));
+			break;
 		}
 	}
 	return 1;
@@ -1843,7 +1862,8 @@ const char *assets_load(const char *folder)
 	}
 	if (views_failed)
 	{
-		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
+		if (!assets_problem[0])    /* (or a record that cannot be made: fill_record's) */
+			snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
 		return assets_problem;
 	}
 	return NULL;

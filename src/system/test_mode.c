@@ -3,7 +3,7 @@
  *    Description: the test mode: its menu and pages (memory, volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1564,7 +1564,7 @@ uint32_t test_mode_output_test_draw(void)
 	output = output_test_outputs;
 	do
 	{
-		cell = ARRAY_LINK(video->text_layer, output->cell);
+		cell = output->cell;
 		output_bits = output->variable;
 		output_bits += 0x20E000u;
 		carry = ((PORT_OUTPUT_BITS(output_bits)[0] | ((uint32_t)PORT_OUTPUT_BITS(output_bits)[1] << 8u) | ((uint32_t)PORT_OUTPUT_BITS(output_bits)[2] << 16u) | ((uint32_t)PORT_OUTPUT_BITS(output_bits)[3] << 24u)) & shl32(1u, (int)(output->bit))) != 0u;
@@ -1572,7 +1572,7 @@ uint32_t test_mode_output_test_draw(void)
 		cell[0] = (uint16_t)cell_0_long;
 		cell[1] = (uint16_t)(cell_0_long >> 16u);
 		output++;
-	} while (output->cell != 0u);
+	} while (output->cell != NULL);
 	return output_bits;
 }
 
@@ -3182,7 +3182,7 @@ void test_mode_bookkeeping_draw_histogram(uint32_t *p_last_character, uint32_t *
 				divisor = digit_step->divisor;
 				divux_pair(divisor, &car_then_time, &rest_time);
 				cell[0] = car_then_time + zero_character;
-				cell = pointer_to(address_of(cell) + digit_step->cell_step);
+				cell = cell + digit_step->cell_step;
 				car_then_time = rest_time;
 				digit_step++;
 			} while ((int32_t)digit_step->divisor >= 0);
