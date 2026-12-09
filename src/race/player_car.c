@@ -413,7 +413,7 @@ void player_car_update(void)
 		player_car_crash_step();
 		return;
 	case 1:
-		hit_object = pointer_to(LINKED(address_of(screen), current_object->player_car.hit_other));
+		hit_object = host_of(current_object)->player_car.hit_other;
 		car_segment_record = &screen->road_segments[player_car->segment_offset / 0x20u];
 		own_speed = current_object->player_car.speed;
 		impact = (uint32_t)(uint16_t)hit_object->traffic.speed << 8;
@@ -424,7 +424,7 @@ void player_car_update(void)
 		other_slide = hit_object->traffic.sideways_speed * 2u;
 		break;
 	case 2:
-		other_player = current_object->player_car.hit_other;
+		other_player = current_object->player_car.hit_player;
 		other_record = &game->race_copies[other_player];
 		side_gap = player_car->road_x;
 		other_x = other_record->state.road_x;

@@ -39,9 +39,10 @@ void car_select_run(void)
 	uint32_t zero = 0;
 	uint8_t car_index = 0, car_sound = 0, dj_message = 0, group_index = 0, new_turn = 0, sound_code = 0, turn_now = 0;
 	uint16_t default_car = 0, new_angle = 0, row_number = 0;
-	uint32_t first_rowselect = 0, fourth_rowselect = 0, model = 0, remaining_time = 0, rows_to_fill = 0, rowscroll_address = 0, second_rowselect = 0, third_rowselect = 0, wheel = 0, wheel_position = 0;
+	uint32_t model = 0, remaining_time = 0, rows_to_fill = 0, wheel = 0, wheel_position = 0;
 	const struct background_setup *background = NULL;
 	const struct car_select_tilemap_setup *setup = NULL;
+	uint16_t *first_rowselect = NULL, *fourth_rowselect = NULL, *rowscroll_address = NULL, *second_rowselect = NULL, *third_rowselect = NULL;
 	struct object *object = NULL;
 	const struct palette_block *colour_block = NULL;
 	struct race *race = NULL;
@@ -73,8 +74,8 @@ void car_select_run(void)
 		host_of(current_object)->car_select.scroll_y_address = setup->scroll_y_address;
 		host_of(current_object)->car_select.second_scroll_x_address = setup->second_scroll_x_address;
 		host_of(current_object)->car_select.second_scroll_y_address = setup->second_scroll_y_address;
-		current_object->car_select.rowscroll_address = setup->rowscroll_address;
-		current_object->car_select.rowselect_address = setup->rowselect_address;
+		host_of(current_object)->car_select.rowscroll_address = setup->rowscroll_address;
+		host_of(current_object)->car_select.rowselect_address = setup->rowselect_address;
 		background = setup->background;
 		kept_setup = setup;
 		set_up_background(background);
@@ -83,31 +84,31 @@ void car_select_run(void)
 		object = start_object();
 		object->handler = FUNCTION_welcome_letter_start;
 		current_object->state++;
-		first_rowselect = current_object->car_select.rowselect_address;
-		second_rowselect = first_rowselect + 0x800u;
-		third_rowselect = first_rowselect + 0x1000u;
-		fourth_rowselect = first_rowselect + 0x1800u;
+		first_rowselect = host_of(current_object)->car_select.rowselect_address;
+		second_rowselect = first_rowselect + 1024;
+		third_rowselect = first_rowselect + 2048;
+		fourth_rowselect = first_rowselect + 3072;
 		row_number = 0x98u;
 		rows_to_fill = 0xE0u;
 		do
 		{
-			LINE_SELECTS(first_rowselect)[0] = row_number;
-			LINE_SELECTS(second_rowselect)[0] = row_number;
-			LINE_SELECTS(third_rowselect)[0] = row_number;
-			third_rowselect += 2u;
-			r12 = third_rowselect;
-			LINE_SELECTS(fourth_rowselect)[0] = row_number;
-			fourth_rowselect += 2u;
+			first_rowselect[0] = row_number;
+			second_rowselect[0] = row_number;
+			third_rowselect[0] = row_number;
+			third_rowselect++;
+			r12 = address_of(third_rowselect);
+			fourth_rowselect[0] = row_number;
+			fourth_rowselect++;
 			row_number++;
 			rows_to_fill--;
-			first_rowselect += 2u;
-			second_rowselect += 2u;
+			first_rowselect++;
+			second_rowselect++;
 		} while (rows_to_fill != 0u);
-		rowscroll_address = current_object->car_select.rowscroll_address;
-		set_halfwords(rowscroll_address, 0xE0u, 0u);
-		set_halfwords(rowscroll_address + 0x800u, 0xE0u, 0u);
-		set_halfwords(rowscroll_address + 0x1000u, 0xE0u, 0u);
-		set_halfwords(rowscroll_address + 0x1800u, 0xE0u, 0u);
+		rowscroll_address = host_of(current_object)->car_select.rowscroll_address;
+		fill_halfwords(rowscroll_address, 0xE0u, 0u);
+		fill_halfwords(rowscroll_address + 1024, 0xE0u, 0u);
+		fill_halfwords(rowscroll_address + 2048, 0xE0u, 0u);
+		fill_halfwords(rowscroll_address + 3072, 0xE0u, 0u);
 		memset(&screen->road_buffer[0], 0, 0x1C0u);
 		return;
 	case 1:
@@ -504,25 +505,26 @@ uint32_t car_select_update_rowscroll(void)
 {
 	uint8_t fraction_shift = 0;
 	uint16_t line_scroll = 0;
-	uint32_t far_page = 0, lines_left = 0, near_page = 0, near_scroll_place = 0, scroll_place = 0;
+	uint32_t far_page = 0, lines_left = 0, near_page = 0;
 	uint16_t *line_offsets = NULL;
+	uint16_t *near_scroll_place = NULL, *scroll_place = NULL;
 
 	near_page = (uint8_t)(game->video_registers[2] >> 8u);
 	far_page = near_page;
 	near_page = (uint8_t)(near_page + 4u);
 	far_page = (uint8_t)(far_page + 8u);
-	near_scroll_place = current_object->car_select.rowscroll_address + ((near_page & 0xCu) << 7) * 4u;
-	scroll_place = current_object->car_select.rowscroll_address + ((far_page & 0xCu) << 7) * 4u;
+	near_scroll_place = host_of(current_object)->car_select.rowscroll_address + ((near_page & 0xCu) << 7) * 2;
+	scroll_place = host_of(current_object)->car_select.rowscroll_address + ((far_page & 0xCu) << 7) * 2;
 	line_scroll = (uint16_t)(current_object->car_select.top_scroll + 1u);
 	current_object->car_select.top_scroll = line_scroll;
 	lines_left = 0x68u;
 	do
 	{
-		LINE_SCROLL_VALUES(near_scroll_place)[0] = line_scroll;
-		LINE_SCROLL_VALUES(scroll_place)[0] = line_scroll;
-		scroll_place += 2u;
+		near_scroll_place[0] = line_scroll;
+		scroll_place[0] = line_scroll;
+		scroll_place++;
 		lines_left--;
-		near_scroll_place += 2u;
+		near_scroll_place++;
 	} while (lines_left != 0u);
 	switch (current_object->car_select.rowscroll_copies)
 	{
@@ -534,10 +536,10 @@ uint32_t car_select_update_rowscroll(void)
 		do
 		{
 			line_scroll = shift_by(line_offsets[0], (uint8_t)fraction_shift, 16);
-			LINE_SCROLL_VALUES(near_scroll_place)[0] = line_scroll;
-			near_scroll_place += 2u;
-			LINE_SCROLL_VALUES(scroll_place)[0] = line_scroll;
-			scroll_place += 2u;
+			near_scroll_place[0] = line_scroll;
+			near_scroll_place++;
+			scroll_place[0] = line_scroll;
+			scroll_place++;
 			lines_left--;
 			line_offsets++;
 		} while (lines_left != 0u);
@@ -545,11 +547,11 @@ uint32_t car_select_update_rowscroll(void)
 		break;
 	case 3:
 		current_object->car_select.rowscroll_copies--;
-		return scroll_place;
+		return address_of(scroll_place);
 	case 0:
 		break;
 	}
-	return scroll_place;
+	return address_of(scroll_place);
 }
 
 /* Skews the turntable's floor for a step toward the next car (car_select_skew_floor with 6). */
@@ -577,16 +579,17 @@ void car_select_skew_floor(uint16_t skew_step)
 {
 	uint8_t fraction_shift = 0;
 	uint16_t far_offset = 0, near_offset = 0, skew = 0;
-	uint32_t far_page = 0, far_scroll_place = 0, lines_left = 0, near_page = 0, near_scroll_place = 0, rowscroll_address = 0;
+	uint32_t far_page = 0, lines_left = 0, near_page = 0;
 	uint16_t *line_offsets = NULL;
+	uint16_t *far_scroll_place = NULL, *near_scroll_place = NULL, *rowscroll_address = NULL;
 
 	near_page = (uint8_t)(game->video_registers[2] >> 8u);
 	far_page = near_page;
 	near_page = (uint8_t)(near_page + 4u);
 	far_page = (uint8_t)(far_page + 8u);
-	rowscroll_address = current_object->car_select.rowscroll_address;
-	near_scroll_place = rowscroll_address + 0xD0u + ((near_page & 0xCu) << 7) * 4u;
-	far_scroll_place = rowscroll_address + 0xD0u + ((far_page & 0xCu) << 7) * 4u;
+	rowscroll_address = host_of(current_object)->car_select.rowscroll_address;
+	near_scroll_place = rowscroll_address + 104 + (near_page & 0xCu) * 0x100u;
+	far_scroll_place = rowscroll_address + 104 + (far_page & 0xCu) * 0x100u;
 	line_offsets = &screen->road_buffer[0];
 	skew = 0u;
 	fraction_shift = 0xFAu;
@@ -597,10 +600,10 @@ void car_select_skew_floor(uint16_t skew_step)
 		near_offset = (uint16_t)(line_offsets[0] + skew);
 		far_offset = (uint16_t)(near_offset + skew);
 		line_offsets[0] = far_offset;
-		LINE_SCROLL_VALUES(near_scroll_place)[0] = shift_by(near_offset, (uint8_t)fraction_shift, 16);
-		near_scroll_place += 2u;
-		LINE_SCROLL_VALUES(far_scroll_place)[0] = shift_by(far_offset, (uint8_t)fraction_shift, 16);
-		far_scroll_place += 2u;
+		near_scroll_place[0] = shift_by(near_offset, (uint8_t)fraction_shift, 16);
+		near_scroll_place++;
+		far_scroll_place[0] = shift_by(far_offset, (uint8_t)fraction_shift, 16);
+		far_scroll_place++;
 		lines_left--;
 		line_offsets++;
 	} while (lines_left != 0u);

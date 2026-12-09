@@ -453,7 +453,8 @@ void player_car_check_car_hits(void)
 			object = host_of(player_car)->object;
 			object->flags |= 4u;
 			host_of(player_car)->object->player_car.hit_kind = 2u;
-			host_of(player_car)->object->player_car.hit_other = other_player;
+			host_of(host_of(player_car)->object)->player_car.hit_other = NULL;
+			host_of(player_car)->object->player_car.hit_player = other_player;
 		}
 		boxes_left--;
 		if (boxes_left == 0u)
@@ -495,7 +496,7 @@ uint32_t traffic_hit_check(void)
 		object = host_of(player_car)->object;
 		object->flags |= 4u;
 		object->player_car.hit_kind = 1u;
-		object->player_car.hit_other = address_of(current_object);
+		host_of(object)->player_car.hit_other = current_object;
 		negative = 1u;
 	}
 	return negative;

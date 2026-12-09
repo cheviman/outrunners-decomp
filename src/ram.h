@@ -24,7 +24,6 @@
 #define SCREEN_2 0x218000u
 #define analog_raw_ADDRESS 0x20E110u
 #define analog_inputs_ADDRESS 0x20E116u
-#define video_registers_ADDRESS 0x20E200u
 #define course_records_ADDRESS 0x20E300u
 #define test_mode_analog_inputs_ADDRESS 0x20E710u
 
@@ -1077,8 +1076,6 @@ enum board_device
 
 /* the board's memories the code uses as plain memory (the video RAM, the sprite RAM, the RAM the
    sound program shares), by name: lvalues through board() */
-#define video_control_ADDRESS 0x31FF00u
-#define nbg2_scroll_x_ADDRESS 0x31FF20u
 
 /* data in the program ROM symbols.txt labels */
 
@@ -1173,6 +1170,29 @@ struct time_digit
 	uint8_t digit;
 	uint16_t width;
 	uint32_t remaining;
+};
+
+struct race_car_rider
+{
+	uint32_t seat_places;
+	uint16_t animation;
+	uint16_t palette;
+	uint8_t gesture_mask;
+	uint8_t pad_09[0x1];
+	uint8_t frame;
+	uint8_t frames;
+	uint8_t pad_0C[0x4];
+};
+
+struct race_car_spray
+{
+	uint32_t kind_animations;
+	uint32_t wheel_places;
+	uint32_t effect;
+	uint8_t frame;
+	uint8_t side;
+	uint8_t kind;
+	uint8_t pad_0F[0x1];
 };
 
 struct object
@@ -1930,7 +1950,11 @@ struct object
 			uint8_t frame_time;
 			int8_t frame_countdown;
 			uint8_t pad_43[0x25];
-			uint16_t hit_other;
+			union
+			{
+				uint16_t hit_other;
+				uint16_t hit_player;
+			};
 			uint8_t pad_6A[0x4];
 			uint8_t hit_kind;
 			uint8_t hit_guard;
@@ -2040,22 +2064,7 @@ struct object
 			uint32_t wheel_turn;
 			uint16_t first_body_piece;
 			uint16_t first_body_animation;
-			uint32_t driver_places;
-			uint16_t driver_animation;
-			uint16_t driver_palette;
-			uint8_t driver_gesture_mask;
-			uint8_t pad_99[0x1];
-			uint8_t driver_frame;
-			uint8_t driver_frames;
-			uint8_t pad_9C[0x4];
-			uint32_t passenger_places;
-			uint16_t passenger_animation;
-			uint16_t passenger_palette;
-			uint8_t passenger_gesture_mask;
-			uint8_t pad_A9[0x1];
-			uint8_t passenger_frame;
-			uint8_t passenger_frames;
-			uint8_t pad_AC[0x4];
+			struct race_car_rider riders[0x2];
 			int16_t crash_text_y;
 			uint8_t crash_text_frames;
 			uint8_t crash_text_rise;
@@ -2067,20 +2076,8 @@ struct object
 			uint8_t rival;
 			uint8_t pad_BE[0x1];
 			uint8_t hard_acceleration_frame;
-			uint32_t spray_2_animations;
-			uint32_t spray_2_places;
-			uint32_t spray_2_effect;
-			uint8_t spray_2_frame;
-			uint8_t spray_2_side;
-			uint8_t spray_2_kind;
-			uint8_t pad_CF[0x1];
-			uint32_t spray_1_animations;
-			uint32_t spray_1_places;
-			uint32_t spray_1_effect;
-			uint8_t spray_1_frame;
-			uint8_t spray_1_side;
-			uint8_t spray_1_kind;
-			uint8_t pad_DF[0x2];
+			struct race_car_spray sprays[0x2];
+			uint8_t pad_E0[0x1];
 			uint8_t gesture_shown;
 			uint8_t last_place;
 			uint8_t view;
@@ -4072,29 +4069,6 @@ struct tilemap_banks
 	uint8_t second_tile_bank;
 };
 
-struct race_car_rider
-{
-	uint32_t seat_places;
-	uint16_t animation;
-	uint16_t palette;
-	uint8_t gesture_mask;
-	uint8_t pad_09[0x1];
-	uint8_t frame;
-	uint8_t frames;
-	uint8_t pad_0C[0x4];
-};
-
-struct race_car_spray
-{
-	uint32_t kind_animations;
-	uint32_t wheel_places;
-	uint32_t effect;
-	uint8_t frame;
-	uint8_t side;
-	uint8_t kind;
-	uint8_t pad_0F[0x1];
-};
-
 struct bookkeeping_count8
 {
 	uint8_t value;
@@ -4199,8 +4173,8 @@ struct car_select_tilemap_setup
 	uint16_t *scroll_y_address;
 	uint16_t *second_scroll_x_address;
 	uint16_t *second_scroll_y_address;
-	uint32_t rowscroll_address;
-	uint32_t rowselect_address;
+	uint16_t *rowscroll_address;
+	uint16_t *rowselect_address;
 	const struct background_setup *background;
 	uint16_t video_register_bits;
 };
@@ -4387,8 +4361,8 @@ struct road_surface_layer_setup
 	uint8_t *tile_bank_address;
 	uint16_t *page_register;
 	uint16_t *mixer_address;
-	uint32_t line_scroll_table;
-	uint32_t line_select_table;
+	uint16_t *line_scroll_table;
+	uint16_t *line_select_table;
 };
 
 struct race_background_layer_setup
@@ -4804,13 +4778,14 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define CLEARED_RAM_WORDS(address) ((uint32_t *)ram(address))
 #define PORT_OUTPUT_BITS(address) ((uint8_t *)ram(address))
 #define VBLANK_COUNT(address) ((uint8_t *)ram(address))
+#define VIDEO_REGISTER_VALUES(address) ((uint16_t *)board(address))
 #define SPRITE_PLACE(address) ((struct sprite_place *)ram(address))
 #define OBJECT_LINKS(address) ((uint16_t *)ram(address))
 #define TILEMAP_PAGES(address) ((struct tilemap_pages *)ram(address))
 #define TILEMAP_BANKS(address) ((struct tilemap_banks *)ram(address))
 #define FADE_OBJECTS(address) ((uint32_t *)ram(address))
 #define STRETCH_ENDS(address) ((uint16_t *)ram(address))
-#define LINE_SELECTS(address) ((uint16_t *)board(address))
+#define LINE_TABLE_VALUES(address) ((uint16_t *)board(address))
 #define CHIP_TEST_RESULTS(address) ((uint8_t *)ram(address))
 #define PROGRAM_HALFWORDS(address) ((const uint16_t *)data_at(address))
 #define ANALOG_POSITIONS(address) ((uint8_t *)ram(address))
@@ -4823,7 +4798,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define NAME_LETTERS(address) ((uint8_t *)ram(address))
 #define ITEM_PLACE_WORDS(address) ((uint16_t *)ram(address))
 #define ROAD_POINTS(address) ((uint16_t *)ram(address))
-#define LINE_SCROLL_VALUES(address) ((uint16_t *)board(address))
 #define TILE_PAGE_PLACES(address) ((uint32_t *)ram(address))
 #define ROAD_PAGE_TABLE_BYTES(address) ((uint8_t *)ram(address))
 #define TILES_CHANGE_FLAGS(address) ((uint8_t *)ram(address))
@@ -5461,6 +5435,15 @@ _Static_assert(sizeof(struct sprite_ram) == 0x20000, "struct sprite_ram is the b
 _Static_assert(offsetof(struct sprite_ram, words) == 0x0, "words at its place in the board's memory");
 extern struct sprite_ram *sprites;
 
+enum video_ram_registers {
+	video_control = 0x0,
+	video_line_control = 0x2,
+	nbg0_scroll_x = 0x8,
+	nbg0_scroll_y = 0xA,
+	nbg2_scroll_x = 0x10,
+	nbg2_scroll_y = 0x12,
+};
+
 #pragma pack(push, 1)
 struct video_ram
 {
@@ -5471,40 +5454,39 @@ struct video_ram
 		{
 			uint8_t pad_to_text_layer_font[0x18000];
 			uint16_t text_layer_font[0x1800];
-			uint8_t pad_to_text_layer[0x4000];
+			uint8_t pad_to_line_tables[0x1000];
+			uint16_t line_tables[0x1000];
+			uint8_t pad_to_text_layer[0x1000];
 			uint16_t text_layer[0x780];
 		};
 	};
-	uint16_t video_control;
-	uint8_t pad_31FF02[0x2];
-	BYTE_LANES(uint8_t pad_31FF04;, uint8_t video_line_control_high;)
-	uint8_t pad_31FF06[0xA];
-	uint16_t nbg0_scroll_x[0x2];
-	uint16_t nbg0_scroll_y[0x6];
-	uint16_t nbg2_scroll_x[0x2];
-	uint16_t nbg2_scroll_y[0x6E];
+	uint16_t registers[0x80];
 };
 #pragma pack(pop)
 _Static_assert(sizeof(struct video_ram) == 0x20000, "struct video_ram is the board's memory");
 _Static_assert(offsetof(struct video_ram, text_layer) == 0x1F000, "text_layer at its place in the board's memory");
 _Static_assert(offsetof(struct video_ram, text_layer_font) == 0x18000, "text_layer_font at its place in the board's memory");
 _Static_assert(offsetof(struct video_ram, ram_words) == 0x0, "ram_words at its place in the board's memory");
+_Static_assert(offsetof(struct video_ram, line_tables) == 0x1C000, "line_tables at its place in the board's memory");
+_Static_assert(offsetof(struct video_ram, registers) == 0x1FF00, "registers at its place in the board's memory");
 extern struct video_ram *video;
 
-/* the host part of a struct race_car_rider, a view of race_car's ROM fields at its driver and passenger
+/* the host part of a struct race_car_rider, a view of race_car's ROM fields at its riders
    (memory.ROM_VIEWS): host_of(race_car_rider) is its object's at its place */
 struct race_car_rider_host
 {
 	const struct car_part_place *seat_places;
+	const void *unused_1[0x3];
 };
 
-/* the host part of a struct race_car_spray, a view of race_car's ROM fields at its spray_1 and spray_2
+/* the host part of a struct race_car_spray, a view of race_car's ROM fields at its sprays
    (memory.ROM_VIEWS): host_of(race_car_spray) is its object's at its place */
 struct race_car_spray_host
 {
 	const uint16_t *kind_animations;
 	const struct car_part_place *wheel_places;
 	uint8_t *effect;
+	const void *unused_3[0x1];
 };
 
 /* an object's fields that hold an address in the program ROM, as the pointers the C keeps (memory.ROM_FIELDS):
@@ -5590,7 +5572,8 @@ union object_host
 		const void *unused_0[0x26];
 		uint16_t *scroll_x_address;
 		uint16_t *scroll_y_address;
-		const void *unused_28[0x2];
+		uint16_t *rowscroll_address;
+		uint16_t *rowselect_address;
 		uint16_t *second_scroll_x_address;
 		uint16_t *second_scroll_y_address;
 	} car_select;
@@ -5718,6 +5701,11 @@ union object_host
 	} place_count;
 	struct
 	{
+		const void *unused_0[0x1A];
+		struct object *hit_other;
+	} player_car;
+	struct
+	{
 		const void *unused_0[0x5];
 		struct object *leader;
 		const struct traffic_record *record;
@@ -5755,39 +5743,9 @@ union object_host
 		const void *unused_0[0x20];
 		struct race *record;
 		const void *unused_21[0x3];
-		union
-		{
-			const struct car_part_place *driver_places;
-			struct race_car_rider_host driver;
-		};
-		const void *unused_25[0x3];
-		union
-		{
-			const struct car_part_place *passenger_places;
-			struct race_car_rider_host passenger;
-		};
-		const void *unused_29[0x7];
-		union
-		{
-			struct
-			{
-				const uint16_t *spray_2_animations;
-				const struct car_part_place *spray_2_places;
-				uint8_t *spray_2_effect;
-			};
-			struct race_car_spray_host spray_2;
-		};
-		const void *unused_33[0x1];
-		union
-		{
-			struct
-			{
-				const uint16_t *spray_1_animations;
-				const struct car_part_place *spray_1_places;
-				uint8_t *spray_1_effect;
-			};
-			struct race_car_spray_host spray_1;
-		};
+		struct race_car_rider_host riders[0x2];
+		const void *unused_2C[0x4];
+		struct race_car_spray_host sprays[0x2];
 	} race_car;
 	struct
 	{
@@ -5853,6 +5811,10 @@ union object_host
 	{
 		const void *unused_0[0x15];
 		uint16_t *page_register;
+		uint16_t *line_scroll_table;
+		uint16_t *line_select_table;
+		const void *unused_18[0x5];
+		uint16_t *skipped_scroll_place;
 	} road_surface;
 	struct
 	{

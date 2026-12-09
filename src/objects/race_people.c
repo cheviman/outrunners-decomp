@@ -52,8 +52,8 @@ void race_car_occupant_update(void)
 		break;
 	}
 	object = host_of(current_object)->race_car_occupant.car;
-	object->race_car.spray_2_frame = 0u;
-	object->race_car.spray_1_frame = 0u;
+	object->race_car.sprays[0].frame = 0u;
+	object->race_car.sprays[1].frame = 0u;
 	if (object->race_car.special_body == 0u)
 	{
 		animation_advance();

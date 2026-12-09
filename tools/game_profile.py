@@ -162,9 +162,6 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
                                "object.palette_cycle.palette_list", "object.palette_fade.from",
                                "object.palette_fade.to", "object.road_tiles_change.data",
                                "object.traffic_spawner.list", "object.turntable_scenery.item_list",
-                               "object.race_car.driver_places", "object.race_car.passenger_places",
-                               "object.race_car.spray_1_animations", "object.race_car.spray_1_places",
-                               "object.race_car.spray_2_animations", "object.race_car.spray_2_places",
                                # (the views of race_car's: host_of(first_rider)->seat_places, memory.ROM_VIEWS)
                                "race_car_rider.seat_places", "race_car_spray.kind_animations",
                                "race_car_spray.wheel_places",
@@ -426,10 +423,9 @@ memory.ROM_FIELD_SYNCS = frozenset((("reserve_object_slot", "set_halfwords"), ("
 memory.ROM_SPARES = frozenset(("object_area.spare_object",))
 # the race car's rider and spray records, which race_car_draw and race_car_draw_spray point into the car with: the
 # place of each in race_car's fields
-memory.ROM_VIEWS = {"race_car_rider": {"driver": "object.race_car.driver_places",
-                                       "passenger": "object.race_car.passenger_places"},
-                    "race_car_spray": {"spray_2": "object.race_car.spray_2_animations",
-                                       "spray_1": "object.race_car.spray_1_animations"}}
+memory.ROM_VIEWS = {"race_car_rider": {"riders": "object.race_car.riders"},
+                    "race_car_spray": {"sprays": "object.race_car.sprays"}}
+memory.NESTED_ROM_VIEWS = True
 # the tables of links the C reads as arrays of pointers, which the loader makes (runtime/src/assets.c):
 # handling = car_handlings[model]; sprite_animations[animation]->frame_time
 memory.ROM_LINK_TABLES = frozenset(("advertise_sound_texts", "attract_car_names", "background_leaving_fades",
@@ -968,7 +964,7 @@ memory.STATE_LINKED_FIELD_INDEXES = True
 memory.STATE_UNREAD_TEMPS = True
 # step 7, ring, fourth round, group 1: links into the state kept as host pointers: the race record's wheel effect each
 # of the race car's sprays shows, in the family's fields and in the spray's view of them (memory.STATE_VIEW_LINKS)
-memory.RAM_FIELDS |= frozenset(("object.race_car.spray_2_effect", "object.race_car.spray_1_effect", "race_car_spray.effect"))
+memory.RAM_FIELDS |= frozenset(("race_car_spray.effect",))
 memory.STATE_VIEW_LINKS = True
 # (and the address of the race record's wheel effect, in the record's state, by its path: &record->state.wheel_effect_2)
 memory.STATE_NESTED_ELEMENTS = True
@@ -1076,3 +1072,34 @@ memory.REPEATED_TESTS = frozenset(("check_game_start",))
 # polling frame_ready by its place (memory.TASK_START_FRAMES, FRAME_WAIT_PLACES)
 memory.TASK_START_FRAMES = {"second_task_start_frame": "second_task_start"}
 memory.FRAME_WAIT_PLACES = True
+# step 7, ring (fifth round): the tilemaps' line tables in the video RAM (31C000-31DFFF: four pages of a line scroll
+# and a line select table each) as one array of its words, which the road and the car select write through pointers
+# into it: the set-ups' whole addresses the loader's pointers (memory.BOARD_LINK_ADDRESSES), the objects' fields host
+# pointers (memory.OBJECT_BOARD_FIELDS)
+memory.BOARD_BLOCKS += ((0x31C000, "line_tables", "line_table_values", 0x1000),)
+memory.BOARD_LINK_ADDRESSES = True
+memory.BOARD_LINK_MEMBERS.update({"road_surface_layer_setup.line_scroll_table": "line_tables",
+                                  "road_surface_layer_setup.line_select_table": "line_tables",
+                                  "car_select_tilemap_setup.rowscroll_address": "line_tables",
+                                  "car_select_tilemap_setup.rowselect_address": "line_tables"})
+memory.BOARD_MOVED_POINTERS = True
+memory.OBJECT_BOARD_FIELDS = True
+memory.RAM_FIELDS |= frozenset(("object.road_surface.line_scroll_table", "object.road_surface.line_select_table",
+                                "object.road_surface.skipped_scroll_place",
+                                "object.car_select.rowscroll_address", "object.car_select.rowselect_address"))
+# step 7, ring (fifth round, item 2): the video registers (31FF00-31FFFF, after the video RAM's words) as one array of
+# their halfwords, by the names symbols.txt gives them (the control register, the line control register, the tile
+# layers' scrolls 8 bytes a layer): init_video copies video_register_defaults into them from 31FF02, the vertical
+# blank the scrolls of the screen's layer
+memory.BOARD_BLOCKS += ((0x31FF00, "registers", "video_register_values", 0x80),)
+memory.ARRAY_NAMES |= {"registers"}
+memory.BOARD_BYTE_STORES = True
+memory.BOARD_INDEXED_VALUES = True
+memory.BOARD_SLICE_MOVES = True
+# step 7, ring (fifth round, item 4): what the screen's car hit (player_car hit_other), the low half of the hit
+# object's address in the car's own page after a hit of kind 1, the other car's player after one of kind 2: the object
+# a pointer of the host part's, the player the bytes' number by a name of its own (hit_player)
+memory.STATE_LOW_LINKS |= {"object.player_car.hit_other"}
+memory.RAM_FIELDS |= {"object.player_car.hit_other"}
+memory.ROM_MIXED["object.player_car.hit_other"] = "hit_player"
+memory.STATE_LOW_MIXED = True

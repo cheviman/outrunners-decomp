@@ -97,15 +97,15 @@ uint16_t init_video(void)
 {
 	clear_video_ram();
 	load_text_font();
-	video->video_control = video_control_default;
+	video->registers[video_control] = video_control_default;
 	game->video_registers[0] = video_control_default;
 	if (game->eeprom.settings.flip_screen != 0u)
 	{
-		video->video_control |= 0x200u;
+		video->registers[video_control] |= 0x200u;
 		game->video_registers[0] |= 0x200u;
 	}
 	memset(game->scroll_targets, 0, sizeof game->scroll_targets);
-	copy_table(VIDEO_RAM + 0x1FF02u, video_register_defaults, 0x47u);
+	memcpy(&video->registers[1], video_register_defaults, 0x8Eu);
 	memcpy(&game->video_registers[1], video_register_defaults, 0x8Eu);
 	return reset_tile_layers();
 }
@@ -118,7 +118,7 @@ uint16_t reset_tile_layers(void)
 {
 	uint32_t index = 0;
 
-	video->video_control &= 0xFFFu;
+	video->registers[video_control] &= 0xFFFu;
 	game->video_registers[0] &= 0xFFFu;
 	index = screen->index;
 	game->video_registers[32 + index * 2u] = 0u;

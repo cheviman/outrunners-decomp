@@ -1518,6 +1518,21 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			memcpy(into, &number, sizeof(number));
 			break;
 		case ROM_MEMBER_BOARD:
+			if (member->width == 4u)
+			{
+				/* (the whole address of a halfword of the board's array, from 'first' to 'last': the pointer to it;
+				   none for 0) */
+				number = word_at(holder, at);
+				if (number != 0u && (number < member->first || number > member->last || (number - member->first) % 2u))
+				{
+					snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets' link at %06X is in no array of the board's",
+					         (unsigned)(holder->address + at));
+					return 0;
+				}
+				pointer = number == 0u ? NULL : (const void *)board(number);
+				memcpy(into, &pointer, sizeof(pointer));
+				break;
+			}
 			/* (the low half of the address of a halfword of the board's, in the page the descriptor says: the pointer
 			   to it; none for 0, a list's end, or for the member's closing value where it has one) */
 			memcpy(&distance, holder->data + at, sizeof(distance));

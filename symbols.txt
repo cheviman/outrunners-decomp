@@ -766,8 +766,8 @@ field car_select_tilemap_setup 00 scroll_x_address u32 video_register_words
 field car_select_tilemap_setup 04 scroll_y_address u32 video_register_words
 field car_select_tilemap_setup 08 second_scroll_x_address u32 video_register_words
 field car_select_tilemap_setup 0C second_scroll_y_address u32 video_register_words
-field car_select_tilemap_setup 10 rowscroll_address u32
-field car_select_tilemap_setup 14 rowselect_address u32
+field car_select_tilemap_setup 10 rowscroll_address u32 line_table_values
+field car_select_tilemap_setup 14 rowselect_address u32 line_table_values
 field car_select_tilemap_setup 18 background u32 background_setup
 field car_select_tilemap_setup 1C video_register_bits u16
 local car_select_run 0050BB r10 setup car_select_tilemap_setup
@@ -1028,8 +1028,8 @@ scoped object car_select 2C car_chosen u8
 scoped object car_select 2D transmission_chosen u8
 scoped object car_select 98 scroll_x_address u32 video_register_words
 scoped object car_select 9C scroll_y_address u32 video_register_words
-scoped object car_select A0 rowscroll_address u32 line_scroll_values
-scoped object car_select A4 rowselect_address u32 line_selects
+scoped object car_select A0 rowscroll_address u32 line_table_values
+scoped object car_select A4 rowselect_address u32 line_table_values
 scoped object car_select A8 second_scroll_x_address u32 video_register_words
 scoped object car_select AC second_scroll_y_address u32 video_register_words
 scoped object car_select B0 entry_over u8
@@ -1944,7 +1944,7 @@ scoped object player_car 2C speed u16
 scoped object player_car 2E sideways_speed s16
 scoped object player_car 41 frame_time u8
 scoped object player_car 42 frame_countdown s8
-scoped object player_car 68 hit_other u16
+scoped object player_car 68 hit_other u16 object   # what the car hit: the low half of the object's address (hit_kind 1), or the other car's player (hit_kind 2: hit_player, memory.ROM_MIXED)
 scoped object player_car 6E hit_kind u8
 scoped object player_car 6F hit_guard u8
 scoped object player_car 8E heading u16
@@ -2774,8 +2774,8 @@ field road_surface_layer_setup 08 scroll_y_address u32 video_register_words    #
 field road_surface_layer_setup 0C tile_bank_address u32 tile_bank_values   # "mov.w [R10+], R11; mov.b #0, [R11]" (016C55)
 field road_surface_layer_setup 10 page_register u32 page_select       # "mov.w [R10+], 54[R20]" (016C5C)
 field road_surface_layer_setup 14 mixer_address u32 mixer_register_copies       # "mov.w [R10+], R11" (016C61), then its low bits 8
-field road_surface_layer_setup 18 line_scroll_table u32   # "mov.w [R10+], 58[R20]" (016C78)
-field road_surface_layer_setup 1C line_select_table u32   # "mov.w [R10], R10" (016C7D) -> 5C[R20]
+field road_surface_layer_setup 18 line_scroll_table u32 line_table_values   # "mov.w [R10+], 58[R20]" (016C78)
+field road_surface_layer_setup 1C line_select_table u32 line_table_values   # "mov.w [R10], R10" (016C7D) -> 5C[R20]
 01710C  table road_surface_layer_setups  road_surface_layer_setup   # census ROM 01710C-01714B (screen 1: 03FA E005 20E2A2 20E2A6 20E2B2 20E248 208186 31C1C0 31C5C0; screen 2: 03F5 E00A 20E2AA 20E2AE 20E2B3 20E24C 218188 31C3C0 31C7C0)
 03CC80  table stage_road_page_sets  u8   # road_surface_start "mov.b 3CC80(R0), D[R20]" (016CB4) by screen first_stage: page_set; census ROM 03CC80-03CC9F (05 for all 32)
 01714C  table road_surface_page_words[60] u8   # the road's pages, a byte each as road_tiles_change_update writes them and four of them a page word, which road_surface_update takes whole: five words (by the near scroll, 512 lines a step) for each of page sets 3-5: road_surface_start copies them into its page_table (18) with "movcu.h 1714C[PC], R0, 18[R20], R0" (016CDE, 1E halfwords); census ROM 01714C-017187 (36332C29 36332C29 34332A29 34352A2B 34352A2B, ...)
@@ -3082,14 +3082,14 @@ scoped object road_surface 14 segment u16
 scoped object road_surface 16 last_segment u16
 scoped object road_surface 18 page_table u8[3C]   # the pages, four a page word: five page words (by the near scroll, 512 lines a step) for each of page sets 3-5: road_surface_page_words, copied in by road_surface_start
 scoped object road_surface 54 page_register u32 page_select
-scoped object road_surface 58 line_scroll_table u32
-scoped object road_surface 5C line_select_table u32
+scoped object road_surface 58 line_scroll_table u32 line_table_values
+scoped object road_surface 5C line_select_table u32 line_table_values
 scoped object road_surface 60 skipped_line u32
 scoped object road_surface 64 skipped_x u32
 scoped object road_surface 68 skipped_depth u32
 scoped object road_surface 6C skipped_x_step u32
 scoped object road_surface 70 skipped_depth_step u32
-scoped object road_surface 74 skipped_scroll_place u32
+scoped object road_surface 74 skipped_scroll_place u32 line_table_values
 scoped object road_surface 78 skipped_select_place u32
 scoped object road_surface 7C skipped_stripe u32
 scoped object road_surface 80 event_delay u8
@@ -4448,31 +4448,9 @@ scoped object time_digits 80 digits time_digit[3]   # the units, the tens and th
 scoped object race_car 84 body_attributes u16
 scoped object race_car 8C first_body_piece u16
 scoped object race_car 8E first_body_animation u16
-scoped object race_car 90 driver_places u32 car_part_place
-scoped object race_car 94 driver_animation u16
-scoped object race_car 96 driver_palette u16
-scoped object race_car 98 driver_gesture_mask u8
-scoped object race_car 9A driver_frame u8
-scoped object race_car 9B driver_frames u8
-scoped object race_car A0 passenger_places u32 car_part_place
-scoped object race_car A4 passenger_animation u16
-scoped object race_car A6 passenger_palette u16
-scoped object race_car A8 passenger_gesture_mask u8
-scoped object race_car AA passenger_frame u8
-scoped object race_car AB passenger_frames u8
+scoped object race_car 90 riders race_car_rider[2]   # the driver (0) and the passenger (1): race_cars_start 0095C8-009643, race_car_draw (first_rider, second_rider)
 scoped object race_car BF hard_acceleration_frame u8
-scoped object race_car C0 spray_2_animations u32 spray_animation_numbers
-scoped object race_car C4 spray_2_places u32 car_part_place
-scoped object race_car C8 spray_2_effect u32 wheel_effect_values
-scoped object race_car CC spray_2_frame u8
-scoped object race_car CD spray_2_side u8
-scoped object race_car CE spray_2_kind u8
-scoped object race_car D0 spray_1_animations u32 spray_animation_numbers
-scoped object race_car D4 spray_1_places u32 car_part_place
-scoped object race_car D8 spray_1_effect u32 wheel_effect_values
-scoped object race_car DC spray_1_frame u8
-scoped object race_car DD spray_1_side u8
-scoped object race_car DE spray_1_kind u8
+scoped object race_car C0 sprays race_car_spray[2]   # spray 2 (0) and spray 1 (1): race_cars_start 00964A-009680, race_car_draw_spray
 scoped object race_car E1 gesture_shown u8
 scoped object race_car E2 last_place u8
 scoped object race_car E3 view u8
@@ -6931,7 +6909,7 @@ local road_surface_lines 016E0C,016E14 R0 line_select           # the point's de
 local road_surface_lines 016D97,016E6A,entry R1 point_line      # the point's line on screen (its y plus sprite_origin_y)
 local road_surface_lines 016D8E R2 point_x
 local road_surface_lines 016D84 R3 point_depth
-local road_surface_lines 016D13,016DBF,016DE6,016E04,016E09 R11 scroll_place line_scroll_values   # the place in the line scroll table, written downwards
+local road_surface_lines 016D13,016DBF,016DE6,016E04,016E09 R11 scroll_place line_table_values   # the place in the line scroll table, written downwards
 local road_surface_lines 016D1F,016D51,016D6D,016D70,016D76,016E2D,016E31 R13 segment   # the first segment in view, then the segments left before the stripe bit flips (2 - segment & 3...): handed back as stripe_count
 local road_surface_lines 016D33 R18 max_depth
 local road_surface_lines 016D37,016DAC,016DD5,016DF1 R19 skip_state   # 1 before the first point, -1 while the stretch below it waits to be filled (skipped_line), 0 then
@@ -6958,7 +6936,7 @@ local road_surface_halfway_lines 016F99,016FA1 R0 line_select
 local road_surface_halfway_lines 016F2A R1 point_line          # the average of the two frames' lines (sha.w R18: halved)
 local road_surface_halfway_lines 016F1E R2 point_x
 local road_surface_halfway_lines 016F12 R3 point_depth
-local road_surface_halfway_lines 016E9A,016F4C,016F73,016F91,016F96 R11 scroll_place line_scroll_values
+local road_surface_halfway_lines 016E9A,016F4C,016F73,016F91,016F96 R11 scroll_place line_table_values
 local road_surface_halfway_lines 016EA7,016F39,016F62,016F7E R19 skip_state
 local road_surface_halfway_lines 016ECF,016EDF R26 segment      # the first segment of this frame's points
 local road_surface_halfway_lines 016F73 R7 x_step
@@ -6994,7 +6972,7 @@ param road_surface_fill_skipped_lines R15 fraction_shift
 param road_surface_fill_skipped_lines R16 rounding
 param road_surface_fill_skipped_lines R18 max_depth
 local road_surface_fill_skipped_lines 0170F1,0170F9 R0 line_select
-local road_surface_fill_skipped_lines 0170CA,0170EB R11 scroll_place line_scroll_values
+local road_surface_fill_skipped_lines 0170CA,0170EB R11 scroll_place line_table_values
 local road_surface_fill_skipped_lines 0170C2,0170FC R7 x_step    # skipped_x_step, 0 once the depth reaches max_depth
 local road_surface_fill_skipped_lines 0170DA,017105 R9 line_count
 local road_tiles_change_update 0172C9,0173F0 R0 halfword_count   # 16 halfwords of each page a frame
@@ -8204,7 +8182,7 @@ D00008  io  IRQ_TIMER_0  u16           # timer 0's count, which starts it (int_v
 D0000A  io  IRQ_TIMER_1  u16           # timer 1's count, which starts it (the link's: int_vector_44 1 or 168; second_task 1)
 # Video RAM's registers and the sprite chip's
 31FF00  io  video_control  u16         # the video control register: bit 9 flips the screen (flip_screen), bits 12-15 cleared by reset_tile_layers (init_video 0800, video_control_default); the first of the 72 halfwords int_vector_40 sends from video_registers
-31FF05  io  video_line_control_high  u8   # the high byte of the line control register (31FF04): the line tables' place in video RAM, 400 a step, which vblank_update_scrolls moves every frame (bits 2-3)
+31FF04  io  video_line_control  u16   # the line control register: its high byte (31FF05) the line tables' place in video RAM, 400 a step, which vblank_update_scrolls moves every frame (bits 2-3: "mov.b R0, 31FF05"), a byte of its halfword
 500000  io  SPRITE_RENDER_REQUEST  u16  # the sprite chip's first control register: bit 0 draws a sprite frame, bit 1 erases; init_sprite_chip writes 0 (sprite_control_mode) and leaves it to the automatic mode (500006 = 0: every frame)
 # The link board (800000): its memory a byte in each halfword, then its registers at 801000
 800010  io  LINK_MESSAGE_KIND  u8      # in ISDN mode the kind of the board's message, cleared as it is taken (int_vector_44: 3 a message of race records); the board's greeting Z80 starts here at the network check
@@ -8438,6 +8416,9 @@ elements vblank_count u8 ram                        # the vertical blanks a scre
 31FF14 io nbg0_scroll_y u16    # NBG0's y scroll, and NBG1's 8 bytes on, the same way (the pixels at 31FF16)
 31FF20 io nbg2_scroll_x u16    # NBG2's x scroll, and NBG3's 8 bytes on, the same way (the pixels at 31FF22)
 31FF24 io nbg2_scroll_y u16    # NBG2's y scroll, and NBG3's 8 bytes on, the same way (the pixels at 31FF26)
+# The video registers (31FF00-31FFFF, video->registers), a halfword each, by the names above: init_video copies video_register_defaults
+# into 31FF02 on (47 halfwords, 0106C4), the vertical blank sends the scrolls (vblank_update_scrolls)
+elements video_register_values u16 board
 # ======== memory reached through pointers (batch N3) ========
 # The sprite lists in sprite RAM (400000-41FFFF), a halfword at a time: entries of 8 words, as MAME's segas32_v.cpp
 # reads them: word 0 the command and its attributes (bits 15-14: 00 a sprite, 01 a clip, 10 a jump to entry n,
@@ -8541,9 +8522,14 @@ elements stretch_ends u16 ram
 # The tile layers' registers as the scenes keep the addresses of them in their objects (route_map, ranking_background,
 # title_screen, car_select: copied from route_map_registers, ranking_background_registers, title_screen_layer_setups
 # and car_select_tilemap_setups by screen) and write through them: census 20E212-20E2B1
-# The tile layer's line tables in video RAM the car select writes (car_select rowscroll_address and rowselect_address:
-# 31C000 and 31C400 for screen 1, four pages 800 apart)
-elements line_selects u16 board   # the tilemap row a line shows (car_select_run fills 98 on, a line each; census 31C400-31DFBE)
+# The tile layer's line tables in video RAM (31C000-31DFFF, video->line_tables): four pages 800 apart, each a line
+# scroll table (400 bytes: screen 1's 200 at +0, screen 2's at +200) then a line select table (the same at +400), a
+# halfword a line. The car select writes them (car_select rowscroll_address and rowselect_address: 31C000 and 31C400
+# for screen 1) and the road (road_surface line_scroll_table and line_select_table: 31C1C0 and 31C5C0 for screen 1).
+# A line select is the tilemap row a line shows (car_select_run fills 98 on, a line each; census 31C400-31DFBE); a line
+# scroll the line's x, written from the bottom line up ("mov.h R2, [-R11]" 016E09; road_surface_fill_skipped_lines
+# downwards, "mov.h R0, [R11+]" 0170EB)
+elements line_table_values u16 board
 # The text layer (31F000-31FEFF: 64 cells a row, 80 bytes; each cell the attribute (palette) in the high byte and the
 # character in the low), which the test mode draws on cell by cell
 # test_mode_draw_count's cell (R10) as a record of one cell, so that its write R3 cells on stays an address: as text_layer_cells
@@ -8590,8 +8576,8 @@ C00050 io ANALOG_INPUTS u8               # the A/D converter's first input, the 
 # The road's surface (road_surface_lines, road_surface_halfway_lines, road_surface_fill_lines,
 # road_surface_fill_skipped_lines, road_tiles_change_update, road_surface_start, road_surface_update)
 elements road_points u16 ram                  # the points buffer (screen + 3800, its two halves by points_buffer): the first segment in view's number, then each point's depth, x and line (road_surface_lines "mov.h R3, [R26+]" 016D88...), closed by FFFF (016E7C)
-elements line_scroll_values u16 board         # a tilemap's line scroll table in the video RAM (the road's: line_scroll_table, 31C000 on), a halfword a line, written from the bottom line up ("mov.h R2, [-R11]" 016E09; road_surface_fill_skipped_lines downwards, "mov.h R0, [R11+]" 0170EB)
-param road_surface_fill_lines R11 line_scroll_place line_scroll_values   # the line scroll table's place it fills up from ("mov.h R0, [-R11]" 017041, 017088), handed back
+param road_surface_fill_lines R11 line_scroll_place line_table_values   # the line scroll table's place it fills up from ("mov.h R0, [-R11]" 017041, 017088), handed back
+handback road_surface_fill_lines R11 line_scroll_place line_table_values
 elements tile_page_places u32 ram             # road_tiles_change's lists of the four tile pages it copies from (object 18) and to (object 28): their addresses in the video RAM (300000 + 400 * page; "mov.w R0, [R10+]" 0171F8-017220)
 elements road_page_table_bytes u8 ram         # the road's page table (road_surface 18), every other byte from table_half: road_tiles_change_update writes its half a byte at a time ("mov.b [R12+], [R11]" then 2 on, 017280-017292)
 elements tiles_change_flags u8 ram            # the road's flag a road_tiles_change goes by (road_tiles_change flag: road_surface first_tiles_flag 0A or second_tiles_flag 0B), read until it turns off (017319 "test.b [3C[R20]]")
@@ -8808,18 +8794,18 @@ local draw_object_from_road_edge_doubled 00EDA9 R12 r12 projected_segment
 # The road's line select table in the video RAM (road_surface line_select_table: 31C400 on for screen 1's road, a
 # halfword a line, the depth's tilemap row plus the stripe in r14), written from the bottom line up ("mov.h R0,
 # [-R12]"); the lines above the road's top are cleared two at a time
-local road_surface_lines 016D1A,016DC2,016E1A,016E43 R12 select_place line_selects   # "movea.w [5C[R20]](R0), R12" (016D1A): the bottom line's place; "sub.w R9, R12" (016DC2) past skipped lines; "mov.h R0, [-R12]" (016E1A) a line's select; "mov.h #0, [-R12]" (016E43) the line above the road
-local road_surface_lines 016E51 R12 select_place line_selects   # two lines' selects at once, as it clears the lines above the road ("test.w [-R12]" 016E51; "mov.w #0, [R12]" 016E4D)
+local road_surface_lines 016D1A,016DC2,016E1A,016E43 R12 select_place line_table_values   # "movea.w [5C[R20]](R0), R12" (016D1A): the bottom line's place; "sub.w R9, R12" (016DC2) past skipped lines; "mov.h R0, [-R12]" (016E1A) a line's select; "mov.h #0, [-R12]" (016E43) the line above the road
+local road_surface_lines 016E51 R12 select_place line_table_values   # two lines' selects at once, as it clears the lines above the road ("test.w [-R12]" 016E51; "mov.w #0, [R12]" 016E4D)
 param road_surface_lines R12 select_place
 param road_surface_lines R14 stripe
-local road_surface_halfway_lines 016E9F,016F4F,016FA7,016FD4 R12 select_place line_selects
-local road_surface_halfway_lines 016FE2 R12 select_place line_selects   # two lines' selects at once ("test.w [-R12]" 016FE2; "mov.w #0, [R12]" 016FDE)
+local road_surface_halfway_lines 016E9F,016F4F,016FA7,016FD4 R12 select_place line_table_values
+local road_surface_halfway_lines 016FE2 R12 select_place line_table_values   # two lines' selects at once ("test.w [-R12]" 016FE2; "mov.w #0, [R12]" 016FDE)
 param road_surface_halfway_lines R12 select_place
 param road_surface_halfway_lines R14 stripe
-local road_surface_fill_lines 017055,01709C R12 select_place line_selects   # "mov.h R0, [-R12]": a line's select, up from where road_surface_lines left R12
+local road_surface_fill_lines 017055,01709C R12 select_place line_table_values   # "mov.h R0, [-R12]": a line's select, up from where road_surface_lines left R12
 param road_surface_fill_lines R12 select_place
 param road_surface_fill_lines R14 stripe
-local road_surface_fill_skipped_lines 0170CE,017102 R12 select_place line_selects   # "mov.w 78[R20], R12" (skipped_select_place), then "mov.h R0, [R12+]" down the skipped lines
+local road_surface_fill_skipped_lines 0170CE,017102 R12 select_place line_table_values   # "mov.w 78[R20], R12" (skipped_select_place), then "mov.h R0, [R12+]" down the skipped lines
 param road_surface_fill_skipped_lines R12 select_place
 param road_surface_fill_skipped_lines R14 stripe
 # The rider records of the goal scene's car (race_car_rider: goal_actor_driver_start + 90, goal_actor_passenger_start
