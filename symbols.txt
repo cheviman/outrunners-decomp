@@ -4455,31 +4455,9 @@ scoped object time_digits 80 digits time_digit[3]   # the units, the tens and th
 scoped object race_car 84 body_attributes u16
 scoped object race_car 8C first_body_piece u16
 scoped object race_car 8E first_body_animation u16
-scoped object race_car 90 driver_places u32 car_part_place
-scoped object race_car 94 driver_animation u16
-scoped object race_car 96 driver_palette u16
-scoped object race_car 98 driver_gesture_mask u8
-scoped object race_car 9A driver_frame u8
-scoped object race_car 9B driver_frames u8
-scoped object race_car A0 passenger_places u32 car_part_place
-scoped object race_car A4 passenger_animation u16
-scoped object race_car A6 passenger_palette u16
-scoped object race_car A8 passenger_gesture_mask u8
-scoped object race_car AA passenger_frame u8
-scoped object race_car AB passenger_frames u8
+scoped object race_car 90 riders race_car_rider[2]   # the driver (0) and the passenger (1): race_cars_start 0095C8-009643, race_car_draw (first_rider, second_rider)
 scoped object race_car BF hard_acceleration_frame u8
-scoped object race_car C0 spray_2_animations u32 spray_animation_numbers
-scoped object race_car C4 spray_2_places u32 car_part_place
-scoped object race_car C8 spray_2_effect u32 wheel_effect_values
-scoped object race_car CC spray_2_frame u8
-scoped object race_car CD spray_2_side u8
-scoped object race_car CE spray_2_kind u8
-scoped object race_car D0 spray_1_animations u32 spray_animation_numbers
-scoped object race_car D4 spray_1_places u32 car_part_place
-scoped object race_car D8 spray_1_effect u32 wheel_effect_values
-scoped object race_car DC spray_1_frame u8
-scoped object race_car DD spray_1_side u8
-scoped object race_car DE spray_1_kind u8
+scoped object race_car C0 sprays race_car_spray[2]   # spray 2 (0) and spray 1 (1): race_cars_start 00964A-009680, race_car_draw_spray
 scoped object race_car E1 gesture_shown u8
 scoped object race_car E2 last_place u8
 scoped object race_car E3 view u8

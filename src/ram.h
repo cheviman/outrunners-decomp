@@ -1177,6 +1177,29 @@ struct time_digit
 	uint32_t remaining;
 };
 
+struct race_car_rider
+{
+	uint32_t seat_places;
+	uint16_t animation;
+	uint16_t palette;
+	uint8_t gesture_mask;
+	uint8_t pad_09[0x1];
+	uint8_t frame;
+	uint8_t frames;
+	uint8_t pad_0C[0x4];
+};
+
+struct race_car_spray
+{
+	uint32_t kind_animations;
+	uint32_t wheel_places;
+	uint32_t effect;
+	uint8_t frame;
+	uint8_t side;
+	uint8_t kind;
+	uint8_t pad_0F[0x1];
+};
+
 struct object
 {
 	uint8_t flags;
@@ -2042,22 +2065,7 @@ struct object
 			uint32_t wheel_turn;
 			uint16_t first_body_piece;
 			uint16_t first_body_animation;
-			uint32_t driver_places;
-			uint16_t driver_animation;
-			uint16_t driver_palette;
-			uint8_t driver_gesture_mask;
-			uint8_t pad_99[0x1];
-			uint8_t driver_frame;
-			uint8_t driver_frames;
-			uint8_t pad_9C[0x4];
-			uint32_t passenger_places;
-			uint16_t passenger_animation;
-			uint16_t passenger_palette;
-			uint8_t passenger_gesture_mask;
-			uint8_t pad_A9[0x1];
-			uint8_t passenger_frame;
-			uint8_t passenger_frames;
-			uint8_t pad_AC[0x4];
+			struct race_car_rider riders[0x2];
 			int16_t crash_text_y;
 			uint8_t crash_text_frames;
 			uint8_t crash_text_rise;
@@ -2069,20 +2077,8 @@ struct object
 			uint8_t rival;
 			uint8_t pad_BE[0x1];
 			uint8_t hard_acceleration_frame;
-			uint32_t spray_2_animations;
-			uint32_t spray_2_places;
-			uint32_t spray_2_effect;
-			uint8_t spray_2_frame;
-			uint8_t spray_2_side;
-			uint8_t spray_2_kind;
-			uint8_t pad_CF[0x1];
-			uint32_t spray_1_animations;
-			uint32_t spray_1_places;
-			uint32_t spray_1_effect;
-			uint8_t spray_1_frame;
-			uint8_t spray_1_side;
-			uint8_t spray_1_kind;
-			uint8_t pad_DF[0x2];
+			struct race_car_spray sprays[0x2];
+			uint8_t pad_E0[0x1];
 			uint8_t gesture_shown;
 			uint8_t last_place;
 			uint8_t view;
@@ -4075,29 +4071,6 @@ struct tilemap_banks
 	uint8_t second_tile_bank;
 };
 
-struct race_car_rider
-{
-	uint32_t seat_places;
-	uint16_t animation;
-	uint16_t palette;
-	uint8_t gesture_mask;
-	uint8_t pad_09[0x1];
-	uint8_t frame;
-	uint8_t frames;
-	uint8_t pad_0C[0x4];
-};
-
-struct race_car_spray
-{
-	uint32_t kind_animations;
-	uint32_t wheel_places;
-	uint32_t effect;
-	uint8_t frame;
-	uint8_t side;
-	uint8_t kind;
-	uint8_t pad_0F[0x1];
-};
-
 struct bookkeeping_count8
 {
 	uint8_t value;
@@ -5501,20 +5474,22 @@ _Static_assert(offsetof(struct video_ram, line_tables) == 0x1C000, "line_tables 
 _Static_assert(offsetof(struct video_ram, registers) == 0x1FF00, "registers at its place in the board's memory");
 extern struct video_ram *video;
 
-/* the host part of a struct race_car_rider, a view of race_car's ROM fields at its driver and passenger
+/* the host part of a struct race_car_rider, a view of race_car's ROM fields at its riders
    (memory.ROM_VIEWS): host_of(race_car_rider) is its object's at its place */
 struct race_car_rider_host
 {
 	const struct car_part_place *seat_places;
+	const void *unused_1[0x3];
 };
 
-/* the host part of a struct race_car_spray, a view of race_car's ROM fields at its spray_1 and spray_2
+/* the host part of a struct race_car_spray, a view of race_car's ROM fields at its sprays
    (memory.ROM_VIEWS): host_of(race_car_spray) is its object's at its place */
 struct race_car_spray_host
 {
 	const uint16_t *kind_animations;
 	const struct car_part_place *wheel_places;
 	uint8_t *effect;
+	const void *unused_3[0x1];
 };
 
 /* an object's fields that hold an address in the program ROM, as the pointers the C keeps (memory.ROM_FIELDS):
@@ -5762,39 +5737,9 @@ union object_host
 		const void *unused_0[0x20];
 		struct race *record;
 		const void *unused_21[0x3];
-		union
-		{
-			const struct car_part_place *driver_places;
-			struct race_car_rider_host driver;
-		};
-		const void *unused_25[0x3];
-		union
-		{
-			const struct car_part_place *passenger_places;
-			struct race_car_rider_host passenger;
-		};
-		const void *unused_29[0x7];
-		union
-		{
-			struct
-			{
-				const uint16_t *spray_2_animations;
-				const struct car_part_place *spray_2_places;
-				uint8_t *spray_2_effect;
-			};
-			struct race_car_spray_host spray_2;
-		};
-		const void *unused_33[0x1];
-		union
-		{
-			struct
-			{
-				const uint16_t *spray_1_animations;
-				const struct car_part_place *spray_1_places;
-				uint8_t *spray_1_effect;
-			};
-			struct race_car_spray_host spray_1;
-		};
+		struct race_car_rider_host riders[0x2];
+		const void *unused_2C[0x4];
+		struct race_car_spray_host sprays[0x2];
 	} race_car;
 	struct
 	{

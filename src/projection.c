@@ -862,14 +862,14 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_race_car:
 		object->race_car.record = ram_link_address(host->race_car.record, object->race_car.record);
-		object->race_car.driver_places = rom_address(host->race_car.driver_places, 0u);
-		object->race_car.passenger_places = rom_address(host->race_car.passenger_places, 0u);
-		object->race_car.spray_2_animations = rom_address(host->race_car.spray_2_animations, 0u);
-		object->race_car.spray_2_places = rom_address(host->race_car.spray_2_places, 0u);
-		object->race_car.spray_2_effect = ram_link_address(host->race_car.spray_2_effect, object->race_car.spray_2_effect);
-		object->race_car.spray_1_animations = rom_address(host->race_car.spray_1_animations, 0u);
-		object->race_car.spray_1_places = rom_address(host->race_car.spray_1_places, 0u);
-		object->race_car.spray_1_effect = ram_link_address(host->race_car.spray_1_effect, object->race_car.spray_1_effect);
+		object->race_car.riders[0].seat_places = rom_address(host->race_car.riders[0].seat_places, 0u);
+		object->race_car.riders[1].seat_places = rom_address(host->race_car.riders[1].seat_places, 0u);
+		object->race_car.sprays[0].kind_animations = rom_address(host->race_car.sprays[0].kind_animations, 0u);
+		object->race_car.sprays[0].wheel_places = rom_address(host->race_car.sprays[0].wheel_places, 0u);
+		object->race_car.sprays[0].effect = ram_link_address(host->race_car.sprays[0].effect, object->race_car.sprays[0].effect);
+		object->race_car.sprays[1].kind_animations = rom_address(host->race_car.sprays[1].kind_animations, 0u);
+		object->race_car.sprays[1].wheel_places = rom_address(host->race_car.sprays[1].wheel_places, 0u);
+		object->race_car.sprays[1].effect = ram_link_address(host->race_car.sprays[1].effect, object->race_car.sprays[1].effect);
 		break;
 	case OBJECT_FAMILY_race_car_occupant:
 		object->race_car_occupant.car = LOW_LINK(host->race_car_occupant.car);
@@ -1231,14 +1231,14 @@ static void object_unproject(const struct object *object, union object_host *hos
 		break;
 	case OBJECT_FAMILY_race_car:
 		host->race_car.record = ram_link(object->race_car.record);
-		host->race_car.driver_places = rom_place(object->race_car.driver_places, 0u);
-		host->race_car.passenger_places = rom_place(object->race_car.passenger_places, 0u);
-		host->race_car.spray_2_animations = rom_place(object->race_car.spray_2_animations, 0u);
-		host->race_car.spray_2_places = rom_place(object->race_car.spray_2_places, 0u);
-		host->race_car.spray_2_effect = ram_link(object->race_car.spray_2_effect);
-		host->race_car.spray_1_animations = rom_place(object->race_car.spray_1_animations, 0u);
-		host->race_car.spray_1_places = rom_place(object->race_car.spray_1_places, 0u);
-		host->race_car.spray_1_effect = ram_link(object->race_car.spray_1_effect);
+		host->race_car.riders[0].seat_places = rom_place(object->race_car.riders[0].seat_places, 0u);
+		host->race_car.riders[1].seat_places = rom_place(object->race_car.riders[1].seat_places, 0u);
+		host->race_car.sprays[0].kind_animations = rom_place(object->race_car.sprays[0].kind_animations, 0u);
+		host->race_car.sprays[0].wheel_places = rom_place(object->race_car.sprays[0].wheel_places, 0u);
+		host->race_car.sprays[0].effect = ram_link(object->race_car.sprays[0].effect);
+		host->race_car.sprays[1].kind_animations = rom_place(object->race_car.sprays[1].kind_animations, 0u);
+		host->race_car.sprays[1].wheel_places = rom_place(object->race_car.sprays[1].wheel_places, 0u);
+		host->race_car.sprays[1].effect = ram_link(object->race_car.sprays[1].effect);
 		break;
 	case OBJECT_FAMILY_race_car_occupant:
 		host->race_car_occupant.car = object->race_car_occupant.car != 0u ? ram_link((address_of(object) & 0xFFFF0000u) | object->race_car_occupant.car) : NULL;
@@ -1492,8 +1492,8 @@ static void spare_object_project(struct object *object, const union object_host 
 		object->ranking_background.scroll_x_address = linked.ranking_background.scroll_x_address;
 	if (host->ranking_background.scroll_y_address != NULL)
 		object->ranking_background.scroll_y_address = linked.ranking_background.scroll_y_address;
-	if (host->race_car.driver_places != NULL)
-		object->race_car.driver_places = linked.race_car.driver_places;
+	if (host->race_car.riders[0].seat_places != NULL)
+		object->race_car.riders[0].seat_places = linked.race_car.riders[0].seat_places;
 	if (host->ranking_background.zoom_y_address != NULL)
 		object->ranking_background.zoom_y_address = linked.ranking_background.zoom_y_address;
 	if (host->car_select.scroll_x_address != NULL)
@@ -1516,18 +1516,18 @@ static void spare_object_project(struct object *object, const union object_host 
 		object->route_map.second_register_scroll_y_address = linked.route_map.second_register_scroll_y_address;
 	if (host->route_map.second_tile_bank_address != NULL)
 		object->route_map.second_tile_bank_address = linked.route_map.second_tile_bank_address;
-	if (host->race_car.spray_2_animations != NULL)
-		object->race_car.spray_2_animations = linked.race_car.spray_2_animations;
-	if (host->race_car.spray_2_places != NULL)
-		object->race_car.spray_2_places = linked.race_car.spray_2_places;
-	if (host->race_car.spray_2_effect != NULL)
-		object->race_car.spray_2_effect = linked.race_car.spray_2_effect;
-	if (host->race_car.spray_1_animations != NULL)
-		object->race_car.spray_1_animations = linked.race_car.spray_1_animations;
-	if (host->race_car.spray_1_places != NULL)
-		object->race_car.spray_1_places = linked.race_car.spray_1_places;
-	if (host->race_car.spray_1_effect != NULL)
-		object->race_car.spray_1_effect = linked.race_car.spray_1_effect;
+	if (host->race_car.sprays[0].kind_animations != NULL)
+		object->race_car.sprays[0].kind_animations = linked.race_car.sprays[0].kind_animations;
+	if (host->race_car.sprays[0].wheel_places != NULL)
+		object->race_car.sprays[0].wheel_places = linked.race_car.sprays[0].wheel_places;
+	if (host->race_car.sprays[0].effect != NULL)
+		object->race_car.sprays[0].effect = linked.race_car.sprays[0].effect;
+	if (host->race_car.sprays[1].kind_animations != NULL)
+		object->race_car.sprays[1].kind_animations = linked.race_car.sprays[1].kind_animations;
+	if (host->race_car.sprays[1].wheel_places != NULL)
+		object->race_car.sprays[1].wheel_places = linked.race_car.sprays[1].wheel_places;
+	if (host->race_car.sprays[1].effect != NULL)
+		object->race_car.sprays[1].effect = linked.race_car.sprays[1].effect;
 }
 
 /* an object's fields that hold a device's place, by its handler's family, through 'convert' (memory.DEVICE_FIELDS) */
@@ -1797,22 +1797,22 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_race_car:
 		if (slot == offsetof(struct object, race_car.record) / 4u)
 			host->race_car.record = ram_link(object->race_car.record);
-		if (slot == offsetof(struct object, race_car.driver_places) / 4u)
-			host->race_car.driver_places = rom_place(object->race_car.driver_places, 0u);
-		if (slot == offsetof(struct object, race_car.passenger_places) / 4u)
-			host->race_car.passenger_places = rom_place(object->race_car.passenger_places, 0u);
-		if (slot == offsetof(struct object, race_car.spray_2_animations) / 4u)
-			host->race_car.spray_2_animations = rom_place(object->race_car.spray_2_animations, 0u);
-		if (slot == offsetof(struct object, race_car.spray_2_places) / 4u)
-			host->race_car.spray_2_places = rom_place(object->race_car.spray_2_places, 0u);
-		if (slot == offsetof(struct object, race_car.spray_2_effect) / 4u)
-			host->race_car.spray_2_effect = ram_link(object->race_car.spray_2_effect);
-		if (slot == offsetof(struct object, race_car.spray_1_animations) / 4u)
-			host->race_car.spray_1_animations = rom_place(object->race_car.spray_1_animations, 0u);
-		if (slot == offsetof(struct object, race_car.spray_1_places) / 4u)
-			host->race_car.spray_1_places = rom_place(object->race_car.spray_1_places, 0u);
-		if (slot == offsetof(struct object, race_car.spray_1_effect) / 4u)
-			host->race_car.spray_1_effect = ram_link(object->race_car.spray_1_effect);
+		if (slot == offsetof(struct object, race_car.riders[0].seat_places) / 4u)
+			host->race_car.riders[0].seat_places = rom_place(object->race_car.riders[0].seat_places, 0u);
+		if (slot == offsetof(struct object, race_car.riders[1].seat_places) / 4u)
+			host->race_car.riders[1].seat_places = rom_place(object->race_car.riders[1].seat_places, 0u);
+		if (slot == offsetof(struct object, race_car.sprays[0].kind_animations) / 4u)
+			host->race_car.sprays[0].kind_animations = rom_place(object->race_car.sprays[0].kind_animations, 0u);
+		if (slot == offsetof(struct object, race_car.sprays[0].wheel_places) / 4u)
+			host->race_car.sprays[0].wheel_places = rom_place(object->race_car.sprays[0].wheel_places, 0u);
+		if (slot == offsetof(struct object, race_car.sprays[0].effect) / 4u)
+			host->race_car.sprays[0].effect = ram_link(object->race_car.sprays[0].effect);
+		if (slot == offsetof(struct object, race_car.sprays[1].kind_animations) / 4u)
+			host->race_car.sprays[1].kind_animations = rom_place(object->race_car.sprays[1].kind_animations, 0u);
+		if (slot == offsetof(struct object, race_car.sprays[1].wheel_places) / 4u)
+			host->race_car.sprays[1].wheel_places = rom_place(object->race_car.sprays[1].wheel_places, 0u);
+		if (slot == offsetof(struct object, race_car.sprays[1].effect) / 4u)
+			host->race_car.sprays[1].effect = ram_link(object->race_car.sprays[1].effect);
 		break;
 	case OBJECT_FAMILY_race_car_occupant:
 		if (slot == offsetof(struct object, race_car_occupant.car) / 4u)
@@ -2193,10 +2193,8 @@ struct race_car_rider_host *race_car_rider_host(const struct race_car_rider *vie
 	const struct object *object = object_containing(view);
 	union object_host *host = object_host(object);
 
-	if ((const void *)view == (const void *)&object->race_car.driver_places)
-		return &host->race_car.driver;
-	if ((const void *)view == (const void *)&object->race_car.passenger_places)
-		return &host->race_car.passenger;
+	if ((uintptr_t)view - (uintptr_t)object->race_car.riders < sizeof object->race_car.riders)
+		return &host->race_car.riders[view - object->race_car.riders];
 	host_outside(view);
 }
 
@@ -2206,10 +2204,8 @@ struct race_car_spray_host *race_car_spray_host(const struct race_car_spray *vie
 	const struct object *object = object_containing(view);
 	union object_host *host = object_host(object);
 
-	if ((const void *)view == (const void *)&object->race_car.spray_1_animations)
-		return &host->race_car.spray_1;
-	if ((const void *)view == (const void *)&object->race_car.spray_2_animations)
-		return &host->race_car.spray_2;
+	if ((uintptr_t)view - (uintptr_t)object->race_car.sprays < sizeof object->race_car.sprays)
+		return &host->race_car.sprays[view - object->race_car.sprays];
 	host_outside(view);
 }
 

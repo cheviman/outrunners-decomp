@@ -162,9 +162,6 @@ memory.ROM_FIELDS = frozenset(("object.automatic_panel.palette_list", "object.br
                                "object.palette_cycle.palette_list", "object.palette_fade.from",
                                "object.palette_fade.to", "object.road_tiles_change.data",
                                "object.traffic_spawner.list", "object.turntable_scenery.item_list",
-                               "object.race_car.driver_places", "object.race_car.passenger_places",
-                               "object.race_car.spray_1_animations", "object.race_car.spray_1_places",
-                               "object.race_car.spray_2_animations", "object.race_car.spray_2_places",
                                # (the views of race_car's: host_of(first_rider)->seat_places, memory.ROM_VIEWS)
                                "race_car_rider.seat_places", "race_car_spray.kind_animations",
                                "race_car_spray.wheel_places",
@@ -426,10 +423,9 @@ memory.ROM_FIELD_SYNCS = frozenset((("reserve_object_slot", "set_halfwords"), ("
 memory.ROM_SPARES = frozenset(("object_area.spare_object",))
 # the race car's rider and spray records, which race_car_draw and race_car_draw_spray point into the car with: the
 # place of each in race_car's fields
-memory.ROM_VIEWS = {"race_car_rider": {"driver": "object.race_car.driver_places",
-                                       "passenger": "object.race_car.passenger_places"},
-                    "race_car_spray": {"spray_2": "object.race_car.spray_2_animations",
-                                       "spray_1": "object.race_car.spray_1_animations"}}
+memory.ROM_VIEWS = {"race_car_rider": {"riders": "object.race_car.riders"},
+                    "race_car_spray": {"sprays": "object.race_car.sprays"}}
+memory.NESTED_ROM_VIEWS = True
 # the tables of links the C reads as arrays of pointers, which the loader makes (runtime/src/assets.c):
 # handling = car_handlings[model]; sprite_animations[animation]->frame_time
 memory.ROM_LINK_TABLES = frozenset(("advertise_sound_texts", "attract_car_names", "background_leaving_fades",
@@ -968,7 +964,7 @@ memory.STATE_LINKED_FIELD_INDEXES = True
 memory.STATE_UNREAD_TEMPS = True
 # step 7, ring, fourth round, group 1: links into the state kept as host pointers: the race record's wheel effect each
 # of the race car's sprays shows, in the family's fields and in the spray's view of them (memory.STATE_VIEW_LINKS)
-memory.RAM_FIELDS |= frozenset(("object.race_car.spray_2_effect", "object.race_car.spray_1_effect", "race_car_spray.effect"))
+memory.RAM_FIELDS |= frozenset(("race_car_spray.effect",))
 memory.STATE_VIEW_LINKS = True
 # (and the address of the race record's wheel effect, in the record's state, by its path: &record->state.wheel_effect_2)
 memory.STATE_NESTED_ELEMENTS = True

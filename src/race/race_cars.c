@@ -38,25 +38,25 @@ void race_cars_start(void)
 		object->race_car.model = model;
 		object->race_car.first_body_piece = race_car_first_body_pieces[model];
 		object->race_car.first_body_animation = race_car_first_body_animations[model];
-		object->race_car.driver_animation = race_car_driver_animations[model];
-		object->race_car.driver_palette = race_car_driver_palettes[model];
-		object->race_car.driver_frames = race_car_driver_frame_counts[model];
-		object->race_car.driver_gesture_mask = race_car_driver_gesture_masks[model];
-		object->race_car.passenger_animation = race_car_passenger_animations[model];
-		object->race_car.passenger_palette = race_car_passenger_palettes[model];
-		object->race_car.passenger_frames = race_car_passenger_frame_counts[model];
-		object->race_car.passenger_gesture_mask = race_car_passenger_gesture_masks[model];
+		object->race_car.riders[0].animation = race_car_driver_animations[model];
+		object->race_car.riders[0].palette = race_car_driver_palettes[model];
+		object->race_car.riders[0].frames = race_car_driver_frame_counts[model];
+		object->race_car.riders[0].gesture_mask = race_car_driver_gesture_masks[model];
+		object->race_car.riders[1].animation = race_car_passenger_animations[model];
+		object->race_car.riders[1].palette = race_car_passenger_palettes[model];
+		object->race_car.riders[1].frames = race_car_passenger_frame_counts[model];
+		object->race_car.riders[1].gesture_mask = race_car_passenger_gesture_masks[model];
 		rider_places = race_car_rider_places[model];
-		host_of(object)->race_car.driver_places = rider_places;
-		host_of(object)->race_car.passenger_places = rider_places + 1;
-		host_of(object)->race_car.spray_2_animations = race_car_spray_2_animations;
-		host_of(object)->race_car.spray_2_places = rider_places + 2;
-		host_of(object)->race_car.spray_2_effect = &record->state.wheel_effect_2;
-		object->race_car.spray_2_side = 2u;
-		host_of(object)->race_car.spray_1_animations = race_car_spray_1_animations;
-		host_of(object)->race_car.spray_1_places = rider_places + 3;
-		host_of(object)->race_car.spray_1_effect = &record->state.wheel_effect_1;
-		object->race_car.spray_1_side = 1u;
+		host_of(object)->race_car.riders[0].seat_places = rider_places;
+		host_of(object)->race_car.riders[1].seat_places = rider_places + 1;
+		host_of(object)->race_car.sprays[0].kind_animations = race_car_spray_2_animations;
+		host_of(object)->race_car.sprays[0].wheel_places = rider_places + 2;
+		host_of(object)->race_car.sprays[0].effect = &record->state.wheel_effect_2;
+		object->race_car.sprays[0].side = 2u;
+		host_of(object)->race_car.sprays[1].kind_animations = race_car_spray_1_animations;
+		host_of(object)->race_car.sprays[1].wheel_places = rider_places + 3;
+		host_of(object)->race_car.sprays[1].effect = &record->state.wheel_effect_1;
+		object->race_car.sprays[1].side = 1u;
 		car_number = record->car_number;
 		object->race_car.tag_animation = race_car_tag_animations[car_number];
 		object->race_car.tag_palette = race_car_tag_palettes[model];
@@ -217,8 +217,8 @@ void race_car_draw(void)
 		if (race_car_body_wheel_kinds[body_animation] != 0u)
 		{
 			player_car->crash_body_shown = 0u;
-			first_rider = pointer_to(address_of(current_object) + 0x90u);
-			second_rider = pointer_to(address_of(current_object) + 0xA0u);
+			first_rider = &current_object->race_car.riders[0];
+			second_rider = &current_object->race_car.riders[1];
 			if ((current_object->race_car.model != 6u || race_car_body_wheel_kinds[body_animation] == 2u) && (body_attributes & 0x40u) == 0u)
 			{
 				swapped_rider = address_of(second_rider);
