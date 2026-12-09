@@ -1031,3 +1031,10 @@ memory.ARRAY_NAMES |= {"registers"}
 memory.BOARD_BYTE_STORES = True
 memory.BOARD_INDEXED_VALUES = True
 memory.BOARD_SLICE_MOVES = True
+# step 7, ring (fifth round, item 4): what the screen's car hit (player_car hit_other), the low half of the hit
+# object's address in the car's own page after a hit of kind 1, the other car's player after one of kind 2: the object
+# a pointer of the host part's, the player the bytes' number by a name of its own (hit_player)
+memory.STATE_LOW_LINKS |= {"object.player_car.hit_other"}
+memory.RAM_FIELDS |= {"object.player_car.hit_other"}
+memory.ROM_MIXED["object.player_car.hit_other"] = "hit_player"
+memory.STATE_LOW_MIXED = True

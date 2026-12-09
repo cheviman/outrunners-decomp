@@ -1955,7 +1955,11 @@ struct object
 			uint8_t frame_time;
 			int8_t frame_countdown;
 			uint8_t pad_43[0x25];
-			uint16_t hit_other;
+			union
+			{
+				uint16_t hit_other;
+				uint16_t hit_player;
+			};
 			uint8_t pad_6A[0x4];
 			uint8_t hit_kind;
 			uint8_t hit_guard;
@@ -5700,6 +5704,11 @@ union object_host
 		const void *unused_0[0x5];
 		struct object *number;
 	} place_count;
+	struct
+	{
+		const void *unused_0[0x1A];
+		struct object *hit_other;
+	} player_car;
 	struct
 	{
 		const void *unused_0[0x5];

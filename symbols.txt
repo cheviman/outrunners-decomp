@@ -1938,7 +1938,7 @@ scoped object player_car 2C speed u16
 scoped object player_car 2E sideways_speed s16
 scoped object player_car 41 frame_time u8
 scoped object player_car 42 frame_countdown s8
-scoped object player_car 68 hit_other u16
+scoped object player_car 68 hit_other u16 object   # what the car hit: the low half of the object's address (hit_kind 1), or the other car's player (hit_kind 2: hit_player, memory.ROM_MIXED)
 scoped object player_car 6E hit_kind u8
 scoped object player_car 6F hit_guard u8
 scoped object player_car 8E heading u16

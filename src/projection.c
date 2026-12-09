@@ -442,6 +442,7 @@ enum object_family
 	OBJECT_FAMILY_palette_cycle,
 	OBJECT_FAMILY_palette_fade,
 	OBJECT_FAMILY_place_count,
+	OBJECT_FAMILY_player_car,
 	OBJECT_FAMILY_pulled_vehicle,
 	OBJECT_FAMILY_race_background,
 	OBJECT_FAMILY_race_background_fade_watch,
@@ -548,6 +549,7 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_entry_countdown_start] = OBJECT_FAMILY_entry_countdown,
 	[FUNCTION_entry_countdown_count] = OBJECT_FAMILY_entry_countdown,
 	[FUNCTION_entry_countdown_done] = OBJECT_FAMILY_entry_countdown,
+	[FUNCTION_player_car_update] = OBJECT_FAMILY_player_car,
 	[FUNCTION_race_car_draw] = OBJECT_FAMILY_race_car,
 	[FUNCTION_shift_up_hint_update] = OBJECT_FAMILY_shift_up_hint,
 	[FUNCTION_place_count_update] = OBJECT_FAMILY_place_count,
@@ -687,6 +689,23 @@ static void *board_array_link(uint32_t address, void *array, size_t bytes)
 	const uint32_t offset = address - address_of(array);
 
 	return address != 0u && offset < bytes ? (uint8_t *)array + offset : NULL;
+}
+
+/* the object of the state's that starts at 'address', or none (a field that holds the low half
+   of an object's address or a number, memory.STATE_LOW_MIXED) */
+static struct object *object_starting(uint32_t address)
+{
+	const uintptr_t at = (uintptr_t)ram_link(address);
+
+	if (at == (uintptr_t)&game->object_area_1.spare_object)
+		return (struct object *)at;
+	if (at - (uintptr_t)game->object_area_1.objects < sizeof game->object_area_1.objects && (at - (uintptr_t)game->object_area_1.objects) % sizeof (struct object) == 0u)
+		return (struct object *)at;
+	if (at == (uintptr_t)&game->object_area_2.spare_object)
+		return (struct object *)at;
+	if (at - (uintptr_t)game->object_area_2.objects < sizeof game->object_area_2.objects && (at - (uintptr_t)game->object_area_2.objects) % sizeof (struct object) == 0u)
+		return (struct object *)at;
+	return NULL;
 }
 
 /* the link of a slot that holds links to two kinds (memory.ROM_ALIASES), by the kind of the moment:
@@ -838,6 +857,10 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_place_count:
 		object->place_count.number = ram_link_address(host->place_count.number, object->place_count.number);
+		break;
+	case OBJECT_FAMILY_player_car:
+		if (host->player_car.hit_other != NULL)
+			object->player_car.hit_other = LOW_LINK(host->player_car.hit_other);
 		break;
 	case OBJECT_FAMILY_pulled_vehicle:
 		object->pulled_vehicle.leader = ram_link_address(host->pulled_vehicle.leader, object->pulled_vehicle.leader);
@@ -1208,6 +1231,9 @@ static void object_unproject(const struct object *object, union object_host *hos
 	case OBJECT_FAMILY_place_count:
 		host->place_count.number = ram_link(object->place_count.number);
 		break;
+	case OBJECT_FAMILY_player_car:
+		host->player_car.hit_other = object_starting((address_of(object) & 0xFFFF0000u) | object->player_car.hit_other);
+		break;
 	case OBJECT_FAMILY_pulled_vehicle:
 		host->pulled_vehicle.leader = ram_link(object->pulled_vehicle.leader);
 		host->pulled_vehicle.record = rom_view_link(ROM_RECORD_traffic_record, object->pulled_vehicle.record, 0u);
@@ -1482,6 +1508,8 @@ static void spare_object_project(struct object *object, const union object_host 
 		object->road_surface.line_select_table = linked.road_surface.line_select_table;
 	if (host->flashing_scenery.hit_box != NULL)
 		object->flashing_scenery.hit_box = linked.flashing_scenery.hit_box;
+	if (host->player_car.hit_other != NULL)
+		object->player_car.hit_other = linked.player_car.hit_other;
 	if (host->road_surface.skipped_scroll_place != NULL)
 		object->road_surface.skipped_scroll_place = linked.road_surface.skipped_scroll_place;
 	if (host->backdrop.data != NULL)
@@ -1761,6 +1789,10 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_place_count:
 		if (slot == offsetof(struct object, place_count.number) / 4u)
 			host->place_count.number = ram_link(object->place_count.number);
+		break;
+	case OBJECT_FAMILY_player_car:
+		if (slot == offsetof(struct object, player_car.hit_other) / 4u)
+			host->player_car.hit_other = object_starting((address_of(object) & 0xFFFF0000u) | object->player_car.hit_other);
 		break;
 	case OBJECT_FAMILY_pulled_vehicle:
 		if (slot == offsetof(struct object, pulled_vehicle.leader) / 4u)
