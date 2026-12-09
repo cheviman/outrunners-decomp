@@ -54,11 +54,13 @@ void name_entry_update(void)
 {
 	uint8_t letter_index = 0, steps = 0;
 	uint16_t new_angle = 0;
-	uint32_t player_time = 0, text_record = 0;
+	uint32_t player_time = 0;
 	const struct background_setup *background_setup = NULL;
+	struct name_text *name_record = NULL;
 	struct object *object = NULL, *text_field = NULL;
 	const uint32_t *handler_list = NULL;
 	const struct palette_fade_list *palette_fades = NULL;
+	struct time_text *time_record = NULL;
 	uint8_t letters_left = 0;
 	uint16_t spin_frames = 0;
 
@@ -130,10 +132,10 @@ void name_entry_update(void)
 		name_entry_store_record();
 		return;
 	case 4:
-		text_record = address_of(current_object) + 0xA4u;
-		draw_text(pointer_to(text_record));
-		text_record = address_of(current_object) + 0x9Au;
-		draw_text(pointer_to(text_record));
+		time_record = &current_object->name_entry.time;
+		draw_text((const struct sprite_text_record *)time_record);
+		name_record = &current_object->name_entry.name;
+		draw_text((const struct sprite_text_record *)name_record);
 		return;
 	}
 	steps = (uint8_t)current_object->name_entry.turn_steps;
@@ -430,8 +432,9 @@ void name_entry_finish(uint32_t name_place)
    state 4; every frame it draws the time and the name (draw_text). */
 void name_entry_store_record(void)
 {
-	uint32_t text_record = 0;
+	struct name_text *name_record = NULL;
 	struct race *race = NULL;
+	struct time_text *time_record = NULL;
 	uint16_t timer = 0;
 
 	timer = current_object->name_entry.timer;
@@ -449,26 +452,28 @@ void name_entry_store_record(void)
 		race->record_course = screen->built_stage - 0x15u;
 		current_object->state++;
 	}
-	text_record = address_of(current_object) + 0xA4u;
-	draw_text(pointer_to(text_record));
-	text_record = address_of(current_object) + 0x9Au;
-	draw_text(pointer_to(text_record));
+	time_record = &current_object->name_entry.time;
+	draw_text((const struct sprite_text_record *)time_record);
+	name_record = &current_object->name_entry.name;
+	draw_text((const struct sprite_text_record *)name_record);
 }
 
 /* The seconds left as the countdown number (timer frames / 30 in BCD, time_digits_draw), then the time
    and the name (draw_text): each frame of states 1 and 2. */
 void name_entry_draw_time(void)
 {
-	uint32_t remaining_time = 0, text_record = 0;
+	uint32_t remaining_time = 0;
+	struct name_text *name_record = NULL;
+	struct time_text *time_record = NULL;
 
 	remaining_time = current_object->name_entry.timer;
 	remaining_time = remaining_time / 0x1Eu;
 	remaining_time = binary_to_bcd(remaining_time);
 	time_digits_draw(remaining_time);
-	text_record = address_of(current_object) + 0xA4u;
-	draw_text(pointer_to(text_record));
-	text_record = address_of(current_object) + 0x9Au;
-	draw_text(pointer_to(text_record));
+	time_record = &current_object->name_entry.time;
+	draw_text((const struct sprite_text_record *)time_record);
+	name_record = &current_object->name_entry.name;
+	draw_text((const struct sprite_text_record *)name_record);
 }
 
 /* A letter on the name entry's drum (font 2DE; index 0-31: A-Z ! ? . and the right arrow, the left arrow

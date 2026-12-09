@@ -1368,7 +1368,7 @@ scoped object palette_cycle 16 step_countdown u16
 scoped object palette_cycle 38 palette_list u32 palette_cycle_step
 scoped object palette_cycle 80 data u32 palette_cycle_record
 scoped object sunset_fade 10 count u32
-scoped object sunset_fade 18 fades u32 object
+scoped object sunset_fade 18 fades u32[8] object   # the fades it starts, by their place in its fade list (sunset_fade_start); a ninth over fade_list (Hawaii's sunset: memory.STATE_LINK_ARRAYS)
 scoped object sunset_fade 38 fade_list u32 palette_fade_list
 scoped object sunset_fade 80 data u32 sunset_fade_record
 scoped object backdrop 0D leaving u8
@@ -3118,7 +3118,7 @@ scoped object race_background_upper_animation 12 step u8
 scoped object race_background_upper_animation 20 page_word_address u32 tilemap_pages
 scoped object race_background_fade_watch 10 count u32
 scoped object race_background_fade_watch 14 background u32 object
-scoped object race_background_fade_watch 80 fades u32 object
+scoped object race_background_fade_watch 80 fades u32[A] object   # the fades it keeps, by their place in the list (background_palette_fades' lists: 10 at most)
 scoped object palette_fade 10 delay u8
 scoped object palette_fade 12 period u8
 scoped object palette_fade 13 colours_left u8
@@ -4805,7 +4805,8 @@ local course_record_beaten 001E8F R0 course_number
 local course_record_beaten 001E94 R0 course_number
 # the name entry
 local name_entry_update 001F15 R19 palette_fades
-local name_entry_update 0021EE,0021F9 R19 text_record
+local name_entry_update 0021EE R19 time_record time_text   # the entry's time (+A4), drawn with draw_text
+local name_entry_update 0021F9 R19 name_record name_text   # and the name (+9A)
 local name_entry_update 001F28 R10 handler_list
 local name_entry_finish 00216C,002175 R10 rejected_name
 local name_entry_update 001F33,001F48 R0 letter_index
@@ -5595,7 +5596,7 @@ local lap_timer_update 00C4D3,00C4E0,00C4FC,00C50A R0 lap_time
 local lap_timer_update 00C527,00C52B,00C52E,00C531 R0 checkpoint_signal
 local lap_timer_update 00C4C0,00C4EA,00C4F6 R1 checkpoints
 local lap_timer_update 00C4B8 R10 time_text object_text_characters
-local lap_timer_update 00C4B3,00C541 R19 text
+local lap_timer_update 00C4B3,00C541 R19 text time_text   # the object's own record (+80), drawn with draw_text
 local lap_timer_update 00C45C R9 animation
 local stage_indicator_start 00C553 R9 animation
 local stage_indicator_draw 00C585,00C596 R0 stage_level
@@ -5631,7 +5632,7 @@ local goal_update 00C95F,00C992 R0 sound_code
 local goal_update 00C94F,00C955 R0 dj_message
 local goal_update 00C987 R10 song_title
 local goal_update 00C9D6 R19 text
-local goal_update 00C9E1 R19 time_text   # the object's own record (+80)
+local goal_update 00C9E1 R19 time_text time_text   # the object's own record (+80)
 local goal_update 00C907 R9 animation
 local goal_update 00C982 t2 show_timer
 local goal_update 00C9C0 t2 title_timer

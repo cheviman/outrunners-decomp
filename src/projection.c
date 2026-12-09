@@ -767,6 +767,8 @@ static void object_project(struct object *object, const union object_host *host)
 	case OBJECT_FAMILY_car_select_entries:
 		object->car_select_entries.car_select = ram_link_address(host->car_select_entries.car_select, object->car_select_entries.car_select);
 		object->car_select_entries.race_order = ram_link_address(host->car_select_entries.race_order, object->car_select_entries.race_order);
+		for (size_t index = 0; index < 0x8; index++)
+			object->car_select_entries.car_flags[index] = ram_link_address(host->car_select_entries.car_flags[index], object->car_select_entries.car_flags[index]);
 		break;
 	case OBJECT_FAMILY_checkpoint_board:
 		object->checkpoint_board.passing_order = ram_link_address(host->checkpoint_board.passing_order, object->checkpoint_board.passing_order);
@@ -851,6 +853,8 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_race_background_fade_watch:
 		object->race_background_fade_watch.background = ram_link_address(host->race_background_fade_watch.background, object->race_background_fade_watch.background);
+		for (size_t index = 0; index < 0xA && index < object->race_background_fade_watch.count; index++)
+			object->race_background_fade_watch.fades[index] = ram_link_address(host->race_background_fade_watch.fades[index], object->race_background_fade_watch.fades[index]);
 		break;
 	case OBJECT_FAMILY_race_background_lower_animation:
 		object->race_background_lower_animation.page_word_address = ram_link_address(host->race_background_lower_animation.page_word_address, object->race_background_lower_animation.page_word_address);
@@ -1001,6 +1005,10 @@ static void object_project(struct object *object, const union object_host *host)
 		break;
 	case OBJECT_FAMILY_sunset_fade:
 		object->sunset_fade.data = rom_address(host->sunset_fade.data, 0u);
+		for (size_t index = 0; index < 0x8 && index < object->sunset_fade.count; index++)
+			object->sunset_fade.fades[index] = ram_link_address(host->sunset_fade.fades[index], object->sunset_fade.fades[index]);
+		if (object->handler == FUNCTION_sunset_fade_wait && object->sunset_fade.count > 0x8u)
+			object->sunset_fade.fade_list = ram_link_address(host->sunset_fade.fades[0x8], object->sunset_fade.fade_list);
 		break;
 	case OBJECT_FAMILY_swooping_helicopter:
 		object->swooping_helicopter.record = rom_address(host->swooping_helicopter.record, 0u);
@@ -1074,6 +1082,7 @@ static void object_project(struct object *object, const union object_host *host)
 static void object_unproject(const struct object *object, union object_host *host)
 {
 	memset(host, 0, sizeof *host);
+	host->previous_place = ram_link(object->previous_place);
 	switch (object_family(object))
 	{
 	case OBJECT_FAMILY_aurora:
@@ -1129,6 +1138,8 @@ static void object_unproject(const struct object *object, union object_host *hos
 	case OBJECT_FAMILY_car_select_entries:
 		host->car_select_entries.car_select = ram_link(object->car_select_entries.car_select);
 		host->car_select_entries.race_order = ram_link(object->car_select_entries.race_order);
+		for (size_t index = 0; index < 0x8; index++)
+			host->car_select_entries.car_flags[index] = ram_link(object->car_select_entries.car_flags[index]);
 		break;
 	case OBJECT_FAMILY_checkpoint_board:
 		host->checkpoint_board.passing_order = ram_link(object->checkpoint_board.passing_order);
@@ -1215,6 +1226,8 @@ static void object_unproject(const struct object *object, union object_host *hos
 		break;
 	case OBJECT_FAMILY_race_background_fade_watch:
 		host->race_background_fade_watch.background = ram_link(object->race_background_fade_watch.background);
+		for (size_t index = 0; index < 0xA && index < object->race_background_fade_watch.count; index++)
+			host->race_background_fade_watch.fades[index] = ram_link(object->race_background_fade_watch.fades[index]);
 		break;
 	case OBJECT_FAMILY_race_background_lower_animation:
 		host->race_background_lower_animation.page_word_address = ram_link(object->race_background_lower_animation.page_word_address);
@@ -1366,8 +1379,13 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->step_palette.palette_list = rom_place(object->step_palette.palette_list, 0u);
 		break;
 	case OBJECT_FAMILY_sunset_fade:
-		host->sunset_fade.fade_list = rom_view_link(ROM_RECORD_palette_fade_list, object->sunset_fade.fade_list, 0u);
+		if (object->handler == FUNCTION_sunset_fade_wait && object->sunset_fade.count > 0x8u)
+			host->sunset_fade.fades[0x8] = ram_link(object->sunset_fade.fade_list);
+		else
+			host->sunset_fade.fade_list = rom_view_link(ROM_RECORD_palette_fade_list, object->sunset_fade.fade_list, 0u);
 		host->sunset_fade.data = rom_view_link(ROM_RECORD_sunset_fade_record, object->sunset_fade.data, 0u);
+		for (size_t index = 0; index < 0x8 && index < object->sunset_fade.count; index++)
+			host->sunset_fade.fades[index] = ram_link(object->sunset_fade.fades[index]);
 		break;
 	case OBJECT_FAMILY_swooping_helicopter:
 		host->swooping_helicopter.record = rom_place(object->swooping_helicopter.record, 0u);
@@ -1558,6 +1576,8 @@ void object_sync_field(const struct object *object, const void *place)
 	union object_host *host = object_host(object);
 	const size_t slot = (size_t)((const uint8_t *)place - (const uint8_t *)object) / 4u;
 
+	if (slot == offsetof(struct object, previous_place) / 4u)
+		host->previous_place = ram_link(object->previous_place);
 	if (object == &game->object_area_1.spare_object || object == &game->object_area_2.spare_object)
 		return;    /* (a spare object's slots are only the links stored there) */
 	switch (object_family(object))
@@ -1638,6 +1658,8 @@ void object_sync_field(const struct object *object, const void *place)
 			host->car_select_entries.car_select = ram_link(object->car_select_entries.car_select);
 		if (slot == offsetof(struct object, car_select_entries.race_order) / 4u)
 			host->car_select_entries.race_order = ram_link(object->car_select_entries.race_order);
+		if (slot - offsetof(struct object, car_select_entries.car_flags) / 4u < 0x8u)
+			host->car_select_entries.car_flags[slot - offsetof(struct object, car_select_entries.car_flags) / 4u] = ram_link(object->car_select_entries.car_flags[slot - offsetof(struct object, car_select_entries.car_flags) / 4u]);
 		break;
 	case OBJECT_FAMILY_checkpoint_board:
 		if (slot == offsetof(struct object, checkpoint_board.passing_order) / 4u)
@@ -1765,6 +1787,8 @@ void object_sync_field(const struct object *object, const void *place)
 	case OBJECT_FAMILY_race_background_fade_watch:
 		if (slot == offsetof(struct object, race_background_fade_watch.background) / 4u)
 			host->race_background_fade_watch.background = ram_link(object->race_background_fade_watch.background);
+		if (slot - offsetof(struct object, race_background_fade_watch.fades) / 4u < 0xAu)
+			host->race_background_fade_watch.fades[slot - offsetof(struct object, race_background_fade_watch.fades) / 4u] = ram_link(object->race_background_fade_watch.fades[slot - offsetof(struct object, race_background_fade_watch.fades) / 4u]);
 		break;
 	case OBJECT_FAMILY_race_background_lower_animation:
 		if (slot == offsetof(struct object, race_background_lower_animation.page_word_address) / 4u)
@@ -1995,9 +2019,16 @@ void object_sync_field(const struct object *object, const void *place)
 		break;
 	case OBJECT_FAMILY_sunset_fade:
 		if (slot == offsetof(struct object, sunset_fade.fade_list) / 4u)
-			host->sunset_fade.fade_list = rom_view_link(ROM_RECORD_palette_fade_list, object->sunset_fade.fade_list, 0u);
+		{
+			if (object->handler == FUNCTION_sunset_fade_wait && object->sunset_fade.count > 0x8u)
+				host->sunset_fade.fades[0x8] = ram_link(object->sunset_fade.fade_list);
+			else
+				host->sunset_fade.fade_list = rom_view_link(ROM_RECORD_palette_fade_list, object->sunset_fade.fade_list, 0u);
+		}
 		if (slot == offsetof(struct object, sunset_fade.data) / 4u)
 			host->sunset_fade.data = rom_view_link(ROM_RECORD_sunset_fade_record, object->sunset_fade.data, 0u);
+		if (slot - offsetof(struct object, sunset_fade.fades) / 4u < 0x8u)
+			host->sunset_fade.fades[slot - offsetof(struct object, sunset_fade.fades) / 4u] = ram_link(object->sunset_fade.fades[slot - offsetof(struct object, sunset_fade.fades) / 4u]);
 		break;
 	case OBJECT_FAMILY_swooping_helicopter:
 		if (slot == offsetof(struct object, swooping_helicopter.record) / 4u)
@@ -2106,6 +2137,15 @@ void host_set_parent(struct object *object, const void *parent)
 {
 	object->parent = ram_link_address(parent, 0u);
 	object_sync_field(object, &object->parent);
+}
+
+/* a link into the state (the pointer the C keeps) into an object's previous_place, which every family
+   has: the address the original holds into the bytes, and the slot of the object's live family
+   from them (object_sync_field) */
+void host_set_previous_place(struct object *object, const void *previous_place)
+{
+	object->previous_place = ram_link_address(previous_place, 0u);
+	object_sync_field(object, &object->previous_place);
 }
 
 /* the link 'address' a record of the program's data gives an object to start with at 'place', as the

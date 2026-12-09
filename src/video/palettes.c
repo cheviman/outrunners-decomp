@@ -350,8 +350,8 @@ void race_background_fade_palettes(const struct palette_fade_list *fade_list)
 {
 	uint8_t blocks = 0, period = 0;
 	uint16_t palette_offset = 0;
-	uint32_t fade_object = 0, fades_left = 0;
-	uint32_t *fade_slot = NULL;
+	uint32_t fades_left = 0;
+	struct object **fade_slot = NULL;
 	struct object *object = NULL;
 	const uint16_t *from = NULL, *to = NULL;
 	const struct palette_fade_entry *fade = NULL;
@@ -369,7 +369,7 @@ void race_background_fade_palettes(const struct palette_fade_list *fade_list)
 	object->handler = FUNCTION_race_background_fade_watch_update;
 	host_of(object)->race_background_fade_watch.background = current_object;
 	object->race_background_fade_watch.count = fades_left;
-	fade_slot = &object->race_background_fade_watch.fades;
+	fade_slot = &host_of(object)->race_background_fade_watch.fades[0];
 	do
 	{
 		from = fade->from;
@@ -378,8 +378,7 @@ void race_background_fade_palettes(const struct palette_fade_list *fade_list)
 		blocks = fade->blocks;
 		period = fade->period;
 		fade++;
-		fade_object = address_of(start_palette_fade(blocks, period, from, to, palette_offset));
-		fade_slot[0] = fade_object;
+		fade_slot[0] = start_palette_fade(blocks, period, from, to, palette_offset);
 		fades_left--;
 		fade_slot++;
 	} while (fades_left != 0u);
@@ -392,22 +391,22 @@ void race_background_fade_watch_update(void)
 {
 	uint8_t all_flags = 0, fade_flags = 0;
 	uint32_t fades_left = 0;
-	uint32_t *fade_slot = NULL;
+	struct object **fade_slot = NULL;
 	struct object *fade = NULL;
 
 	all_flags = 0u;
-	fade_slot = &current_object->race_background_fade_watch.fades;
+	fade_slot = &host_of(current_object)->race_background_fade_watch.fades[0];
 	fades_left = current_object->race_background_fade_watch.count;
 	do
 	{
-		fade = pointer_to(fade_slot[0]);
+		fade = fade_slot[0];
 		fade_slot++;
 		if (fade != NULL)
 		{
 			fade_flags = (uint8_t)(fade->flags | ((uint32_t)fade->flags_high << 8u) | ((uint32_t)fade->flags_upper << 16u));
 			all_flags |= fade_flags;
 			if ((fade_flags & 1u) == 0u)
-				fade_slot[-1] = 0u;
+				fade_slot[-1] = NULL;
 		}
 		fades_left--;
 	} while (fades_left != 0u);
