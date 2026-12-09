@@ -1023,3 +1023,21 @@ memory.ROM_FOLLOWING["test_mode_text_line.characters"] = "test_mode_text_charact
 # through the member (memory.CLOSED_RECORD_NEXTS, CLOSED_RECORD_WALKS)
 memory.CLOSED_RECORD_NEXTS = {"test_mode_text_line": "next"}
 memory.CLOSED_RECORD_WALKS = {"test_mode_draw_texts": "test_mode_text_line"}
+# step 7, context (fifth round): the test mode's routines (test_mode_frame's call through test_mode_routine) leave
+# nothing of R12 that anything reads (not R14: once the test mode ends, main runs the object handlers again and the
+# scenery's road_row_draw and road_surface_update read R14 where they start), and an interrupt neither takes R12 or R14
+# nor leaves them (int_vector_40 puts R12 back; no handler reads either where it starts): only the object handlers'
+# ends hand R12 on (race_cars_start and fork_branch_draw read its high half), so the test mode's draws hand their
+# values back as values of their own, not through r12
+memory.SCRATCH_SLOT_ENDS = {"test_mode_frame": (12,)}
+memory.SCRATCH_QUIET_INTERRUPTS = frozenset((12, 14))
+# step 7, context (fifth round): the sound program's one read of the Z80's bus is read_table_word's, which nothing calls
+# (every call reads its table by name in the caller: SOUND_TABLE_READERS): the noise report takes it as written
+# (noise_report.SOUND_BUS_ROUTINES, refused once something calls it)
+SOUND_BUS_ROUTINES = {"read_table_word": "nothing calls it (SOUND_TABLE_READERS reads each table by name in its "
+                                         "caller); it reads the table by its address, as the original does"}
+# step 7, context (fifth round): partial_writes counts too a register's two halves the C keeps as one value (two
+# variables joined, lo | (uint32_t)hi << 16, and a value's halves swapped in place, the rot #16), what
+# memory.REGISTER_HALVES leaves where a split register is handed on whole and what no split took
+# (noise_report.PARTIAL_WRITE_HALVES)
+PARTIAL_WRITE_HALVES = True

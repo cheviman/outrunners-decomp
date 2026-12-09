@@ -163,10 +163,10 @@ void count_eeprom_write(void)
 void eeprom_lock(void)
 {
 	uint8_t command = 0;
-	uint32_t lines = 0, lines_port = 0;
+	uint32_t ignored = 0, lines = 0, lines_port = 0;
 
 	command = 0u;
-	eeprom_begin(&lines, &r12, &lines_port);
+	eeprom_begin(&lines, &ignored, &lines_port);
 	eeprom_send_command((uint8_t)lines, command, lines_port);
 	interrupts_on();
 }

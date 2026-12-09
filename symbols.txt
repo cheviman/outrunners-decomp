@@ -51,12 +51,15 @@ comment reset The V70's reset vector, at the top of the program's address space:
 # (a handler what the one before it left: race_cars_start the page in R12's high half, the road rows' and
 # the scenery's drawing the height of the last size step in R14), and keep their register names. What the next
 # function, an interrupt or the code after a call through a slot reads of them is R12's high half and all of R14:
-# proved, the least masks that hold (memory.SCRATCH_MASKS_PROVED). In a function that leaves them to the next, a
-# value that goes nowhere else (one a call hands back for the next call, or that nothing reads) is a local of its
-# own (memory.SCRATCH_HANDED: player_car_move's next_segment), and so is R12's low half written apart from its high
-# half (memory.SCRATCH_LOW_PARTS: credit_display_update's tens); the global is what carries a value from one
-# function to another the C does not pass it to. R26, R27 and R28 are not: every
-# function sets them before it reads them (tools/game_profile.py)
+# proved, the least masks that hold (memory.SCRATCH_MASKS_PROVED). But the test mode's routines leave nothing of
+# R12 that anything reads (nothing of it is live after test_mode_frame's call through test_mode_routine: R14 is, the
+# game's object handlers may read it once the test mode ends), and an interrupt neither reads nor leaves either
+# (int_vector_40 puts R12 back): memory.SCRATCH_SLOT_ENDS, SCRATCH_QUIET_INTERRUPTS, proved where they are taken.
+# In a function that leaves them to the next, a value that goes nowhere else (one a call hands back for the next
+# call, or that nothing reads) is a local of its own (memory.SCRATCH_HANDED: player_car_move's next_segment), and
+# so is R12's low half written apart from its high half (memory.SCRATCH_LOW_PARTS: credit_display_update's tens);
+# the global is what carries a value from one function to another the C does not pass it to. R26, R27 and R28
+# are not: every function sets them before it reads them (tools/game_profile.py)
 register R20  current_object     # the object the object loop (011CC0) runs: set before it calls the handler at field 4
 register R23  player_car         # the screen's car: the object at 1000[R25] (209000 or 219000)
 register R25  screen             # the block of the screen the task runs: 208000 for screen 1 (the second task), 218000 for screen 2 (the boot task)
@@ -4197,6 +4200,7 @@ field time_digit_step 04 cell_step u32
 01E970  table  time_digit_steps  time_digit_step
 local test_mode_bookkeeping_draw_histogram 01E942 r13 digit_step time_digit_step
 local test_mode_bookkeeping_draw_histogram 01E94A,01E956 r13 digit_step
+local test_mode_bookkeeping_draw_histogram 01E897,01E8CE r12 stage_row
 01EEAE  table  backup_data_clear_cursor_cells  u16   # by test_mode_page_cursor (01EDE1, 01EE10): YES F51A, NO F61A
 01EEB0  table  backup_data_clear_no_cell  u16        # backup_data_clear_cursor_cells[1], where test_mode_backup_data_clear_start starts the cursor
 # SELECT BY SERVICE BUTTON AND PUSH TEST BUTTON, a text record of test_mode_draw_texts' (its cell, then

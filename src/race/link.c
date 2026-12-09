@@ -1047,7 +1047,7 @@ void link_take_master_settings(void)
 	move_halfwords(address_of(&shared->bookkeeping[bookkeeping_course_records]), address_of(&game->race_copies[0].state), 0x1Eu);
 	bookkeeping_update_checksum((uint16_t)players_left);
 	move_halfwords(address_of(&shared->bookkeeping[bookkeeping_backup_course_records]), address_of(&game->race_copies[0].state), 0x1Eu);
-	r12 = load_course_records();
+	load_course_records();
 	race = &game->race_copies[0];
 	coins_changed = 0u;
 	if (game->eeprom.settings.coin_setting != game->race_copies[0].master_coin_setting || game->eeprom.settings.coins_per_credit != race->master_coins_per_credit || game->eeprom.settings.first_chute_multiplier != race->master_first_chute_multiplier || game->eeprom.settings.bonus_adder != race->master_bonus_adder || game->eeprom.settings.free_play != race->master_free_play)
@@ -1059,7 +1059,7 @@ void link_take_master_settings(void)
 		game->eeprom.settings.bonus_adder = race->master_bonus_adder;
 		game->eeprom.settings.free_play = race->master_free_play;
 		init_coins();
-		r12 = address_of(bookkeeping_clear_credits());
+		bookkeeping_clear_credits();
 	}
 	if (game->eeprom.settings.advertise_sound == race->master_advertise_sound && game->eeprom.settings.steering_wheel_reaction == race->master_steering_wheel_reaction && game->eeprom.settings.game_difficulty == race->master_game_difficulty && ((uint8_t)game->eeprom.settings.time_difficulty[0] | ((uint32_t)(uint8_t)game->eeprom.settings.time_difficulty[1] << 8u)) == ((uint8_t)race->master_time_difficulty[0] | ((uint32_t)(uint8_t)race->master_time_difficulty[1] << 8u)) && ((uint8_t)game->eeprom.settings.time_difficulty[2] | ((uint32_t)(uint8_t)game->eeprom.settings.time_difficulty[3] << 8u) | ((uint32_t)(uint8_t)game->eeprom.settings.time_difficulty[4] << 16u) | ((uint32_t)(uint8_t)game->eeprom.settings.time_difficulty[5] << 24u)) == ((uint8_t)race->master_time_difficulty[2] | ((uint32_t)(uint8_t)race->master_time_difficulty[3] << 8u) | ((uint32_t)(uint8_t)race->master_time_difficulty[4] << 16u) | ((uint32_t)(uint8_t)race->master_time_difficulty[5] << 24u)) && coins_changed == 0u)
 		return;

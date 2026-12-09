@@ -29,10 +29,8 @@ void int_vector_40(void)
 	uint8_t tile_bank_bits = 0;
 	uint8_t *screen_vblank_counter = NULL;
 	struct screen *saved_screen = NULL, *saved_screen_2 = NULL;
-	uint32_t saved_r12 = 0;
 
 	saved_screen = screen;
-	saved_r12 = r12;
 	world->vblank_counter++;
 	world->vblanks_since_start++;
 	device_write16(IRQ_TIMER_0, vblank_timer_period);
@@ -91,7 +89,6 @@ void int_vector_40(void)
 		swap_tasks();
 	screen_vblank_counter = pointer_to(screen_vblank_counters[screen->index]);
 	screen_vblank_counter[0]++;
-	r12 = saved_r12;
 	screen = saved_screen;
 	device_write8(IRQ_ACKNOWLEDGE, 0xFEu);
 }

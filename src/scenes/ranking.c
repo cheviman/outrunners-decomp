@@ -15,7 +15,7 @@
    letters, the time in hundredths) from the backup RAM (701F32); a course without one there (its first
    byte negative) gets its default from default_course_records (SGA, 5'00"00); the model is kept to its
    low three bits. */
-uint32_t load_course_records(void)
+void load_course_records(void)
 {
 	uint32_t courses_left = 0;
 	uint16_t *backup_record = NULL;
@@ -45,7 +45,7 @@ uint32_t load_course_records(void)
 			courses_left--;
 			backup_record++;
 			if (courses_left == 0u)
-				return address_of(record_copy);
+				return;
 			continue;
 		}
 		record_copy->model = course_record->model;
@@ -61,7 +61,6 @@ uint32_t load_course_records(void)
 			continue;
 		break;
 	}
-	return address_of(record_copy);
 }
 
 /* The ranking in the attract mode (game mode 5, game_mode_ranking): OutRunner of OutRunners, the record

@@ -80,7 +80,7 @@ comment init_voice_channels Gives the 30 voices their chip_channel from voice_ch
 comment init_parts Sets both screens' 13 parts from sound set 0 (part_templates[0]): its 8 music parts and, after its bank byte, the 5 parts of MIDI channels A-E (the effects' and the fades'), for screen 1 (midi_part 0-12) and screen 2 (midi_part 13-25); then every part's effective_volume: volume x (FF with flags bit 0, else screen_1_music_volume, for screen 2's parts too) / 256, + 1 if not 0. The set's bank byte does not go to PCM_BANKS here.
 
 0366  func  read_table_word
-comment read_table_word Hands back the 16-bit entry 'entry' of the table of words at 'table'. Every call reads a table of the sound program's by its name, and the C writes the read in the caller (songs[song], instruments[program]...: SOUND_TABLE_READERS): nothing calls this one.
+comment read_table_word Hands back the 16-bit entry 'entry' of the table of words at 'table'. Every call reads a table of the sound program's by its name, and the C writes the read in the caller (songs[song], instruments[program]...: SOUND_TABLE_READERS): nothing calls this one. So it reads the table through the Z80's bus by its address, as the original does (the sound program's one read of the bus).
 result read_table_word hl word
 
 0372  func  handle_midi_message_screen_1
