@@ -92,6 +92,19 @@ void call_test_mode_bookkeeping_second_page_wait(void)
 	test_mode_bookkeeping_second_page_wait(0);
 }
 
+/* The start of the task the frame second_task_start_frame describes (the original copies the frame into the
+   task's stack, for the VBLANK's task swap to return into): the registers the whole program shares as
+   the frame has them (R12, R14, R20, R23, R25), then second_task (task_start: the runtime runs it with
+   the interrupts on, the frame's PSW) */
+void second_task_start(void)
+{
+	r12 = 0u;
+	r14 = 0u;
+	current_object = NULL;
+	player_car = &game->screen_1.car;
+	screen = &game->screen_1;
+	call_second_task();
+}
 /* the C function for each number: a slot's handler, which the runtime's call_function runs (0,
    NO_FUNCTION, is none: call_function refuses it, as a number past the table) */
 void (*const game_functions[])(void) =
@@ -1902,6 +1915,8 @@ const size_t game_table_count = 653;
    pointers of (memory.ROM_LINK_TABLES) */
 const void **const game_link_tables[] =
 {
+	&seat_credits_addresses_data,
+	&analog_calibration_addresses_data,
 	&first_attract_car_lists_data,
 	&isdn_connecting_texts_data,
 	&isdn_failed_text_data,
@@ -1911,6 +1926,7 @@ const void **const game_link_tables[] =
 	&isdn_total_text_data,
 	&car_presentation_palette_cycle_data,
 	&attract_car_names_data,
+	&ranking_mixer_addresses_data,
 	&entry_countdown_lcd_texts_data,
 	&automatic_panel_palette_lists_data,
 	&manual_panel_palette_lists_data,
@@ -1957,18 +1973,22 @@ const void **const game_link_tables[] =
 	&sprite_animations_data,
 	&fork_branch_piece_animation_data,
 	&stage_courses_data,
+	&screen_vblank_counters_data,
 	&background_tile_page_lists_data,
 	&road_row_size_step_lists_data,
 	&road_row_size_shift_lists_data,
 	&race_car_rider_places_data,
 };
 
-const size_t game_link_table_count = 59;
+const size_t game_link_table_count = 63;
 
 /* the kinds those tables lead to: the loader makes pointers to native records (game_record_kinds)
-   where the kind is one, to the pieces' bytes elsewhere (ROM_RECORD_NONE) */
+   where the kind is one, to places of the state (ROM_RECORD_STATE, memory.STATE_LINK_TABLES), to the
+   pieces' bytes elsewhere (ROM_RECORD_NONE) */
 const unsigned game_link_table_kinds[] =
 {
+	ROM_RECORD_STATE,
+	ROM_RECORD_STATE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_text_layer_record,
 	ROM_RECORD_text_layer_record,
@@ -1978,6 +1998,7 @@ const unsigned game_link_table_kinds[] =
 	ROM_RECORD_text_layer_record,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
+	ROM_RECORD_STATE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
@@ -2024,6 +2045,7 @@ const unsigned game_link_table_kinds[] =
 	ROM_RECORD_sprite_animation,
 	ROM_RECORD_sprite_animation,
 	ROM_RECORD_course_entry,
+	ROM_RECORD_STATE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,

@@ -1411,6 +1411,8 @@ static const void *link_target(uint32_t address, unsigned kind)
 {
 	if (address == 0 || address > 0xffffff)
 		return NULL;
+	if (kind == ROM_RECORD_STATE)
+		return (address & 0xf00000u) == 0x200000u ? ram(address) : NULL;    /* (a place of the state, where it is) */
 	return kind == ROM_RECORD_NONE ? data_if_any(address) : rom_view(kind, address);
 }
 

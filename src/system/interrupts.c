@@ -87,7 +87,7 @@ void int_vector_40(void)
 	game->frame_ready = 0xFFu;
 	if (world->single_task == 0u && ((world->test_mode_on != 0u && screen->index == 0u) || world->task_swapping != 0u))
 		swap_tasks();
-	screen_vblank_counter = pointer_to(screen_vblank_counters[screen->index]);
+	screen_vblank_counter = screen_vblank_counters[screen->index];
 	screen_vblank_counter[0]++;
 	screen = saved_screen;
 	device_write8(IRQ_ACKNOWLEDGE, 0xFEu);

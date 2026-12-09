@@ -182,6 +182,8 @@ typedef struct
 } rom_record_kind;
 
 #define ROM_RECORD_NONE 0xFFFFu
+/* a table's links that lead to places of the state (memory.STATE_LINK_TABLES): pointers into the work RAM, ram() */
+#define ROM_RECORD_STATE 0xFFFEu
 
 extern const rom_record_kind game_record_kinds[];
 extern const size_t game_record_kind_count;
@@ -195,7 +197,8 @@ uint32_t function_number(uint32_t address);
    data. What a ROM_MEMBER_OBJECT_LINK member gets */
 const void *object_link(uint32_t function, size_t place, uint32_t address);
 
-/* the kind each table of links (game_link_tables, in its order) leads to: a native record's, or ROM_RECORD_NONE */
+/* the kind each table of links (game_link_tables, in its order) leads to: a native record's, ROM_RECORD_NONE, or
+   ROM_RECORD_STATE */
 extern const unsigned game_link_table_kinds[];
 
 /* The tables of records of those kinds: the pointers game_tables sets, which the loader sets again to the native

@@ -50,7 +50,7 @@ void read_switches_and_analog(void)
 	raw_place = pointer_to(analog_raw_ADDRESS + screen_turn * 4u);
 	scaled_place = pointer_to(analog_inputs_ADDRESS + screen_turn * 4u);
 	inputs_left = analog_input_counts[screen_turn];
-	calibration = pointer_to(analog_calibration_addresses[screen_turn]);
+	calibration = analog_calibration_addresses[screen_turn];
 	do
 	{
 		device_write8_at(converter, 0xFFu);
@@ -92,8 +92,8 @@ void read_switches_and_analog(void)
 /* Packs both seats' inputs for the coming frame (the VBLANK, on screen 1's turn) into their records: the
    screen's player + 1, the buttons (port A's high bits into 0-3, its low two into 4-5, the shift; port E
    bit 4 into bit 6, START), the wheel (analog_inputs inverted), the gas and the brake: seat_1_player to
-   seat_1_brake and seat_2_player to seat_2_brake. On ISDN (isdn_mode) they go to the link board instead
-   (link_send_seat_inputs). */
+   seat_1_inputs.brake and seat_2_player to seat_2_inputs.brake. On ISDN (isdn_mode) they go to the link
+   board instead (link_send_seat_inputs). */
 void pack_seat_inputs(void)
 {
 	uint8_t other_seat_buttons = 0, port_a_on = 0, seat_buttons = 0;
@@ -122,19 +122,19 @@ void pack_seat_inputs(void)
 		return;
 	}
 	world->seat_1_player = game->screen_1.player + 1u;
-	game->seat_1_buttons = seat_buttons;
-	world->seat_1_wheel = ~game->analog_inputs;
+	game->seat_1_inputs.buttons = seat_buttons;
+	game->seat_1_inputs.wheel = ~game->analog_inputs;
 	analog_place++;
-	world->seat_1_gas = game->analog_gas_1;
+	game->seat_1_inputs.gas = game->analog_gas_1;
 	analog_place++;
-	world->seat_1_brake = game->analog_brake_1;
+	game->seat_1_inputs.brake = game->analog_brake_1;
 	world->seat_2_player = game->screen_2.player + 1u;
-	game->seat_2_buttons = other_seat_buttons;
+	game->seat_2_inputs.buttons = other_seat_buttons;
 	analog_place++;
-	world->seat_2_wheel = ~game->analog_wheel_2;
+	game->seat_2_inputs.wheel = ~game->analog_wheel_2;
 	analog_place++;
-	world->seat_2_gas = game->analog_gas_2;
-	world->seat_2_brake = game->analog_brake_2;
+	game->seat_2_inputs.gas = game->analog_gas_2;
+	game->seat_2_inputs.brake = game->analog_brake_2;
 }
 
 /* Never runs in the scenarios (ISDN only): writes a seat's five bytes as halfwords on the link board at
@@ -187,21 +187,22 @@ void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uin
 	*p_link_place = link_place;
 }
 
-/* queue_screen_inputs for screen 1 (seat_1_buttons, the first I/O chip) and screen 2 (seat_2_buttons,
-   the second): the VBLANK on screen 2's turn. */
+/* queue_screen_inputs for screen 1 (seat_1_inputs.buttons, the first I/O chip) and screen 2
+   (seat_2_inputs.buttons, the second): the VBLANK on screen 2's turn. */
 void queue_seat_inputs(void)
 {
-	uint32_t io_chip = 0, seat_record = 0;
+	uint32_t io_chip = 0;
 	struct screen *seat_screen = NULL;
+	struct seat_inputs *seat_record = NULL;
 
 	seat_screen = &game->screen_1;
-	seat_record = seat_1_buttons_ADDRESS;
+	seat_record = &game->seat_1_inputs;
 	io_chip = register_place(IO_1_PORT_A);
-	queue_screen_inputs(seat_screen, pointer_to(seat_record), io_chip);
+	queue_screen_inputs(seat_screen, seat_record, io_chip);
 	seat_screen = &game->screen_2;
-	seat_record = seat_2_buttons_ADDRESS;
+	seat_record = &game->seat_2_inputs;
 	io_chip = register_place(IO_2_PORT_A);
-	queue_screen_inputs(seat_screen, pointer_to(seat_record), io_chip);
+	queue_screen_inputs(seat_screen, seat_record, io_chip);
 }
 
 /* Puts a screen's inputs into its ring of eight (screen + 130, at input_write_place): the seat's buttons
@@ -233,10 +234,10 @@ void queue_screen_inputs(struct screen *seat_screen, struct seat_inputs *seat_re
    link_status) into link_status, with link_status_set, link_status_cleared and link_status_changed, and,
    unless in it already, game mode 8 (game_mode_isdn_connection) while it says the line connects (bits
    2-3). */
-uint32_t take_screen_inputs(void)
+void take_screen_inputs(void)
 {
-	uint8_t new_link_status = 0, old_link_status = 0, status_cleared = 0;
-	uint32_t buttons = 0, input_changes = 0, input_read_place = 0, inputs = 0;
+	uint8_t input_changes = 0, new_link_status = 0, old_link_status = 0, status_cleared = 0;
+	uint32_t buttons = 0, input_read_place = 0, inputs = 0;
 	struct screen *buttons_place = NULL;
 	uint8_t new_status = 0;
 
@@ -247,8 +248,7 @@ uint32_t take_screen_inputs(void)
 	buttons = buttons_place->buttons;
 	buttons_place->buttons = inputs;
 	buttons_place->previous_buttons = buttons;
-	input_changes = ~buttons & inputs;
-	buttons_place->buttons_pressed = input_changes;
+	buttons_place->buttons_pressed = ~buttons & inputs;
 	buttons_place->buttons_released = buttons & ~inputs;
 	if (game->eeprom.settings.isdn_mode != 0u)
 	{
@@ -256,13 +256,11 @@ uint32_t take_screen_inputs(void)
 		new_status = new_link_status;
 		old_link_status = screen->link_status;
 		screen->link_status = new_status;
-		input_changes = (input_changes & ~0xFFu) | (uint8_t)~old_link_status;
-		input_changes = input_changes & (new_link_status | 0xFFFFFF00u);
+		input_changes = ~old_link_status & new_link_status;
 		screen->link_status_set = input_changes;
 		status_cleared = ~new_link_status & old_link_status;
 		screen->link_status_cleared = status_cleared;
-		input_changes = input_changes | status_cleared;
-		screen->link_status_changed = input_changes;
+		screen->link_status_changed = input_changes | status_cleared;
 		if (screen->game_mode != 8u && (new_link_status & 0xCu) != 0u)
 		{
 			screen->game_mode = 8u;
@@ -271,5 +269,4 @@ uint32_t take_screen_inputs(void)
 			screen->game_mode_spare = 0u;
 		}
 	}
-	return input_changes;
 }

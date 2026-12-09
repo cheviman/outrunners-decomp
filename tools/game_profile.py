@@ -1055,3 +1055,24 @@ memory.ROM_STRUCT_KIN = {"sprite_text_record": ("time_text", "name_text")}
 # any other store into its bytes (turntable_scenery's number, road_row's previous_sprites) followed by its sync
 memory.STATE_OBJECT_SETTERS |= frozenset(("previous_place",))
 memory.STATE_OBJECT_SLOTS = frozenset(("previous_place",))
+# step 7, blocks (fifth round, group 2): the seats' records as blocks of the state: their credits, coin units and
+# bookkeeping bytes (seat_credits, 20E0A0 and 20E0A8: add_service_credit, check_game_start and the coin chutes reach
+# them by the record), and the inputs the VBLANK packs for each (seat_1_inputs at 20E121, seat_2_inputs at 20E126:
+# queue_screen_inputs reads them by the record), taken back from world into the state
+memory.STATE_BLOCKS += ((0x20E0A0, "seat_credits", "seat_credits", 2), (0x20E121, "seat_1_inputs", "seat_inputs", 1),
+                        (0x20E126, "seat_2_inputs", "seat_inputs", 1))
+memory.HOST_VARIABLES -= frozenset(("seat1_coin_units", "seat2_coin_units", "seat_1_wheel", "seat_1_gas",
+                                    "seat_1_brake", "seat_2_wheel", "seat_2_gas", "seat_2_brake"))
+# step 7, blocks (fifth round, group 1): the program's tables of the addresses of places of the state (the seats'
+# credits, the analog inputs' calibration bytes, the screens' VBLANK counts and the mixer registers the ranking's
+# background sets) as arrays of pointers into the state the loader makes (memory.STATE_LINK_TABLES)
+memory.STATE_LINK_TABLES = frozenset(("seat_credits_addresses", "analog_calibration_addresses",
+                                      "screen_vblank_counters", "ranking_mixer_addresses"))
+# step 7, blocks (fifth round, group 2): check_game_start's way to taking a credit with free play, which takes it only
+# without free play (memory.REPEATED_TESTS; symbols.txt: unread check_game_start R2)
+memory.REPEATED_TESTS = frozenset(("check_game_start",))
+# step 7, blocks (fifth round, group 5): the second task's start as the frame boot and the test mode's end copy for
+# it says (task_start(second_task_start): screen 1's screen and car, then second_task), and the wait for a frame
+# polling frame_ready by its place (memory.TASK_START_FRAMES, FRAME_WAIT_PLACES)
+memory.TASK_START_FRAMES = {"second_task_start_frame": "second_task_start"}
+memory.FRAME_WAIT_PLACES = True

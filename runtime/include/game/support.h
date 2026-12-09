@@ -382,10 +382,10 @@ static inline uint32_t byte_swap32(uint32_t value) { return v60_byte_swap(value)
 void load_privileged(uint32_t number, uint32_t value);
 void set_interrupt_table(const uint32_t *handlers);
 
-/* The frame loop: while the program waits for a frame (polling 'frame_ready', which an interrupt sets), the
-   board runs its next event; then the program takes the interrupts that event raised; when the wait is
-   over, a frame is done */
-void frame_wait(uint32_t frame_ready);
+/* The frame loop: while the program waits for a frame (polling the byte of the state 'frame_ready', which an
+   interrupt sets), the board runs its next event; then the program takes the interrupts that event raised; when
+   the wait is over, a frame is done */
+void frame_wait(const uint8_t *frame_ready);
 void take_interrupts(void);
 void frame_end(void);
 
@@ -393,6 +393,10 @@ void frame_end(void);
    when the handler is done, as the V70 returns into it. Each task keeps its own copy of the registers the
    whole program shares (game_context, written by tools/decompile.py) */
 void swap_tasks(void);
+/* The task the swap takes up next at a frame of its own (a new one: boot's second task, again after the test mode)
+   runs 'start', which tools/decompile.py writes from the task's first frame (memory.TASK_START_FRAMES: the registers
+   the whole program shares, then the task's function), with the interrupts on as that frame has them */
+void task_start(void (*start)(void));
 typedef struct
 {
 	void *variable;     /* the C's global for it */
