@@ -2243,9 +2243,7 @@ struct object
 			int8_t side;
 			uint8_t pad_40[0x5];
 			uint8_t size_table;
-			uint8_t pad_46[0xA];
-			uint32_t previous_sprites;
-			uint8_t pad_54[0x2];
+			uint8_t pad_46[0x10];
 			int16_t first_position;
 			int16_t end_position;
 			uint8_t pad_5A[0x2];
@@ -3430,7 +3428,14 @@ struct screen
 	struct projected_segment projected_segments[0x80];
 	uint16_t road_buffer[0x300];
 	uint8_t pad_3E00[0x200];
-	struct sprite_place sprite_places[0x100];
+	union
+	{
+		struct sprite_place sprite_places[0x100];
+		struct
+		{
+			uint16_t sprite_place_words[0x800];
+		};
+	};
 	struct depth_list depth_layers[0x200];
 	union
 	{

@@ -141,6 +141,7 @@ member screen 2000 road_segments road_segment[80]
 member screen 3000 projected_segments projected_segment[80]
 field screen 3800 road_buffer u16[300]   # the race's points buffer (road_points: its two halves by road_surface points_buffer), the car select's floor line offsets (floor_line_offsets, 120 of them)
 member screen 4000 sprite_places sprite_place[100]    # the ring of sprite places (next_sprite_place), & EFFF
+field screen 4000 sprite_place_words u16[800]    # the ring's halfwords: the road rows read the places of the frame before from them, 8 bytes a step (memory.ROW_PLACES)
 member screen 5000 depth_layers depth_list[200]    # finish_sprite_list walks the first 1A0; a car out of view goes in 1C0, never drawn
 member object_area 100 spare_object object
 member object_area 200 object_lists object_list[2]
@@ -720,7 +721,6 @@ scoped object road_row 24 y_offset s16
 scoped object road_row 28 position_fraction u16
 scoped object road_row 3F side s8
 scoped object road_row 45 size_table u8
-scoped object road_row 50 previous_sprites u32
 scoped object road_row 56 first_position s16
 scoped object road_row 58 end_position s16
 scoped object road_row 5C screen_centered u8
@@ -8316,12 +8316,12 @@ local draw_object_smoothed 00F227,00F2FF R27 entry_word     # the halfword that 
 param draw_object_smoothed R12 last_frame
 param draw_object_smoothed R14 last_size_step
 local road_row_draw 00F625,00F8CD,00F8D7 R27 sprite_place
-local road_row_draw 00F61E,00F635,00F644,00F647,00F8D2,00F8DA R28 previous_sprites previous_sprite_words   # where the sprite places of the frame before are in the work RAM, or the bytes into blank_sprite_places, from 0, when nothing was drawn then (memory.TABLE_PLACES)
+local road_row_draw 00F61E,00F635,00F644,00F647,00F8D2,00F8DA R28 previous_sprites previous_sprite_words   # where the sprite places of the frame before are in the work RAM, or the bytes into blank_sprite_places, from 0, when nothing was drawn then (memory.TABLE_PLACES); the C keeps the index of a halfword in previous_base, the table or the ring's halfwords (memory.ROW_PLACES)
 local road_row_draw 00F7DD r33 previous_words blank_place_words   # the item's place of the frame before, or the blank one
 param road_row_draw R12 last_piece
 param road_row_draw R14 step_height
 local road_row_pair_draw 00F973,00FC7E,00FC88 R27 sprite_place
-local road_row_pair_draw 00F96C,00F983,00F992,00F995,00FC83,00FC8B R28 previous_sprites previous_sprite_words   # where the sprite places of the frame before are in the work RAM, or the bytes into blank_sprite_places, from 0, when nothing was drawn then (memory.TABLE_PLACES)
+local road_row_pair_draw 00F96C,00F983,00F992,00F995,00FC83,00FC8B R28 previous_sprites previous_sprite_words   # where the sprite places of the frame before are in the work RAM, or the bytes into blank_sprite_places, from 0, when nothing was drawn then (memory.TABLE_PLACES); the C keeps the index of a halfword in previous_base, the table or the ring's halfwords (memory.ROW_PLACES)
 local road_row_pair_draw 00FB1B r33 previous_words blank_place_words   # the item's place of the frame before, or the blank one
 param road_row_pair_draw R12 last_piece
 param road_row_pair_draw R14 step_height

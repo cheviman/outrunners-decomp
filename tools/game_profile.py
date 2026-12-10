@@ -1112,3 +1112,9 @@ memory.STATE_BYTE_MEMBERS = {"output_test_output.variable": ("port_output_bits",
 # (test_mode_memory_test_draw(rom_check), not (uint16_t)rom_check at three calls): it hands the low 16 bits on to
 # test_mode_draw_texts, one cast there
 memory.CALLER_WIDE_PARAMETERS = {"test_mode_memory_test_draw": (0,)}
+# step 7, views (sixth round, item 1): the road rows' sprite places of the frame before (road_row_draw and
+# road_row_pair_draw's previous_sprites) as the index of a halfword in the program's blank places or in the screen's
+# ring of places seen as halfwords (sprite_place_words), the row's first place kept in previous_place's slot, which
+# road_row's field 50 is (memory.ROW_PLACES)
+memory.ROW_PLACES = {"previous_sprites": ("previous_base", ("road_row_draw", "road_row_pair_draw"), "screen.sprite_places",
+                                          "sprite_place_words", "blank_sprite_places", "previous_place")}
