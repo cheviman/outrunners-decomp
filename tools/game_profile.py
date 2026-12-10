@@ -1125,3 +1125,9 @@ memory.ROW_PLACES = {"previous_sprites": ("previous_base", ("road_row_draw", "ro
 memory.STATE_LOW_LINK_ARRAYS = frozenset(("object_list.objects",))
 memory.LOOP_CLEARS |= {"start_object"}
 memory.STATE_WHICH_BLOCKS = frozenset(("screen",))
+# step 7, ring (sixth round, item 2): the road's line scroll place moved back over the lines a stretch skipped, by
+# line_count, twice the lines (bytes): the pointer moved back by the lines
+memory.BOARD_SCALED_MOVES = frozenset(("road_surface_lines", "road_surface_halfway_lines"))
+# step 7, ring (sixth round, item 1): race_car_draw's riders and sprays, places of current_object (R20, an object of
+# 0x100 bytes at a multiple of 0x100), swapped and copied by their low halves: whole pointers
+memory.PAGE_LOCAL_POINTERS = {"race_car_draw": (20, 0x100)}
