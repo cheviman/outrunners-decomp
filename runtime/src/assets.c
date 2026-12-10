@@ -1508,6 +1508,14 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 		case ROM_MEMBER_STATE_LINK:
 			/* (a place of the state, which stays where it is: game points at the one world's work RAM; none for any
 			   other value, as a run of records can go on past its table over other data) */
+			if (member->width == 1u)
+			{
+				/* (the low byte of a place of the state in the 256-byte page the descriptor says: the place with the
+				   page) */
+				pointer = ram(member->page | holder->data[at]);
+				memcpy(into, &pointer, sizeof(pointer));
+				break;
+			}
 			number = word_at(holder, at);
 			pointer = number <= 0xffffffu && (number & 0xf00000u) == 0x200000u ? ram(number) : NULL;
 			memcpy(into, &pointer, sizeof(pointer));

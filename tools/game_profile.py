@@ -1103,3 +1103,7 @@ memory.STATE_LOW_LINKS |= {"object.player_car.hit_other"}
 memory.RAM_FIELDS |= {"object.player_car.hit_other"}
 memory.ROM_MIXED["object.player_car.hit_other"] = "hit_player"
 memory.STATE_LOW_MIXED = True
+# step 7, context (sixth round): the output test's output byte (output_test_output.variable, the low byte of a place from
+# 20E000) as the pointer to it the loader makes, ram(0x20E000 | byte): the draw and the toggle read it as the output's
+# bytes, not PORT_OUTPUT_BITS(output_bits) after output_bits += 0x20E000u
+memory.STATE_BYTE_MEMBERS = {"output_test_output.variable": ("port_output_bits", 0x20E000)}

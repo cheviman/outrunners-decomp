@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    10-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -4407,7 +4407,7 @@ struct demo_caption_cue
 struct output_test_output
 {
 	uint16_t *cell;
-	uint8_t variable;
+	uint8_t *variable;
 	uint8_t bit;
 };
 

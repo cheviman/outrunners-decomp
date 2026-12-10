@@ -3,7 +3,7 @@
  *    Description: the test mode: its menu and pages (memory, volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    10-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1550,8 +1550,8 @@ void test_mode_output_test_run(void)
 void test_mode_output_test_draw(void)
 {
 	uint32_t carry = 0;
-	uint32_t output_bits = 0;
 	const struct output_test_output *output = NULL;
+	uint8_t *output_bits = NULL;
 	uint16_t *cell = NULL;
 	uint32_t cell_0_long = 0;
 
@@ -1561,8 +1561,7 @@ void test_mode_output_test_draw(void)
 	{
 		cell = output->cell;
 		output_bits = output->variable;
-		output_bits += 0x20E000u;
-		carry = ((PORT_OUTPUT_BITS(output_bits)[0] | ((uint32_t)PORT_OUTPUT_BITS(output_bits)[1] << 8u) | ((uint32_t)PORT_OUTPUT_BITS(output_bits)[2] << 16u) | ((uint32_t)PORT_OUTPUT_BITS(output_bits)[3] << 24u)) & shl32(1u, (int)(output->bit))) != 0u;
+		carry = ((output_bits[0] | ((uint32_t)output_bits[1] << 8u) | ((uint32_t)output_bits[2] << 16u) | ((uint32_t)output_bits[3] << 24u)) & shl32(1u, (int)(output->bit))) != 0u;
 		cell_0_long = output_test_on_off_cells[carry];
 		cell[0] = (uint16_t)cell_0_long;
 		cell[1] = (uint16_t)(cell_0_long >> 16u);
@@ -1579,7 +1578,7 @@ void test_mode_output_test_toggle(void)
 	uint32_t output_variable_0_long = 0;
 
 	output = &output_test_outputs[world->test_mode_page_cursor];
-	output_variable = pointer_to(output->variable + GAME_VARIABLES);
+	output_variable = output->variable;
 	output_variable_0_long = (output_variable[0] | ((uint32_t)output_variable[1] << 8u) | ((uint32_t)output_variable[2] << 16u) | ((uint32_t)output_variable[3] << 24u)) ^ shl32(1u, (int)(output->bit));
 	output_variable[0] = (uint8_t)output_variable_0_long;
 	output_variable[1] = (uint8_t)(output_variable_0_long >> 8u);
