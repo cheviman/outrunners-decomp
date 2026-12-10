@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    10-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -2431,6 +2431,72 @@ struct depth_list_host *depth_list_host(const struct depth_list *depth_list)
 	host_outside(depth_list);
 }
 
+/* the offset in a struct object_area of an object of its own: the low half of the address the original keeps for
+   it (the blocks start a 64 KB page each: memory.STATE_LOW_LINK_ARRAYS) */
+static uint16_t object_area_offset(const struct object_area *holder, const struct object *object)
+{
+	if (object == &holder->spare_object)
+		return 0x100u;
+	for (uint32_t index = 0; index < 0x7Cu; index++)
+		if (object == &holder->objects[index])
+			return 0x400u + 0x100u * index;
+	host_outside(object);
+}
+
+/* and back: the object of a struct object_area's that starts at 'offset' in it; none for any other offset */
+static struct object *object_area_object(const struct object_area *holder, uint16_t offset)
+{
+	struct object_area *area = NULL;
+
+	if (holder == &game->object_area_1)
+		area = &game->object_area_1;
+	else if (holder == &game->object_area_2)
+		area = &game->object_area_2;
+	else
+		host_outside(holder);
+	if (offset == 0x100u)
+		return &area->spare_object;
+	if (offset >= 0x400u && (offset - 0x400u) % 0x100u == 0u && (offset - 0x400u) / 0x100u < 0x7Cu)
+		return &area->objects[(offset - 0x400u) / 0x100u];
+	return NULL;
+}
+
+/* a struct object_list's links into its bytes: each object's offset in its holder 'holder' */
+static void object_list_project(struct object_list *record, const struct object_list_host *host, const struct object_area *holder)
+{
+	for (size_t index = 0; index < 0x7F; index++)
+		if (host->objects[index] != NULL)
+			record->objects[index] = object_area_offset(holder, host->objects[index]);
+}
+
+/* and back: the objects of its holder that start at its bytes (none for any other value) */
+static void object_list_unproject(const struct object_list *record, struct object_list_host *host, const struct object_area *holder)
+{
+	for (size_t index = 0; index < 0x7F; index++)
+		host->objects[index] = object_area_object(holder, record->objects[index]);
+}
+
+/* the host part of a struct object_list of the state's (host_of): its struct object_list_host in its holder's, by its place */
+struct object_list_host *object_list_host(const struct object_list *object_list)
+{
+	if (object_list >= game->object_area_1.object_lists && object_list < game->object_area_1.object_lists + 0x2)
+		return &world->object_area_1.object_lists[object_list - game->object_area_1.object_lists];
+	if (object_list >= game->object_area_2.object_lists && object_list < game->object_area_2.object_lists + 0x2)
+		return &world->object_area_2.object_lists[object_list - game->object_area_2.object_lists];
+	host_outside(object_list);
+}
+
+/* a struct object_list's host part made again from its bytes, after a clear of them (memory.STATE_LOW_LINK_ARRAYS) */
+void object_list_sync(const struct object_list *object_list)
+{
+	if (object_list >= game->object_area_1.object_lists && object_list < game->object_area_1.object_lists + 0x2)
+		object_list_unproject(object_list, object_list_host(object_list), &game->object_area_1);
+	else if (object_list >= game->object_area_2.object_lists && object_list < game->object_area_2.object_lists + 0x2)
+		object_list_unproject(object_list, object_list_host(object_list), &game->object_area_2);
+	else
+		host_outside(object_list);
+}
+
 /* a struct car's ROM fields into its bytes: the addresses the original holds there */
 static void car_project(struct car *record, const struct car_host *host)
 {
@@ -2480,6 +2546,8 @@ static void object_area_project(struct object_area *record, const struct object_
 {
 	record->frame_list = ram_link_address(host->frame_list, record->frame_list);
 	record->next_frame_list = ram_link_address(host->next_frame_list, record->next_frame_list);
+	for (size_t index = 0; index < 0x2; index++)
+		object_list_project(&record->object_lists[index], &host->object_lists[index], record);
 }
 
 /* and back: the pointers from its bytes */
@@ -2487,6 +2555,8 @@ static void object_area_unproject(const struct object_area *record, struct objec
 {
 	host->frame_list = ram_link(record->frame_list);
 	host->next_frame_list = ram_link(record->next_frame_list);
+	for (size_t index = 0; index < 0x2; index++)
+		object_list_unproject(&record->object_lists[index], &host->object_lists[index], record);
 }
 
 /* the host part of a struct object_area of the state's (host_of): its struct object_area_host in struct world, by its place */

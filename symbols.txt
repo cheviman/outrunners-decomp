@@ -366,7 +366,7 @@ field traffic_line_record 04 followers traffic_line_followers[]
 elements traffic_line_followers u32 traffic_record closed
 field object_area 10 slots u8[7C]                    # a byte an object slot: FF used, 0 free
 field object_list 00 count u16
-field object_list 02 objects u16[7F]                 # the objects on the list (their places' low halves), count of them
+field object_list 02 objects u16[7F] object          # the objects on the list (their places' low halves), count of them
 field object 08 slot u8                # its slot in the objects' area (start_object), which run_objects frees when it dies
 field object 00 flags u8               # bit 0: the object is live (run_objects runs it; else it frees its slot)
 field object 04 handler u32            # the code run_objects runs for it each frame ("jsr [4[R20]]", 011CD2)

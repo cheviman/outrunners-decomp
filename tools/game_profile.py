@@ -1103,3 +1103,10 @@ memory.STATE_LOW_LINKS |= {"object.player_car.hit_other"}
 memory.RAM_FIELDS |= {"object.player_car.hit_other"}
 memory.ROM_MIXED["object.player_car.hit_other"] = "hit_player"
 memory.STATE_LOW_MIXED = True
+# step 7, blocks (sixth round): the object area's two lists, each entry a struct object * in the lists' host part
+# (memory.STATE_LOW_LINK_ARRAYS: run_objects walks them, start_object and run_objects add to them, clear_objects and
+# run_objects clear them); start_object's clear of the object it takes as one memset (LOOP_CLEARS' loop of repeats);
+# init_screen's screen index as which of the two screens it is (memory.STATE_WHICH_BLOCKS)
+memory.STATE_LOW_LINK_ARRAYS = frozenset(("object_list.objects",))
+memory.LOOP_CLEARS |= {"start_object"}
+memory.STATE_WHICH_BLOCKS = frozenset(("screen",))

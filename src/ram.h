@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    10-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -6088,6 +6088,13 @@ struct depth_list_host
 	uint16_t *tail;
 };
 
+/* a struct object_list's fields that hold an address in the program ROM, as the pointers the C keeps
+   (memory.ROM_FIELDS): host_of(object_list) is the object_list's, and the projection puts the addresses into its bytes */
+struct object_list_host
+{
+	struct object *objects[0x7F];
+};
+
 /* a struct car's fields that hold an address in the program ROM, as the pointers the C keeps
    (memory.ROM_FIELDS): host_of(car) is the car's, and the projection puts the addresses into its bytes */
 struct car_host
@@ -6109,6 +6116,7 @@ struct object_area_host
 {
 	struct object_list *frame_list;
 	struct object_list *next_frame_list;
+	struct object_list_host object_lists[0x2];
 };
 
 /* a struct palette_upload's fields that hold an address in the program ROM, as the pointers the C keeps
@@ -6240,6 +6248,8 @@ void host_set_sunset_fade_fade_list(struct object *object, const struct palette_
 struct race_car_rider_host *race_car_rider_host(const struct race_car_rider *race_car_rider);
 struct race_car_spray_host *race_car_spray_host(const struct race_car_spray *race_car_spray);
 struct depth_list_host *depth_list_host(const struct depth_list *depth_list);
+struct object_list_host *object_list_host(const struct object_list *object_list);
+void object_list_sync(const struct object_list *object_list);
 struct car_host *car_host(const struct car *car);
 void car_sync(const struct car *car);
 struct object_area_host *object_area_host(const struct object_area *object_area);
@@ -6250,7 +6260,7 @@ struct screen_host *screen_host(const struct screen *screen);
 void screen_sync(const struct screen *screen);
 struct unpack_request_host *unpack_request_host(const struct unpack_request *unpack_request);
 void host_set_unpack_request(struct unpack_request *unpack_request, const uint8_t *link);
-#define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host, struct race_car_rider *: race_car_rider_host, const struct race_car_rider *: race_car_rider_host, struct race_car_spray *: race_car_spray_host, const struct race_car_spray *: race_car_spray_host, struct depth_list *: depth_list_host, const struct depth_list *: depth_list_host, struct car *: car_host, const struct car *: car_host, struct object_area *: object_area_host, const struct object_area *: object_area_host, struct palette_upload *: palette_upload_host, const struct palette_upload *: palette_upload_host, struct screen *: screen_host, const struct screen *: screen_host, struct unpack_request *: unpack_request_host, const struct unpack_request *: unpack_request_host)(record)
+#define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host, struct race_car_rider *: race_car_rider_host, const struct race_car_rider *: race_car_rider_host, struct race_car_spray *: race_car_spray_host, const struct race_car_spray *: race_car_spray_host, struct depth_list *: depth_list_host, const struct depth_list *: depth_list_host, struct object_list *: object_list_host, const struct object_list *: object_list_host, struct car *: car_host, const struct car *: car_host, struct object_area *: object_area_host, const struct object_area *: object_area_host, struct palette_upload *: palette_upload_host, const struct palette_upload *: palette_upload_host, struct screen *: screen_host, const struct screen *: screen_host, struct unpack_request *: unpack_request_host, const struct unpack_request *: unpack_request_host)(record)
 void host_sync_at(uint32_t address);
 
 uint16_t eeprom_contents_halfword(const struct eeprom_contents *record, uint32_t number);
