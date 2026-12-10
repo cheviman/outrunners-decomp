@@ -3,7 +3,7 @@
  *    Description: prototypes of the game's functions and the addresses of the code it keeps in memory slots
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    10-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -915,7 +915,7 @@ uint16_t test_mode_menu_show_write_count(uint16_t cell_value);
 void test_mode_menu_toggle_continue(void);
 void test_mode_memory_test(void);
 void test_mode_memory_test_run(uint16_t character);
-uint16_t test_mode_memory_test_draw(uint16_t cell_value);
+uint16_t test_mode_memory_test_draw(uint32_t cell_value);
 void test_mode_memory_test_checksum(uint32_t memory_start, uint32_t *p_byte_count, uint32_t *p_odd_check);
 void BOARD_ORIGINAL(test_mode_memory_test_checksum)(uint32_t memory_start, uint32_t *p_byte_count, uint32_t *p_odd_check);
 uint32_t test_mode_memory_test_words(uint32_t byte_count, uint32_t memory_start);

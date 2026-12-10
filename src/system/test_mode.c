@@ -306,7 +306,7 @@ void test_mode_memory_test(void)
 	chip_result_place++;
 	chip_result_place[0] = 1u;
 	chip_result_place[1] = 1u;
-	test_mode_memory_test_draw((uint16_t)rom_check);
+	test_mode_memory_test_draw(rom_check);
 	memory_start = 0x100000u;
 	rom_check = HIGH_ROM_TESTED_BYTES;
 	test_mode_memory_test_checksum(memory_start, &rom_check, &odd_check);
@@ -325,7 +325,7 @@ void test_mode_memory_test(void)
 	chip_result_place[1] = 1u;
 	chip_result_place[2] = 1u;
 	chip_result_place[3] = 1u;
-	test_mode_memory_test_draw((uint16_t)rom_check);
+	test_mode_memory_test_draw(rom_check);
 	memory_start = 0x300000u;
 	failures = 0x20000u;
 	failures = test_mode_memory_test_nibbles(failures, memory_start);
@@ -500,7 +500,7 @@ void test_mode_memory_test(void)
 		chip_result = 3u;
 	chip_result_place[0] = chip_result;
 	init_sprite_lists();
-	failures = test_mode_memory_test_draw((uint16_t)failures);
+	failures = test_mode_memory_test_draw(failures);
 	shared->sound_program_hold = 0u;
 	interrupts_on();
 	test_mode_show_exit_prompt();
@@ -521,7 +521,7 @@ void test_mode_memory_test_run(uint16_t character)
 /* Draws the memory test's page (MEMORY TEST, 837-8890 <ROM> and its four chips, 837-8676 <RAM> and its
    21, NOW TESTING) and each chip's result from memory_test_results beside its name: ---- (not yet),
    TEST, GOOD or BAD. */
-uint16_t test_mode_memory_test_draw(uint16_t cell_value)
+uint16_t test_mode_memory_test_draw(uint32_t cell_value)
 {
 	uint16_t cell_contents = 0;
 	uint32_t results_left = 0;
@@ -534,7 +534,7 @@ uint16_t test_mode_memory_test_draw(uint16_t cell_value)
 	uint8_t colour = 0, character = 0, character_1 = 0, character_2 = 0;
 
 	text = memory_test_page_text;
-	test_mode_draw_texts(cell_value, text);
+	test_mode_draw_texts((uint16_t)cell_value, text);
 	result_place = &game->memory_test_results[0];
 	result_cells = memory_test_result_cells;
 	text_place = &video->text_layer[TEXT_CELL(0, 0)];

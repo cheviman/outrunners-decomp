@@ -1107,3 +1107,8 @@ memory.STATE_LOW_MIXED = True
 # 20E000) as the pointer to it the loader makes, ram(0x20E000 | byte): the draw and the toggle read it as the output's
 # bytes, not PORT_OUTPUT_BITS(output_bits) after output_bits += 0x20E000u
 memory.STATE_BYTE_MEMBERS = {"output_test_output.variable": ("port_output_bits", 0x20E000)}
+
+# step 7, context (sixth round): the memory test's draw takes the cell value in R0 as its callers' 32-bit values hold it
+# (test_mode_memory_test_draw(rom_check), not (uint16_t)rom_check at three calls): it hands the low 16 bits on to
+# test_mode_draw_texts, one cast there
+memory.CALLER_WIDE_PARAMETERS = {"test_mode_memory_test_draw": (0,)}
