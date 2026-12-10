@@ -1103,3 +1103,6 @@ memory.STATE_LOW_LINKS |= {"object.player_car.hit_other"}
 memory.RAM_FIELDS |= {"object.player_car.hit_other"}
 memory.ROM_MIXED["object.player_car.hit_other"] = "hit_player"
 memory.STATE_LOW_MIXED = True
+# step 7, ring (sixth round, item 2): the road's line scroll place moved back over the lines a stretch skipped, by
+# line_count, twice the lines (bytes): the pointer moved back by the lines
+memory.BOARD_SCALED_MOVES = frozenset(("road_surface_lines", "road_surface_halfway_lines"))

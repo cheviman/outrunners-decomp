@@ -3,7 +3,7 @@
  *    Description: the road's surface drawn line by line, and its tiles' changes
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    10-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -357,7 +357,7 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 				else
 				{
 					line_count = (line_count - 1u) * 2u;
-					scroll_place = pointer_to(address_of(scroll_place) - line_count);
+					scroll_place = scroll_place - line_count / 2u;
 					select_place -= line_count;
 					current_object->road_surface.skipped_line = point_line;
 					host_of(current_object)->road_surface.skipped_scroll_place = scroll_place;
@@ -604,7 +604,7 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 				else
 				{
 					line_count = (line_count - 1u) * 2u;
-					scroll_place = pointer_to(address_of(scroll_place) - line_count);
+					scroll_place = scroll_place - line_count / 2u;
 					select_place -= line_count;
 					current_object->road_surface.skipped_line = point_line;
 					host_of(current_object)->road_surface.skipped_scroll_place = scroll_place;
