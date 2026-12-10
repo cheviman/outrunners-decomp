@@ -1103,3 +1103,9 @@ memory.STATE_LOW_LINKS |= {"object.player_car.hit_other"}
 memory.RAM_FIELDS |= {"object.player_car.hit_other"}
 memory.ROM_MIXED["object.player_car.hit_other"] = "hit_player"
 memory.STATE_LOW_MIXED = True
+# step 7, views (sixth round, item 1): the road rows' sprite places of the frame before (road_row_draw and
+# road_row_pair_draw's previous_sprites) as the index of a halfword in the program's blank places or in the screen's
+# ring of places seen as halfwords (sprite_place_words), the row's first place kept in previous_place's slot, which
+# road_row's field 50 is (memory.ROW_PLACES)
+memory.ROW_PLACES = {"previous_sprites": ("previous_base", ("road_row_draw", "road_row_pair_draw"), "screen.sprite_places",
+                                          "sprite_place_words", "blank_sprite_places", "previous_place")}

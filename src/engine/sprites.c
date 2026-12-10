@@ -3,7 +3,7 @@
  *    Description: drawing an object: its draw modes, its sprites from its animation's frame, the rows of sprites along the road
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    10-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -945,7 +945,7 @@ void road_row_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 {
 	uint16_t places_mask = 0, previous_word = 0, sprite_width = 0, view_end = 0, x = 0, y = 0;
 	uint32_t attributes_and_size = 0, blank_place = 0, first_position = 0, item_count = 0, item_position = 0, items_left = 0, layer_head = 0, palette_word = 0, piece_width = 0, positions_moved = 0, previous_sprites = 0, projected_step = 0, ring_step = 0, rom_offset_and_palette = 0, size = 0, size_index = 0, size_step = 0, size_table = 0, spacing = 0, sprite_then_height_bits = 0, window_then_width_bits = 0;
-	const uint16_t *previous_words = NULL;
+	const uint16_t *previous_base = NULL, *previous_words = NULL;
 	struct depth_list *depth_list = NULL;
 	struct projected_segment *projected_segment = NULL;
 	struct road_segment *ring_segment = NULL;
@@ -985,8 +985,9 @@ void road_row_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 	if ((int16_t)items_in_view <= 0)
 		return;
 	previous_sprites = 0u;
+	previous_base = blank_sprite_places;
 	sprite_place = host_of(screen)->next_sprite_place;
-	places_mask = 0xEFFFu;
+	places_mask = 0x7FFu;
 	flags = (current_object->flags | ((uint32_t)current_object->flags_high << 8u) | ((uint32_t)current_object->flags_upper << 16u));
 	flags_long = flags | 0x20u;
 	current_object->flags = (uint8_t)flags_long;
@@ -994,17 +995,17 @@ void road_row_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 	current_object->flags_upper = (uint16_t)(flags_long >> 16u);
 	if ((flags & 0x20u) != 0u)
 	{
-		previous_sprites = current_object->road_row.previous_sprites;
+		previous_base = &screen->sprite_place_words[0];
+		previous_sprites = (uint32_t)(host_of(current_object)->previous_place - &screen->sprite_places[0]) * 8u;
 		previous_first_position = first_position;
 		positions_moved = previous_first_position - item_position;
 		if (previous_first_position != item_position)
 		{
-			previous_sprites -= divide_s32(positions_moved, spacing) << 3;
-			previous_sprites = LINKED(previous_sprites, previous_sprites & places_mask);
+			previous_sprites -= divide_s32(positions_moved, spacing) << 2;
+			previous_sprites &= places_mask;
 		}
 	}
-	current_object->road_row.previous_sprites = address_of(sprite_place);
-	object_sync_field(current_object, &current_object->road_row.previous_sprites);
+	host_set_previous_place(current_object, sprite_place);
 	ring_segment = &screen->road_segments[((item_position << 5) & 0xFFFu) / 0x20u];
 	projected_segment = &screen->projected_segments[(item_position - window_then_width_bits)];
 	projected_step = spacing << 4;
@@ -1036,9 +1037,9 @@ void road_row_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 				projected_segment += projected_step / 0x10u;
 				ring_segment = &screen->road_segments[(ring_segment - screen->road_segments) & 0x7Fu];
 				sprite_place++;
-				previous_sprites = LINKED(previous_sprites, (uint16_t)(previous_sprites + 0x10u));
+				previous_sprites += 8u;
 				sprite_place = &screen->sprite_places[(sprite_place - screen->sprite_places) & 0xFFu];
-				previous_sprites = LINKED(previous_sprites, previous_sprites & places_mask);
+				previous_sprites &= places_mask;
 				items_left--;
 				if (items_left != 0u)
 					continue;
@@ -1075,7 +1076,7 @@ void road_row_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 			sprite_entry[0] = (uint16_t)attributes_and_size;
 			sprite_entry[1] = (uint16_t)(attributes_and_size >> 16u);
 			sprite_place->rom_offset = rom_offset_and_palette;
-			previous_words = previous_sprites < 0x10000u ? &blank_sprite_places[previous_sprites / 2u] : PREVIOUS_SPRITE_WORDS(previous_sprites);
+			previous_words = &previous_base[previous_sprites];
 			sprite_entry += 2;
 			if (previous_words[4] == (uint16_t)rom_offset_and_palette)
 			{
@@ -1142,9 +1143,9 @@ void road_row_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 		projected_segment += projected_step / 0x10u;
 		ring_segment = &screen->road_segments[(ring_segment - screen->road_segments) & 0x7Fu];
 		sprite_place++;
-		previous_sprites = LINKED(previous_sprites, (uint16_t)(previous_sprites + 0x10u));
+		previous_sprites += 8u;
 		sprite_place = &screen->sprite_places[(sprite_place - screen->sprite_places) & 0xFFu];
-		previous_sprites = LINKED(previous_sprites, previous_sprites & places_mask);
+		previous_sprites &= places_mask;
 		items_left--;
 		if (items_left == 0u)
 		{
@@ -1172,7 +1173,7 @@ void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 {
 	uint16_t halfway_word = 0, mirror_bits = 0, pair_x = 0, places_mask = 0, sprite_width = 0, view_end = 0, x = 0, y = 0;
 	uint32_t attributes_and_size = 0, blank_place = 0, first_position = 0, item_count = 0, item_position = 0, items_left = 0, layer_head = 0, palette_word = 0, piece_width = 0, positions_moved = 0, previous_sprites = 0, projected_step = 0, ring_step = 0, rom_offset_and_palette = 0, size = 0, size_index = 0, size_step = 0, size_table = 0, spacing = 0, sprite_then_height_bits = 0, window_then_width_bits = 0;
-	const uint16_t *previous_words = NULL;
+	const uint16_t *previous_base = NULL, *previous_words = NULL;
 	struct depth_list *depth_list = NULL;
 	struct projected_segment *projected_segment = NULL;
 	struct road_segment *ring_segment = NULL;
@@ -1213,8 +1214,9 @@ void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 	if ((int16_t)items_in_view <= 0)
 		return;
 	previous_sprites = 0u;
+	previous_base = blank_sprite_places;
 	sprite_place = host_of(screen)->next_sprite_place;
-	places_mask = 0xEFFFu;
+	places_mask = 0x7FFu;
 	flags = (current_object->flags | ((uint32_t)current_object->flags_high << 8u) | ((uint32_t)current_object->flags_upper << 16u));
 	flags_long = flags | 0x20u;
 	current_object->flags = (uint8_t)flags_long;
@@ -1222,17 +1224,17 @@ void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 	current_object->flags_upper = (uint16_t)(flags_long >> 16u);
 	if ((flags & 0x20u) != 0u)
 	{
-		previous_sprites = current_object->road_row.previous_sprites;
+		previous_base = &screen->sprite_place_words[0];
+		previous_sprites = (uint32_t)(host_of(current_object)->previous_place - &screen->sprite_places[0]) * 8u;
 		previous_first_position = first_position;
 		positions_moved = previous_first_position - item_position;
 		if (previous_first_position != item_position)
 		{
-			previous_sprites -= divide_s32(positions_moved, spacing) << 3;
-			previous_sprites = LINKED(previous_sprites, previous_sprites & places_mask);
+			previous_sprites -= divide_s32(positions_moved, spacing) << 2;
+			previous_sprites &= places_mask;
 		}
 	}
-	current_object->road_row.previous_sprites = address_of(sprite_place);
-	object_sync_field(current_object, &current_object->road_row.previous_sprites);
+	host_set_previous_place(current_object, sprite_place);
 	ring_segment = &screen->road_segments[((item_position << 5) & 0xFFFu) / 0x20u];
 	projected_segment = &screen->projected_segments[(item_position - window_then_width_bits)];
 	projected_step = spacing << 4;
@@ -1292,7 +1294,7 @@ void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 			sprite_entry[0] = (uint16_t)attributes_and_size;
 			sprite_entry[1] = (uint16_t)(attributes_and_size >> 16u);
 			sprite_place->rom_offset = rom_offset_and_palette;
-			previous_words = previous_sprites < 0x10000u ? &blank_sprite_places[previous_sprites / 2u] : PREVIOUS_SPRITE_WORDS(previous_sprites);
+			previous_words = &previous_base[previous_sprites];
 			sprite_entry += 2;
 			if (previous_words[4] == (uint16_t)rom_offset_and_palette)
 			{
@@ -1389,9 +1391,9 @@ void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height)
 		projected_segment += projected_step / 0x10u;
 		ring_segment = &screen->road_segments[(ring_segment - screen->road_segments) & 0x7Fu];
 		sprite_place++;
-		previous_sprites = LINKED(previous_sprites, (uint16_t)(previous_sprites + 0x10u));
+		previous_sprites += 8u;
 		sprite_place = &screen->sprite_places[(sprite_place - screen->sprite_places) & 0xFFu];
-		previous_sprites = LINKED(previous_sprites, previous_sprites & places_mask);
+		previous_sprites &= places_mask;
 		items_left--;
 		if (items_left == 0u)
 		{
