@@ -3,7 +3,7 @@
  *    Description: the cars of the race drawn as the screen's view sees them: the body, the spray, the pieces
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    10-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -108,8 +108,8 @@ void race_cars_start(void)
 void race_car_draw(void)
 {
 	uint8_t gestures_shown = 0, hard_acceleration_frame = 0, wheel_effect_sides = 0;
-	uint16_t crash_text_y = 0, element = 0, far_segment = 0, other_spray = 0, segment = 0, sprite_x = 0, sprite_y = 0, window_segment = 0, x_offset = 0, y_offset = 0;
-	uint32_t animation = 0, blink_counter = 0, body_animation = 0, body_attributes = 0, depth = 0, depth_layer = 0, first_rider_frame = 0, frame = 0, ignored = 0, ignored_2 = 0, last_piece = 0, palette = 0, relative_x = 0, relative_y = 0, relative_z = 0, scale = 0, screen_x = 0, screen_y = 0, second_rider_frame = 0, spray = 0, view = 0, view_offset = 0, x_term = 0, y_term = 0;
+	uint16_t crash_text_y = 0, element = 0, far_segment = 0, segment = 0, sprite_x = 0, sprite_y = 0, window_segment = 0, x_offset = 0, y_offset = 0;
+	uint32_t animation = 0, blink_counter = 0, body_animation = 0, body_attributes = 0, depth = 0, depth_layer = 0, first_rider_frame = 0, frame = 0, ignored = 0, ignored_2 = 0, last_piece = 0, other_spray = 0, palette = 0, relative_x = 0, relative_y = 0, relative_z = 0, scale = 0, screen_x = 0, screen_y = 0, second_rider_frame = 0, spray = 0, view = 0, view_offset = 0, x_term = 0, y_term = 0;
 	struct car *car = NULL;
 	const struct car_part_place *rider_places = NULL;
 	struct race *race = NULL;
@@ -117,7 +117,7 @@ void race_car_draw(void)
 	const uint16_t *palette_words = NULL;
 	const struct sprite_piece *piece = NULL;
 	uint16_t *sprite_entry = NULL;
-	uint16_t swapped_rider = 0, swapped_spray = 0;
+	uint32_t swapped_rider = 0, swapped_spray = 0;
 
 	current_object->race_car.blink_counter++;
 	sprite_entry = host_of(screen)->sprite_list_last + 8;
@@ -222,8 +222,8 @@ void race_car_draw(void)
 			if ((current_object->race_car.model != 6u || race_car_body_wheel_kinds[body_animation] == 2u) && (body_attributes & 0x40u) == 0u)
 			{
 				swapped_rider = address_of(second_rider);
-				second_rider = pointer_to(LINKED(address_of(second_rider), (uint16_t)address_of(first_rider)));
-				first_rider = pointer_to(LINKED(address_of(first_rider), swapped_rider));
+				second_rider = first_rider;
+				first_rider = pointer_to(swapped_rider);
 			}
 			if (race->state.speed == 0u)
 			{
@@ -280,16 +280,16 @@ void race_car_draw(void)
 				sprite_entry = race_car_draw_part(view_offset, x_offset, y_offset, scale, sprite_entry, rider_places, palette, (uint16_t)screen_x, (uint16_t)screen_y);
 			}
 			spray = address_of(current_object) + 0xC0u;
-			other_spray = (uint16_t)(address_of(current_object) + 0xD0u);
+			other_spray = address_of(current_object) + 0xD0u;
 			if ((current_object->race_car.body_attributes & 0x40u) == 0u)
 			{
 				swapped_spray = other_spray;
-				other_spray = (uint16_t)spray;
-				spray = (spray & ~0xFFFFu) | swapped_spray;
+				other_spray = spray;
+				spray = swapped_spray;
 			}
 			wheel_effect_sides = race->state.wheel_effect_sides;
 			sprite_entry = race_car_draw_spray(view_offset, x_offset, y_offset, wheel_effect_sides, scale, sprite_entry, (uint16_t)screen_x, (uint16_t)screen_y, pointer_to(spray));
-			spray = (spray & ~0xFFFFu) | (uint16_t)other_spray;
+			spray = other_spray;
 			sprite_entry = race_car_draw_spray(view_offset, x_offset, y_offset, wheel_effect_sides, scale, sprite_entry, (uint16_t)screen_x, (uint16_t)screen_y, pointer_to(spray));
 			hard_acceleration_frame = current_object->race_car.hard_acceleration_frame;
 			if (hard_acceleration_frame != 0u || race->state.hard_acceleration != 0u)
@@ -357,8 +357,8 @@ void race_car_draw(void)
 		sprite_y = (uint16_t)((uint16_t)screen_y - ((0x30u * scale) >> 8));
 		race_car_put_flat_sprite(sprite_entry, element, sprite_x, sprite_y, &sprite_entry, &last_piece, &ignored_2);
 		r12 = current_object->race_car.tag_animation;
-		sprite_y -= 0x16u;
 		sprite_x += 0x15u;
+		sprite_y -= 0x16u;
 		race_car_put_flat_sprite(sprite_entry, element, sprite_x, sprite_y, &sprite_entry, &r12, &r14);
 		race_car_draw_link(depth_layer, sprite_entry);
 		return;
@@ -410,8 +410,8 @@ void race_car_draw(void)
 	sprite_y = (uint16_t)((uint16_t)screen_y - ((0x30u * scale) >> 8));
 	race_car_put_flat_sprite(sprite_entry, element, sprite_x, sprite_y, &sprite_entry, &last_piece, &ignored_2);
 	r12 = current_object->race_car.tag_animation;
-	sprite_y -= 0x16u;
 	sprite_x += 0x15u;
+	sprite_y -= 0x16u;
 	race_car_put_flat_sprite(sprite_entry, element, sprite_x, sprite_y, &sprite_entry, &r12, &r14);
 	race_car_draw_link(depth_layer, sprite_entry);
 }
