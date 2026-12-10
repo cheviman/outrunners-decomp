@@ -3,7 +3,7 @@
  *    Description: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    10-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -26,8 +26,7 @@ uint32_t init_screen(void)
 	const struct screen_hardware *screen_hardware = NULL;
 	uint16_t *length_place = NULL;
 
-	index = address_of(screen) >> 16;
-	index = index & 1u;
+	index = screen == &game->screen_1 ? 0u : 1u;
 	screen->index = index;
 	screen_hardware = screen_hardware_records[index];
 	screen->sprite_screen_bit = screen_hardware->sprite_screen_bit;

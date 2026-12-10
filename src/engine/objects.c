@@ -3,7 +3,7 @@
  *    Description: the objects: the object loop, starting and freeing objects and their lists, the random numbers
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    10-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -30,10 +30,12 @@ void clear_objects(void)
 	host_of(object_area_of(screen))->next_frame_list = &object_area_of(screen)->object_lists[1];
 	halfword_count = (uint8_t)object_area_of(screen)->object_lists[0].count;
 	halfword_count = (uint16_t)(halfword_count + 1u);
-	set_halfwords(address_of(&object_area_of(screen)->object_lists[0]), halfword_count, 0u);
+	memset(&object_area_of(screen)->object_lists[0], 0, halfword_count * 2u);
+	object_list_sync(&object_area_of(screen)->object_lists[0]);
 	halfword_count = (uint8_t)object_area_of(screen)->object_lists[1].count;
 	halfword_count = (uint16_t)(halfword_count + 1u);
-	set_halfwords(address_of(&object_area_of(screen)->object_lists[1]), halfword_count, 0u);
+	memset(&object_area_of(screen)->object_lists[1], 0, halfword_count * 2u);
+	object_list_sync(&object_area_of(screen)->object_lists[1]);
 	screen->palette_upload_count &= 0xFFFF0000u;
 }
 
@@ -43,43 +45,36 @@ void clear_objects(void)
    and the two lists swap. */
 void run_objects(void)
 {
-	uint32_t blocks_left = 0, count = 0, zero_high = 0, zero_low = 0;
-	uint16_t *list_entry = NULL;
-	struct object_list_block *list_block = NULL;
+	uint32_t blocks_left = 0, count = 0;
+	struct object **list_entry = NULL;
 	struct object_list *next_frame_list = NULL;
 
-	current_object = pointer_to(address_of(screen));
-	list_entry = &host_of(object_area_of(screen))->frame_list->objects[0];
+	list_entry = &host_of(host_of(object_area_of(screen))->frame_list)->objects[0];
 	host_of(object_area_of(screen))->next_frame_list->count = 0u;
 	for (;;)
 	{
-		current_object = pointer_to(LINKED(address_of(current_object), list_entry[0]));
+		current_object = list_entry[0];
 		list_entry++;
-		if ((uint16_t)address_of(current_object) == 0u)
+		if (current_object == NULL)
+		{
+			current_object = (struct object *)object_area_of(screen);
 			break;
+		}
 		if ((current_object->flags & 1u) != 0u)
 		{
 			call_function(current_object->handler);
 			next_frame_list = host_of(object_area_of(screen))->next_frame_list;
 			next_frame_list->count++;
-			host_of(object_area_of(screen))->next_frame_list->objects[(int32_t)(host_of(object_area_of(screen))->next_frame_list->count - 1u)] = address_of(current_object);
+			host_of(host_of(object_area_of(screen))->next_frame_list)->objects[(int32_t)(host_of(object_area_of(screen))->next_frame_list->count - 1u)] = current_object;
 			continue;
 		}
 		object_area_of(screen)->slots[current_object->slot] = 0u;
 	}
-	list_block = pointer_to(address_of(host_of(object_area_of(screen))->frame_list));
-	blocks_left = list_block->count;
+	blocks_left = host_of(object_area_of(screen))->frame_list->count;
 	blocks_left = (uint16_t)(blocks_left + 4u);
 	blocks_left = blocks_left >> 2;
-	zero_low = 0u;
-	zero_high = 0u;
-	do
-	{
-		list_block->low = zero_low;
-		list_block->high = zero_high;
-		blocks_left--;
-		list_block++;
-	} while (blocks_left != 0u);
+	memset(host_of(object_area_of(screen))->frame_list, 0, blocks_left * sizeof (struct object_list_block));
+	object_list_sync(host_of(object_area_of(screen))->frame_list);
 	host_of(object_area_of(screen))->frame_list = &object_area_of(screen)->object_lists[(host_of(object_area_of(screen))->frame_list - object_area_of(screen)->object_lists) ^ 1];
 	host_of(object_area_of(screen))->next_frame_list = &object_area_of(screen)->object_lists[(host_of(object_area_of(screen))->next_frame_list - object_area_of(screen)->object_lists) ^ 1];
 	count = host_of(object_area_of(screen))->frame_list->count;
@@ -96,7 +91,6 @@ struct object *start_object(void)
 	uint32_t free_index = 0;
 	struct object *object = NULL;
 	uint8_t *free_flag = NULL;
-	uint32_t *object_bytes = NULL;
 	struct object_list *frame_list = NULL;
 
 	free_index = 0u;
@@ -111,21 +105,14 @@ struct object *start_object(void)
 	}
 	free_flag[0] = 0xFFu;
 	object = &object_area_of(screen)->objects[free_index];
-	object_bytes = pointer_to(address_of(object));
-	for (uint32_t repeat = 0; repeat < 31u; repeat++)
-	{
-		object_bytes[0] = 0u;
-		object_bytes[1] = 0u;
-		object_bytes += 2;
-	}
-	object_bytes[0] = 0u;
-	object_bytes[1] = 0u;
+	memset(object, 0, sizeof *object);
+	object_sync(object);
 	object->flags |= 1u;
 	object->slot = free_index;
 	object_sync(object);
 	frame_list = host_of(object_area_of(screen))->frame_list;
 	frame_list->count++;
-	host_of(object_area_of(screen))->frame_list->objects[(int32_t)(host_of(object_area_of(screen))->frame_list->count - 1u)] = address_of(object);
+	host_of(host_of(object_area_of(screen))->frame_list)->objects[(int32_t)(host_of(object_area_of(screen))->frame_list->count - 1u)] = object;
 	return object;
 }
 

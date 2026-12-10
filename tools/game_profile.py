@@ -1118,3 +1118,10 @@ memory.CALLER_WIDE_PARAMETERS = {"test_mode_memory_test_draw": (0,)}
 # road_row's field 50 is (memory.ROW_PLACES)
 memory.ROW_PLACES = {"previous_sprites": ("previous_base", ("road_row_draw", "road_row_pair_draw"), "screen.sprite_places",
                                           "sprite_place_words", "blank_sprite_places", "previous_place")}
+# step 7, blocks (sixth round): the object area's two lists, each entry a struct object * in the lists' host part
+# (memory.STATE_LOW_LINK_ARRAYS: run_objects walks them, start_object and run_objects add to them, clear_objects and
+# run_objects clear them); start_object's clear of the object it takes as one memset (LOOP_CLEARS' loop of repeats);
+# init_screen's screen index as which of the two screens it is (memory.STATE_WHICH_BLOCKS)
+memory.STATE_LOW_LINK_ARRAYS = frozenset(("object_list.objects",))
+memory.LOOP_CLEARS |= {"start_object"}
+memory.STATE_WHICH_BLOCKS = frozenset(("screen",))
