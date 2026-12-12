@@ -15,7 +15,7 @@
 #include "sound/sampler.h"
 #include "sound/schedule.h"
 #include "sound/support.h"
-#include "sound.h"    /* (voice_chip_channels: the voices the program starts with) */
+#include "sound.h"    /* (layer_voices: the voices the program starts with) */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -165,7 +165,7 @@ void sound_layer_silence(void)
 	choose_sets(0x1A);
 	for (int index = 0; index < SETTING_VOICES; index++)
 	{
-		const uint8_t voice = voice_chip_channels[index];
+		const uint8_t voice = layer_voices[index];
 
 		sampler_set_side(voice, SAMPLER_NO_SIDE);
 		sampler_stop(voice);
@@ -282,27 +282,27 @@ void tyre_noise_stop(uint8_t screen)
 
 /* The synthesizer's notes: the arcade's are silent (its only patch has every level at the bottom), and no request of the
    game's plays them */
-void fm_note_on(uint8_t voice, uint16_t pitch, uint8_t patch, uint8_t attenuation, uint8_t sides_and_depth)
+void synth_note_on(uint8_t voice, uint16_t pitch, uint8_t patch, uint8_t attenuation, uint8_t sides_and_depth)
 {
 	EVENT(voice, pitch, patch, attenuation, sides_and_depth);
 }
 
-void fm_retune(uint8_t voice, uint16_t pitch)
+void synth_retune(uint8_t voice, uint16_t pitch)
 {
 	EVENT(voice, pitch);
 }
 
-void fm_level(uint8_t voice, uint8_t patch, uint8_t attenuation)
+void synth_level(uint8_t voice, uint8_t patch, uint8_t attenuation)
 {
 	EVENT(voice, patch, attenuation);
 }
 
-void fm_modulation(uint8_t voice, uint8_t sides_and_depth)
+void synth_modulation(uint8_t voice, uint8_t sides_and_depth)
 {
 	EVENT(voice, sides_and_depth);
 }
 
-void fm_note_off(uint8_t voice)
+void synth_note_off(uint8_t voice)
 {
 	EVENT(voice);
 }

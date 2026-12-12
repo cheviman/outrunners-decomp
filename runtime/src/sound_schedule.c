@@ -75,7 +75,7 @@ void sound_schedule_run(uint64_t until)
 			schedule.next_tick += TICK_PERIOD;
 		else
 			schedule.next_pass += PASS_PERIOD;
-		if (sound->sound_cpu_hold)    /* (the game stops it: nothing until it lets go) */
+		if (sound->sound_hold)    /* (the game stops it: nothing until it lets go) */
 			continue;
 		if (tick)
 			sound_tick();

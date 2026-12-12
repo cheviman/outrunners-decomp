@@ -6,7 +6,7 @@
  *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
- *    OutRunners (arcade, Sega System Multi 32): the Z80 sound program decompiled into C by
+ *    OutRunners (arcade, Sega System Multi 32): the sound program decompiled into C by
  *    tools/decompile_sound.py, with the names of sound_symbols.txt.
  */
 #include "sound.h"
@@ -124,11 +124,11 @@ void start_engine(uint8_t screen)
 }
 
 /* The engine's sound for the revs (high byte of revs_and_loudness): the pitch engine_pitches[revs], with
-   a random amount (the refresh register) added where its octave is negative (revs below A2); the level
+   a random amount (sound_random) added where its octave is negative (revs below A2); the level
    engine_levels[revs] - the loudness (low byte). */
 void set_engine_pitch(uint16_t revs_and_loudness, uint8_t screen)
 {
-	uint8_t random_amount = 0, random_sign = 0, refresh_value = 0, revs = 0;
+	uint8_t random_amount = 0, random_sign = 0, random_value = 0, revs = 0;
 	uint16_t pitch = 0;
 	uint16_t event_pitch = 0;
 
@@ -140,9 +140,9 @@ void set_engine_pitch(uint16_t revs_and_loudness, uint8_t screen)
 		engine_pitch((uint8_t)screen, event_pitch, (uint8_t)(engine_levels[revs_and_loudness >> 8] - revs_and_loudness));
 		return;
 	}
-	refresh_value = sound_random();
-	random_amount = refresh_value;
-	if ((int8_t)refresh_value < 0)
+	random_value = sound_random();
+	random_amount = random_value;
+	if ((int8_t)random_value < 0)
 		random_sign = 0xFFu;
 	else
 		random_sign = 0u;

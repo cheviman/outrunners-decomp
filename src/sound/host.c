@@ -6,7 +6,7 @@
  *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
- *    OutRunners (arcade, Sega System Multi 32): the Z80 sound program decompiled into C by
+ *    OutRunners (arcade, Sega System Multi 32): the sound program decompiled into C by
  *    tools/decompile_sound.py, with the names of sound_symbols.txt.
  */
 #include "sound.h"
@@ -22,11 +22,11 @@ static uint16_t link_address(const void *pointer, uint16_t bias, uint16_t held)
 	return pointer != NULL ? address_of(pointer) + bias : held;
 }
 
-/* the place of the program's memory 'address' stands for: the RAM it shares, its data, or the window of the
-   bank 'bank'; none for 0 or a place that holds none */
-static const void *link_place(uint16_t address, uint8_t bank)
+/* the place of the program's memory 'address' stands for: the RAM it shares, or its data, past the first pages in
+   page 'page'; none for 0 or a place that holds none */
+static const void *link_place(uint16_t address, uint8_t page)
 {
-	return sound_place(address, bank);
+	return sound_place(address, page);
 }
 
 /* the record of the array at 'first' ('count' records of 'size' bytes) whose start is 'bias' bytes before
@@ -41,7 +41,7 @@ static void *link_record(uint16_t address, uint16_t bias, const void *first, siz
 	return NULL;
 }
 
-/* Puts each link's pointer's address into the state's bytes, where the board and the V70 read it (none: the
+/* Puts each link's pointer's address into the state's bytes, where the game reads it (none: the
    bytes stay as they are) */
 void sound_project(void)
 {
@@ -66,7 +66,7 @@ void sound_unproject(void)
 		sizeof sound->voices[0], sizeof sound->voices / sizeof sound->voices[0]);
 	for (size_t n = 0; n < sizeof sound->sequence_players / sizeof sound->sequence_players[0]; n++)
 	{
-		sound_host->sequence_players[n].position = link_place(sound->sequence_players[n].position, sound->sequence_players[n].bank);
-		sound_host->sequence_players[n].playlist = link_place(sound->sequence_players[n].playlist, sound->sequence_players[n].bank);
+		sound_host->sequence_players[n].position = link_place(sound->sequence_players[n].position, sound->sequence_players[n].data_page);
+		sound_host->sequence_players[n].playlist = link_place(sound->sequence_players[n].playlist, sound->sequence_players[n].data_page);
 	}
 }

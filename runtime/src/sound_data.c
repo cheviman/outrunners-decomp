@@ -108,7 +108,7 @@ static uint16_t sound_rom_word(uint32_t offset)
 
 /* Makes the tables of links (sound_link_tables) arrays of pointers to what each link leads to, the program's data
    where the chip (or the assets) has it: from each table's words as the Z80 reads them (sound_rom_word), as many as its
-   count; a place of the RAM it shares where the word is one (E000-FFFF: fm_patches[0x7F], read past its links,
+   count; a place of the RAM it shares where the word is one (E000-FFFF: synth_patches[0x7F], read past its links,
    F80D), the byte the bus reads there; none for 0, for a place past the program ROM (the banked window's) or
    where no asset has data (code: what the original would read there as data, none of which the program reads).
    The arrays are made once and filled at each hook, once the tables' views are set */

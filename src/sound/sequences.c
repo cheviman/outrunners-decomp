@@ -6,7 +6,7 @@
  *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
- *    OutRunners (arcade, Sega System Multi 32): the Z80 sound program decompiled into C by
+ *    OutRunners (arcade, Sega System Multi 32): the sound program decompiled into C by
  *    tools/decompile_sound.py, with the names of sound_symbols.txt.
  */
 #include "sound.h"
@@ -171,16 +171,16 @@ void playlist_command(const uint8_t *playlist, struct sequence_player *player, s
 }
 
 /* Steps a playing sequence player (flags bit 7): its delta time (delta_time_high, delta_time_low) counts
-   down, and at 0 the events from position on, in its bank (ROM_BANK), go into the screen's MIDI queue
-   (queue) at write_index, one more in the page's midi_count for each: a status byte is kept in
-   running_status (a data byte reuses it); 80 note off with velocity 7F; B0 control change, controller
-   10's value kept in fade_volume or, while a fade runs, replaced by it; C0 and D0 two bytes; 90, A0 and
-   E0 three. FF meta events: 2F ends the sequence, 51 its value into meta_51_value, the others are
-   skipped; F0 and F7 system exclusive are skipped but counted as a message; F1-FE end the sequence.
-   After an event a data byte with bit 7 (chain_next_event) or a delta of 0 reads the next one at once;
-   else the delta (one byte, or two with bit 7: 7 bits each) waits. At the end a player with a playlist
-   (flags bit 5) starts its next playlist entry at once (playlist_command for F0-FF; start_song, or
-   start_sound with flags bit 4); 0, or no playlist, stops it. */
+   down, and at 0 the events from position on go into the screen's MIDI queue (queue) at write_index, one
+   more in the page's midi_count for each: a status byte is kept in running_status (a data byte reuses
+   it); 80 note off with velocity 7F; B0 control change, controller 10's value kept in fade_volume or,
+   while a fade runs, replaced by it; C0 and D0 two bytes; 90, A0 and E0 three. FF meta events: 2F ends
+   the sequence, 51 its value into meta_51_value, the others are skipped; F0 and F7 system exclusive are
+   skipped but counted as a message; F1-FE end the sequence. After an event a data byte with bit 7
+   (chain_next_event) or a delta of 0 reads the next one at once; else the delta (one byte, or two with
+   bit 7: 7 bits each) waits. At the end a player with a playlist (flags bit 5) starts its next playlist
+   entry at once (playlist_command for F0-FF; start_song, or start_sound with flags bit 4); 0, or no
+   playlist, stops it. */
 uint8_t step_player(struct sequence_player *player_address, struct screen_page *page, uint8_t write_index, struct midi_queue *queue)
 {
 	uint32_t carry = 0;
@@ -455,11 +455,11 @@ void take_sound_command(struct sequence_player *player_address, struct screen_pa
    to the channel player its first event's channel picks (select_channel_player), unless that player
    plays one of higher priority (flags bits 0-3): it is cleared, takes the header's flags and plays the
    sequence right after them; bit 6 alone plays that on the music player as it is (no command has it);
-   bit 5 a sequence (start_sequence: the header's bank and address); else a playlist: the player cleared,
-   flags bit 5, the playlist after its first song, which start_song starts. The game's commands: 00-1D
-   and E0-FB playlists, 1E stops the music, 1F silences the screen, 20-8F an effect note on channel E,
-   90-BF the channel players' effects, C0-CF sequences, D0-DB a sound set (CC 20), DC-DF and FC-FE
-   channel A's and stop controls. */
+   bit 5 a sequence (start_sequence: the header's place); else a playlist: the player cleared, flags bit
+   5, the playlist after its first song, which start_song starts. The game's commands: 00-1D and E0-FB
+   playlists, 1E stops the music, 1F silences the screen, 20-8F an effect note on channel E, 90-BF the
+   channel players' effects, C0-CF sequences, D0-DB a sound set (CC 20), DC-DF and FC-FE channel A's and
+   stop controls. */
 void start_sound(struct sequence_player *player, uint8_t command)
 {
 	uint8_t header_flags = 0, priority = 0, song = 0;
@@ -537,13 +537,13 @@ void start_song(struct sequence_player *player, uint8_t song)
 	start_sequence(header, player_2);
 }
 
-/* The player plays the sequence of a song record or of a sound header (its flags byte skipped): its bank
-   (byte 1) and address (bytes 2-3), delta_time_low 1, flags bit 7; nothing else of the player changes. */
+/* The player plays the sequence of a song record or of a sound header (its flags byte skipped): its
+   place in the data (bytes 1-3), delta_time_low 1, flags bit 7; nothing else of the player changes. */
 void start_sequence(const uint8_t *header, struct sequence_player *player)
 {
 	header++;
-	player->bank = header[0];
-	sequence_player_host(player)->position = sound_data_link(header + 1, player->bank);
+	player->data_page = header[0];
+	sequence_player_host(player)->position = sound_data_link(header + 1, player->data_page);
 	player->delta_time_low = 1u;
 	player->flags |= 0x80u;
 }
@@ -568,7 +568,7 @@ struct sequence_player *clear_player(struct sequence_player *player)
 	return player;
 }
 
-/* The music player's fade, while its fade_speed is set (the V70's fade_out_music_at writes it): every
+/* The music player's fade, while its fade_speed is set (the game's fade_out_music_at writes it): every
    fade_speed + 1 calls (fade_wait) fade_volume goes down by one and out as CC 10 on channel E (the
    screen's music volume); at 0 the player stops (flags bit 7), fade_speed is cleared, and CC 50 7E (the
    music's voices stop) and CC 79 0 (which nothing handles) go out on channel E. */
@@ -654,13 +654,11 @@ uint8_t fade_player_volume(struct sequence_player *player, struct screen_page *p
 	return write_index;
 }
 
-/* Moves the sequence position on by one; at the end of the player's bank (C000, the window's end) the
-   bank goes one on (ROM_BANK) and the position runs on into the next bank's data (the original's back to
-   A000, the window's start). */
+/* Moves the sequence position on by one; past the end of a page of the data, data_page goes one on. */
 const uint8_t *next_sequence_byte(const uint8_t *position, struct sequence_player *player)
 {
 	position++;
-	if (position == sound_bank_end(player->bank))
-		player->bank++;
+	if (position == sound_page_end(player->data_page))
+		player->data_page++;
 	return position;
 }

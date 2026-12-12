@@ -1,6 +1,6 @@
 /**
  *    Name:        assets_media.c
- *    Description: loads the media of the game's assets: the tilesets, the sprite sheets and the MultiPCM's
+ *    Description: loads the media of the game's assets: the tilesets, the sprite sheets and the sounds
  *                 samples with their headers (game/assets.h)
  *    Version:     0.1.0
  *    Created:     27-10-2026
@@ -17,13 +17,11 @@
  *      the sprite chips, 'word': bank << 20 | offset, in 32-bit words). A piece is rows of words, each word
  *      8 pens of 4 bits or 4 of 8, the first pen in its top bits; a 4-bit sheet's index holds the pen in its
  *      low 4 bits (the rest are the sheet's palette slots);
- *    - assets/sound/samples: samples.txt (where each sample is in the MultiPCM's 4 MB: 'OFFSET LENGTH NAME',
- *      and 'page P sets S...': the sound sets that put page P, the 512 KB from P x 80000, in a window of
- *      the chip), NAME.wav (mono, 8 bits unsigned or 16 bits; the chip's bytes are signed), and headers.txt
- *      (the 512 sample headers, tools/pcm_samples.py: their fields by name and the sample each one plays).
- *    The graphics and the samples are kept by the places the game's numbers give them (a tile number, a
- *    place of the sprite chips, a place of the MultiPCM's address space): what no asset holds reads as the
- *    board's empty chips do, all ones.
+ *    - assets/sound/samples: sounds.txt (the 512 sounds the notes play, tools/pcm_samples.py: their fields by
+ *      name and the sample each one plays), groups.txt (the samples of each group, in their order) and the
+ *      samples they name, NAME.wav (mono, 8 bits unsigned or 16).
+ *    The graphics are kept by the places the game's numbers give them (a tile number, a place of the sprite
+ *    chips): what no asset holds reads as the board's empty chips do, all ones.
  */
 #include "game/assets.h"
 
@@ -33,19 +31,17 @@
 #include "sound/sampler.h"
 
 #include <ctype.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define TILE_COUNT     0x8000u
 #define TILESET_ROW    32u           /* tiles a row of a tileset's PNG */
-#define PCM_SIZE       0x400000u
-#define PCM_HEADERS    0x200u
-#define PCM_HEADER     12u
-#define PCM_FIXED      0x100000u     /* the chip's addresses below it are its own; above, two windows */
-#define PCM_WINDOW     0x80000u
-#define PCM_PAGES      8u            /* of 512 KB */
-#define PCM_SETS       32
+#define SOUNDS         0x200u
+#define SAMPLE_GROUPS  8u            /* a screen's sound set picks one */
+#define GROUP_SIZE     0x80000u      /* samples */
+#define BOTH_GROUPS    2u            /* the first groups: the sounds of both screens are in them, whatever the set */
 
 /* ---- lines of a text ---- */
 
@@ -411,28 +407,43 @@ int assets_read_sprites(const char *folder)
 
 /* ---- the samples ---- */
 
+/* A WAV, read once */
 typedef struct
 {
-	uint32_t offset;
+	char name[128];
+	int8_t *values;
 	uint32_t length;
-	const uint8_t *data;
-	char *name;
-} pcm_block;
+} wav_sample;
 
-static pcm_block *pcm_blocks;
-static size_t pcm_block_count;
-static size_t last_pcm;
-static uint8_t pcm_headers[PCM_HEADERS * PCM_HEADER];
-static int set_pages[PCM_SETS];
+static wav_sample *wavs;
+static size_t wav_count;
 
-/* A WAV's samples as the chip's bytes (signed: the WAV's unsigned 8 bits, or the top of its 16): NULL when
-   it is no mono PCM WAV */
-static uint8_t *read_wav(const char *path, uint32_t *length)
+/* Where a sample is: group * GROUP_SIZE + its place in the group. By place */
+typedef struct
+{
+	uint32_t place;
+	size_t wav;
+} group_sample;
+
+static group_sample *group_samples;
+static size_t group_sample_count;
+
+/* A sound as sounds.txt has it (its data, for each group, is made when it first plays: assets_sample) */
+static struct
+{
+	sampler_sample fields;
+	uint32_t place;      /* a sound of both screens': group * GROUP_SIZE + its place there; else its place in any */
+	bool both;
+} sounds[SOUNDS];
+
+/* A WAV's samples as signed bytes (the WAV's unsigned 8 bits, or the top of its 16): NULL when it is no mono
+   PCM WAV */
+static int8_t *read_wav(const char *path, uint32_t *length)
 {
 	FILE *input = fopen(path, "rb");
 	uint8_t head[12], chunk[8];
 	int bits = 0, mono = 0;
-	uint8_t *samples = NULL;
+	int8_t *samples = NULL;
 
 	if (!input)
 		return NULL;
@@ -468,7 +479,7 @@ static uint8_t *read_wav(const char *path, uint32_t *length)
 			*length = bits == 8 ? size : size / 2;
 			for (uint32_t at = 0; at < *length; at++)
 				raw[at] = (uint8_t)((bits == 8 ? raw[at] : raw[at * 2 + 1] + 0x80) ^ 0x80);
-			samples = raw;
+			samples = (int8_t *)raw;
 			break;
 		}
 		else if (fseek(input, (long)(size + (size & 1)), SEEK_CUR) != 0)
@@ -478,285 +489,238 @@ static uint8_t *read_wav(const char *path, uint32_t *length)
 	return samples;
 }
 
-static int by_offset(const void *first, const void *second)
+/* The sample 'name' of the folder's WAVs: -1 when it cannot be read */
+static int64_t wav_named(const char *folder, const char *name)
 {
-	const uint32_t one = ((const pcm_block *)first)->offset, other = ((const pcm_block *)second)->offset;
+	char path[192];
+	wav_sample *grown, *wav;
+
+	for (size_t index = 0; index < wav_count; index++)
+		if (strcmp(wavs[index].name, name) == 0)
+			return (int64_t)index;
+	if (strlen(name) >= sizeof(wav->name) || !(grown = realloc(wavs, (wav_count + 1) * sizeof(*wavs))))
+		return -1;
+	wavs = grown;
+	wav = &wavs[wav_count];
+	strcpy(wav->name, name);
+	snprintf(path, sizeof(path), "sound/samples/%s.wav", name);
+	if (!(wav->values = read_wav(assets_path(folder, path), &wav->length)))
+		return -1;
+	return (int64_t)wav_count++;
+}
+
+static int by_place(const void *left, const void *right)
+{
+	const uint32_t one = ((const group_sample *)left)->place, other = ((const group_sample *)right)->place;
 
 	return one < other ? -1 : one > other;
 }
 
-/* The place in the 4 MB of the sample 'name' (NAME or NAME+X) on one of 'pages' (a bit a page; 0: the chip's
-   fixed part), plus X: -1 when no such sample is there */
-static int64_t sample_place(const char *reference, unsigned pages)
+/* A line of groups.txt: GROUP PLACE NAME */
+static int group_line(const char *folder, char *line)
 {
-	char name[256];
-	const char *plus = strchr(reference, '+');
-	const size_t length = plus ? (size_t)(plus - reference) : strlen(reference);
+	char *words[4];
+	const int count = line_words(line, words, 4);
+	group_sample *grown;
+	unsigned long group, place;
+	int64_t wav;
 
-	if (length >= sizeof(name))
-		return -1;
-	memcpy(name, reference, length);
-	name[length] = 0;
-	for (size_t index = 0; index < pcm_block_count; index++)
+	if (count == 0)
+		return 1;
+	group = strtoul(words[0], NULL, 10);
+	place = count == 3 ? strtoul(words[1], NULL, 16) : GROUP_SIZE;
+	if (group >= SAMPLE_GROUPS || place >= GROUP_SIZE)
 	{
-		const pcm_block *block = &pcm_blocks[index];
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "groups.txt has a line that is no sample's");
+		return 0;
+	}
+	if ((wav = wav_named(folder, words[2])) < 0)
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "groups.txt has the sample %.128s, which cannot be read", words[2]);
+		return 0;
+	}
+	if (!(grown = realloc(group_samples, (group_sample_count + 1) * sizeof(*group_samples))))
+		return 0;
+	group_samples = grown;
+	group_samples[group_sample_count].place = (uint32_t)(group * GROUP_SIZE + place);
+	group_samples[group_sample_count++].wav = (size_t)wav;
+	return 1;
+}
 
-		if (strcmp(block->name, name) != 0)
-			continue;
-		if (pages == 0 ? block->offset < PCM_FIXED : ((pages >> (block->offset / PCM_WINDOW)) & 1u) != 0)
-			return (int64_t)block->offset + (plus ? strtoll(plus + 1, NULL, 16) : 0);
+/* The place of a sound's sample, NAME or NAME+X (from X samples into it on), in 'group', or in any of the first
+   BOTH_GROUPS when that is SAMPLE_GROUPS: -1 when it is not there */
+static int64_t sample_place(char *reference, unsigned long group)
+{
+	char *plus = strchr(reference, '+');
+
+	if (plus)
+		*plus = 0;
+	for (size_t index = 0; index < group_sample_count; index++)
+	{
+		const uint32_t of = group_samples[index].place / GROUP_SIZE;
+
+		if ((group == SAMPLE_GROUPS ? of < BOTH_GROUPS : of == group)
+			&& strcmp(wavs[group_samples[index].wav].name, reference) == 0)
+			return (int64_t)group_samples[index].place + (plus ? strtol(plus + 1, NULL, 16) : 0);
 	}
 	return -1;
 }
 
-/* A line of headers.txt as its header's 12 bytes (tools/pcm_samples.py header_bytes) */
-static int header_line(char *line, const char *path)
+static uint8_t hex_field(const char *value, uint8_t most)
 {
-	static const struct
-	{
-		const char *name;
-		int at, shift, bits;
-	} envelope[] = {
-		{ "lfo_vibrato", 7, 0, 8 }, { "attack", 8, 4, 4 }, { "decay1", 8, 0, 4 }, { "decay_level", 9, 4, 4 },
-		{ "decay2", 9, 0, 4 }, { "key_rate_scale", 10, 4, 4 }, { "release", 10, 0, 4 }, { "lfo_amplitude", 11, 0, 8 }
-	};
+	return (uint8_t)(strtoul(value, NULL, 16) & most);
+}
+
+/* A line of sounds.txt: the sound's number and whose notes it is, then its fields, KEY=VALUE */
+static int sound_line(char *line)
+{
 	char *words[32];
 	const int count = line_words(line, words, 32);
-	unsigned long number;
-	int window;
-	int64_t address = -1;
-	uint32_t start, loop = 0, length = 0, format = 0;
-	uint8_t *raw;
+	const unsigned long number = count ? strtoul(words[0], NULL, 16) : 0;
+	sampler_sample sound = { 0 };
+	int64_t place = -1;
+	bool both;
 
 	if (count == 0)
 		return 1;
-	number = strtoul(words[0], NULL, 16);
-	window = strcmp(words[1], "window_a") == 0 ? 1 : strcmp(words[1], "window_b") == 0 ? 2 : 0;
-	if (count < 3 || number >= PCM_HEADERS || (!window && strcmp(words[1], "fixed") != 0))
+	if (count < 3 || number >= SOUNDS)
 	{
-		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "%s has a line that is no header", path);
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "sounds.txt has a line that is no sound");
 		return 0;
 	}
-	raw = &pcm_headers[number * PCM_HEADER];
-	memset(raw, 0, PCM_HEADER);
+	both = strcmp(words[1], "both") == 0;
 	for (int word = 2; word < count; word++)
 	{
-		char *equals = strchr(words[word], '=');
-		const char *key = words[word], *value;
-		int64_t place;
+		const char *key = words[word];
+		char *value = strchr(words[word], '=');
 
-		if (!equals)
+		if (!value)
 			continue;
-		*equals = 0;
-		value = equals + 1;
+		*value++ = 0;
 		if (strcmp(key, "loop") == 0)
-			loop = (uint32_t)strtoul(value, NULL, 16);
+			sound.loop = (uint32_t)strtoul(value, NULL, 16);
 		else if (strcmp(key, "length") == 0)
-			length = (uint32_t)strtoul(value, NULL, 16);
-		else if (strcmp(key, "format") == 0)
-			format = (uint32_t)strtoul(value, NULL, 16);
-		else if (strcmp(key, "at") == 0 || strcmp(key, "sample") == 0 || strcmp(key, "sets") == 0
-			|| strcmp(key, "unplayed_sets") == 0)
+			sound.length = (uint32_t)strtoul(value, NULL, 16);
+		else if (strcmp(key, "vibrato") == 0)
+			sound.vibrato = hex_field(value, 0xFF);
+		else if (strcmp(key, "attack") == 0)
+			sound.attack = hex_field(value, 0xF);
+		else if (strcmp(key, "decay") == 0)
+			sound.decay = hex_field(value, 0xF);
+		else if (strcmp(key, "sustain") == 0)
+			sound.sustain = hex_field(value, 0xF);
+		else if (strcmp(key, "fade") == 0)
+			sound.fade = hex_field(value, 0xF);
+		else if (strcmp(key, "key_scaling") == 0)
+			sound.key_scaling = hex_field(value, 0xF);
+		else if (strcmp(key, "release") == 0)
+			sound.release = hex_field(value, 0xF);
+		else if (strcmp(key, "tremolo") == 0)
+			sound.tremolo = hex_field(value, 0xF);
+		else
 		{
-			if (key[0] == 'a')
-				place = (int64_t)strtoul(value, NULL, 16);
-			else if (key[0] == 's' && key[1] == 'a')
-				place = sample_place(value, 0);
-			else
+			int64_t found;
+
+			if (strcmp(key, "sample") == 0)
+				found = sample_place(value, SAMPLE_GROUPS);
+			else if (strcmp(key, "group") == 0 || strcmp(key, "unplayed_group") == 0)
 			{
-				/* sets S,S:NAME: the sample on the pages those sets put in the window */
-				const char *colon = strrchr(value, ':');
-				unsigned pages = 0;
+				char *name;
+				const unsigned long group = strtoul(value, &name, 10);
 
-				if (!colon)
-					return 0;
-				for (const char *set = value; set < colon; set = strchr(set, ',') ? strchr(set, ',') + 1 : colon)
-				{
-					const long sound_set = strtol(set, NULL, 10);
-
-					if (sound_set >= 0 && sound_set < PCM_SETS && set_pages[sound_set] >= 0)
-						pages |= 1u << set_pages[sound_set];
-				}
-				place = sample_place(colon + 1, pages);
-				if (place >= 0)
-					place &= PCM_WINDOW - 1;
+				found = group < SAMPLE_GROUPS && *name == ':' ? sample_place(name + 1, group) : -1;
+				if (found >= 0)
+					found %= GROUP_SIZE;
 			}
-			if (place < 0 || (address >= 0 && address != place))
+			else if (strcmp(key, "at") == 0)
+				found = (int64_t)strtoul(value, NULL, 16);
+			else
+				continue;
+			if (found < 0 || (place >= 0 && place != found))
 			{
-				snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "%s: header %03lX names a sample that is not there", path, number);
+				snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "sounds.txt: sound %03lX plays a sample that is not there", number);
 				return 0;
 			}
-			address = place;
+			place = found;
 		}
-		else
-			for (size_t field = 0; field < sizeof(envelope) / sizeof(envelope[0]); field++)
-				if (strcmp(key, envelope[field].name) == 0)
-					raw[envelope[field].at] |= (uint8_t)((strtoul(value, NULL, 16) & ((1u << envelope[field].bits) - 1)) << envelope[field].shift);
 	}
-	if (address < 0)
+	if (place < 0 || sound.length == 0 || sound.length > 0x10000 || sound.loop >= sound.length)
 	{
-		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "%s: header %03lX plays no sample", path, number);
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "sounds.txt: sound %03lX has no sample, or no length", number);
 		return 0;
 	}
-	start = (window ? (window == 1 ? 0x100000u : 0x180000u) + (uint32_t)address : (uint32_t)address) | format << 21;
-	raw[0] = (uint8_t)(start >> 16);
-	raw[1] = (uint8_t)(start >> 8);
-	raw[2] = (uint8_t)start;
-	raw[3] = (uint8_t)(loop >> 8);
-	raw[4] = (uint8_t)loop;
-	raw[5] = (uint8_t)((0x10000u - length) >> 8);
-	raw[6] = (uint8_t)(0x10000u - length);
+	sounds[number].fields = sound;
+	sounds[number].place = (uint32_t)place;
+	sounds[number].both = both;
 	return 1;
+}
+
+/* The text of the samples' file 'name', NULL when it cannot be read */
+static char *samples_list(const char *folder, const char *name)
+{
+	char path[64];
+	char *list;
+
+	snprintf(path, sizeof(path), "sound/samples/%s", name);
+	if (!(list = assets_read_file(assets_path(folder, path))))
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "%s cannot be read", assets_path(folder, path));
+	return list;
 }
 
 int assets_read_samples(const char *folder)
 {
-	char *layout = assets_read_file(assets_path(folder, "sound/samples/samples.txt"));
-	char *headers;
-	char *cursor = layout;
+	char *list = samples_list(folder, "groups.txt");
+	char *cursor = list;
 	char *line;
-	size_t room = 0;
+	int read = list != NULL;
 
-	for (int set = 0; set < PCM_SETS; set++)
-		set_pages[set] = -1;
-	if (!layout)
-	{
-		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "%s cannot be read", assets_path(folder, "sound/samples/samples.txt"));
+	while (read && (line = next_text_line(&cursor)) != NULL)
+		read = group_line(folder, line);
+	free(list);
+	if (!read)
 		return 0;
-	}
-	while ((line = next_text_line(&cursor)) != NULL)
-	{
-		char *words[64];
-		const int count = line_words(line, words, 64);
-
-		if (count >= 3 && strcmp(words[0], "page") == 0 && strcmp(words[2], "sets") == 0)
-		{
-			for (int word = 3; word < count; word++)
-				if (atoi(words[word]) >= 0 && atoi(words[word]) < PCM_SETS)
-					set_pages[atoi(words[word])] = atoi(words[1]);
-		}
-		else if (count >= 3 && strcmp(words[0], "uses") != 0)
-		{
-			pcm_block *block;
-			const uint8_t *data = NULL;
-			uint32_t length = 0;
-
-			if (pcm_block_count == room)
-			{
-				pcm_block *grown;
-
-				room = room ? room * 2 : 256;
-				if (!(grown = realloc(pcm_blocks, room * sizeof(*pcm_blocks))))
-					return 0;
-				pcm_blocks = grown;
-			}
-			/* (a sample at more than one place: its bytes once) */
-			for (size_t index = 0; index < pcm_block_count && !data; index++)
-				if (strcmp(pcm_blocks[index].name, words[2]) == 0)
-				{
-					data = pcm_blocks[index].data;
-					length = pcm_blocks[index].length;
-				}
-			if (!data)
-			{
-				char wav_path[512];
-
-				snprintf(wav_path, sizeof(wav_path), "sound/samples/%s.wav", words[2]);
-				if (!(data = read_wav(assets_path(folder, wav_path), &length)))
-				{
-					snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "%s cannot be read", assets_path(folder, wav_path));
-					free(layout);
-					return 0;
-				}
-			}
-			if (length != (uint32_t)strtoul(words[1], NULL, 16) || strtoul(words[0], NULL, 16) + length > PCM_SIZE)
-			{
-				snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the sample %s is not as long as samples.txt says", words[2]);
-				free(layout);
-				return 0;
-			}
-			block = &pcm_blocks[pcm_block_count++];
-			block->offset = (uint32_t)strtoul(words[0], NULL, 16);
-			block->length = length;
-			block->data = data;
-			block->name = malloc(strlen(words[2]) + 1);
-			if (!block->name)
-				return 0;
-			strcpy(block->name, words[2]);
-		}
-	}
-	free(layout);
-	qsort(pcm_blocks, pcm_block_count, sizeof(*pcm_blocks), by_offset);
-	if (!(headers = assets_read_file(assets_path(folder, "sound/samples/headers.txt"))))
-	{
-		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "%s cannot be read", assets_path(folder, "sound/samples/headers.txt"));
-		return 0;
-	}
-	cursor = headers;
-	while ((line = next_text_line(&cursor)) != NULL)
-		if (!header_line(line, "headers.txt"))
-		{
-			if (!assets_problem[0])
-				snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "headers.txt has a line that is no header");
-			free(headers);
-			return 0;
-		}
-	free(headers);
-	return 1;
+	qsort(group_samples, group_sample_count, sizeof(*group_samples), by_place);
+	cursor = list = samples_list(folder, "sounds.txt");
+	read = list != NULL;
+	while (read && (line = next_text_line(&cursor)) != NULL)
+		read = sound_line(line);
+	free(list);
+	return read;
 }
 
-static uint8_t pcm_byte(uint32_t place)
+/* 'count' values from 'place' on: the samples that lie there, silence between them */
+static void copy_group_samples(int8_t *values, uint32_t place, uint32_t count)
 {
-	size_t low = 0, high = pcm_block_count;
-
-	place %= PCM_SIZE;
-	if (place < sizeof(pcm_headers))
-		return pcm_headers[place];
-	if (last_pcm < pcm_block_count && place - pcm_blocks[last_pcm].offset < pcm_blocks[last_pcm].length)
-		return pcm_blocks[last_pcm].data[place - pcm_blocks[last_pcm].offset];
-	while (low < high)
+	memset(values, -1, count);
+	for (size_t index = 0; index < group_sample_count; index++)
 	{
-		const size_t middle = (low + high) / 2;
+		const wav_sample *wav = &wavs[group_samples[index].wav];
+		const uint32_t first = group_samples[index].place, end = first + wav->length;
+		const uint32_t from = first > place ? first : place;
+		const uint32_t to = end < place + count ? end : place + count;
 
-		if (pcm_blocks[middle].offset <= place)
-			low = middle + 1;
-		else
-			high = middle;
+		if (from < to)
+			memcpy(values + (from - place), wav->values + (from - first), to - from);
 	}
-	if (low == 0 || place - pcm_blocks[low - 1].offset >= pcm_blocks[low - 1].length)
-		return 0xff;    /* (no sample there) */
-	last_pcm = low - 1;
-	return pcm_blocks[low - 1].data[place - pcm_blocks[low - 1].offset];
 }
 
-/* A header and where its sample is: what the sampler plays. Those in a window have one for each page */
-const sampler_sample *assets_sample(unsigned number, unsigned page)
+const sampler_sample *assets_sample(unsigned number, unsigned group)
 {
-	static sampler_sample *made[PCM_HEADERS][PCM_PAGES];
-	const uint8_t *header = &pcm_headers[(number % PCM_HEADERS) * PCM_HEADER];
-	const uint32_t start = ((uint32_t)header[0] << 16 | (uint32_t)header[1] << 8 | header[2]) & 0x1FFFFF;
-	sampler_sample **const found = &made[number % PCM_HEADERS][page % PCM_PAGES];
-	const uint32_t place = start < 2 * PCM_WINDOW ? start : page % PCM_PAGES * PCM_WINDOW + start % PCM_WINDOW;
+	static sampler_sample *made[SOUNDS][SAMPLE_GROUPS];
+	sampler_sample **const found = &made[number % SOUNDS][group % SAMPLE_GROUPS];
+	const uint32_t length = sounds[number % SOUNDS].fields.length;
 	int8_t *values;
 
-	if (*found)
+	if (*found || length == 0)
 		return *found;
-	if (!(*found = calloc(1, sizeof(**found))))
+	if (!(values = malloc(length)) || !(*found = malloc(sizeof(**found))))
+	{
+		free(values);
 		return NULL;
-	(*found)->length = 0x10000u - ((uint32_t)header[5] << 8 | header[6]);
-	(*found)->loop = (uint32_t)header[3] << 8 | header[4];
-	(*found)->vibrato = header[7];
-	(*found)->attack = header[8] >> 4;
-	(*found)->decay = header[8] & 0xF;
-	(*found)->sustain = header[9] >> 4;
-	(*found)->fade = header[9] & 0xF;
-	(*found)->key_scaling = header[10] >> 4;
-	(*found)->release = header[10] & 0xF;
-	(*found)->tremolo = header[11] & 0xF;
-	if (!(values = malloc((*found)->length)))
-		return NULL;
-	for (uint32_t at = 0; at < (*found)->length; at++)    /* (some play on past their WAV's end, into the next's) */
-		values[at] = (int8_t)pcm_byte(place + at);
+	}
+	copy_group_samples(values, sounds[number % SOUNDS].place
+		+ (sounds[number % SOUNDS].both ? 0 : group % SAMPLE_GROUPS * GROUP_SIZE), length);
+	**found = sounds[number % SOUNDS].fields;
 	(*found)->data = values;
 	return *found;
 }

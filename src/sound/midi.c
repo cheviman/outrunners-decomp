@@ -6,7 +6,7 @@
  *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
- *    OutRunners (arcade, Sega System Multi 32): the Z80 sound program decompiled into C by
+ *    OutRunners (arcade, Sega System Multi 32): the sound program decompiled into C by
  *    tools/decompile_sound.py, with the names of sound_symbols.txt.
  */
 #include "sound.h"
@@ -79,24 +79,24 @@ void skip_midi_data_screen_1(uint8_t first_byte)
 /* Plays one MIDI message of screen 1's queue for part, by screen_1_midi_status: 90 note on (velocity 0:
    note off): note_number (+ transpose) and its note_code, note_level from the velocity; a drum kit
    (program F0 on, drum_kits) gives drum_pitch, the drum_timeout and the sample (FF: no sound), and on
-   channel 15 notes 2A and 2C (closed and pedal hi-hat) stop screen 1's open hi-hat (note code CA); an FM
-   instrument (instruments' flags bit 1) takes a free FM voice for start_fm_note; else the instrument's
-   key split for note_number gives sample_or_patch, split_tune and split_octave; the sampled voice is the
-   next free one from next_voice, or the oldest (allocation_order 0) taken over; its record (flags 40, +
-   10 for a drum note), then the pitch, the sample, the level (x the part's effective_volume), pan 70
-   (right) and key on. 80 note off: drum notes ignore it; the sounding voice of the note on the channel
-   gets the stop flag (an FM one is freed and keyed off), or is held (flags bit 1) while the sustain
-   pedal is down. E0 pitch bend: through bend_range_tables[bend_range] into pitch_bend and
-   screen_1_pitch_bends, the channel's sounding voices retuned. B0 control change: 1 modulation
-   (set_voice_modulation_screen_1), 7 the part's volume, 10 screen_1_music_volume for the 8 music parts,
-   40 sustain pedal, 7B all notes off, 50 stops all of the screen's sampled voices (7E: all but drum
-   notes on channels other than 15) and clears its channels' controls and half of their pitch bends, 20 a
-   sound set (part_templates: the 8 music parts and screen 1's sample bank), 51 stops one note; a new
-   volume reaches the sounding voices at once. C0 program change. A0 and D0 skipped. */
+   channel 15 notes 2A and 2C (closed and pedal hi-hat) stop screen 1's open hi-hat (note code CA); a
+   synthesizer instrument (instruments' flags bit 1) takes a free synthesizer voice for start_synth_note;
+   else the instrument's key split for note_number gives sample_or_patch, split_tune and split_octave;
+   the sampled voice is the next free one from next_voice, or the oldest (allocation_order 0) taken over;
+   its record (flags 40, + 10 for a drum note), then the pitch, the sample, the level (x the part's
+   effective_volume), pan 70 (right) and key on. 80 note off: drum notes ignore it; the sounding voice of
+   the note on the channel gets the stop flag (a synthesizer one is freed and keyed off), or is held
+   (flags bit 1) while the sustain pedal is down. E0 pitch bend: through bend_range_tables[bend_range]
+   into pitch_bend and screen_1_pitch_bends, the channel's sounding voices retuned. B0 control change: 1
+   modulation (set_voice_modulation_screen_1), 7 the part's volume, 10 screen_1_music_volume for the 8
+   music parts, 40 sustain pedal, 7B all notes off, 50 stops all of the screen's sampled voices (7E: all
+   but drum notes on channels other than 15) and clears its channels' controls and half of their pitch
+   bends, 20 a sound set (part_templates: the 8 music parts and screen 1's set of the samples), 51 stops
+   one note; a new volume reaches the sounding voices at once. C0 program change. A0 and D0 skipped. */
 void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 {
 	uint32_t carry = 0;
-	uint8_t bend = 0, bend_low = 0, bend_range = 0, bend_sign = 0, bend_steps = 0, channel = 0, channel_index = 0, channels_left = 0, chip_channel = 0, control_value = 0, controller = 0, controller_number = 0, controls = 0, depth = 0, drum_note = 0, effective_volume = 0, event = 0, factor = 0, first_data_byte = 0, flags = 0, ignored8 = 0, level = 0, midi_byte = 0, midi_channel = 0, midi_note = 0, modulation_depth = 0, new_banks = 0, note = 0, note_to_mark = 0, old_controls = 0, part_program = 0, parts_left = 0, pitch_bend_high = 0, pitch_bend_low = 0, rounded_volume = 0, sample = 0, stored_note = 0, transposed_note = 0, velocity_then_timeout = 0, velocity_then_timeout_2 = 0, voice_channel = 0, voice_chip_channel = 0, voice_note = 0, voices_left = 0, volume = 0, volume_scale = 0;
+	uint8_t bend = 0, bend_low = 0, bend_range = 0, bend_sign = 0, bend_steps = 0, channel = 0, channel_index = 0, channels_left = 0, control_value = 0, controller = 0, controller_number = 0, controls = 0, depth = 0, drum_note = 0, effective_volume = 0, event = 0, factor = 0, first_data_byte = 0, flags = 0, ignored8 = 0, layer_voice = 0, level = 0, midi_byte = 0, midi_channel = 0, midi_note = 0, modulation_depth = 0, new_sets = 0, note = 0, note_to_mark = 0, old_controls = 0, part_program = 0, parts_left = 0, pitch_bend_high = 0, pitch_bend_low = 0, rounded_volume = 0, sample = 0, sounding_voice = 0, stored_note = 0, transposed_note = 0, velocity_then_timeout = 0, velocity_then_timeout_2 = 0, voice_channel = 0, voice_note = 0, voices_left = 0, volume = 0, volume_scale = 0;
 	uint16_t bend_byte = 0, bend_index = 0, channel_offset = 0, ignored16 = 0, kept_channel = 0, level_product = 0, midi_byte_copy = 0, note_index = 0, scaled_part_volume = 0, velocity_copy = 0, velocity_index = 0, voice_size = 0, voices_left_pair = 0, volume_product = 0;
 	const uint8_t *step_table = NULL;
 	uint8_t *controls_entry = NULL;
@@ -149,7 +149,7 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 						return;
 				}
 				voice->flags = 0x40u;
-				sound->fm_channel = voice->chip_channel & 7u;
+				sound->synth_voice = voice->layer_voice & 7u;
 				stored_note = sound->note_code;
 				voice->note = stored_note;
 				voice_note = stored_note;
@@ -166,7 +166,7 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 				sound->voice_modulation = (sound->screen_1_channel_controls[channel_offset] & 0xFu) | 0x40u;
 				pitch_bends = &sound->screen_1_pitch_bends[0];
 				note = voice_note;
-				start_fm_note(note, channel_offset, pitch_bends);
+				start_synth_note(note, channel_offset, pitch_bends);
 				return;
 			}
 			for (;;)
@@ -374,13 +374,13 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 				{
 					if ((sound->screen_1_midi_status & 0xFu) == voice_field->midi_channel)
 					{
-						voice_chip_channel = voice_field->chip_channel;
-						if (voice_chip_channel >> 7 == 0u)
-							sampled_level(voice_chip_channel, (uint16_t)((uint32_t)voice_field->level << 8) >> 8, part->effective_volume);
+						sounding_voice = voice_field->layer_voice;
+						if (sounding_voice >> 7 == 0u)
+							sampled_level(sounding_voice, (uint16_t)((uint32_t)voice_field->level << 8) >> 8, part->effective_volume);
 						else
 						{
-							chip_channel = voice_chip_channel;
-							apply_fm_channel_volume(chip_channel, voice_field, part);
+							layer_voice = sounding_voice;
+							apply_synth_channel_volume(layer_voice, voice_field, part);
 						}
 					}
 				}
@@ -420,13 +420,13 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 					{
 						if ((voice_field->flags >> 6) & 1u && ((voice_field->flags >> 3) & 1u) == 0u)
 						{
-							voice_chip_channel = voice_field->chip_channel;
-							if (voice_chip_channel >> 7 == 0u)
-								sampled_level(voice_chip_channel, (uint16_t)((uint32_t)voice_field->level << 8) >> 8, music_part->effective_volume);
+							sounding_voice = voice_field->layer_voice;
+							if (sounding_voice >> 7 == 0u)
+								sampled_level(sounding_voice, (uint16_t)((uint32_t)voice_field->level << 8) >> 8, music_part->effective_volume);
 							else
 							{
-								chip_channel = voice_chip_channel;
-								apply_fm_music_volume(chip_channel, voice_field, music_part);
+								layer_voice = sounding_voice;
+								apply_synth_music_volume(layer_voice, voice_field, music_part);
 							}
 						}
 					}
@@ -458,10 +458,10 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 					flags = voice_2->flags;
 					if ((flags >> 1) & 1u && ((flags >> 3) & 1u) == 0u)
 					{
-						if (voice_2->chip_channel >> 7 == 0u)
+						if (voice_2->layer_voice >> 7 == 0u)
 							voice_2->flags |= 1u;
 						else
-							stop_fm_voice(voice_2);
+							stop_synth_voice(voice_2);
 					}
 					channel = (uint8_t)channel_index;
 				}
@@ -552,9 +552,9 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 		{
 			sound_set = part_templates[control_value];
 			move_from_rom(&sound->midi_parts[0], sound_set, 0x50u);
-			new_banks = (sound->pcm_banks & 0x38u) | sound_set[80];
-			sample_sets(new_banks);
-			sound->pcm_banks = new_banks;
+			new_sets = (sound->sets_by_screen & 0x38u) | sound_set[80];
+			sample_sets(new_sets);
+			sound->sets_by_screen = new_sets;
 			music_part = &sound->midi_parts[0];
 			parts_left = 8u;
 			do
@@ -649,16 +649,16 @@ void cut_open_hi_hat_screen_1(uint8_t velocity_then_timeout, struct midi_part *p
 /* A sampled voice for a note of screen 1 (play_midi_message_screen_1 and cut_open_hi_hat_screen_1 go on
    to it): the next free one from next_voice (reset_next_voice past the last), or else the oldest
    (allocation_order 0) taken over, the others' orders one down (none: no note); its record (flags 40, +
-   10 and the drum_timeout for a drum note), then the pitch (an instrument's through pcm_pitch_tables,
+   10 and the drum_timeout for a drum note), then the pitch (an instrument's through sample_pitch_tables,
    with its channel's pitch bend, split_tune and split_octave; a drum's drum_pitch), the sample, the
    level (x the part's effective_volume), pan 70 (right) and key on. */
 void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 {
-	uint8_t channel = 0, chip_channel = 0, drum_timeout = 0, oldest_order = 0, order = 0, pitch_octave = 0, stored_note = 0, voice_channel = 0, voice_note = 0, voices_left = 0;
+	uint8_t channel = 0, drum_timeout = 0, layer_voice = 0, oldest_order = 0, order = 0, pitch_octave = 0, stored_note = 0, voice_channel = 0, voice_note = 0, voices_left = 0;
 	uint16_t pitch = 0, tune = 0, voice_size = 0;
+	uint16_t *bend_entry = NULL;
 	const uint16_t *const *pitch_table_entry = NULL;
 	const uint16_t *pitch_entry = NULL;
-	uint16_t *bend_entry = NULL;
 	struct voice *new_voice_field = NULL, *ordered_voice = NULL, *voice = NULL;
 	struct voice *pushed_voice = NULL, *pushed_oldest = NULL;
 	uint16_t bent_pitch = 0;
@@ -708,14 +708,14 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 			ordered_voice++;
 			voices_left--;
 		} while (voices_left != 0u);
-		sound->pcm_voices_used--;
+		sound->sampled_voices_used--;
 		new_voice_field = pushed_oldest;
 		break;
 	}
 	new_voice_field->flags = 0x40u;
 	if (part->program < 0xF0u)
 	{
-		chip_channel = new_voice_field->chip_channel;
+		layer_voice = new_voice_field->layer_voice;
 		stored_note = sound->note_code;
 		new_voice_field->note = stored_note;
 		voice_note = stored_note;
@@ -723,15 +723,15 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 		new_voice_field->midi_channel = channel;
 		voice_channel = channel;
 		new_voice_field->level = sound->note_level;
-		order = sound->pcm_voices_used;
+		order = sound->sampled_voices_used;
 		new_voice_field->allocation_order = order;
-		sound->pcm_voices_used = order + 1u;
+		sound->sampled_voices_used = order + 1u;
 		new_voice_field->tune = sound->split_tune;
 		new_voice_field->octave_shift = sound->split_octave;
 		bend_entry = &sound->screen_1_pitch_bends[voice_channel & 0x7Fu];
 		tune = sound->split_tune;
 		bent_pitch = bend_entry[0] + tune;
-		pitch_table_entry = &pcm_pitch_tables[voice_note & 0xFu];
+		pitch_table_entry = &sample_pitch_tables[voice_note & 0xFu];
 		pitch_entry = pitch_table_entry[0] + (int16_t)bent_pitch;
 		pitch = pitch_entry[0];
 		pitch = (pitch & 0xFFu) | ((uint32_t)(uint8_t)((voice_note & ~0xFu) + (pitch >> 8)) << 8);
@@ -740,16 +740,16 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 	else
 	{
 		new_voice_field->flags |= 0x10u;
-		chip_channel = new_voice_field->chip_channel;
+		layer_voice = new_voice_field->layer_voice;
 		new_voice_field->note = sound->note_code;
 		new_voice_field->midi_channel = sound->screen_1_midi_status & 0xFu;
 		new_voice_field->drum_timeout = drum_timeout;
 		new_voice_field->level = sound->note_level;
 		if ((sound->screen_1_midi_status & 0xFu) == 0xFu)
 		{
-			order = sound->pcm_voices_used;
+			order = sound->sampled_voices_used;
 			new_voice_field->allocation_order = order;
-			sound->pcm_voices_used = order + 1u;
+			sound->sampled_voices_used = order + 1u;
 		}
 		else
 			new_voice_field->allocation_order = 0xFFu;
@@ -758,14 +758,14 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 	}
 	event_pitch = ((uint32_t)pitch_octave << 8) | (uint8_t)pitch;
 	event_sample = sound->sample_or_patch;
-	sampled_note_on(chip_channel, 0u, event_pitch, event_sample, sound->note_level, part->effective_volume);
+	sampled_note_on(layer_voice, 0u, event_pitch, event_sample, sound->note_level, part->effective_volume);
 }
 
 /* Releases a note of screen 1 (note off, or a note on at velocity 0: play_midi_message_screen_1 goes on
-   to it): drum notes (program F0 on) ignore it; the voice playing the note on its channel (an FM voice
-   for an FM instrument, else a sampled one; screen 1's, sounding, not held) is held (flags bit 1) while
-   the channel's sustain pedal is down, else the sampled voice gets the stop flag (bit 0) and the FM
-   voice is freed and keyed off. */
+   to it): drum notes (program F0 on) ignore it; the voice playing the note on its channel (a synthesizer
+   voice for a synthesizer instrument, else a sampled one; screen 1's, sounding, not held) is held (flags
+   bit 1) while the channel's sustain pedal is down, else the sampled voice gets the stop flag (bit 0)
+   and the synthesizer voice is freed and keyed off. */
 void release_note_screen_1(struct midi_part *part)
 {
 	uint8_t channel = 0, channel_index = 0, flags = 0, program = 0, voices_left = 0;
@@ -805,7 +805,7 @@ void release_note_screen_1(struct midi_part *part)
 		{
 			voice->flags = 0u;
 			voice->midi_channel = 0u;
-			fm_note_off(voice->chip_channel & 7u);
+			synth_note_off(voice->layer_voice & 7u);
 			return;
 		}
 		voice->flags |= 2u;
@@ -841,63 +841,63 @@ void release_note_screen_1(struct midi_part *part)
 	voice->flags |= 2u;
 }
 
-/* Retunes a sounding voice after a pitch bend of screen 1: an FM voice through retune_fm_voice; a
-   sampled voice gets its note's pitch again from pcm_pitch_tables[semitone] at pitch_bend + its tune,
-   its octave + octave_shift. The same code as retune_voice_screen_2. */
+/* Retunes a sounding voice after a pitch bend of screen 1: a synthesizer voice through
+   retune_synth_voice; a sampled voice gets its note's pitch again from sample_pitch_tables[semitone] at
+   pitch_bend + its tune, its octave + octave_shift. The same code as retune_voice_screen_2. */
 void retune_voice_screen_1(struct voice *voice)
 {
-	uint8_t chip_channel = 0, note = 0;
+	uint8_t layer_voice = 0, note = 0;
 	uint16_t bend = 0, pitch = 0, tune = 0;
 	const uint16_t *const *pitch_table_entry = NULL;
 	const uint16_t *pitch_entry = NULL;
 
-	chip_channel = voice->chip_channel;
-	if (chip_channel >> 7 != 0u)
+	layer_voice = voice->layer_voice;
+	if (layer_voice >> 7 != 0u)
 	{
-		retune_fm_voice(voice, chip_channel);
+		retune_synth_voice(voice, layer_voice);
 		return;
 	}
 	note = voice->note;
-	pitch_table_entry = &pcm_pitch_tables[note & 0xFu];
+	pitch_table_entry = &sample_pitch_tables[note & 0xFu];
 	bend = sound->pitch_bend;
 	pitch_entry = pitch_table_entry[0] + (int16_t)bend;
 	tune = voice->tune;
 	pitch_entry = pitch_entry + (int16_t)tune;
 	pitch = pitch_entry[0];
 	pitch = (pitch & 0xFFu) | ((uint32_t)(uint8_t)((note & ~0xFu) + (pitch >> 8)) << 8);
-	sampled_retune(voice->chip_channel, (uint16_t)(((uint32_t)(uint8_t)(voice->octave_shift + (pitch >> 8)) << 8) | (uint8_t)pitch));
+	sampled_retune(voice->layer_voice, (uint16_t)(((uint32_t)(uint8_t)(voice->octave_shift + (pitch >> 8)) << 8) | (uint8_t)pitch));
 }
 
 /* CC 1 of screen 1 for a sounding voice of the channel: a sampled voice gets the vibrato
-   voice_modulation | the part's lfo_frequency. For an FM voice the program means the right side (40) |
-   the depth, but takes the channel from voices_left, the caller's count of voices left, instead of the
-   voice's chip_channel, and leaves that value where the count was, so the caller's walk goes on past the
-   30 voices. */
+   voice_modulation | the part's lfo_frequency. For a synthesizer voice the program means the right side
+   (40) | the depth, but takes the channel from voices_left, the caller's count of voices left, instead
+   of the voice's layer_voice, and leaves that value where the count was, so the caller's walk goes on
+   past the 30 voices. */
 void set_voice_modulation_screen_1(struct voice *voice, struct midi_part *part, uint16_t *p_voices_left, struct voice **p_voice)
 {
 	uint16_t voices_left = (uint16_t)*p_voices_left;
-	uint8_t chip_channel = 0, count_as_channel = 0, count_left = 0, handed_back = 0, lfo_register = 0, pan_register = 0, sides_and_depth = 0;
+	uint8_t count_as_channel = 0, count_left = 0, handed_back = 0, layer_voice = 0, sampled_count_low = 0, sides_and_depth = 0, synth_count_low = 0;
 	uint8_t event_voice = 0, event_voice_2 = 0;
 
 	count_left = (uint8_t)(voices_left >> 8);
-	chip_channel = voice->chip_channel;
-	if (chip_channel >> 7 != 0u)
+	layer_voice = voice->layer_voice;
+	if (layer_voice >> 7 != 0u)
 	{
 		count_as_channel = count_left;
 		event_voice = count_as_channel;
-		sound->fm_channel = count_as_channel;
-		pan_register = (count_as_channel & 3u) - 0x4Cu;
+		sound->synth_voice = count_as_channel;
+		synth_count_low = (count_as_channel & 3u) - 0x4Cu;
 		sides_and_depth = (sound->voice_modulation & 0x3Fu) | 0x40u;
 		handed_back = sides_and_depth;
-		fm_modulation(event_voice, sides_and_depth);
-		voices_left = ((uint32_t)handed_back << 8) | pan_register;
+		synth_modulation(event_voice, sides_and_depth);
+		voices_left = ((uint32_t)handed_back << 8) | synth_count_low;
 	}
 	else
 	{
-		event_voice_2 = chip_channel;
-		lfo_register = 6u;
+		event_voice_2 = layer_voice;
+		sampled_count_low = 6u;
 		sampled_vibrato(event_voice_2, sound->voice_modulation | part->lfo_frequency);
-		voices_left = ((uint32_t)count_left << 8) | lfo_register;
+		voices_left = ((uint32_t)count_left << 8) | sampled_count_low;
 	}
 	*p_voices_left = voices_left;
 	*p_voice = voice;
@@ -919,8 +919,8 @@ void read_midi_byte_screen_1(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte)
 
 /* Stops the sampled voices flagged to stop (flags bit 0), first thing each main loop pass: the voice is
    freed (flags and midi_channel 0) and keyed off; unless it was a drum note on a channel other than 15
-   (which has no allocation order), pcm_voices_used goes down by one and the voices allocated after it
-   move one down. */
+   (which has no allocation order), sampled_voices_used goes down by one and the voices allocated after
+   it move one down. */
 void stop_flagged_voices(void)
 {
 	uint8_t key_off_value = 0, midi_channel = 0, own_order = 0, voice_flags = 0, voices_left = 0;
@@ -941,7 +941,7 @@ void stop_flagged_voices(void)
 			pushed_voice = voice_field;
 			saved_flags = voice_field->flags;
 			voice_field->flags = 0u;
-			event_voice = voice_field->chip_channel;
+			event_voice = voice_field->layer_voice;
 			key_off_value = 0u;
 			sampled_note_off(event_voice);
 			midi_channel = voice_field->midi_channel;
@@ -950,7 +950,7 @@ void stop_flagged_voices(void)
 			if (midi_channel == 0xFu || ((voice_flags >> 4) & 1u) == 0u)
 			{
 				own_order = voice_field->allocation_order;
-				sound->pcm_voices_used--;
+				sound->sampled_voices_used--;
 				voice = &sound->voices[0];
 				voice_size = 9u;
 				voices_left = 0x18u;
@@ -1089,11 +1089,11 @@ void skip_midi_data_screen_2(uint8_t first_byte)
 /* As play_midi_message_screen_1 for screen 2's queue and parts: its voices get flags bit 3 (48), and it
    only touches voices with that bit (screen 1's only those without); its notes play its own set of the
    samples, on the left; its channels' state is screen_2_channel_controls and screen_2_pitch_bends; CC 10
-   sets screen_2_music_volume and CC 20 screen 2's sample bank (pcm_banks bits 3-5). */
+   sets screen_2_music_volume and CC 20 screen 2's set of the samples (sets_by_screen bits 3-5). */
 void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 {
 	uint32_t carry = 0;
-	uint8_t bend = 0, bend_low = 0, bend_range = 0, bend_sign = 0, bend_steps = 0, channel = 0, channel_index = 0, channels_left = 0, chip_channel = 0, control_value = 0, controller = 0, controller_number = 0, controls = 0, depth = 0, drum_note = 0, effective_volume = 0, event = 0, factor = 0, first_data_byte = 0, flags = 0, ignored8 = 0, level = 0, midi_byte = 0, midi_channel = 0, midi_note = 0, modulation_depth = 0, new_banks = 0, note = 0, note_to_mark = 0, old_controls = 0, part_program = 0, parts_left = 0, pitch_bend_high = 0, pitch_bend_low = 0, rounded_volume = 0, sample = 0, stored_note = 0, transposed_note = 0, velocity_then_timeout = 0, velocity_then_timeout_2 = 0, voice_channel = 0, voice_chip_channel = 0, voice_note = 0, voices_left = 0, volume = 0, volume_scale = 0;
+	uint8_t bend = 0, bend_low = 0, bend_range = 0, bend_sign = 0, bend_steps = 0, channel = 0, channel_index = 0, channels_left = 0, control_value = 0, controller = 0, controller_number = 0, controls = 0, depth = 0, drum_note = 0, effective_volume = 0, event = 0, factor = 0, first_data_byte = 0, flags = 0, ignored8 = 0, layer_voice = 0, level = 0, midi_byte = 0, midi_channel = 0, midi_note = 0, modulation_depth = 0, new_sets = 0, note = 0, note_to_mark = 0, old_controls = 0, part_program = 0, parts_left = 0, pitch_bend_high = 0, pitch_bend_low = 0, rounded_volume = 0, sample = 0, sounding_voice = 0, stored_note = 0, transposed_note = 0, velocity_then_timeout = 0, velocity_then_timeout_2 = 0, voice_channel = 0, voice_note = 0, voices_left = 0, volume = 0, volume_scale = 0;
 	uint16_t bend_byte = 0, bend_index = 0, channel_offset = 0, ignored16 = 0, kept_channel = 0, level_product = 0, midi_byte_copy = 0, note_index = 0, scaled_part_volume = 0, velocity_copy = 0, velocity_index = 0, voice_size = 0, voices_left_pair = 0, volume_product = 0;
 	const uint8_t *step_table = NULL;
 	uint8_t *controls_entry = NULL;
@@ -1146,7 +1146,7 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 						return;
 				}
 				voice->flags = 0x48u;
-				sound->fm_channel = voice->chip_channel & 7u;
+				sound->synth_voice = voice->layer_voice & 7u;
 				stored_note = sound->note_code;
 				voice->note = stored_note;
 				voice_note = stored_note;
@@ -1163,7 +1163,7 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 				sound->voice_modulation = (sound->screen_2_channel_controls[channel_offset] & 0xFu) | 0x80u;
 				pitch_bends = &sound->screen_2_pitch_bends[0];
 				note = voice_note;
-				start_fm_note(note, channel_offset, pitch_bends);
+				start_synth_note(note, channel_offset, pitch_bends);
 				return;
 			}
 			for (;;)
@@ -1371,13 +1371,13 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 				{
 					if ((sound->screen_2_midi_status & 0xFu) == voice_field->midi_channel)
 					{
-						voice_chip_channel = voice_field->chip_channel;
-						if (voice_chip_channel >> 7 == 0u)
-							sampled_level(voice_chip_channel, (uint16_t)((uint32_t)voice_field->level << 8) >> 8, part->effective_volume);
+						sounding_voice = voice_field->layer_voice;
+						if (sounding_voice >> 7 == 0u)
+							sampled_level(sounding_voice, (uint16_t)((uint32_t)voice_field->level << 8) >> 8, part->effective_volume);
 						else
 						{
-							chip_channel = voice_chip_channel;
-							apply_fm_channel_volume(chip_channel, voice_field, part);
+							layer_voice = sounding_voice;
+							apply_synth_channel_volume(layer_voice, voice_field, part);
 						}
 					}
 				}
@@ -1417,13 +1417,13 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 					{
 						if ((voice_field->flags >> 6) & 1u && (voice_field->flags >> 3) & 1u)
 						{
-							voice_chip_channel = voice_field->chip_channel;
-							if (voice_chip_channel >> 7 == 0u)
-								sampled_level(voice_chip_channel, (uint16_t)((uint32_t)voice_field->level << 8) >> 8, music_part->effective_volume);
+							sounding_voice = voice_field->layer_voice;
+							if (sounding_voice >> 7 == 0u)
+								sampled_level(sounding_voice, (uint16_t)((uint32_t)voice_field->level << 8) >> 8, music_part->effective_volume);
 							else
 							{
-								chip_channel = voice_chip_channel;
-								apply_fm_music_volume(chip_channel, voice_field, music_part);
+								layer_voice = sounding_voice;
+								apply_synth_music_volume(layer_voice, voice_field, music_part);
 							}
 						}
 					}
@@ -1455,10 +1455,10 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 					flags = voice_2->flags;
 					if ((flags >> 1) & 1u && (flags >> 3) & 1u)
 					{
-						if (voice_2->chip_channel >> 7 == 0u)
+						if (voice_2->layer_voice >> 7 == 0u)
 							voice_2->flags |= 1u;
 						else
-							stop_fm_voice(voice_2);
+							stop_synth_voice(voice_2);
 					}
 					channel = (uint8_t)channel_index;
 				}
@@ -1549,9 +1549,9 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 		{
 			sound_set = part_templates[control_value];
 			move_from_rom(&sound->midi_parts[13], sound_set, 0x50u);
-			new_banks = (sound->pcm_banks & 7u) | ((((uint32_t)sound_set[80] << 1) << 1) << 1);
-			sample_sets(new_banks);
-			sound->pcm_banks = new_banks;
+			new_sets = (sound->sets_by_screen & 7u) | ((((uint32_t)sound_set[80] << 1) << 1) << 1);
+			sample_sets(new_sets);
+			sound->sets_by_screen = new_sets;
 			music_part = &sound->midi_parts[13];
 			parts_left = 8u;
 			do
@@ -1645,11 +1645,11 @@ void cut_open_hi_hat_screen_2(uint8_t velocity_then_timeout, struct midi_part *p
    go on to it): its voice gets flags bit 3 (48), plays the samples from 100 on and pans left (90). */
 void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 {
-	uint8_t channel = 0, chip_channel = 0, drum_timeout = 0, oldest_order = 0, order = 0, pitch_octave = 0, stored_note = 0, voice_channel = 0, voice_note = 0, voices_left = 0;
+	uint8_t channel = 0, drum_timeout = 0, layer_voice = 0, oldest_order = 0, order = 0, pitch_octave = 0, stored_note = 0, voice_channel = 0, voice_note = 0, voices_left = 0;
 	uint16_t pitch = 0, tune = 0, voice_size = 0;
+	uint16_t *bend_entry = NULL;
 	const uint16_t *const *pitch_table_entry = NULL;
 	const uint16_t *pitch_entry = NULL;
-	uint16_t *bend_entry = NULL;
 	struct voice *new_voice_field = NULL, *ordered_voice = NULL, *voice = NULL;
 	struct voice *pushed_voice = NULL, *pushed_oldest = NULL;
 	uint16_t bent_pitch = 0;
@@ -1699,14 +1699,14 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 			ordered_voice++;
 			voices_left--;
 		} while (voices_left != 0u);
-		sound->pcm_voices_used--;
+		sound->sampled_voices_used--;
 		new_voice_field = pushed_oldest;
 		break;
 	}
 	new_voice_field->flags = 0x48u;
 	if (part->program < 0xF0u)
 	{
-		chip_channel = new_voice_field->chip_channel;
+		layer_voice = new_voice_field->layer_voice;
 		stored_note = sound->note_code;
 		new_voice_field->note = stored_note;
 		voice_note = stored_note;
@@ -1714,15 +1714,15 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 		new_voice_field->midi_channel = channel;
 		voice_channel = channel;
 		new_voice_field->level = sound->note_level;
-		order = sound->pcm_voices_used;
+		order = sound->sampled_voices_used;
 		new_voice_field->allocation_order = order;
-		sound->pcm_voices_used = order + 1u;
+		sound->sampled_voices_used = order + 1u;
 		new_voice_field->tune = sound->split_tune;
 		new_voice_field->octave_shift = sound->split_octave;
 		bend_entry = &sound->screen_2_pitch_bends[voice_channel & 0x7Fu];
 		tune = sound->split_tune;
 		bent_pitch = bend_entry[0] + tune;
-		pitch_table_entry = &pcm_pitch_tables[voice_note & 0xFu];
+		pitch_table_entry = &sample_pitch_tables[voice_note & 0xFu];
 		pitch_entry = pitch_table_entry[0] + (int16_t)bent_pitch;
 		pitch = pitch_entry[0];
 		pitch = (pitch & 0xFFu) | ((uint32_t)(uint8_t)((voice_note & ~0xFu) + (pitch >> 8)) << 8);
@@ -1731,16 +1731,16 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 	else
 	{
 		new_voice_field->flags |= 0x10u;
-		chip_channel = new_voice_field->chip_channel;
+		layer_voice = new_voice_field->layer_voice;
 		new_voice_field->note = sound->note_code;
 		new_voice_field->midi_channel = sound->screen_2_midi_status & 0xFu;
 		new_voice_field->drum_timeout = drum_timeout;
 		new_voice_field->level = sound->note_level;
 		if ((sound->screen_2_midi_status & 0xFu) == 0xFu)
 		{
-			order = sound->pcm_voices_used;
+			order = sound->sampled_voices_used;
 			new_voice_field->allocation_order = order;
-			sound->pcm_voices_used = order + 1u;
+			sound->sampled_voices_used = order + 1u;
 		}
 		else
 			new_voice_field->allocation_order = 0xFFu;
@@ -1749,7 +1749,7 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 	}
 	event_pitch = ((uint32_t)pitch_octave << 8) | (uint8_t)pitch;
 	event_sample = sound->sample_or_patch;
-	sampled_note_on(chip_channel, 1u, event_pitch, event_sample, sound->note_level, part->effective_volume);
+	sampled_note_on(layer_voice, 1u, event_pitch, event_sample, sound->note_level, part->effective_volume);
 }
 
 /* As release_note_screen_1 for screen 2's voices (flags bit 3) (play_midi_message_screen_2 goes on to
@@ -1793,7 +1793,7 @@ void release_note_screen_2(struct midi_part *part)
 		{
 			voice->flags = 0u;
 			voice->midi_channel = 0u;
-			fm_note_off(voice->chip_channel & 7u);
+			synth_note_off(voice->layer_voice & 7u);
 			return;
 		}
 		voice->flags |= 2u;
@@ -1832,55 +1832,55 @@ void release_note_screen_2(struct midi_part *part)
 /* The same code as retune_voice_screen_1, for screen 2's pitch bend. */
 void retune_voice_screen_2(struct voice *voice)
 {
-	uint8_t chip_channel = 0, note = 0;
+	uint8_t layer_voice = 0, note = 0;
 	uint16_t bend = 0, pitch = 0, tune = 0;
 	const uint16_t *const *pitch_table_entry = NULL;
 	const uint16_t *pitch_entry = NULL;
 
-	chip_channel = voice->chip_channel;
-	if (chip_channel >> 7 != 0u)
+	layer_voice = voice->layer_voice;
+	if (layer_voice >> 7 != 0u)
 	{
-		retune_fm_voice(voice, chip_channel);
+		retune_synth_voice(voice, layer_voice);
 		return;
 	}
 	note = voice->note;
-	pitch_table_entry = &pcm_pitch_tables[note & 0xFu];
+	pitch_table_entry = &sample_pitch_tables[note & 0xFu];
 	bend = sound->pitch_bend;
 	pitch_entry = pitch_table_entry[0] + (int16_t)bend;
 	tune = voice->tune;
 	pitch_entry = pitch_entry + (int16_t)tune;
 	pitch = pitch_entry[0];
 	pitch = (pitch & 0xFFu) | ((uint32_t)(uint8_t)((note & ~0xFu) + (pitch >> 8)) << 8);
-	sampled_retune(voice->chip_channel, (uint16_t)(((uint32_t)(uint8_t)(voice->octave_shift + (pitch >> 8)) << 8) | (uint8_t)pitch));
+	sampled_retune(voice->layer_voice, (uint16_t)(((uint32_t)(uint8_t)(voice->octave_shift + (pitch >> 8)) << 8) | (uint8_t)pitch));
 }
 
-/* As set_voice_modulation_screen_1 for screen 2 (FM: 80 | the depth, with the same mistake over the
-   channel and the caller's count). */
+/* As set_voice_modulation_screen_1 for screen 2 (synthesizer: 80 | the depth, with the same mistake over
+   the channel and the caller's count). */
 void set_voice_modulation_screen_2(struct voice *voice, struct midi_part *part, uint16_t *p_voices_left, struct voice **p_voice)
 {
 	uint16_t voices_left = (uint16_t)*p_voices_left;
-	uint8_t chip_channel = 0, count_as_channel = 0, count_left = 0, handed_back = 0, lfo_register = 0, pan_register = 0, sides_and_depth = 0;
+	uint8_t count_as_channel = 0, count_left = 0, handed_back = 0, layer_voice = 0, sampled_count_low = 0, sides_and_depth = 0, synth_count_low = 0;
 	uint8_t event_voice = 0, event_voice_2 = 0;
 
 	count_left = (uint8_t)(voices_left >> 8);
-	chip_channel = voice->chip_channel;
-	if (chip_channel >> 7 != 0u)
+	layer_voice = voice->layer_voice;
+	if (layer_voice >> 7 != 0u)
 	{
 		count_as_channel = count_left;
 		event_voice = count_as_channel;
-		sound->fm_channel = count_as_channel;
-		pan_register = (count_as_channel & 3u) - 0x4Cu;
+		sound->synth_voice = count_as_channel;
+		synth_count_low = (count_as_channel & 3u) - 0x4Cu;
 		sides_and_depth = (sound->voice_modulation & 0x3Fu) | 0x80u;
 		handed_back = sides_and_depth;
-		fm_modulation(event_voice, sides_and_depth);
-		voices_left = ((uint32_t)handed_back << 8) | pan_register;
+		synth_modulation(event_voice, sides_and_depth);
+		voices_left = ((uint32_t)handed_back << 8) | synth_count_low;
 	}
 	else
 	{
-		event_voice_2 = chip_channel;
-		lfo_register = 6u;
+		event_voice_2 = layer_voice;
+		sampled_count_low = 6u;
 		sampled_vibrato(event_voice_2, sound->voice_modulation | part->lfo_frequency);
-		voices_left = ((uint32_t)count_left << 8) | lfo_register;
+		voices_left = ((uint32_t)count_left << 8) | sampled_count_low;
 	}
 	*p_voices_left = voices_left;
 	*p_voice = voice;

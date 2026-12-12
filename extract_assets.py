@@ -353,7 +353,8 @@ def extract(asset, data, region_of):
         places = data_formats.sound_pieces(symbols, asset["size"])
         sound_c = sorted(source for source in (ROOT / "src" / "sound").glob("*.c") if source.name != "tables.c")
         files = data_formats.export(data, asset["offset"], places, ROOT / asset["formats"], path,
-                                    data_formats.z80_code(data, symbols),
+                                    sorted(data_formats.z80_code(data, symbols) + data_formats.kept_pieces(
+                                        ROOT / asset["formats"], places, asset["size"])),
                                     default_group=subjects_of(places, symbols, sound_c, ROOT / "src" / "sound",
                                                               0xA000))
         # the names the pieces give for places, and their offsets in the chip (the game reads the pieces by them)

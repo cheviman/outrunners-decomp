@@ -28,7 +28,7 @@ void sound_tick_taken(void);
 /* Which set of the samples each screen's numbers are in: screen 1's in bits 0-2, screen 2's in bits 3-5 */
 void sample_sets(uint8_t by_screen);
 
-/* A sampled note of a screen's music or effects. 'voice' is the number voice->chip_channel has; a note on one that
+/* A sampled note of a screen's music or effects. 'voice' is the number voice->layer_voice has; a note on one that
    sounds takes its place. 'pitch' is a rate: 2^octave * (1024 + step) / 1024 times the sample's own, the octave, signed,
    in the high 4 bits, the step in the 10 below them. Each screen has its own set of the samples. How loud it is:
    level * volume (the note's and its part's, FF the loudest), at once when the note starts, gliding after */
@@ -42,11 +42,11 @@ void sampled_note_off(uint8_t voice);
    frequency: (the low 11 bits) * 2^(the octave, in the 3 above them). 'attenuation' (0-7F, 0 the loudest) is added to the
    levels the patch lets it; 'sides_and_depth' the speakers it plays on (bit 7 the left, bit 6 the right) and how deep its
    vibrato is (bits 0-2) */
-void fm_note_on(uint8_t voice, uint16_t pitch, uint8_t patch, uint8_t attenuation, uint8_t sides_and_depth);
-void fm_retune(uint8_t voice, uint16_t pitch);
-void fm_level(uint8_t voice, uint8_t patch, uint8_t attenuation);
-void fm_modulation(uint8_t voice, uint8_t sides_and_depth);
-void fm_note_off(uint8_t voice);
+void synth_note_on(uint8_t voice, uint16_t pitch, uint8_t patch, uint8_t attenuation, uint8_t sides_and_depth);
+void synth_retune(uint8_t voice, uint16_t pitch);
+void synth_level(uint8_t voice, uint8_t patch, uint8_t attenuation);
+void synth_modulation(uint8_t voice, uint8_t sides_and_depth);
+void synth_note_off(uint8_t voice);
 
 /* A screen's car's engine: started (silent until it has a sample), its sample, its pitch (as the tyres', with the
    step's lower bits in the low byte) and attenuation, with a tremor of its own, or its attenuation alone; and off */

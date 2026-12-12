@@ -53,13 +53,13 @@
 comment drum_timeout_tick The drum notes' time-out, on every timer tick: drum_timeout_wait counts 140 ticks, then a pass (drum_timeout_pass bit 0) visits the 24 sampled voices, one a tick (drum_timeout_cursor, drum_timeout_voices_left): each one's drum_timeout goes down by one, and a sounding drum note (flags bits 6 and 4) whose count runs out, and that is not being stopped already, gets the stop flag (flags bit 0) for stop_flagged_voices. Instrument notes are counted down too, but never stopped by it.
 
 01B4  func  sound_init
-comment sound_init Sets the sound up at reset: the sound layer silent; both screens' MIDI queues empty (screen_1_midi_write 0, screen_1_midi_read and screen_2_midi_read FF), next_voice the first voice, screen_1_tick_countdown 1, drum_timeout_wait 140 ticks, both music volumes FF; the voices' chip channels (init_voice_channels) and both screens' parts (init_parts); last, the tick started (sound_tick).
+comment sound_init Sets the sound up at reset: the sound layer silent; both screens' MIDI queues empty (screen_1_midi_write 0, screen_1_midi_read and screen_2_midi_read FF), next_voice the first voice, screen_1_tick_countdown 1, drum_timeout_wait 140 ticks, both music volumes FF; the voices' places in the layer (init_voice_channels) and both screens' parts (init_parts).
 
 01ED  func  init_fm_chip
 comment init_fm_chip Sets the YM3438 up: fm_global_init's 11 pairs on part I (the LFO on, timer A 3F0 and timer B FF, all six channels keyed off, the DAC off), then fm_operator_init's 36 pairs on both parts (every operator silent: total level 7F, release FF, no SSG-EG).
 
 0212  func  write_fm_channel
-comment write_fm_channel Writes value to the YM3438 register fm_register on the part fm_channel's bit 2 picks (write_fm_part2 when it is set, else write_fm); hands fm_register back with value in its high byte.
+comment write_fm_channel Writes value to the YM3438 register fm_register on the part synth_voice's bit 2 picks (write_fm_part2 when it is set, else write_fm); hands fm_register back with value in its high byte.
 
 021C  func  write_fm
 comment write_fm Writes value to the YM3438's register fm_register on part I (FM_ADDRESS, then FM_DATA), with the interrupts off between the two.
@@ -68,16 +68,16 @@ comment write_fm Writes value to the YM3438's register fm_register on part I (FM
 comment write_fm_part2 Writes value to the YM3438's register fm_register on part II (FM_PART2_ADDRESS, then FM_PART2_DATA), with the interrupts off between the two.
 
 0292  func  init_pcm_chip
-comment init_pcm_chip Sets the MultiPCM up: 3 into its place C009 before and after (what for is not known: the chip as MAME has it ignores it), PCM_BANKS 1A (the first sample window on bank 2, the second on bank 3), then for the first 28 entries of voice_chip_channels: the voice selected, pan 80, keyed off, level FE (silent). The last 4 of those 28 are YM3438 codes (80-82, 84), so MultiPCM voices 0-2 and 4 are set up twice and voices 24-27 (the tyre noises' and the engines') not at all.
+comment init_pcm_chip Sets the MultiPCM up: 3 into its place C009 before and after (what for is not known: the chip as MAME has it ignores it), PCM_BANKS 1A (the first sample window on bank 2, the second on bank 3), then for the first 28 entries of layer_voices: the voice selected, pan 80, keyed off, level FE (silent). The last 4 of those 28 are YM3438 codes (80-82, 84), so MultiPCM voices 0-2 and 4 are set up twice and voices 24-27 (the tyre noises' and the engines') not at all.
 
 02CA  func  write_pcm_register
 comment write_pcm_register Writes value to the register pcm_register of the MultiPCM voice selected in PCM_VOICE_SELECT: waits while the chip is busy (PCM_DATA bit 0), puts the register number in PCM_REGISTER_SELECT, waits again, then the value in PCM_DATA.
 
 0302  func  init_voice_channels
-comment init_voice_channels Gives the 30 voices their chip_channel from voice_chip_channels: voices 0-23 the sampled ones (00-06, 08-0E, 10-16, 18-1A), voices 24-29 the FM ones (80-82, 84-86).
+comment init_voice_channels Gives the 30 voices their layer_voice from layer_voices: voices 0-23 the sampled ones, voices 24-29 the synthesizer's (80 and up).
 
 0316  func  init_parts
-comment init_parts Sets both screens' 13 parts from sound set 0 (part_templates[0]): its 8 music parts and, after its bank byte, the 5 parts of MIDI channels A-E (the effects' and the fades'), for screen 1 (midi_part 0-12) and screen 2 (midi_part 13-25); then every part's effective_volume: volume x (FF with flags bit 0, else screen_1_music_volume, for screen 2's parts too) / 256, + 1 if not 0. The set's bank byte does not choose the samples (sample_sets) here.
+comment init_parts Sets both screens' 13 parts from sound set 0 (part_templates[0]): its 8 music parts and, after its sample set byte, the 5 parts of MIDI channels A-E (the effects' and the fades'), for screen 1 (midi_part 0-12) and screen 2 (midi_part 13-25); then every part's effective_volume: volume x (FF with flags bit 0, else screen_1_music_volume, for screen 2's parts too) / 256, + 1 if not 0. The set's sample set byte does not choose the samples (sample_sets) here.
 
 0366  func  read_table_word
 comment read_table_word Hands back the 16-bit entry 'entry' of the table of words at 'table'. Every call reads a table of the sound program's by its name, and the C writes the read in the caller (songs[song], instruments[program]...: SOUND_TABLE_READERS): nothing calls this one. So it reads the table through the Z80's bus by its address, as the original does (the sound program's one read of the bus).
@@ -90,22 +90,22 @@ comment handle_midi_message_screen_1 Takes one message off screen 1's MIDI queue
 comment skip_midi_data_screen_1 Moves screen_1_midi_read to the last byte of the message that starts with first_byte: past a status byte, then past one data byte for C0 and D0 (program change, channel pressure) and two for the others. play_midi_message_screen_1 does the same for A0 and D0, which play nothing (handle_midi_message_screen_1 puts the place back and skips the message itself).
 
 03D3  func  play_midi_message_screen_1
-comment play_midi_message_screen_1 Plays one MIDI message of screen 1's queue for part, by screen_1_midi_status: 90 note on (velocity 0: note off): note_number (+ transpose) and its note_code, note_level from the velocity; a drum kit (program F0 on, drum_kits) gives drum_pitch, the drum_timeout and the sample (FF: no sound), and on channel 15 notes 2A and 2C (closed and pedal hi-hat) stop screen 1's open hi-hat (note code CA); an FM instrument (instruments' flags bit 1) takes a free FM voice for start_fm_note; else the instrument's key split for note_number gives sample_or_patch, split_tune and split_octave; the sampled voice is the next free one from next_voice, or the oldest (allocation_order 0) taken over; its record (flags 40, + 10 for a drum note), then the pitch, the sample, the level (x the part's effective_volume), pan 70 (right) and key on. 80 note off: drum notes ignore it; the sounding voice of the note on the channel gets the stop flag (an FM one is freed and keyed off), or is held (flags bit 1) while the sustain pedal is down. E0 pitch bend: through bend_range_tables[bend_range] into pitch_bend and screen_1_pitch_bends, the channel's sounding voices retuned. B0 control change: 1 modulation (set_voice_modulation_screen_1), 7 the part's volume, 10 screen_1_music_volume for the 8 music parts, 40 sustain pedal, 7B all notes off, 50 stops all of the screen's sampled voices (7E: all but drum notes on channels other than 15) and clears its channels' controls and half of their pitch bends, 20 a sound set (part_templates: the 8 music parts and screen 1's sample bank), 51 stops one note; a new volume reaches the sounding voices at once. C0 program change. A0 and D0 skipped.
+comment play_midi_message_screen_1 Plays one MIDI message of screen 1's queue for part, by screen_1_midi_status: 90 note on (velocity 0: note off): note_number (+ transpose) and its note_code, note_level from the velocity; a drum kit (program F0 on, drum_kits) gives drum_pitch, the drum_timeout and the sample (FF: no sound), and on channel 15 notes 2A and 2C (closed and pedal hi-hat) stop screen 1's open hi-hat (note code CA); a synthesizer instrument (instruments' flags bit 1) takes a free synthesizer voice for start_synth_note; else the instrument's key split for note_number gives sample_or_patch, split_tune and split_octave; the sampled voice is the next free one from next_voice, or the oldest (allocation_order 0) taken over; its record (flags 40, + 10 for a drum note), then the pitch, the sample, the level (x the part's effective_volume), pan 70 (right) and key on. 80 note off: drum notes ignore it; the sounding voice of the note on the channel gets the stop flag (a synthesizer one is freed and keyed off), or is held (flags bit 1) while the sustain pedal is down. E0 pitch bend: through bend_range_tables[bend_range] into pitch_bend and screen_1_pitch_bends, the channel's sounding voices retuned. B0 control change: 1 modulation (set_voice_modulation_screen_1), 7 the part's volume, 10 screen_1_music_volume for the 8 music parts, 40 sustain pedal, 7B all notes off, 50 stops all of the screen's sampled voices (7E: all but drum notes on channels other than 15) and clears its channels' controls and half of their pitch bends, 20 a sound set (part_templates: the 8 music parts and screen 1's set of the samples), 51 stops one note; a new volume reaches the sounding voices at once. C0 program change. A0 and D0 skipped.
 comment cut_open_hi_hat_screen_1 A closed or pedal hi-hat (notes 2A and 2C on channel 15) stops screen 1's open hi-hat: each sampled voice of screen 1 (flags bit 6, not bit 3) on channel 15 playing note code CA gets the stop flag (bit 0); then take_voice_screen_1 for the new note.
-comment take_voice_screen_1 A sampled voice for a note of screen 1 (play_midi_message_screen_1 and cut_open_hi_hat_screen_1 go on to it): the next free one from next_voice (reset_next_voice past the last), or else the oldest (allocation_order 0) taken over, the others' orders one down (none: no note); its record (flags 40, + 10 and the drum_timeout for a drum note), then the pitch (an instrument's through pcm_pitch_tables, with its channel's pitch bend, split_tune and split_octave; a drum's drum_pitch), the sample, the level (x the part's effective_volume), pan 70 (right) and key on.
-comment release_note_screen_1 Releases a note of screen 1 (note off, or a note on at velocity 0: play_midi_message_screen_1 goes on to it): drum notes (program F0 on) ignore it; the voice playing the note on its channel (an FM voice for an FM instrument, else a sampled one; screen 1's, sounding, not held) is held (flags bit 1) while the channel's sustain pedal is down, else the sampled voice gets the stop flag (bit 0) and the FM voice is freed and keyed off.
+comment take_voice_screen_1 A sampled voice for a note of screen 1 (play_midi_message_screen_1 and cut_open_hi_hat_screen_1 go on to it): the next free one from next_voice (reset_next_voice past the last), or else the oldest (allocation_order 0) taken over, the others' orders one down (none: no note); its record (flags 40, + 10 and the drum_timeout for a drum note), then the pitch (an instrument's through sample_pitch_tables, with its channel's pitch bend, split_tune and split_octave; a drum's drum_pitch), the sample, the level (x the part's effective_volume), pan 70 (right) and key on.
+comment release_note_screen_1 Releases a note of screen 1 (note off, or a note on at velocity 0: play_midi_message_screen_1 goes on to it): drum notes (program F0 on) ignore it; the voice playing the note on its channel (a synthesizer voice for a synthesizer instrument, else a sampled one; screen 1's, sounding, not held) is held (flags bit 1) while the channel's sustain pedal is down, else the sampled voice gets the stop flag (bit 0) and the synthesizer voice is freed and keyed off.
 
 06E3  func  retune_voice_screen_1
-comment retune_voice_screen_1 Retunes a sounding voice after a pitch bend of screen 1: an FM voice through retune_fm_voice; a sampled voice gets its note's pitch again from pcm_pitch_tables[semitone] at pitch_bend + its tune, its octave + octave_shift. The same code as retune_voice_screen_2.
+comment retune_voice_screen_1 Retunes a sounding voice after a pitch bend of screen 1: a synthesizer voice through retune_synth_voice; a sampled voice gets its note's pitch again from sample_pitch_tables[semitone] at pitch_bend + its tune, its octave + octave_shift. The same code as retune_voice_screen_2.
 
 07BC  func  set_voice_modulation_screen_1
-comment set_voice_modulation_screen_1 CC 1 of screen 1 for a sounding voice of the channel: a sampled voice gets the vibrato voice_modulation | the part's lfo_frequency. For an FM voice the program means the right side (40) | the depth, but takes the channel from voices_left, the caller's count of voices left, instead of the voice's chip_channel, and leaves that value where the count was, so the caller's walk goes on past the 30 voices.
+comment set_voice_modulation_screen_1 CC 1 of screen 1 for a sounding voice of the channel: a sampled voice gets the vibrato voice_modulation | the part's lfo_frequency. For a synthesizer voice the program means the right side (40) | the depth, but takes the channel from voices_left, the caller's count of voices left, instead of the voice's layer_voice, and leaves that value where the count was, so the caller's walk goes on past the 30 voices.
 
 0A39  func  read_midi_byte_screen_1
 comment read_midi_byte_screen_1 Moves screen_1_midi_read on by one and hands back the byte of screen 1's MIDI queue (midi_queues[0]) there.
 
 0A43  func  stop_flagged_voices
-comment stop_flagged_voices Stops the sampled voices flagged to stop (flags bit 0), first thing each main loop pass: the voice is freed (flags and midi_channel 0) and keyed off; unless it was a drum note on a channel other than 15 (which has no allocation order), pcm_voices_used goes down by one and the voices allocated after it move one down.
+comment stop_flagged_voices Stops the sampled voices flagged to stop (flags bit 0), first thing each main loop pass: the voice is freed (flags and midi_channel 0) and keyed off; unless it was a drum note on a channel other than 15 (which has no allocation order), sampled_voices_used goes down by one and the voices allocated after it move one down.
 
 0B77  func  multiply_bytes
 comment multiply_bytes Hands back the high byte of value times the low byte of factor (8 x 8 bits, shift and add); the callers keep the product's high byte: a level or a volume scaled by another.
@@ -120,7 +120,7 @@ comment handle_midi_message_screen_2 As handle_midi_message_screen_1 for screen 
 comment skip_midi_data_screen_2 As skip_midi_data_screen_1 on screen_2_midi_read and screen_2_midi_status.
 
 0C0E  func  play_midi_message_screen_2
-comment play_midi_message_screen_2 As play_midi_message_screen_1 for screen 2's queue and parts: its voices get flags bit 3 (48), and it only touches voices with that bit (screen 1's only those without); its notes play its own set of the samples, on the left; its channels' state is screen_2_channel_controls and screen_2_pitch_bends; CC 10 sets screen_2_music_volume and CC 20 screen 2's sample bank (pcm_banks bits 3-5).
+comment play_midi_message_screen_2 As play_midi_message_screen_1 for screen 2's queue and parts: its voices get flags bit 3 (48), and it only touches voices with that bit (screen 1's only those without); its notes play its own set of the samples, on the left; its channels' state is screen_2_channel_controls and screen_2_pitch_bends; CC 10 sets screen_2_music_volume and CC 20 screen 2's set of the samples (sets_by_screen bits 3-5).
 comment cut_open_hi_hat_screen_2 As cut_open_hi_hat_screen_1 for screen 2's voices (flags bit 3); then take_voice_screen_2.
 comment take_voice_screen_2 As take_voice_screen_1 for a note of screen 2 (play_midi_message_screen_2 and cut_open_hi_hat_screen_2 go on to it): its voice gets flags bit 3 (48), plays the samples from 100 on and pans left (90).
 comment release_note_screen_2 As release_note_screen_1 for screen 2's voices (flags bit 3) (play_midi_message_screen_2 goes on to it).
@@ -129,28 +129,28 @@ comment release_note_screen_2 As release_note_screen_1 for screen 2's voices (fl
 comment retune_voice_screen_2 The same code as retune_voice_screen_1, for screen 2's pitch bend.
 
 0FF8  func  set_voice_modulation_screen_2
-comment set_voice_modulation_screen_2 As set_voice_modulation_screen_1 for screen 2 (FM: 80 | the depth, with the same mistake over the channel and the caller's count).
+comment set_voice_modulation_screen_2 As set_voice_modulation_screen_1 for screen 2 (synthesizer: 80 | the depth, with the same mistake over the channel and the caller's count).
 
 127B  func  read_midi_byte_screen_2
 comment read_midi_byte_screen_2 Moves screen_2_midi_read on by one and hands back the byte of screen 2's MIDI queue (midi_queues[1]) there.
 
-12E0  func  start_fm_note
-comment start_fm_note The FM note on: the F-number of the note's semitone from fm_fnum_tables at the channel's pitch bend (pitch_bends[midi_channel]) and the block from its octave make its pitch; the patch is sample_or_patch, the attenuation note_level, the sides and the vibrato's depth voice_modulation.
+12E0  func  start_synth_note
+comment start_synth_note The synthesizer note on: the note's semitone in synth_pitch_tables at the channel's pitch bend (pitch_bends[midi_channel]) and its octave make its pitch; the patch is sample_or_patch, the attenuation note_level, the sides and the vibrato's depth voice_modulation.
 
-13D8  func  retune_fm_voice
-comment retune_fm_voice Retunes an FM voice after a pitch bend: fm_channel from its chip_channel, the F-number of its note from fm_fnum_tables at pitch_bend and the block from its octave.
+13D8  func  retune_synth_voice
+comment retune_synth_voice Retunes a synthesizer voice after a pitch bend: synth_voice from its layer_voice, its note's semitone in synth_pitch_tables at pitch_bend and its octave.
 
-1449  func  stop_fm_voice
-comment stop_fm_voice Frees an FM voice (flags and midi_channel 0) and stops its note: the sustain pedal's release of an FM note it held.
+1449  func  stop_synth_voice
+comment stop_synth_voice Frees a synthesizer voice (flags and midi_channel 0) and stops its note: the sustain pedal's release of a synthesizer note it held.
 
-145A  func  apply_fm_music_volume
-comment apply_fm_music_volume CC 10 for a sounding FM voice (part in iy): note_level = 7F - its level x the part's effective_volume / 2, the attenuation it gives fm_level. It reads the patch number from the instrument's byte 1, where every FM instrument has 7F (the note on reads byte 2), so the levels come from past the 32 patches of fm_patches.
+145A  func  apply_synth_music_volume
+comment apply_synth_music_volume CC 10 for a sounding synthesizer voice (part in iy): note_level = 7F - its level x the part's effective_volume / 2, the attenuation it gives synth_level. It reads the patch number from the instrument's byte 1, where every synthesizer instrument has 7F (the note on reads byte 2), so the levels come from past the 32 patches of synth_patches.
 
-14A8  func  apply_fm_channel_volume
-comment apply_fm_channel_volume As apply_fm_music_volume for CC 7 (part in ix), with the same patch number mistake.
+14A8  func  apply_synth_channel_volume
+comment apply_synth_channel_volume As apply_synth_music_volume for CC 7 (part in ix), with the same patch number mistake.
 
 14F6  func  load_fm_patch
-comment load_fm_patch Writes the 21 registers of fm_patches[sample_or_patch] (fm_patch_registers plus the channel within the part) on part I; hands back the channel in channel_in_part, fm_level_registers in register_list and the patch's 4 operator levels in patch_data.
+comment load_fm_patch Writes the 21 registers of synth_patches[sample_or_patch] (fm_patch_registers plus the channel within the part) on part I; hands back the channel in channel_in_part, fm_level_registers in register_list and the patch's 4 operator levels in patch_data.
 
 1515  func  load_fm_patch_part2
 comment load_fm_patch_part2 As load_fm_patch on part II.
@@ -165,7 +165,7 @@ comment update_engine_screen_2 As update_engine_screen_1 for screen 2; its bit 6
 comment start_engine Starts the engine's voice, silent until it has a sample.
 
 376D  func  set_engine_pitch
-comment set_engine_pitch The engine's sound for the revs (high byte of revs_and_loudness): the pitch engine_pitches[revs], with a random amount (the refresh register) added where its octave is negative (revs below A2); the level engine_levels[revs] - the loudness (low byte).
+comment set_engine_pitch The engine's sound for the revs (high byte of revs_and_loudness): the pitch engine_pitches[revs], with a random amount (sound_random) added where its octave is negative (revs below A2); the level engine_levels[revs] - the loudness (low byte).
 
 37B5  func  set_engine_sample
 comment set_engine_sample Gives the engine its sample.
@@ -189,7 +189,7 @@ comment sequence_tick The sequence players' step, on every timer tick: screen_1_
 comment playlist_command A playlist byte F0-FF, through playlist_command_table by its low nibble: F0 (and F3-FD) jumps to the playlist address that follows and hands back the byte there (the next song); F1 and F2 hand back song 90 + (playlist_choice_1 or playlist_choice_2 & 7); FE clears the player (it stops); FF clears all 8 of the screen's players (the screen by the queue's page) and hands back 0, which stops it.
 
 403E  func  step_player
-comment step_player Steps a playing sequence player (flags bit 7): its delta time (delta_time_high, delta_time_low) counts down, and at 0 the events from position on, in its bank (ROM_BANK), go into the screen's MIDI queue (queue) at write_index, one more in the page's midi_count for each: a status byte is kept in running_status (a data byte reuses it); 80 note off with velocity 7F; B0 control change, controller 10's value kept in fade_volume or, while a fade runs, replaced by it; C0 and D0 two bytes; 90, A0 and E0 three. FF meta events: 2F ends the sequence, 51 its value into meta_51_value, the others are skipped; F0 and F7 system exclusive are skipped but counted as a message; F1-FE end the sequence. After an event a data byte with bit 7 (chain_next_event) or a delta of 0 reads the next one at once; else the delta (one byte, or two with bit 7: 7 bits each) waits. At the end a player with a playlist (flags bit 5) starts its next playlist entry at once (playlist_command for F0-FF; start_song, or start_sound with flags bit 4); 0, or no playlist, stops it.
+comment step_player Steps a playing sequence player (flags bit 7): its delta time (delta_time_high, delta_time_low) counts down, and at 0 the events from position on go into the screen's MIDI queue (queue) at write_index, one more in the page's midi_count for each: a status byte is kept in running_status (a data byte reuses it); 80 note off with velocity 7F; B0 control change, controller 10's value kept in fade_volume or, while a fade runs, replaced by it; C0 and D0 two bytes; 90, A0 and E0 three. FF meta events: 2F ends the sequence, 51 its value into meta_51_value, the others are skipped; F0 and F7 system exclusive are skipped but counted as a message; F1-FE end the sequence. After an event a data byte with bit 7 (chain_next_event) or a delta of 0 reads the next one at once; else the delta (one byte, or two with bit 7: 7 bits each) waits. At the end a player with a playlist (flags bit 5) starts its next playlist entry at once (playlist_command for F0-FF; start_song, or start_sound with flags bit 4); 0, or no playlist, stops it.
 
 4097  func  chain_next_event
 comment chain_next_event A data byte with bit 7 set: hands it back without the bit and sets the player's flags bit 6, so that the next event is read at once, with no delta time.
@@ -204,13 +204,13 @@ comment poll_sound_commands Each main loop pass: a sound command in screen_1_com
 comment take_sound_command Clears the screen's command byte and starts the command (start_sound).
 
 4211  func  start_sound
-comment start_sound Starts sound command 'command' (sound_commands) from the screen's music player at player_address, by its header's flags: an effect (bit 7) goes to the screen's effect player two pages on or, with bit 6, to the channel player its first event's channel picks (select_channel_player), unless that player plays one of higher priority (flags bits 0-3): it is cleared, takes the header's flags and plays the sequence right after them; bit 6 alone plays that on the music player as it is (no command has it); bit 5 a sequence (start_sequence: the header's bank and address); else a playlist: the player cleared, flags bit 5, the playlist after its first song, which start_song starts. The game's commands: 00-1D and E0-FB playlists, 1E stops the music, 1F silences the screen, 20-8F an effect note on channel E, 90-BF the channel players' effects, C0-CF sequences, D0-DB a sound set (CC 20), DC-DF and FC-FE channel A's and stop controls.
+comment start_sound Starts sound command 'command' (sound_commands) from the screen's music player at player_address, by its header's flags: an effect (bit 7) goes to the screen's effect player two pages on or, with bit 6, to the channel player its first event's channel picks (select_channel_player), unless that player plays one of higher priority (flags bits 0-3): it is cleared, takes the header's flags and plays the sequence right after them; bit 6 alone plays that on the music player as it is (no command has it); bit 5 a sequence (start_sequence: the header's place); else a playlist: the player cleared, flags bit 5, the playlist after its first song, which start_song starts. The game's commands: 00-1D and E0-FB playlists, 1E stops the music, 1F silences the screen, 20-8F an effect note on channel E, 90-BF the channel players' effects, C0-CF sequences, D0-DB a sound set (CC 20), DC-DF and FC-FE channel A's and stop controls.
 
 4238  func  start_song
 comment start_song Starts song 'song' (songs) on the player: start_sequence with its record.
 
 4256  func  start_sequence
-comment start_sequence The player plays the sequence of a song record or of a sound header (its flags byte skipped): its bank (byte 1) and address (bytes 2-3), delta_time_low 1, flags bit 7; nothing else of the player changes.
+comment start_sequence The player plays the sequence of a song record or of a sound header (its flags byte skipped): its place in the data (bytes 1-3), delta_time_low 1, flags bit 7; nothing else of the player changes.
 
 42C8  func  select_channel_player
 comment select_channel_player Moves player_address from the first channel player to the one of the effect's channel: as many pages on as the low nibble of the header's first event (its status byte, channel A-E) less 0A.
@@ -219,17 +219,17 @@ comment select_channel_player Moves player_address from the first channel player
 comment clear_player Clears the player's bytes 00-30 (flags to playlist) and hands back its address.
 
 42E2  func  fade_music_volume
-comment fade_music_volume The music player's fade, while its fade_speed is set (the V70's fade_out_music_at writes it): every fade_speed + 1 calls (fade_wait) fade_volume goes down by one and out as CC 10 on channel E (the screen's music volume); at 0 the player stops (flags bit 7), fade_speed is cleared, and CC 50 7E (the music's voices stop) and CC 79 0 (which nothing handles) go out on channel E.
+comment fade_music_volume The music player's fade, while its fade_speed is set (the game's fade_out_music_at writes it): every fade_speed + 1 calls (fade_wait) fade_volume goes down by one and out as CC 10 on channel E (the screen's music volume); at 0 the player stops (flags bit 7), fade_speed is cleared, and CC 50 7E (the music's voices stop) and CC 79 0 (which nothing handles) go out on channel E.
 
 433A  func  fade_player_volume
 comment fade_player_volume The same for the player after the music player, with fade_channel_volume going out as CC 7 on channel A; at 0 the player is cleared (flags 0) and CC 7B 0 (all notes off) goes out on channel A. Nothing sets that player's fade_speed, and no command starts that player.
 
 4387  func  next_sequence_byte
-comment next_sequence_byte Moves the sequence position on by one; at the end of the player's bank (C000, the window's end) the bank goes one on (ROM_BANK) and the position runs on into the next bank's data (the original's back to A000, the window's start).
+comment next_sequence_byte Moves the sequence position on by one; past the end of a page of the data, data_page goes one on.
 
-comment sound_reset The sound CPU's start: interrupts off, the shared RAM E000-FDFF cleared (from shared_ram_start), the sound layer opened, sound_init, then interrupts on.
-comment sound_tick The program's tick, which the sound layer calls at a fixed rate (the board's, on the YM3438's timer A): sequence_tick, drum_timeout_tick and engine_sweep_tick.
-comment sound_pass One pass of the main loop: waits, interrupts off, while sound_cpu_hold is set; then stop_flagged_voices, one message of each screen's MIDI queue (handle_midi_message_screen_1 and _screen_2), both engines, both tyre noises and poll_sound_commands.
+comment sound_reset The program's start: its state cleared, then sound_init.
+comment sound_tick The program's tick, 3472 a second (runtime/src/sound_schedule.c): sequence_tick, drum_timeout_tick and engine_sweep_tick.
+comment sound_pass One pass of the main loop (none while sound_hold is set): stop_flagged_voices, one message of each screen's MIDI queue (handle_midi_message_screen_1 and _screen_2), both engines, both tyre noises and poll_sound_commands.
 
 # ======== code labels (the handlers inside the functions; the listing and the C's labels) ========
 
@@ -346,8 +346,8 @@ comment sound_pass One pass of the main loop: waits, interrupts off, while sound
 0BA2  data    unused_loop_0BA2                    # LD A,A; JP 0BA2: a loop no code reaches, after multiply_bytes
 0F6B  data    unused_return_0F6B                  # a RET no code reaches, between retune_voice_screen_2's end and program_change_screen_2
 1285  data    unused_loop_1285                    # LD A,A; JP 1285: a loop no code reaches, after read_midi_byte_screen_2
-154D  data    unused_fm_fnum_pointers             # fm_level_registers + 4 (the code reads its 4 registers): 12 pointers in the shape of fm_fnum_tables' (157D eleven times, then 159D); nothing reads them
-2096  data    unused_pcm_pitch_pointers           # velocity_levels + 80 (the velocity is 00-7F): 12 pointers in the shape of pcm_pitch_tables', at the runs an octave below (20C6-2226); nothing reads them
+154D  data    unused_synth_pitch_pointers             # fm_level_registers + 4 (the code reads its 4 registers): 12 pointers in the shape of synth_pitch_tables' (157D eleven times, then 159D); nothing reads them
+2096  data    unused_sample_pitch_pointers           # velocity_levels + 80 (the velocity is 00-7F): 12 pointers in the shape of sample_pitch_tables', at the runs an octave below (20C6-2226); nothing reads them
 42B2  data    unused_lowest_flags_player          # code nothing calls (42B2-42C7): of the player at HL and the two after it, the address of the one whose first byte (its flags) is lowest, into E770
 4382  data    unused_return_4382                  # NOP x4, RET: no code reaches it, before next_sequence_byte
 
@@ -747,17 +747,17 @@ C009  io  PCM_SET_UP_MARK       u8
 
 0234  table  fm_global_init      register_value_pair
 024A  table  fm_operator_init    register_value_pair
-02E4  table  voice_chip_channels voice_chip_codes
+02E4  table  layer_voices layer_voice_numbers
 1534  table  fm_patch_registers  fm_register_numbers
 1549  table  fm_level_registers  fm_register_numbers
-1565  table  fm_fnum_tables[12]    fm_fnumber_runs
+1565  table  synth_pitch_tables[12]    synth_pitch_runs
 1847  table  part_templates[15]     sound_set_links
 1BC2  table  instruments[128]       instrument_links
 1F62  table  note_codes          u8
 2016  table  velocity_levels     note_levels
-20AE  table  pcm_pitch_tables[12]  pcm_pitch_runs
+20AE  table  sample_pitch_tables[12]  sample_pitch_runs
 2546  table  bend_range_tables[12]   bend_range_links
-2A5E  table  fm_patches[32]      fm_patch_links
+2A5E  table  synth_patches[32]      synth_patch_links
 2DA5  table  drum_kits[16]          drum_kit_links
 37F3  table  engine_levels       u8
 38F3  table  engine_pitches      engine_pitch_values
@@ -782,10 +782,10 @@ E01A  var  drum_timeout_voices_left      u8
 E01B  var  voice_modulation              u8
 E01C  var  screen_1_music_volume         u8
 E01D  var  drum_pitch                    u8
-E01E  var  fm_channel                    u8
-E01F  var  pcm_voices_used               u8
+E01E  var  synth_voice                    u8
+E01F  var  sampled_voices_used               u8
 E028  var  next_voice                    u16 voice
-E02A  var  pcm_banks                     u8
+E02A  var  sets_by_screen                     u8
 E02B  var  split_tune                    u8
 E02C  var  split_octave                  u8
 E02D  var  note_number                   u8
@@ -796,7 +796,7 @@ E088  var  screen_2_midi_status          u8
 E09C  var  screen_2_music_volume         u8
 E0C0  var  screen_2_pitch_bends[16]      u16
 E0E0  var  screen_2_channel_controls[16] u8
-E411  var  voice_0_chip_channel          u8
+E411  var  voice_0_layer_voice          u8
 E412  var  voice_0_note                  u8
 E413  var  voice_0_midi_channel          u8
 E414  var  voice_0_drum_timeout          u8
@@ -832,7 +832,7 @@ E858  var  screen_2_midi_write           u8
 E859  var  screen_2_midi_count           u8
 E900  var  screen_1_music_flags          u8
 F100  var  screen_2_music_flags          u8
-FFFF  var  sound_cpu_hold                u8
+FFFF  var  sound_hold                u8
 
 # ======== structures in the shared RAM ========
 
@@ -855,7 +855,7 @@ field  midi_part  06  lfo_frequency     u8
 field  midi_part  08  effective_volume  u8
 field  midi_part  09  bend_range        u8
 field  voice  00  flags                 u8
-field  voice  01  chip_channel          u8
+field  voice  01  layer_voice          u8
 field  voice  02  note                  u8
 field  voice  03  midi_channel          u8
 field  voice  04  drum_timeout          u8
@@ -875,7 +875,7 @@ field  sequence_player  15  fade_volume        u8
 field  sequence_player  18  fade_speed         u8
 field  sequence_player  19  fade_wait          u8
 field  sequence_player  1A  fade_channel_volume  u8
-field  sequence_player  1B  bank               u8
+field  sequence_player  1B  data_page          u8
 # sequence_player 20: the playlist's next entry, a byte at a time through HL
 field  sequence_player  20  playlist           u16  sound_data_bytes
 field  screen_page  00  command            u8
@@ -927,7 +927,7 @@ local  take_voice_screen_1    04B7  c  drum_timeout           # C: what play_mid
 param  release_note_screen_1  ix  part  midi_part
 param  retune_voice_screen_1     iy  voice  voice
 param  set_voice_modulation_screen_1  ix  part  midi_part
-param  set_voice_modulation_screen_1  bc  voices_left     # B: the caller's count of voices left; C then the register for write_fm_channel (pan_register) or write_pcm_register (6), and write_fm_channel hands its value back in B
+param  set_voice_modulation_screen_1  bc  voices_left     # B: the caller's count of voices left; C then the register for write_fm_channel (synth_count_low) or write_pcm_register (6), and write_fm_channel hands its value back in B
 param  set_voice_modulation_screen_1  hl  voice
 handback  set_voice_modulation_screen_1  hl  voice  voice  # the voice it takes in HL, handed back where it was: the caller's walk goes on from it
 param  read_midi_byte_screen_1   a   midi_byte
@@ -951,18 +951,18 @@ param  set_voice_modulation_screen_2  hl  voice
 handback  set_voice_modulation_screen_2  hl  voice  voice  # as screen 1's
 param  read_midi_byte_screen_2   a   midi_byte
 param  read_midi_byte_screen_2   bc  midi_byte_copy
-param  start_fm_note             bc  note
-param  start_fm_note             de  midi_channel
-param  start_fm_note             hl  pitch_bends
-param  retune_fm_voice           iy  voice  voice
-param  retune_fm_voice           a   chip_channel
-param  stop_fm_voice             iy  voice  voice
-param  apply_fm_music_volume     bc  chip_channel
-param  apply_fm_music_volume     hl  voice_field
-param  apply_fm_music_volume     iy  part  midi_part
-param  apply_fm_channel_volume   bc  chip_channel
-param  apply_fm_channel_volume   hl  voice_field
-param  apply_fm_channel_volume   ix  part  midi_part
+param  start_synth_note             bc  note
+param  start_synth_note             de  midi_channel
+param  start_synth_note             hl  pitch_bends
+param  retune_synth_voice           iy  voice  voice
+param  retune_synth_voice           a   layer_voice
+param  stop_synth_voice             iy  voice  voice
+param  apply_synth_music_volume     bc  layer_voice
+param  apply_synth_music_volume     hl  voice_field
+param  apply_synth_music_volume     iy  part  midi_part
+param  apply_synth_channel_volume   bc  layer_voice
+param  apply_synth_channel_volume   hl  voice_field
+param  apply_synth_channel_volume   ix  part  midi_part
 param  load_fm_patch             a   channel_code
 param  load_fm_patch             bc  channel_in_part
 param  load_fm_patch             de  register_list
@@ -1048,23 +1048,23 @@ local  step_player                   4059  ix  player  sequence_player
 struct register_value_pair 2 rom        # a register number and the value written to it: fm_global_init (0234, 11 pairs) and fm_operator_init (024A, 36 pairs), init_fm_chip "ld c,(hl); inc hl; ld a,(hl); inc hl" at 01F2-01F5 and 0200-0203
 field register_value_pair 00 register_number u8   # the YM3438's register (fm_global_init 22-2B, fm_operator_init 40-9E)
 field register_value_pair 01 value u8             # what is written to it
-elements voice_chip_codes u8            # voice_chip_channels (02E4): each voice's chip_channel, 00-06, 08-0E, 10-16, 18-1A for the 24 MultiPCM voices, then 80-82, 84-86 for the YM3438's 6 channels (init_voice_channels 030B "ld a,(de)", 030D "inc de"; init_pcm_chip 02A0 "ld c,(hl)", 02A1 "inc hl")
+elements layer_voice_numbers u8            # layer_voices (02E4): each voice's layer_voice, 00-06, 08-0E, 10-16, 18-1A for the 24 MultiPCM voices, then 80-82, 84-86 for the YM3438's 6 channels (init_voice_channels 030B "ld a,(de)", 030D "inc de"; init_pcm_chip 02A0 "ld c,(hl)", 02A1 "inc hl")
 elements note_levels u8                 # velocity_levels (2016): by note-on velocity 0-127, the note's level 00-FF on a curve (play_midi_message_screen_1 0425, screen_2 0C60: "ld a,(hl)" at velocity_levels + velocity)
-elements pcm_pitch_steps u16            # a semitone's run of MultiPCM pitches, one per pitch bend step: read at the run + 2 x the bend (+ 2 x the voice's tune): play_midi_message_screen_1 05A0, screen_2 0DDB, retune_voice_screen_1 0717, screen_2 0F53
-elements pcm_pitch_runs u16 pcm_pitch_steps     # pcm_pitch_tables (20AE): by semitone (note & 0F), the address of its run of pitches (0599, 0705, 0DD4, 0F42: "ld a,(hl); inc hl; ld h,(hl)")
-elements fm_fnumbers u16                # a semitone's run of YM3438 F-numbers, one per pitch bend step: read at the run + 2 x the bend (start_fm_note 12F9, retune_fm_voice 13F5)
-elements fm_fnumber_runs u16 fm_fnumbers        # fm_fnum_tables (1565): by semitone, the address of its run of F-numbers (12F2, 13EB)
-elements fm_register_numbers u8         # YM3438 register numbers the channel within its part is added to: fm_patch_registers (1534, 21: load_fm_patch 1508, load_fm_patch_part2 1527, "ld a,(de); add a,c") and fm_level_registers (1549, the 4 total levels: apply_fm_music_volume 1490, apply_fm_channel_volume 14DE)
+elements sample_pitch_steps u16            # a semitone's run of MultiPCM pitches, one per pitch bend step: read at the run + 2 x the bend (+ 2 x the voice's tune): play_midi_message_screen_1 05A0, screen_2 0DDB, retune_voice_screen_1 0717, screen_2 0F53
+elements sample_pitch_runs u16 sample_pitch_steps     # sample_pitch_tables (20AE): by semitone (note & 0F), the address of its run of pitches (0599, 0705, 0DD4, 0F42: "ld a,(hl); inc hl; ld h,(hl)")
+elements synth_pitches u16                # a semitone's run of YM3438 F-numbers, one per pitch bend step: read at the run + 2 x the bend (start_synth_note 12F9, retune_synth_voice 13F5)
+elements synth_pitch_runs u16 synth_pitches        # synth_pitch_tables (1565): by semitone, the address of its run of F-numbers (12F2, 13EB)
+elements fm_register_numbers u8         # YM3438 register numbers the channel within its part is added to: fm_patch_registers (1534, 21: load_fm_patch 1508, load_fm_patch_part2 1527, "ld a,(de); add a,c") and fm_level_registers (1549, the 4 total levels: apply_synth_music_volume 1490, apply_synth_channel_volume 14DE)
 local  init_fm_chip                  01ED,01F3,01F5,01FB,0201,0203  hl  init_entry
 local  init_pcm_chip                 029B,02A1  hl  code_entry
 local  init_pcm_chip                 02A0  c  chip_code
 local  init_voice_channels           0305,030D  de  code_entry
-local  take_voice_screen_1    059F  hl  pitch_entry  pcm_pitch_steps
-local  take_voice_screen_2    0DDA  hl  pitch_entry  pcm_pitch_steps
-local  retune_voice_screen_1         0715  hl  pitch_entry  pcm_pitch_steps
-local  retune_voice_screen_2         0F52  hl  pitch_entry  pcm_pitch_steps
-local  start_fm_note                 12F8  hl  fnum_entry  fm_fnumbers
-local  retune_fm_voice               13F4  hl  fnum_entry  fm_fnumbers
+local  take_voice_screen_1    059F  hl  pitch_entry  sample_pitch_steps
+local  take_voice_screen_2    0DDA  hl  pitch_entry  sample_pitch_steps
+local  retune_voice_screen_1         0715  hl  pitch_entry  sample_pitch_steps
+local  retune_voice_screen_2         0F52  hl  pitch_entry  sample_pitch_steps
+local  start_synth_note                 12F8  hl  fnum_entry  synth_pitches
+local  retune_synth_voice               13F4  hl  fnum_entry  synth_pitches
 
 # ======== locals (batch L6) ========
 local  drum_timeout_tick             0163  t1  wait_ticks           # drum_timeout_wait before it is counted down
@@ -1073,7 +1073,7 @@ local  drum_timeout_tick             018B  t1  drum_timeout         # the voice'
 local  drum_timeout_tick             0188,019A  hl  cursor          # drum_timeout_cursor: the voice it visits
 local  drum_timeout_tick             019B  a   voice_flags
 local  drum_timeout_tick             019C  c   saved_flags
-local  write_fm_channel              0216  t1  channel_code         # fm_channel: bit 2 picks the chip's part
+local  write_fm_channel              0216  t1  channel_code         # synth_voice: bit 2 picks the chip's part
 local  write_fm_channel              0212  b   saved_value
 local  play_midi_message_screen_1    0686  t2  negated_bend         # a downward bend's steps, made positive
 local  play_midi_message_screen_1    06A0  t2  negated_step         # the pitch step of bend_range_tables, negated for a downward bend
@@ -1089,12 +1089,12 @@ local  play_midi_message_screen_2    0FB0  t1  wheel_halved
 local  play_midi_message_screen_2    0FB1  t1  wheel_quartered
 local  play_midi_message_screen_2    10F8  t3  part_volume
 local  play_midi_message_screen_2    1075  t3  music_volume
-local  retune_fm_voice               13EF  t1  bend                 # pitch_bend
-local  retune_fm_voice               13EF  d   bend_high
-local  retune_fm_voice               1408,141F  d  part_channel     # the channel within its part of the chip
-local  retune_fm_voice               1400  a   channel_code         # fm_channel: bit 2 picks the chip's part
-local  retune_fm_voice               13EA  hl  run_entry            # fm_fnum_tables' entry for the note's semitone
-local  retune_fm_voice               13F8,13FF  hl  fnumber         # the F-number, then with the block (the note's octave) in bits 11-13
+local  retune_synth_voice               13EF  t1  bend                 # pitch_bend
+local  retune_synth_voice               13EF  d   bend_high
+local  retune_synth_voice               1408,141F  d  part_channel     # the channel within its part of the chip
+local  retune_synth_voice               1400  a   channel_code         # synth_voice: bit 2 picks the chip's part
+local  retune_synth_voice               13EA  hl  run_entry            # synth_pitch_tables' entry for the note's semitone
+local  retune_synth_voice               13F8,13FF  hl  fnumber         # the F-number, then with the block (the note's octave) in bits 11-13
 local  engine_sweep_tick             3AFA  a   wait_ticks           # engine_sweep_wait
 local  engine_sweep_tick             3B27  a   revs                 # the revs at the position (engine_sweep_revs; 0 at its ends)
 local  engine_sweep_tick             3B0E,3B1A,3B1E  hl  position     # the place in engine_sweep_revs
@@ -1115,8 +1115,8 @@ local  start_song                    4238,423B  hl  song_record     # the song's
 # The values the C still named after the Z80's registers; the names of SegaSonic's sound program where the
 # code is the same (its play_midi_message, step_player, the FM patch loops).
 local  init_fm_chip                  01F0,01F9,01FE,020F  b  pairs_left                   # B: the register/value pairs of fm_global_init (11) and fm_operator_init (36) left (DJNZ at 01F9, 020F)
-local  init_pcm_chip                 029E,02C2  b  voices_left                            # B: the 28 entries of voice_chip_channels set up (DJNZ at 02C2)
-local  init_voice_channels           0308,0313  b  voices_left                            # B: the 30 voices whose chip_channel is set (DJNZ at 0313)
+local  init_pcm_chip                 029E,02C2  b  voices_left                            # B: the 28 entries of layer_voices set up (DJNZ at 02C2)
+local  init_voice_channels           0308,0313  b  voices_left                            # B: the 30 voices whose layer_voice is set (DJNZ at 0313)
 local  init_parts                    0318,031B,032D,0336,033A  hl  sound_set  sound_set_bytes  # part_templates[0]: sound set 0's parts, copied to both screens' (again after POP HL)
 local  init_parts                    0342,0352  hl  volume_product            # H the part's volume and its product with volume_scale
 local  init_parts                    0340,0363  bc  parts_left                            # B: the 26 parts (DJNZ at 0363)
@@ -1153,7 +1153,7 @@ local  play_midi_message_screen_1    048F,0493,0496,049E,04A8,04AD  hl  instrume
 local  release_note_screen_1    0602,0605  hl  instrument
 local  take_voice_screen_1    04C5  a  oldest_order                                # 0: compared with each voice's flags first (a free voice), then the allocation_order of the oldest voice, the one taken over
 local  take_voice_screen_1    04D5,04FC,0510,0515,051A,0521,0524,0529,0551,0556,055C,0565,056A,0573  hl  new_voice_field  # the voice the note takes (free or taken over), its fields one after another
-local  take_voice_screen_1    053A,056B  a  order                                  # pcm_voices_used: the new voice's allocation_order
+local  take_voice_screen_1    053A,056B  a  order                                  # sampled_voices_used: the new voice's allocation_order
 local  take_voice_screen_1    0545,05A3,05A8  hl  pitch                            # the MultiPCM pitch of the run, then with the octave in its high byte (0 for a drum note)
 local  take_voice_screen_1    0557  a  stored_note                            # note_code, stored in the new voice's note
 local  play_midi_message_screen_1    12AB  a  stored_note
@@ -1164,13 +1164,13 @@ local  release_note_screen_1    0619,063D,1389,13AD  a  channel
 local  play_midi_message_screen_1    06C4,06DA,079C,07B4,07FC,0824,0A0F,12B4  a  channel
 local  take_voice_screen_1    0563  b  voice_channel                          # B: the new voice's MIDI channel: the pitch bends' index (channel_controls' for an FM voice)
 local  play_midi_message_screen_1    12B7  b  voice_channel
-local  take_voice_screen_1    0583  de  channel_offset                        # DE = the MIDI channel (x 2 for the pitch bends): the index of the pitch bends, or for an FM note of channel_controls (and start_fm_note's midi_channel)
+local  take_voice_screen_1    0583  de  channel_offset                        # DE = the MIDI channel (x 2 for the pitch bends): the index of the pitch bends, or for an FM note of channel_controls (and start_synth_note's midi_channel)
 local  play_midi_message_screen_1    12D2  de  channel_offset
 local  take_voice_screen_1    0585  hl  bend_entry                  # &screen_N_pitch_bends[channel]
 local  play_midi_message_screen_1    06B7  hl  bend_entry
 local  play_midi_message_screen_1    0956,095D  hl  bend_byte                 # CC 50: the first 16 bytes of screen_1_pitch_bends, cleared a byte at a time (8 of the 16 halfwords): a byte offset into them
 local  take_voice_screen_1    058D  de  tune                                       # split_tune
-local  take_voice_screen_1    0598  hl  pitch_table_entry                          # &pcm_pitch_tables[semitone]
+local  take_voice_screen_1    0598  hl  pitch_table_entry                          # &sample_pitch_tables[semitone]
 local  take_voice_screen_1    05C3,05C7  hl  level_product               # H: note_level, then times the part's effective_volume
 local  play_midi_message_screen_1    12BE,12C2  hl  level_product
 local  release_note_screen_1    0621,1391  hl  channel_index                    # L: the channel, kept while the note is compared
@@ -1200,20 +1200,20 @@ local  play_midi_message_screen_1    084B,0854,08C5,08CE,09B0,09B9  a  volume_sc
 local  play_midi_message_screen_1    085B,0860,08D5,08DA,09C0,09C5  a  rounded_volume     # H of volume x scale, + 1 when not 0: a part's effective_volume
 local  play_midi_message_screen_1    0864,0874,087F,08AF,08DE,08F0,08FB,092B  hl  voice_field  # (also HL as the caller leaves it, whose low byte the first product takes along)
 local  play_midi_message_screen_1    089B,089F,0917,091B  hl  voice_level  # H: the voice's level, for multiply_bytes
-local  play_midi_message_screen_1    0880,08FC  c  voice_chip_channel                     # C: the sounding voice's chip_channel: bit 7 an FM voice, else the MultiPCM voice to select
+local  play_midi_message_screen_1    0880,08FC  c  sounding_voice                     # C: the sounding voice's layer_voice: bit 7 an FM voice, else the MultiPCM voice to select
 local  play_midi_message_screen_1    094F,0954,0959,095E  b  channels_left                # B: CC 50's 16 bytes of channel_controls, then 16 bytes of the pitch bends (half of them), cleared
 local  play_midi_message_screen_1    098D,0990,0999  hl  sound_set  sound_set_bytes  # part_templates[set], copied to the music parts, then its bank byte
 local  play_midi_message_screen_1    09AD,09BD  hl  volume_product            # H each part's volume and its product with volume_scale
-local  play_midi_message_screen_1    09A1  a  new_banks                                   # pcm_banks with the set's bank byte: PCM_BANKS
+local  play_midi_message_screen_1    09A1  a  new_sets                                   # sets_by_screen with the set's bank byte: PCM_BANKS
 local  play_midi_message_screen_1    09D9  c  note_to_mark                                # C: note_codes[CC 51's value], compared with each sounding voice's note
 local  play_midi_message_screen_1    12BA  a  level                                       # note_level: the FM voice's level
-local  retune_voice_screen_1         06EB  c  chip_code                                   # C: the voice's chip_channel, selected in PCM_VOICE_SELECT
-local  retune_voice_screen_1         0704  hl  pitch_table_entry                          # &pcm_pitch_tables[semitone]
+local  retune_voice_screen_1         06EB  c  chip_code                                   # C: the voice's layer_voice, selected in PCM_VOICE_SELECT
+local  retune_voice_screen_1         0704  hl  pitch_table_entry                          # &sample_pitch_tables[semitone]
 local  retune_voice_screen_1         0709  de  bend                                       # pitch_bend
 local  retune_voice_screen_1         071A,071F  hl  pitch                                 # the MultiPCM pitch of the run, then with the octave in its high byte
-local  set_voice_modulation_screen_1 07CE  c  lfo_register                                # C: 6, the MultiPCM's LFO register
-local  set_voice_modulation_screen_1 1434  a  count_as_channel                            # B, the caller's count of voices left, taken as the FM channel (into fm_channel)
-local  set_voice_modulation_screen_1 143C  c  pan_register                                # C: B4 + the channel within the part, the YM3438 L/R and modulation register
+local  set_voice_modulation_screen_1 07CE  c  sampled_count_low                                # C: 6, the MultiPCM's LFO register
+local  set_voice_modulation_screen_1 1434  a  count_as_channel                            # B, the caller's count of voices left, taken as the FM channel (into synth_voice)
+local  set_voice_modulation_screen_1 143C  c  synth_count_low                                # C: B4 + the channel within the part, the YM3438 L/R and modulation register
 local  stop_flagged_voices           0A43,0A5D,0A69,0A6E,0A92,0A97  hl  voice_field       # a field of the voice being looked at (9 bytes a voice)
 local  stop_flagged_voices           0A46,0A94,0A85  de  voice_size
 local  stop_flagged_voices           0A49,0A93,0A98,0A88,0A90  b  voices_left             # B: the 24 MultiPCM voices (DJNZ at 0A98)
@@ -1301,11 +1301,11 @@ local  play_midi_message_screen_2    1087,1090,1101,110A,11F2,11FB  a  volume_sc
 local  play_midi_message_screen_2    1097,109C,1111,1116,1202,1207  a  rounded_volume
 local  play_midi_message_screen_2    10A0,10B0,10BB,10EB,111A,112C,1137,1167  hl  voice_field
 local  play_midi_message_screen_2    10D7,10DB,1153,1157  hl  voice_level  # H: the voice's level, for multiply_bytes
-local  play_midi_message_screen_2    10BC,1138  c  voice_chip_channel
+local  play_midi_message_screen_2    10BC,1138  c  sounding_voice
 local  play_midi_message_screen_2    118B,1190,1195,119A  b  channels_left
 local  play_midi_message_screen_2    11C9,11CC,11D5  hl  sound_set  sound_set_bytes
 local  play_midi_message_screen_2    11EF,11FF  hl  volume_product
-local  play_midi_message_screen_2    11E3  a  new_banks
+local  play_midi_message_screen_2    11E3  a  new_sets
 local  play_midi_message_screen_2    121B  c  note_to_mark
 local  play_midi_message_screen_2    17AE  a  level
 # retune_voice_screen_2: the names of retune_voice_screen_1's copy of the code
@@ -1314,50 +1314,50 @@ local  retune_voice_screen_2         0F41  hl  pitch_table_entry
 local  retune_voice_screen_2         0F46  de  bend
 local  retune_voice_screen_2         0F56,0F5B  hl  pitch
 # set_voice_modulation_screen_2: the names of set_voice_modulation_screen_1's copy of the code
-local  set_voice_modulation_screen_2 100A  c  lfo_register
+local  set_voice_modulation_screen_2 100A  c  sampled_count_low
 local  set_voice_modulation_screen_2 1832  a  count_as_channel
-local  set_voice_modulation_screen_2 183A  c  pan_register
-local  start_fm_note                 12E0  c  voice_note                                  # C: the note code: low nibble the semitone, high nibble the octave
-local  start_fm_note                 12F1  hl  run_entry                                  # fm_fnum_tables' entry for the note's semitone
-local  start_fm_note                 12FC,1303  hl  fnumber                               # the F-number, then with the block (the note's octave) in bits 11-13
-local  start_fm_note                 1304,133B  a  channel_code                           # fm_channel: bit 2 picks the chip's part
-local  start_fm_note                 130C,1326  de  register_channel                      # D: the channel within its part, or'ed into A4 and A0
-local  start_fm_note                 1343,1349,1362  c  part_channel                      # C: the channel within its part load_fm_patch hands back, added to each level register number; POP BC puts it back (1362)
-local  start_fm_note                 1343,1349,1351  de  register_list  fm_register_numbers  # fm_level_registers, as load_fm_patch hands it back
-local  start_fm_note                 1343,1349,1354  hl  patch_levels  fm_patch_bytes  # the patch's 4 operator levels, as load_fm_patch hands them back
-local  start_fm_note                 134C,1363  b  operators_left                         # B: the 4 operators whose total level is written (DJNZ at 1363)
-local  start_fm_note                 1350  a  register_number                             # fm_level_registers' entry + the channel within the part
-local  start_fm_note                 1352  c  level_register                              # C: the operator's total level register
-local  start_fm_note                 1353,135E  a  total_level                            # the patch's operator level, + note_level when its bit 7 is clear
-local  apply_fm_music_volume         145B  a  channel_code                                # chip_channel, into fm_channel
-local  apply_fm_music_volume         1461,14A3  c  part_channel                           # C: the channel within its part (chip_channel & 3); POP BC puts it back (14A3)
-local  apply_fm_music_volume         1466,146A  hl  level_product                         # H: the voice's level, then times the part's effective_volume
-local  apply_fm_music_volume         1478,147B  hl  instrument                            # instruments, then instruments[the part's program]
-local  apply_fm_music_volume         1480,1483,1489,1495  hl  patch_levels  fm_patch_bytes  # fm_patches, then the patch, + 15: its 4 operator levels
-local  apply_fm_music_volume         148A,14A4  b  operators_left                         # B: the 4 operators (DJNZ at 14A4)
-local  apply_fm_music_volume         148C,1492  de  register_list                         # fm_level_registers
-local  apply_fm_music_volume         1491  a  register_number
-local  apply_fm_music_volume         1493  c  level_register
-local  apply_fm_music_volume         1494,149F  a  total_level                            # the operator level, + note_level when its bit 7 is clear (else not written)
-local  apply_fm_channel_volume       14A9  a  channel_code
-local  apply_fm_channel_volume       14AF,14F1  c  part_channel
-local  apply_fm_channel_volume       14B4,14B8  hl  level_product
-local  apply_fm_channel_volume       14C6,14C9  hl  instrument
-local  apply_fm_channel_volume       14CE,14D1,14D7,14E3  hl  patch_levels  fm_patch_bytes
-local  apply_fm_channel_volume       14D8,14F2  b  operators_left
-local  apply_fm_channel_volume       14DA,14E0  de  register_list
-local  apply_fm_channel_volume       14DF  a  register_number
-local  apply_fm_channel_volume       14E1  c  level_register
-local  apply_fm_channel_volume       14E2,14ED  a  total_level
+local  set_voice_modulation_screen_2 183A  c  synth_count_low
+local  start_synth_note                 12E0  c  voice_note                                  # C: the note code: low nibble the semitone, high nibble the octave
+local  start_synth_note                 12F1  hl  run_entry                                  # synth_pitch_tables' entry for the note's semitone
+local  start_synth_note                 12FC,1303  hl  fnumber                               # the F-number, then with the block (the note's octave) in bits 11-13
+local  start_synth_note                 1304,133B  a  channel_code                           # synth_voice: bit 2 picks the chip's part
+local  start_synth_note                 130C,1326  de  register_channel                      # D: the channel within its part, or'ed into A4 and A0
+local  start_synth_note                 1343,1349,1362  c  part_channel                      # C: the channel within its part load_fm_patch hands back, added to each level register number; POP BC puts it back (1362)
+local  start_synth_note                 1343,1349,1351  de  register_list  fm_register_numbers  # fm_level_registers, as load_fm_patch hands it back
+local  start_synth_note                 1343,1349,1354  hl  patch_levels  synth_patch_bytes  # the patch's 4 operator levels, as load_fm_patch hands them back
+local  start_synth_note                 134C,1363  b  operators_left                         # B: the 4 operators whose total level is written (DJNZ at 1363)
+local  start_synth_note                 1350  a  register_number                             # fm_level_registers' entry + the channel within the part
+local  start_synth_note                 1352  c  level_register                              # C: the operator's total level register
+local  start_synth_note                 1353,135E  a  total_level                            # the patch's operator level, + note_level when its bit 7 is clear
+local  apply_synth_music_volume         145B  a  channel_code                                # layer_voice, into synth_voice
+local  apply_synth_music_volume         1461,14A3  c  part_channel                           # C: the channel within its part (layer_voice & 3); POP BC puts it back (14A3)
+local  apply_synth_music_volume         1466,146A  hl  level_product                         # H: the voice's level, then times the part's effective_volume
+local  apply_synth_music_volume         1478,147B  hl  instrument                            # instruments, then instruments[the part's program]
+local  apply_synth_music_volume         1480,1483,1489,1495  hl  patch_levels  synth_patch_bytes  # synth_patches, then the patch, + 15: its 4 operator levels
+local  apply_synth_music_volume         148A,14A4  b  operators_left                         # B: the 4 operators (DJNZ at 14A4)
+local  apply_synth_music_volume         148C,1492  de  register_list                         # fm_level_registers
+local  apply_synth_music_volume         1491  a  register_number
+local  apply_synth_music_volume         1493  c  level_register
+local  apply_synth_music_volume         1494,149F  a  total_level                            # the operator level, + note_level when its bit 7 is clear (else not written)
+local  apply_synth_channel_volume       14A9  a  channel_code
+local  apply_synth_channel_volume       14AF,14F1  c  part_channel
+local  apply_synth_channel_volume       14B4,14B8  hl  level_product
+local  apply_synth_channel_volume       14C6,14C9  hl  instrument
+local  apply_synth_channel_volume       14CE,14D1,14D7,14E3  hl  patch_levels  synth_patch_bytes
+local  apply_synth_channel_volume       14D8,14F2  b  operators_left
+local  apply_synth_channel_volume       14DA,14E0  de  register_list
+local  apply_synth_channel_volume       14DF  a  register_number
+local  apply_synth_channel_volume       14E1  c  level_register
+local  apply_synth_channel_volume       14E2,14ED  a  total_level
 local  load_fm_patch                 14F8,1511  c  part_channel                           # C: channel_code & 3, the channel within its part, added to each register number; POP BC puts it back (1511)
-local  load_fm_patch                 14FC,14FF,150D  hl  patch_data  fm_patch_bytes  # fm_patches, then the patch: its first 21 bytes, one a pass; handed back past them
-local  load_fm_patch                 14F9  a  patch_number                             # sample_or_patch: fm_patches' entry
+local  load_fm_patch                 14FC,14FF,150D  hl  patch_data  synth_patch_bytes  # synth_patches, then the patch: its first 21 bytes, one a pass; handed back past them
+local  load_fm_patch                 14F9  a  patch_number                             # sample_or_patch: synth_patches' entry
 local  load_fm_patch                 150C  a  value                                    # the patch's byte for the register
 local  load_fm_patch                 1505,1512  b  registers_left                         # B: the 21 patch registers (DJNZ at 1512)
 local  load_fm_patch                 1509  a  register_number                             # fm_patch_registers' entry + the channel within the part
 local  load_fm_patch                 150B  c  patch_register                              # C: the register the patch byte goes to
 local  load_fm_patch_part2           1517,1530  c  part_channel
-local  load_fm_patch_part2           151B,151E,152C  hl  patch_data  fm_patch_bytes
+local  load_fm_patch_part2           151B,151E,152C  hl  patch_data  synth_patch_bytes
 local  load_fm_patch_part2           1518  a  patch_number
 local  load_fm_patch_part2           152B  a  value
 local  load_fm_patch_part2           1524,1531  b  registers_left
@@ -1371,7 +1371,7 @@ local  update_engine_screen_2        3707  a  engine_revs                       
 local  update_engine_screen_2        370A  d  revs
 local  update_engine_screen_2        370F,37DB  a  engine_state                           # screen_2_engine_state
 local  set_engine_pitch              376E,3771,3787  hl  pitch                            # engine_pitches[revs], plus a random amount where its octave is negative
-local  set_engine_pitch              3779  a  refresh_value                               # the refresh register: a random number
+local  set_engine_pitch              3779  a  random_value                               # the refresh register: a random number
 local  set_engine_pitch              377B  c  random_amount                               # C: the refresh register's value, added to the pitch
 local  set_engine_pitch              3780,3785  b  random_sign                            # B: 00 or FF, the random amount's sign
 local  set_engine_pitch              37A4,37A6  a  random_lfo                             # the refresh register & 3F: register 6
@@ -1432,7 +1432,7 @@ local play_midi_message_screen_2 0010A5 s4 pushed_music_voice
 local init_parts 00031E s2 pushed_sound_set                      # PUSH HL: the sound set, popped for screen 2's parts
 local stop_flagged_voices 000A51 s4 pushed_voice                    # PUSH HL: the voice, popped back for the voice after it
 local stop_flagged_voices 000A53 s5 saved_flags                     # the voice's flags, popped into voice_flags
-local start_fm_note 0012E6 s2 channel_pitch_bend                    # the channel's pitch bend (pitch_bends)
+local start_synth_note 0012E6 s2 channel_pitch_bend                    # the channel's pitch bend (pitch_bends)
 local playlist_command 003FE7 s6 pushed_player                      # PUSH IX: the player, popped into HL to be cleared
 local step_player 004058 s2 player_start                            # PUSH HL: the player, from its page's start (ld l,0), popped into IX
 local step_player 0041AB s4 pushed_player                           # PUSH IX: the player, popped into DE for start_song or start_sound
@@ -1442,7 +1442,7 @@ local step_player 0041AB s4 pushed_player                           # PUSH IX: t
 # message leaves, the bend_range_tables' step, which the notes started on the channel are tuned by) and a byte of
 # controls (screen_1_channel_controls, screen_2_channel_controls: bit 7 the sustain pedal, bits 0-3 the modulation
 # depth): the code keeps the address of a channel's (play_midi_message_screen_1 06AB-06BA "ld hl,$E040 ... add hl,de;
-# ld (hl),c; inc hl; ld (hl),b", 077D-0789 and on, controls_entry; take_voice_screen_1 057E-0588; start_fm_note
+# ld (hl),c; inc hl; ld (hl),b", 077D-0789 and on, controls_entry; take_voice_screen_1 057E-0588; start_synth_note
 # 12E0 "add hl,de; add hl,de" from play_midi_message_screen_1's 12DD "ld hl,$E040"). CC 50 (094C-095E) walks the
 # 16 controls and then the first 16 BYTES of the pitch bends (8 of the 16 halfwords), a byte at a time: that walk
 # (bend_byte) is a byte offset into them, each store a byte of a halfword in the Z80's order (set_halfword_byte)
@@ -1450,16 +1450,16 @@ elements pitch_bend u16 ram
 elements channel_controls u8 ram
 
 # ======== source files: the files of src/sound/ and the stretches of the program each takes ========
-0000  file  main                      # the sound program's frame: the reset, the timer interrupt, sound_init and the chips set up and written
+0000  file  main                      # the sound program's frame: the reset, the tick, the pass and sound_init
 0372  file  midi                      # the MIDI messages of each screen's queue for its parts: note on and off, pitch bend, controllers, programs; the voices they take
-12E0  file  voices                    # the FM voices: starting a note, retuning, stopping, their volume and patches
+12E0  file  voices                    # the synthesizer's voices: starting a note, retuning, stopping, their volume and patches
 36AD  file  engine                    # the engine and tyre noise of each screen's car
 3EED  file  sequences                 # the sequence players and the playlist: their tick, their events into the MIDI queues, the sound commands, the music's fade
 
 # ======== tables of links and what they lead to (step 6, t6: game_profile.SOUND_LINK_TABLES) ========
 # a table of links' line counts its links (ADDRESS table NAME[COUNT] KIND): the runtime makes the array of pointers of
 # as many (runtime/src/sound_cpu.c make_link_tables), from the assets' sections (assets/sound/data/*.txt)
-elements instrument_links u16 instrument_bytes    # instruments (1BC2, 128 programs): by program, its record (read_table_word at play_midi_message_screen_1 0441, start_fm_note's load_fm_patch...)
+elements instrument_links u16 instrument_bytes    # instruments (1BC2, 128 programs): by program, its record (read_table_word at play_midi_message_screen_1 0441, start_synth_note's load_fm_patch...)
 elements instrument_bytes u8            # an instrument: flags (bit 1 an FM one: then byte 1 the levels' patch, 7F, and byte 2 the patch), else from byte 1 its key splits of 4 bytes (top note, sample, tune, octave), walked while the note is above the top
 elements bend_range_links u16 bend_steps    # bend_range_tables (2546, 12 ranges): by the part's bend_range, its steps
 elements bend_steps u8                  # a bend range's steps, by the pitch bend's high bits: how many pitch steps it bends
@@ -1467,16 +1467,16 @@ elements drum_kit_links u16 drum_kit_bytes    # drum_kits (2DA5, 16 kits; the la
 elements drum_kit_bytes u8              # a drum kit: 3 bytes a MIDI note (pitch, velocity then timeout, sample; FF no sound)
 elements sound_set_links u16 sound_set_bytes    # part_templates (1847, 15 sound sets; sets 9, 11 and 13-14 the same records as others): by set (init_parts' 0, CC 20's value), its bytes
 elements sound_set_bytes u8             # a sound set: the 8 music parts (50 bytes, midi_part 0-7 or 13-20), the bank byte (PCM_BANKS' window of the screen), and in set 0 the 5 parts of MIDI channels A-E (32 bytes)
-elements fm_patch_links u16 fm_patch_bytes    # fm_patches (2A5E, 32 patches): by patch number, its bytes (load_fm_patch 14FF, load_fm_patch_part2 151E: the instrument's byte 2); read past them as far as the 8-bit index reaches (game_profile.SOUND_LINK_REACH): apply_fm_music_volume 1484 and apply_fm_channel_volume 14D2 read entry 7F (the instrument's byte 1, 7F in every FM instrument), the word at 2B5C inside patch 7's bytes, F80D: sequence player 15's bytes 0D on in the RAM it shares, whose bytes 22-25 are then read as the 4 levels
-elements fm_patch_bytes u8              # a patch: the 21 values of fm_patch_registers' registers, then the 4 operators' levels (fm_level_registers': bit 7 set, the level as it is; else plus note_level)
+elements synth_patch_links u16 synth_patch_bytes    # synth_patches (2A5E, 32 patches): by patch number, its bytes (load_fm_patch 14FF, load_fm_patch_part2 151E: the instrument's byte 2); read past them as far as the 8-bit index reaches (game_profile.SOUND_LINK_REACH): apply_synth_music_volume 1484 and apply_synth_channel_volume 14D2 read entry 7F (the instrument's byte 1, 7F in every FM instrument), the word at 2B5C inside patch 7's bytes, F80D: sequence player 15's bytes 0D on in the RAM it shares, whose bytes 22-25 are then read as the 4 levels
+elements synth_patch_bytes u8              # a patch: the 21 values of fm_patch_registers' registers, then the 4 operators' levels (fm_level_registers': bit 7 set, the level as it is; else plus note_level)
 elements song_links u16 sound_data_bytes    # songs (439B, 160 songs): by song (start_song, a playlist's entry), its record: the bank, then the sequence's address in the bank's window (start_sequence)
 elements sound_command_links u16 sound_data_bytes    # sound_commands (44DB, 256 commands): by command (start_sound), its header: the flags, then a sequence's bank and address, a playlist, or an effect's events
 elements sound_data_bytes u8            # the program's data the songs and the commands lead into: records, headers, playlists (fixed part) and sequences (in their banks, A000-BFFF of the window; one runs on into the next bank: next_sequence_byte)
 elements engine_sweep_rev_values u8      # engine_sweep_revs (3B5D-3DC5): the revs the engine sweep plays one after another, 0 at both ends (engine_sweep_tick 3B27 "ld a,(hl)")
 elements engine_pitch_values u16         # engine_pitches (38F3): by revs 00-FF, the engine sample's MultiPCM pitch (set_engine_pitch, read_table_word written in it)
 local  set_engine_pitch              376D  a  revs                                        # the revs (D), engine_pitches' entry
-local  apply_fm_music_volume         147F  a  patch_number                                # the instrument's byte 1 (7F: past the 32 patches)
-local  apply_fm_channel_volume       14CD  a  patch_number                                # the instrument's byte 1
+local  apply_synth_music_volume         147F  a  patch_number                                # the instrument's byte 1 (7F: past the 32 patches)
+local  apply_synth_channel_volume       14CD  a  patch_number                                # the instrument's byte 1
 
 # The runs of code that write the chips, as the events of the sound layer (step 8: tools/core/z80/events.py;
 # runtime/include/sound/layer.h has the events, runtime/src/sound_layer.c writes the registers)
@@ -1508,7 +1508,7 @@ event 3732-3735 engine_attenuation screen=1 attenuation=a@372E    # only screen 
 event_set 3760 ixl 0
 event_set 376C ixl 1
 event 378D-37B5 engine_pitch screen=ixl@3788 pitch=hl@3788 attenuation=a@379E
-# the music's and the effects' sampled notes: the voice is the number voice->chip_channel has (voice_chip_channels)
+# the music's and the effects' sampled notes: the voice is the number voice->layer_voice has (layer_voices)
 event_helper multiply_bytes    # the note's level by its part's volume: the layer's
 event_quiet 0509-0515
 event_set 0512 iyl a
@@ -1531,18 +1531,18 @@ event 10C8-10E7 sampled_level voice=c@10CF level=h@10D7 volume=e@10D8
 event 1144-1163 sampled_level voice=c@114B level=h@1153 volume=e@1154
 event 07C3-07D9 sampled_vibrato voice=c@07CA speed_and_depth=a@07D3
 event 0FFF-1015 sampled_vibrato voice=c@1006 speed_and_depth=a@100F
-# the FM notes: the voice is the number in fm_channel (E01E: 0-2 and 4-6)
-event_whole 1304-137D fm_note_on voice=[E01E] pitch=hl patch=[E00D] attenuation=[E013] sides_and_depth=[E01B]
-event_whole 1400-1434 fm_retune voice=[E01E] pitch=hl
-event 1457-145A fm_note_off voice=a@1453
-event 13D5-13D8 fm_note_off voice=a@13D1
-event 182F-1832 fm_note_off voice=a@182B
-event_whole 1480-14A6 fm_level voice=[E01E] patch=a attenuation=[E013]    # (patch 7F, past the 32: the program's mistake)
-event_whole 14CE-14F4 fm_level voice=[E01E] patch=a attenuation=[E013]
+# the FM notes: the voice is the number in synth_voice (E01E: 0-2 and 4-6)
+event_whole 1304-137D synth_note_on voice=[E01E] pitch=hl patch=[E00D] attenuation=[E013] sides_and_depth=[E01B]
+event_whole 1400-1434 synth_retune voice=[E01E] pitch=hl
+event 1457-145A synth_note_off voice=a@1453
+event 13D5-13D8 synth_note_off voice=a@13D1
+event 182F-1832 synth_note_off voice=a@182B
+event_whole 1480-14A6 synth_level voice=[E01E] patch=a attenuation=[E013]    # (patch 7F, past the 32: the program's mistake)
+event_whole 14CE-14F4 synth_level voice=[E01E] patch=a attenuation=[E013]
 event_set 1444 b a    # what write_fm_channel hands back over the count of voices left: the value
-event 1444-1447 fm_modulation voice=a@1434 sides_and_depth=a@1442    # (that count taken for a voice)
+event 1444-1447 synth_modulation voice=a@1434 sides_and_depth=a@1442    # (that count taken for a voice)
 event_set 1842 b a
-event 1842-1845 fm_modulation voice=a@1832 sides_and_depth=a@1840
+event 1842-1845 synth_modulation voice=a@1832 sides_and_depth=a@1840
 # the set-up and the tick (the YM3438's timer A through the board's interrupt controller: the layer's)
 event_writer init_pcm_chip init_fm_chip
 event 0113-0129 sound_layer_open
@@ -1554,7 +1554,7 @@ event 11E4-11E6 sample_sets by_screen=a@11E3
 # the names of what the events left
 local  take_voice_screen_1    0542,05A9,05AC  a  pitch_octave    # the pitch's high byte, with the split's octave; a drum's whole pitch
 local  take_voice_screen_2    0D7D,0DE4,0DE7  a  pitch_octave
-local  retune_fm_voice        13EF  de  bend
+local  retune_synth_voice        13EF  de  bend
 local  set_voice_modulation_screen_1 07BC  b  count_left    # the caller's count of voices left
 local  set_voice_modulation_screen_2 0FF8  b  count_left
 local  set_voice_modulation_screen_1 143D,1440,1442  a  sides_and_depth

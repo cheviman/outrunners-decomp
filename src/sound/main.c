@@ -1,18 +1,17 @@
 /**
  *    Name:        main.c
- *    Description: the sound program's frame: the reset, the timer interrupt, sound_init and the chips set up and written
+ *    Description: the sound program's frame: the reset, the tick, the pass and sound_init
  *    Version:     0.1.0
  *    Created:     13-10-2026
  *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
- *    OutRunners (arcade, Sega System Multi 32): the Z80 sound program decompiled into C by
+ *    OutRunners (arcade, Sega System Multi 32): the sound program decompiled into C by
  *    tools/decompile_sound.py, with the names of sound_symbols.txt.
  */
 #include "sound.h"
 
-/* The sound CPU's start: interrupts off, the shared RAM E000-FDFF cleared (from shared_ram_start), the
-   sound layer opened, sound_init, then interrupts on. */
+/* The program's start: its state cleared, then sound_init. */
 void sound_reset(void)
 {
 	fill_block(sound, 0u, 0x1E00u);
@@ -24,8 +23,8 @@ void sound_reset(void)
 	sound_init();
 }
 
-/* The program's tick, which the sound layer calls at a fixed rate (the board's, on the YM3438's timer
-   A): sequence_tick, drum_timeout_tick and engine_sweep_tick. */
+/* The program's tick, 3472 a second (runtime/src/sound_schedule.c): sequence_tick, drum_timeout_tick and
+   engine_sweep_tick. */
 void sound_tick(void)
 {
 	sequence_tick();
@@ -33,9 +32,9 @@ void sound_tick(void)
 	engine_sweep_tick();
 }
 
-/* One pass of the main loop: waits, interrupts off, while sound_cpu_hold is set; then
-   stop_flagged_voices, one message of each screen's MIDI queue (handle_midi_message_screen_1 and
-   _screen_2), both engines, both tyre noises and poll_sound_commands. */
+/* One pass of the main loop (none while sound_hold is set): stop_flagged_voices, one message of each
+   screen's MIDI queue (handle_midi_message_screen_1 and _screen_2), both engines, both tyre noises and
+   poll_sound_commands. */
 void sound_pass(void)
 {
 	stop_flagged_voices();
@@ -95,9 +94,8 @@ void drum_timeout_tick(void)
 
 /* Sets the sound up at reset: the sound layer silent; both screens' MIDI queues empty
    (screen_1_midi_write 0, screen_1_midi_read and screen_2_midi_read FF), next_voice the first voice,
-   screen_1_tick_countdown 1, drum_timeout_wait 140 ticks, both music volumes FF; the voices' chip
-   channels (init_voice_channels) and both screens' parts (init_parts); last, the tick started
-   (sound_tick). */
+   screen_1_tick_countdown 1, drum_timeout_wait 140 ticks, both music volumes FF; the voices' places in
+   the layer (init_voice_channels) and both screens' parts (init_parts). */
 void sound_init(void)
 {
 	sound_layer_silence();
@@ -114,22 +112,22 @@ void sound_init(void)
 	init_parts();
 }
 
-/* Gives the 30 voices their chip_channel from voice_chip_channels: voices 0-23 the sampled ones (00-06,
-   08-0E, 10-16, 18-1A), voices 24-29 the FM ones (80-82, 84-86). */
+/* Gives the 30 voices their layer_voice from layer_voices: voices 0-23 the sampled ones, voices 24-29
+   the synthesizer's (80 and up). */
 void init_voice_channels(void)
 {
 	uint8_t voices_left = 0;
-	struct voice *voice = NULL;
 	const uint8_t *code_entry = NULL;
+	struct voice *voice = NULL;
 	uint8_t saved_voices_left = 0;
 
 	voice = &sound->voices[0];
-	code_entry = voice_chip_channels;
+	code_entry = layer_voices;
 	voices_left = 0x1Eu;
 	do
 	{
 		saved_voices_left = voices_left;
-		voice->chip_channel = code_entry[0];
+		voice->layer_voice = code_entry[0];
 		code_entry++;
 		voice++;
 		voices_left = saved_voices_left - 1u;
@@ -137,10 +135,10 @@ void init_voice_channels(void)
 }
 
 /* Sets both screens' 13 parts from sound set 0 (part_templates[0]): its 8 music parts and, after its
-   bank byte, the 5 parts of MIDI channels A-E (the effects' and the fades'), for screen 1 (midi_part
-   0-12) and screen 2 (midi_part 13-25); then every part's effective_volume: volume x (FF with flags bit
-   0, else screen_1_music_volume, for screen 2's parts too) / 256, + 1 if not 0. The set's bank byte does
-   not choose the samples (sample_sets) here. */
+   sample set byte, the 5 parts of MIDI channels A-E (the effects' and the fades'), for screen 1
+   (midi_part 0-12) and screen 2 (midi_part 13-25); then every part's effective_volume: volume x (FF with
+   flags bit 0, else screen_1_music_volume, for screen 2's parts too) / 256, + 1 if not 0. The set's
+   sample set byte does not choose the samples (sample_sets) here. */
 void init_parts(void)
 {
 	uint8_t factor = 0, rounded_volume = 0, volume_scale = 0;

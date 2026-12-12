@@ -42,7 +42,7 @@ extern const sound_table sound_tables[];
 extern const size_t sound_table_count;
 
 /* Those of them that hold 16-bit links into the program's data (tables.c, game_profile.SOUND_LINK_TABLES), which
-   sound_data_attach makes arrays of pointers of, as many as each one's count: pcm_pitch_tables[semitone] */
+   sound_data_attach makes arrays of pointers of, as many as each one's count: sample_pitch_tables[semitone] */
 extern const void **const sound_link_tables[];
 extern const size_t sound_link_table_count;
 extern const size_t sound_link_table_counts[];
@@ -92,7 +92,7 @@ static inline const void *sound_place(uint16_t address, uint8_t bank)
 /* ... the end of the bank 'bank' of the program's data, one past its window's last byte (C000): where a pointer
    that runs on through the data leaves the bank, which the original's window ends at (next_sequence_byte); none
    where the bank has no data */
-static inline const void *sound_bank_end(uint8_t bank)
+static inline const void *sound_page_end(uint8_t bank)
 {
 	const uint8_t *last = s32_sound_data_in(0xbfff, bank);
 	return last != NULL ? last + 1 : NULL;

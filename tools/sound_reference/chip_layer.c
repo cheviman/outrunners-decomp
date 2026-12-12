@@ -249,9 +249,9 @@ static void fm_levels(uint8_t voice, const uint8_t *levels, uint8_t attenuation,
 	}
 }
 
-void fm_note_on(uint8_t voice, uint16_t pitch, uint8_t patch, uint8_t attenuation, uint8_t sides_and_depth)
+void synth_note_on(uint8_t voice, uint16_t pitch, uint8_t patch, uint8_t attenuation, uint8_t sides_and_depth)
 {
-	const uint8_t *values = fm_patches[patch];
+	const uint8_t *values = synth_patches[patch];
 
 	EVENT(voice, pitch, patch, attenuation, sides_and_depth);
 	fm_pitch(voice, pitch, 65);
@@ -281,27 +281,27 @@ void fm_note_on(uint8_t voice, uint16_t pitch, uint8_t patch, uint8_t attenuatio
 	fm_write(0, FM_KEY, voice | FM_KEY_ON);
 }
 
-void fm_retune(uint8_t voice, uint16_t pitch)
+void synth_retune(uint8_t voice, uint16_t pitch)
 {
 	EVENT(voice, pitch);
 	fm_pitch(voice, pitch, 58);
 }
 
-void fm_level(uint8_t voice, uint8_t patch, uint8_t attenuation)
+void synth_level(uint8_t voice, uint8_t patch, uint8_t attenuation)
 {
 	EVENT(voice, patch, attenuation);
 	z80_block(88, 11);
 	z80_block(38, 4);
-	fm_levels(voice, fm_patches[patch] + FM_PATCH_REGISTERS, attenuation, 0);
+	fm_levels(voice, synth_patches[patch] + FM_PATCH_REGISTERS, attenuation, 0);
 }
 
-void fm_modulation(uint8_t voice, uint8_t sides_and_depth)
+void synth_modulation(uint8_t voice, uint8_t sides_and_depth)
 {
 	EVENT(voice, sides_and_depth);
 	fm_write_by_voice(voice, FM_SIDES_AND_DEPTH + (voice & CHANNEL), sides_and_depth);
 }
 
-void fm_note_off(uint8_t voice)
+void synth_note_off(uint8_t voice)
 {
 	EVENT(voice);
 	fm_write(0, FM_KEY, voice);
@@ -332,7 +332,7 @@ static void pcm_silence(void)
 		z80_block(13, 2);
 		pcm_wait();
 		z80_block(48, 5);
-		pcm_voice(voice_chip_channels[index]);
+		pcm_voice(layer_voices[index]);
 		pcm_write(PAN, 0x80);
 		z80_block(31, 3);
 		pcm_write(KEY, KEY_OFF);

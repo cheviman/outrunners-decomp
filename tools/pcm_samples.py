@@ -5,13 +5,13 @@ Description: the MultiPCM's samples (the pcm region, 4 MB) as a WAV a sample, na
              back from them (extract_assets.py: the pcm_samples type)
 Version:     0.1.0
 Created:     27-10-2026
-Modified:    27-10-2026
+Modified:    12-12-2026
 Author:      Sebastian Toyos
 
 The region holds the sample headers (12 bytes each, the first 0x1800 bytes), then the samples, each
 followed by 16 empty bytes (0xFF), and empty bytes to the end of each 512 KB. The chip sees 2 MB of it:
 000000-0FFFFF as they are (the fixed part), and two windows, 100000-17FFFF (screen 1's) and 180000-1FFFFF
-(screen 2's), each on the 512 KB page its screen's sound set picks (runtime/src/sound.c
+(screen 2's), each on the 512 KB page its screen's sound set picks (tools/sound_reference/sound_bus.c
 s32_pcm_sample_read). Screen 1's notes play headers 000-0FF, screen 2's 100-1FF: the same headers, with
 screen 2's window.
 
@@ -19,10 +19,10 @@ pcm_samples.txt (the repository's root) says where each sample is, its length an
 assets/sound/samples/NAME.wav, the chip's signed bytes + 128, 8 bits, and a 'smpl' chunk with the loop of
 the header that plays it from its start when that header loops (the rate is nominal: the sound program
 sets the pitch of every note). It also says which sound sets put each page in a window ('page'), and
-which sets play each header that starts in a window ('uses'). assets/sound/samples/headers.txt has the
-headers, a line each: the envelope and the LFOs by name, the loop and the length in samples, and the
-sample it plays (see HEADERS_NOTES), by sound set for a header in a window, since each set's page puts a
-different sample there.
+which sets play each header that starts in a window ('uses'). assets/sound/samples/sounds.txt has the
+headers, a line each: the envelope, the vibrato and the tremolo by name, the loop and the length in samples, and the
+sample it plays (see SOUNDS_NOTES), by page for a header in a window (a 'group' of samples there: the game knows no
+chip), since each page puts a different sample there.
 
 Samples that share bytes:
 - a byte-identical sample at several places (the same drum on the pages of several songs) is one WAV,
@@ -47,26 +47,28 @@ HEADER = 12                 # the bytes of a sample header
 HEADERS = 0x200             # the headers at the start of the region
 FIXED = 0x100000            # the chip's addresses below it are the region's own
 WINDOW = 0x80000            # a page of samples, and each window of the chip
-WINDOWS = {"window_a": 0x100000, "window_b": 0x180000}
+WINDOWS = {"screen_1": 0x100000, "screen_2": 0x180000}
 EMPTY = 0xFF                # the bytes no sample holds
-HEADERS_FILE = "headers.txt"
-ENVELOPE = (("lfo_vibrato", 7, 0, 8), ("attack", 8, 4, 4), ("decay1", 8, 0, 4), ("decay_level", 9, 4, 4),
-            ("decay2", 9, 0, 4), ("key_rate_scale", 10, 4, 4), ("release", 10, 0, 4), ("lfo_amplitude", 11, 0, 8))
-HEADERS_NOTES = """\
-# The MultiPCM's 512 sample headers (tools/pcm_samples.py), a line each by number (hex): 000-0FF play
-# screen 1's notes, 100-1FF the same notes of screen 2, in screen 2's window.
-#   NNN WHERE loop=L length=N lfo_vibrato=V attack=A decay1=D decay_level=DL decay2=D2 key_rate_scale=K
-#       release=R lfo_amplitude=M [format=F] SAMPLE...
-# WHERE: fixed (the chip's first MB, the same for every sound set), window_a or window_b (screen 1's or
-# screen 2's window, on the page the screen's sound set picks: pcm_samples.txt). loop and length are in
-# samples from where the header starts: the chip plays length samples, then goes back to loop. The
-# envelope and the LFOs are as the chip takes them (runtime/src/multipcm.c); format, the start's top bits,
-# only when not 0.
-# SAMPLE: sample=NAME in the fixed part; sets=S,S:NAME for the sound sets that play it from their page
-# (one for each page); unplayed_sets=S:NAME for a header no set plays, at the sample that starts there on
-# those sets' page; NAME+X: X samples into NAME (the header starts inside its data, and may play on past
-# its end); at=X: no sample starts there, X the place in the fixed part or in the window."""
-
+SOUNDS_FILE = "sounds.txt"
+GROUPS_FILE = "groups.txt"
+ENVELOPE = (("vibrato", 7, 0, 8), ("attack", 8, 4, 4), ("decay", 8, 0, 4), ("sustain", 9, 4, 4), ("fade", 9, 0, 4),
+            ("key_scaling", 10, 4, 4), ("release", 10, 0, 4), ("tremolo", 11, 0, 8))
+SOUNDS_NOTES = """\
+# The 512 sounds the notes play, a line each by number (hex): 000-0FF screen 1's notes', 100-1FF the same ones for screen
+# 2's, from screen 2's group of samples.
+#   NNN WHOSE loop=L length=N vibrato=V attack=A decay=D sustain=S fade=F key_scaling=K release=R tremolo=T SAMPLE...
+# WHOSE: both (the same sample whatever the group), screen_1 or screen_2 (a sample of the group that screen's sound set
+# picks). It plays length samples, then again and again those from loop on.
+# The envelope's speeds go from 0 (never) to F (at once): attack up to the top, decay down to sustain (0 the top, F the
+# bottom), then fade on down; release once the note ends (F: it stops). key_scaling makes them faster the higher the note
+# is (F: the same for all). vibrato: its speed in bits 3-5, its depth in bits 0-2; tremolo: its depth.
+# SAMPLE: sample=NAME, the WAV NAME.wav; group=G:NAME, the one it plays in group G (0-7), one for each group;
+# unplayed_group=G:NAME, a sound nothing plays; NAME+X: from X samples into NAME on; at=X: no sample is there,
+# X its place in the group (groups.txt)."""
+GROUPS_NOTES = """\
+# The samples of each group (0-7), a line each: GROUP PLACE NAME, the place (hex) in samples from the group's start. A
+# sound plays the same place of whatever group its screen's sound set picks, so a note that still sounds when the set
+# changes goes on from there in the new group's samples; past a sample's end comes silence, then the next one."""
 
 def load(path):
     """pcm_samples.txt: {"pages": {page: [sets]}, "set_page": {set: page}, "samples": [(offset, length,
@@ -126,16 +128,16 @@ def header_fields(raw):
 
 
 def header_line(number, raw, layout, path):
-    """A header's line of headers.txt, and the samples it names: [(name, offset into it)]."""
+    """A header's line of sounds.txt, and the samples it names: [(name, offset into it)]."""
     fields = header_fields(raw)
     address = fields["start"] & 0x1FFFFF
-    where = "fixed" if address < FIXED else ("window_a" if address < WINDOWS["window_b"] else "window_b")
+    where = "both" if address < FIXED else ("screen_1" if address < WINDOWS["screen_2"] else "screen_2")
     words = [f"{number:03X}", where, f"loop={fields['loop']:04X}", f"length={fields['length']:05X}"]
     words += [f"{name}={fields[name]:0{bits // 4}X}" for name, _, _, bits in ENVELOPE]
     if fields["start"] >> 21:
         words.append(f"format={fields['start'] >> 21:X}")
     named = []
-    if where == "fixed":
+    if where == "both":
         found = sample_at(layout, address)
         if found:
             named.append(found)
@@ -149,12 +151,12 @@ def header_line(number, raw, layout, path):
         if sound_set not in layout["set_page"]:
             raise SystemExit(f"{path}: header {number & 0xFF:03X}: sound set {sound_set} has no page")
         by_page.setdefault(layout["set_page"][sound_set], []).append(sound_set)
-    for page, page_sets in sorted(by_page.items()):
+    for page in sorted(by_page):
         found = sample_at(layout, page * WINDOW + offset)
         if not found:
             raise SystemExit(f"{path}: header {number & 0xFF:03X}: no sample at 0x{page * WINDOW + offset:06X}")
         named.append(found)
-        words.append("sets=" + ",".join(str(s) for s in page_sets) + ":" + sample_reference(found))
+        words.append(f"group={page}:{sample_reference(found)}")
     if not by_page:
         # no set plays it: the sample that starts there on a page, when one page has one
         starting = [page for page in sorted(layout["pages"])
@@ -162,7 +164,7 @@ def header_line(number, raw, layout, path):
         if len(starting) == 1:
             found = sample_at(layout, starting[0] * WINDOW + offset)
             named.append(found)
-            words.append("unplayed_sets=" + ",".join(str(s) for s in layout["pages"][starting[0]]) + ":" + found[0])
+            words.append(f"unplayed_group={starting[0]}:{found[0]}")
         else:
             words.append(f"at={offset:05X}")
     return " ".join(words), named
@@ -201,8 +203,8 @@ def read_wav(path):
 
 
 def extract(region, layout_path, folder, rate):
-    """The region's samples as WAVs in 'folder', its headers as headers.txt there, and the layout beside them
-    (samples.txt: where each sample is, which the game reads them by); the number of files."""
+    """The region's samples as WAVs in 'folder' its headers as sounds.txt there and the order
+    they lie in as groups.txt; the number of files."""
     layout = load(layout_path)
     folder = Path(folder)
     covered = HEADERS * HEADER
@@ -212,7 +214,7 @@ def extract(region, layout_path, folder, rate):
         covered = offset + length
     if any(byte != EMPTY for byte in region[covered:]):
         raise SystemExit(f"pcm region: 0x{covered:06X}-0x{len(region):06X}: bytes in no sample of {layout_path.name}")
-    lines = [HEADERS_NOTES]
+    lines = [SOUNDS_NOTES]
     loops = {}      # a sample's loop: the first header's that plays it from its start
     for number in range(HEADERS):
         raw = region[number * HEADER:(number + 1) * HEADER]
@@ -222,8 +224,8 @@ def extract(region, layout_path, folder, rate):
         for name, into in named:
             if not into:
                 loops.setdefault(name, (fields["loop"], fields["length"]))
-    (folder / HEADERS_FILE).parent.mkdir(parents=True, exist_ok=True)
-    (folder / HEADERS_FILE).write_text("\n".join(lines) + "\n", encoding="ascii")
+    (folder / SOUNDS_FILE).parent.mkdir(parents=True, exist_ok=True)
+    (folder / SOUNDS_FILE).write_text("\n".join(lines) + "\n", encoding="ascii")
     files = 1
     first = {}
     for offset, length, name in layout["samples"]:
@@ -237,7 +239,8 @@ def extract(region, layout_path, folder, rate):
         smpl = (loop, played - 1) if loop is not None and loop < played - 1 else None
         write_wav(folder / f"{name}.wav", bytes(byte ^ 0x80 for byte in data), rate, smpl)
         files += 1
-    (folder / "samples.txt").write_text(Path(layout_path).read_text(encoding="ascii"), encoding="ascii")
+    lines = [GROUPS_NOTES] + [f"{offset // WINDOW} {offset % WINDOW:05X} {name}" for offset, _, name in layout["samples"]]
+    (folder / GROUPS_FILE).write_text("\n".join(lines) + "\n", encoding="ascii")
     return files + 1
 
 
@@ -249,31 +252,30 @@ def sample_offsets(layout):
 
 
 def header_bytes(words, layout, offsets, where_from):
-    """A headers.txt line's words as the header's 12 bytes."""
+    """A sounds.txt line's words as the header's 12 bytes."""
     fields = dict(word.split("=", 1) for word in words[2:] if "=" in word)
     where = words[1]
-    if where != "fixed" and where not in WINDOWS:
-        raise SystemExit(f"{where_from}: '{where}' is no place of the chip")
+    if where != "both" and where not in WINDOWS:
+        raise SystemExit(f"{where_from}: '{where}' is no screen's")
     address = None
     for key, value in ((word.split("=", 1)) for word in words[2:]):
-        if key not in ("sample", "sets", "unplayed_sets", "at"):
+        if key not in ("sample", "group", "unplayed_group", "at"):
             continue
         if key == "at":
             place = int(value, 16)
         else:
-            sets, _, reference = value.rpartition(":")
+            page, _, reference = value.rpartition(":")
             name, _, into = reference.partition("+")
             if name not in offsets:
                 raise SystemExit(f"{where_from}: no sample {name} in pcm_samples.txt")
             if key == "sample":
                 places = [offset for offset in offsets[name] if offset < FIXED]
             else:
-                pages = {layout["set_page"].get(int(s)) for s in sets.split(",")}
-                places = [offset for offset in offsets[name] if offset // WINDOW in pages]
+                places = [offset for offset in offsets[name] if offset // WINDOW == int(page)]
             if not places:
                 raise SystemExit(f"{where_from}: {name} is not where its sound sets read it")
             place = places[0] + int(into or "0", 16)
-            if where != "fixed":
+            if where != "both":
                 place &= WINDOW - 1
         if address is None:
             address = place
@@ -281,7 +283,7 @@ def header_bytes(words, layout, offsets, where_from):
             raise SystemExit(f"{where_from}: its samples start at different places of the window")
     if address is None:
         raise SystemExit(f"{where_from}: no sample")
-    start = (address if where == "fixed" else WINDOWS[where] + address) | int(fields.get("format", "0"), 16) << 21
+    start = (address if where == "both" else WINDOWS[where] + address) | int(fields.get("format", "0"), 16) << 21
     raw = bytearray(start.to_bytes(3, "big"))
     raw += int(fields["loop"], 16).to_bytes(2, "big")
     raw += ((0x10000 - int(fields["length"], 16)) & 0xFFFF).to_bytes(2, "big")
@@ -292,13 +294,13 @@ def header_bytes(words, layout, offsets, where_from):
 
 
 def pieces(folder, layout_path):
-    """The region's pieces from the WAVs and headers.txt in 'folder', by pcm_samples.txt: [(name, offset,
+    """The region's pieces from the WAVs and sounds.txt in 'folder', by pcm_samples.txt: [(name, offset,
     bytes)], the headers ("headers") and each sample at each of its places; the rest is EMPTY."""
     layout = load(layout_path)
     folder = Path(folder)
     offsets = sample_offsets(layout)
     table = bytearray(HEADERS * HEADER)
-    headers_path = folder / HEADERS_FILE
+    headers_path = folder / SOUNDS_FILE
     numbers = []
     for number, line in enumerate(headers_path.read_text(encoding="ascii").splitlines(), 1):
         words = line.split()
@@ -328,7 +330,7 @@ def pieces(folder, layout_path):
 
 
 def build(folder, layout_path, size):
-    """The region back from the WAVs and headers.txt in 'folder', by pcm_samples.txt."""
+    """The region back from the WAVs and sounds.txt in 'folder', by pcm_samples.txt."""
     region = bytearray([EMPTY]) * size
     for _, offset, data in pieces(folder, layout_path):
         if offset + len(data) > size:

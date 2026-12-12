@@ -5,14 +5,14 @@ Description: the sound program's music data: the sound commands, the playlists, 
              Files
 Version:     0.1.0
 Created:     27-10-2026
-Modified:    27-10-2026
+Modified:    12-12-2026
 Author:      Sebastian Toyos
 
 How the driver reads them (src/sound/sequences.c), and how the text has them. The text is the core's typed
 format (tools/core/formats/typed.py): every text format's from_text is typed.from_text with the sound
-program's names (sound_names.resolve; assets/sound/data/names.txt gives their offsets in the chip).
+program's names (sound_names.resolve; assets/sound/data/names.txt gives their offsets in its data).
 
-- sound_commands (44DB): start_sound takes the command byte the V70 writes for a screen (screen_1_command,
+- sound_commands (44DB): start_sound takes the command byte the game gives for a screen (screen_1_command,
   screen_2_command) as the index of a 16-bit pointer to the sound's header. Its first byte, the flags, says
   what the header is:
       bit 7 set:   an effect: bits 0-3 its priority (a player that plays a sound of a higher one keeps it);
@@ -20,17 +20,17 @@ program's names (sound_names.resolve; assets/sound/data/names.txt gives their of
                    the channel of the sequence's first event (A-E: EC00-F000, screen 2 F400-F800); the
                    sequence follows the flags byte.
       bit 6 set:   the music player (E900, F100), the sequence follows the flags byte (no command has it).
-      bit 5 set:   a song record: the bank, then the 16-bit address of the sequence (start_sequence).
+      bit 5 set:   a song record: the page, then the 16-bit address of the sequence (start_sequence).
       else:        a playlist: the first song's number, then the playlist.
   Text: 'layout u16', a row a command: "[1]  playlist_magical_sound_shower  # command 0x01".
 - songs (439B): start_song: by song number, the address of a song record. Text: 'layout u16', a row a song:
   "[4]  song_records+0x8  # song 0x04".
-- song records (song_records): start_sequence copies the bank to the player's bank and the address to its
-  position. An address in A000-BFFF is in the bank's window (chip offset = bank * 2000h + address - A000h);
-  below A000 the start of the chip, the bank not read. Text: 'layout song_record 4 flags:u8 bank:u8
-  address:u16': a sequence below A000 by its name ("[0]  0x20  0x00  stop_music_sequence"), one in the banked
-  part as the numbers, its name after '#' ("[2]  0x20  0x08  0xA000  # magical_sound_shower_04, +0x8": a
-  name gives the chip's offset, which is not what the record holds there).
+- song records (song_records): start_sequence copies the page to the player's data_page and the address to its
+  position. An address in A000-BFFF is in that 8 KB page (its place in the data = page * 2000h + address - A000h);
+  below A000 it is the place, the page not read. Text: 'layout song_record 4 flags:u8 page:u8
+  address:u16': a sequence below A000 by its name ("[0]  0x20  0x00  stop_music_sequence"), one in a
+  page as the numbers, its name after '#' ("[2]  0x20  0x08  0xA000  # magical_sound_shower_04, +0x8": a
+  name gives the place in the data, which is not what the record holds there).
 - playlists (a piece each, or several in a row): when a sequence ends (step_player) a player with a playlist
   (flags bit 5) reads its next byte: 00 stops it, 01-EF is the next song (start_song), F0-FF a command of
   playlist_command_table: F0 (and F3-FD) jumps to the 16-bit address after it and plays the song there,
@@ -45,7 +45,7 @@ program's names (sound_names.resolve; assets/sound/data/names.txt gives their of
   is the C's, only its label goes back. Text: 'layout u16', "[0]  playlist_jump  # playlist byte 0xF0".
 
 - The sequences (step_player, next_sequence_byte, chain_next_event): an event stream much like the track
-  of a Standard MIDI File, read once every four of the YM3438's timer A interrupts (1/873.9 s, a tick):
+  of a Standard MIDI File, read once a tick (1/873.9 s):
       event, delta time, event, delta time, ..., FF 2F
   The delta time comes after the event, the ticks to the next one: one byte 00-7F, or two bytes 1hhhhhhh
   0lllllll ((h << 7) | l; 80 00 waits 65536 ticks). An event is a status byte (or none: the running status,
@@ -57,8 +57,8 @@ program's names (sound_names.resolve; assets/sound/data/names.txt gives their of
                     (ll counts itself); F1-F6, F8-FE end the sequence too
   Bit 7 of an event's last data byte (the only data byte whose bit 7 the driver takes off) chains: the next
   event follows at once, with no delta time byte; a delta time 00 does the same. The game's sequences use
-  both, with no rule that tells which: both have to come back. A sequence in the banked part runs on through
-  the banks (the chip's bytes one after another).
+  both, with no rule that tells which: both have to come back. A sequence in a page runs on through
+  the next ones.
 
 The sequences as MIDI files: sound_sequence (a song: the sequence alone) and sound_effect (a sound header:
 its flags byte, then the sequence).
@@ -176,11 +176,11 @@ def _pointer_list(header, label):
 
 
 COMMANDS_HEADER = (
-    "sound_commands (start_sound, 4211): by the command byte the V70 writes (screen_1_command, screen_2_command),",
+    "sound_commands (start_sound, 4211): by the command byte the game gives (screen_1_command, screen_2_command),",
     "the sound's header by its name: an effect (flags 8x: the sequence follows the flags), a song record (20: the",
-    "bank and the address of a sequence) or a playlist (10: the first song, then the playlist)")
+    "page and the address of a sequence) or a playlist (10: the first song, then the playlist)")
 SONGS_HEADER = (
-    "songs (start_song, 4238): by song number, its record in song_records (flags 20, the bank and the address of",
+    "songs (start_song, 4238): by song number, its record in song_records (flags 20, the page and the address of",
     "the sequence); playlists name songs by these numbers")
 JUMPS_HEADER = (
     "playlist_command_table (playlist_command, 3FC2): by the low nibble of a playlist byte F0-FF, the code the",
@@ -191,9 +191,9 @@ JUMPS_HEADER = (
 
 RECORDS_HEADER = (
     "song records (start_sequence, 4256; songs points at them, so do the commands C0-CF): the flags of a sound",
-    "header (20: a song record), the bank and the Z80 address of the sequence: below A000 the start of the chip",
-    "(the bank not read: the address is the sequence's place, by its name), else the bank's window A000-BFFF (chip",
-    "offset = bank * 2000h + address - A000h: numbers, the sequence's name after '#'); and the record's place in",
+    "header (20: a song record), the page and the address of the sequence: below A000 its place in the data",
+    "(the page not read: the place by its name), else in an 8 KB page, from A000 (place =",
+    "page * 2000h + address - A000h: numbers, the sequence's name after '#'); and the record's place in",
     "the piece, which songs reads (song_records+0xNN)")
 
 
@@ -205,7 +205,7 @@ def song_records_to_text(data):
     writer = typed.Writer()
     for line in RECORDS_HEADER:
         writer.comment(line)
-    writer.layout(None, "song_record", 4, [typed.column("flags", "u8"), typed.column("bank", "u8"),
+    writer.layout(None, "song_record", 4, [typed.column("flags", "u8"), typed.column("page", "u8"),
                                            typed.column("address", "u16")])
     count = len(data) // 4
     for index in range(count):
@@ -376,7 +376,7 @@ def read_sequence(data):
 # ---- MIDI files ----
 
 PPQN = 384                                       # ticks a quarter note in the files
-TICK_SECONDS = 4 * 16 * 144 / 8053975            # four timer A periods: (1024 - 3F0h) x 144 YM3438 clocks
+TICK_SECONDS = 4 * 16 * 144 / 8053975            # four periods of the original's timer
 TEMPO = round(PPQN * TICK_SECONDS * 1e6)         # microseconds a quarter note (439403: 136.5 a minute)
 PRIVATE = 0x7D                                   # the non-commercial manufacturer id
 TAG_CHANNEL, TAG_EVENT, TAG_REST, TAG_AFTER_END, TAG_HEADER = b"C", b"E", b"T", b"A", b"H"
