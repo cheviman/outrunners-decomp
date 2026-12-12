@@ -967,14 +967,10 @@ param  load_fm_patch             a   channel_code
 param  load_fm_patch             bc  channel_in_part
 param  load_fm_patch             de  register_list
 param  load_fm_patch             hl  patch_data
-handback  load_fm_patch  de  register_list  fm_register_numbers  # a result only (SOUND_RESULT_HANDBACKS): fm_patch_registers walked past its 21, fm_level_registers' start
-handback  load_fm_patch  hl  patch_data  fm_patch_bytes  # a result only: the patch walked past its 21 register values, its 4 levels
 param  load_fm_patch_part2       a   channel_code
 param  load_fm_patch_part2       bc  channel_in_part
 param  load_fm_patch_part2       de  register_list
 param  load_fm_patch_part2       hl  patch_data
-handback  load_fm_patch_part2  de  register_list  fm_register_numbers
-handback  load_fm_patch_part2  hl  patch_data  fm_patch_bytes
 param  key_on_with_pan           de  screen
 param  set_engine_pitch          de  revs_and_loudness
 param  set_engine_pitch          ix  screen
@@ -1535,3 +1531,15 @@ event 10C8-10E7 sampled_level voice=c@10CF level=h@10D7 volume=e@10D8
 event 1144-1163 sampled_level voice=c@114B level=h@1153 volume=e@1154
 event 07C3-07D9 sampled_vibrato voice=c@07CA speed_and_depth=a@07D3
 event 0FFF-1015 sampled_vibrato voice=c@1006 speed_and_depth=a@100F
+# the FM notes: the voice is the number in fm_channel (E01E: 0-2 and 4-6)
+event_whole 1304-137D fm_note_on voice=[E01E] pitch=hl patch=[E00D] attenuation=[E013] sides_and_depth=[E01B]
+event_whole 1400-1434 fm_retune voice=[E01E] pitch=hl
+event 1457-145A fm_note_off voice=a@1453
+event 13D5-13D8 fm_note_off voice=a@13D1
+event 182F-1832 fm_note_off voice=a@182B
+event_whole 1480-14A6 fm_level voice=[E01E] patch=a attenuation=[E013]    # (patch 7F, past the 32: the program's mistake)
+event_whole 14CE-14F4 fm_level voice=[E01E] patch=a attenuation=[E013]
+event_set 1444 b a    # what write_fm_channel hands back over the count of voices left: the value
+event 1444-1447 fm_modulation voice=a@1434 sides_and_depth=a@1442    # (that count taken for a voice)
+event_set 1842 b a
+event 1842-1845 fm_modulation voice=a@1832 sides_and_depth=a@1840

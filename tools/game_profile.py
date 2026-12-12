@@ -629,6 +629,7 @@ function.FRAME_COUNTER = "frame_ready"
 SOUND_HARDWARE = [(0xA000, 0xC000, "SAMPLE_BANK"), (0xC000, 0xE000, "MULTIPCM")]
 # step 8: the chips whose accesses go into the sound layer's events (sound_symbols.txt's event lines: z80/events.py)
 SOUND_EVENT_DEVICES = ("MULTIPCM",)
+SOUND_LAYER_TABLES = {"fm_patches"}    # (its links are the layer's to follow: fm_note_on, fm_level)
 SOUND_NOTES = {
     "variables": ["/* the sound program's variables, in the RAM it shares with the V70 (E000-FFFF) */"],
     "scoped": ["/* shared RAM as one family of functions uses it */"],
@@ -731,9 +732,6 @@ SOUND_BYTE_WALKS = True
 SOUND_TABLE_READERS["read_table_word"] |= frozenset({"fm_patches"})
 SOUND_LINK_TABLES |= frozenset({"fm_patches"})
 SOUND_LINK_REACH = {"fm_patches": 0x100}
-# ... and load_fm_patch's register_list and patch_data, results only it hands back, typed pointers (handback lines
-# of registers it does not take: memory.RESULT_HANDBACKS)
-SOUND_RESULT_HANDBACKS = True
 # step 6 (u): the 16-bit places the Z80 reads and writes a byte at a time through a register pair with nothing
 # between (ld l,(ix+2); ld h,(ix+3); ld l,$02; ld (hl),e; inc l; ld (hl),d), one access of the pair each in the C:
 # player->position, player->playlist (memory.STATE_PAIR_ACCESSES, z80/pair_accesses.py)

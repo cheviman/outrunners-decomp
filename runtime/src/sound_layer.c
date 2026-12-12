@@ -37,6 +37,21 @@ enum
 #define KEY_OFF 0u
 #define LEVEL_AT_ONCE 1u    /* else the chip glides to it */
 
+/* The YM3438's registers, a channel's by its number in its part */
+enum
+{
+	FM_PITCH_LOW = 0xA0,
+	FM_PITCH_HIGH = 0xA4,    /* (taken with the low one's write) */
+	FM_SIDES_AND_DEPTH = 0xB4,
+	FM_KEY = 0x28,
+};
+
+#define FM_OPERATORS 4
+#define FM_PATCH_REGISTERS 21    /* a patch's bytes before its operators' levels */
+#define FM_KEY_ON 0xF0u          /* the four operators */
+#define PART_2 4u                /* the voice's bit that says which part of the chip it is on */
+#define CHANNEL 3u
+
 /* By screen: the voice each thing plays on, and the side its speakers are */
 static const uint8_t engine_voices[2] = { 0x1D, 0x1E };
 static const uint8_t tyre_voices[2] = { 0x1B, 0x1C };
@@ -128,6 +143,114 @@ void sampled_note_off(uint8_t voice)
 	z80_block(54, 6);
 	pcm_voice(voice);
 	pcm_write(KEY, KEY_OFF);
+}
+
+/* write_fm and write_fm_part2 of the program's, with their time */
+static void fm_write(uint8_t voice, uint8_t number, uint8_t value)
+{
+	z80_block(73, 10);
+	interrupts_off();
+	port_out((voice & PART_2) ? FM_PART2_ADDRESS : FM_ADDRESS, number);
+	port_out((voice & PART_2) ? FM_PART2_DATA : FM_DATA, value);
+	interrupts_on();
+}
+
+/* ... and its write_fm_channel */
+static void fm_write_by_voice(uint8_t voice, uint8_t number, uint8_t value)
+{
+	z80_block(39, 6);
+	fm_write(voice, number, value);
+}
+
+static void fm_pitch(uint8_t voice, uint16_t pitch, int cycles_between)
+{
+	if (voice & PART_2)
+		z80_block(47, 7);
+	else
+		z80_block(40, 6);
+	fm_write(voice, FM_PITCH_HIGH | (voice & CHANNEL), (uint8_t)(pitch >> 8));
+	z80_block(cycles_between, 9);
+	fm_write(voice, FM_PITCH_LOW | (voice & CHANNEL), (uint8_t)pitch);
+}
+
+/* The levels of a patch's operators, the attenuation added to those it is for: the ones with bit 7 are the patch's
+   alone, which a note that starts writes and one that sounds has already */
+static void fm_levels(uint8_t voice, const uint8_t *levels, uint8_t attenuation, int starting)
+{
+	for (int operator = 0; operator < FM_OPERATORS; operator++)
+	{
+		const uint8_t number = (uint8_t)(fm_level_registers[operator] + (voice & CHANNEL));
+		const uint8_t level = levels[operator];
+		const int follows = (level & 0x80u) == 0;
+
+		z80_block(63, 10);
+		if (starting)
+		{
+			if (follows)
+				z80_block(21, 3);
+			z80_block(17, 1);
+		}
+		else if (follows)
+			z80_block(38, 4);
+		if (starting || follows)
+			fm_write_by_voice(voice, number, follows ? (uint8_t)(level + attenuation) : level);
+		z80_block(18, 2);
+		if (operator + 1 < FM_OPERATORS)
+			z80_cycles(5);
+	}
+}
+
+void fm_note_on(uint8_t voice, uint16_t pitch, uint8_t patch, uint8_t attenuation, uint8_t sides_and_depth)
+{
+	const uint8_t *values = fm_patches[patch];
+
+	fm_pitch(voice, pitch, 65);
+	if (!(voice & PART_2))
+		z80_block(10, 1);
+	z80_block(31, 4);
+	z80_block(17, 1);
+	z80_block(51, 5);
+	z80_block(88, 11);
+	z80_block(17, 2);
+	for (int index = 0; index < FM_PATCH_REGISTERS; index++)
+	{
+		z80_block(62, 8);
+		fm_write(voice, (uint8_t)(fm_patch_registers[index] + (voice & CHANNEL)), values[index]);
+		z80_block(18, 2);
+		if (index + 1 < FM_PATCH_REGISTERS)
+			z80_cycles(5);
+	}
+	z80_block(10, 1);
+	if (!(voice & PART_2))
+		z80_block(10, 1);
+	z80_block(7, 1);
+	fm_levels(voice, values + FM_PATCH_REGISTERS, attenuation, 1);
+	z80_block(61, 6);
+	fm_write_by_voice(voice, FM_SIDES_AND_DEPTH + (voice & CHANNEL), sides_and_depth);
+	z80_block(37, 4);
+	fm_write(0, FM_KEY, voice | FM_KEY_ON);
+}
+
+void fm_retune(uint8_t voice, uint16_t pitch)
+{
+	fm_pitch(voice, pitch, 58);
+}
+
+void fm_level(uint8_t voice, uint8_t patch, uint8_t attenuation)
+{
+	z80_block(88, 11);
+	z80_block(38, 4);
+	fm_levels(voice, fm_patches[patch] + FM_PATCH_REGISTERS, attenuation, 0);
+}
+
+void fm_modulation(uint8_t voice, uint8_t sides_and_depth)
+{
+	fm_write_by_voice(voice, FM_SIDES_AND_DEPTH + (voice & CHANNEL), sides_and_depth);
+}
+
+void fm_note_off(uint8_t voice)
+{
+	fm_write(0, FM_KEY, voice);
 }
 
 void engine_start(uint8_t screen)

@@ -234,28 +234,6 @@ void init_fm_chip(void)
 	z80_block(10, 1);
 }
 
-/* Writes value to the YM3438 register fm_register on the part fm_channel's bit 2 picks (write_fm_part2
-   when it is set, else write_fm); hands fm_register back with value in its high byte. */
-uint16_t write_fm_channel(uint16_t fm_register, uint8_t value)
-{
-	uint8_t saved_value = 0;
-	uint8_t channel_code = 0;
-
-	z80_block(39, 6);
-	saved_value = value;
-	channel_code = sound->fm_channel;
-	value = saved_value;
-	if (((channel_code >> 2) & 1u) != 0u)
-	{
-		fm_register = (fm_register & 0xFFu) | ((uint32_t)saved_value << 8);
-		write_fm_part2((uint8_t)fm_register, value);
-		return fm_register;
-	}
-	fm_register = (fm_register & 0xFFu) | ((uint32_t)saved_value << 8);
-	write_fm((uint8_t)fm_register, value);
-	return fm_register;
-}
-
 /* Writes value to the YM3438's register fm_register on part I (FM_ADDRESS, then FM_DATA), with the
    interrupts off between the two. */
 void write_fm(uint8_t fm_register, uint8_t value)

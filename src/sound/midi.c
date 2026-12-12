@@ -1155,7 +1155,7 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
    voice is freed and keyed off. */
 void release_note_screen_1(struct midi_part *part)
 {
-	uint8_t channel = 0, channel_index = 0, flags = 0, fm_register = 0, program = 0, value = 0, voices_left = 0;
+	uint8_t channel = 0, channel_index = 0, flags = 0, program = 0, voices_left = 0;
 	uint16_t voice_size = 0;
 	const uint8_t *instrument = NULL;
 	struct voice *voice = NULL;
@@ -1214,18 +1214,16 @@ void release_note_screen_1(struct midi_part *part)
 			z80_cycles(5);
 		}
 		z80_block(65, 9);
-		if (sound->screen_1_channel_controls[channel_index] >> 7)
+		if (sound->screen_1_channel_controls[channel_index] >> 7 == 0u)
 		{
-			z80_block(33, 3);
-			voice->flags |= 2u;
+			z80_block(85, 10);
+			voice->flags = 0u;
+			voice->midi_channel = 0u;
+			fm_note_off(voice->chip_channel & 7u);
 			return;
 		}
-		z80_block(85, 10);
-		voice->flags = 0u;
-		voice->midi_channel = 0u;
-		value = voice->chip_channel & 7u;
-		fm_register = 0x28u;
-		write_fm(fm_register, value);
+		z80_block(33, 3);
+		voice->flags |= 2u;
 		return;
 	}
 	z80_block(51, 6);
@@ -1318,27 +1316,30 @@ void retune_voice_screen_1(struct voice *voice)
 void set_voice_modulation_screen_1(struct voice *voice, struct midi_part *part, uint16_t *p_voices_left, struct voice **p_voice)
 {
 	uint16_t voices_left = (uint16_t)*p_voices_left;
-	uint8_t chip_channel = 0, count_as_channel = 0, lfo_register = 0, pan_register = 0, value = 0;
-	uint8_t t1 = 0;
+	uint8_t a = 0, b = 0, chip_channel = 0, count_as_channel = 0, lfo_register = 0, pan_register = 0;
+	uint8_t t1 = 0, t2 = 0;
 
+	b = (uint8_t)(voices_left >> 8);
 	z80_block(31, 5);
 	chip_channel = voice->chip_channel;
 	if (chip_channel >> 7 != 0u)
 	{
 		z80_block(79, 9);
-		count_as_channel = (uint8_t)(voices_left >> 8);
+		count_as_channel = b;
+		t1 = count_as_channel;
 		sound->fm_channel = count_as_channel;
 		pan_register = (count_as_channel & 3u) - 0x4Cu;
-		value = (sound->voice_modulation & 0x3Fu) | 0x40u;
-		voices_left = pan_register;
-		voices_left = write_fm_channel(voices_left, value);
+		a = (sound->voice_modulation & 0x3Fu) | 0x40u;
+		b = a;
+		fm_modulation(t1, a);
 		z80_block(16, 2);
+		voices_left = ((uint32_t)b << 8) | pan_register;
 	}
 	else
 	{
-		t1 = chip_channel;
+		t2 = chip_channel;
 		lfo_register = 6u;
-		sampled_vibrato(t1, sound->voice_modulation | part->lfo_frequency);
+		sampled_vibrato(t2, sound->voice_modulation | part->lfo_frequency);
 		z80_block(16, 2);
 		voices_left = (voices_left & ~0xFFu) | lfo_register;
 	}
@@ -2669,7 +2670,7 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
    it). */
 void release_note_screen_2(struct midi_part *part)
 {
-	uint8_t channel = 0, channel_index = 0, flags = 0, fm_register = 0, program = 0, value = 0, voices_left = 0;
+	uint8_t channel = 0, channel_index = 0, flags = 0, program = 0, voices_left = 0;
 	uint16_t voice_size = 0;
 	const uint8_t *instrument = NULL;
 	struct voice *voice = NULL;
@@ -2728,18 +2729,16 @@ void release_note_screen_2(struct midi_part *part)
 			z80_cycles(5);
 		}
 		z80_block(65, 9);
-		if (sound->screen_2_channel_controls[channel_index] >> 7)
+		if (sound->screen_2_channel_controls[channel_index] >> 7 == 0u)
 		{
-			z80_block(33, 3);
-			voice->flags |= 2u;
+			z80_block(85, 10);
+			voice->flags = 0u;
+			voice->midi_channel = 0u;
+			fm_note_off(voice->chip_channel & 7u);
 			return;
 		}
-		z80_block(85, 10);
-		voice->flags = 0u;
-		voice->midi_channel = 0u;
-		value = voice->chip_channel & 7u;
-		fm_register = 0x28u;
-		write_fm(fm_register, value);
+		z80_block(33, 3);
+		voice->flags |= 2u;
 		return;
 	}
 	z80_block(51, 6);
@@ -2827,27 +2826,30 @@ void retune_voice_screen_2(struct voice *voice)
 void set_voice_modulation_screen_2(struct voice *voice, struct midi_part *part, uint16_t *p_voices_left, struct voice **p_voice)
 {
 	uint16_t voices_left = (uint16_t)*p_voices_left;
-	uint8_t chip_channel = 0, count_as_channel = 0, lfo_register = 0, pan_register = 0, value = 0;
-	uint8_t t1 = 0;
+	uint8_t a = 0, b = 0, chip_channel = 0, count_as_channel = 0, lfo_register = 0, pan_register = 0;
+	uint8_t t1 = 0, t2 = 0;
 
+	b = (uint8_t)(voices_left >> 8);
 	z80_block(31, 5);
 	chip_channel = voice->chip_channel;
 	if (chip_channel >> 7 != 0u)
 	{
 		z80_block(79, 9);
-		count_as_channel = (uint8_t)(voices_left >> 8);
+		count_as_channel = b;
+		t1 = count_as_channel;
 		sound->fm_channel = count_as_channel;
 		pan_register = (count_as_channel & 3u) - 0x4Cu;
-		value = (sound->voice_modulation & 0x3Fu) | 0x80u;
-		voices_left = pan_register;
-		voices_left = write_fm_channel(voices_left, value);
+		a = (sound->voice_modulation & 0x3Fu) | 0x80u;
+		b = a;
+		fm_modulation(t1, a);
 		z80_block(16, 2);
+		voices_left = ((uint32_t)b << 8) | pan_register;
 	}
 	else
 	{
-		t1 = chip_channel;
+		t2 = chip_channel;
 		lfo_register = 6u;
-		sampled_vibrato(t1, sound->voice_modulation | part->lfo_frequency);
+		sampled_vibrato(t2, sound->voice_modulation | part->lfo_frequency);
 		z80_block(16, 2);
 		voices_left = (voices_left & ~0xFFu) | lfo_register;
 	}

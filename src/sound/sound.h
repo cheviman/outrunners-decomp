@@ -735,7 +735,6 @@ void sound_main_loop(void);
 void drum_timeout_tick(void);
 void sound_init(void);
 void init_fm_chip(void);
-uint16_t write_fm_channel(uint16_t fm_register, uint8_t value);
 void write_fm(uint8_t fm_register, uint8_t value);
 void write_fm_part2(uint8_t fm_register, uint8_t value);
 void init_pcm_chip(void);
@@ -790,7 +789,5 @@ void retune_fm_voice(struct voice *voice, uint8_t chip_channel);
 void stop_fm_voice(struct voice *voice);
 void apply_fm_music_volume(uint8_t chip_channel, struct voice *voice_field, struct midi_part *part);
 void apply_fm_channel_volume(uint8_t chip_channel, struct voice *voice_field, struct midi_part *part);
-void load_fm_patch(uint8_t channel_code, uint16_t *p_channel_in_part, const uint8_t **p_register_list, const uint8_t **p_patch_data);
-void load_fm_patch_part2(uint8_t channel_code, uint16_t *p_channel_in_part, const uint8_t **p_register_list, const uint8_t **p_patch_data);
 
 #endif
