@@ -1,7 +1,7 @@
 /**
  *    Name:        sound_data.c
  *    Description: the sound program's memory and its data: the assets' pieces (or, for the comparison with the
- *                 reference, the sound ROM)
+ *                 reference, the ROM's)
  *    Version:     0.1.0
  *    Created:     12-12-2026
  *    Modified:    12-12-2026
@@ -16,10 +16,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* the sound program's state is the RAM it shares, as the board has it (sound/support.h) */
+/* the sound program's state is the RAM it shares with the game (sound/support.h) */
 struct sound *sound = (struct sound *)s32_board.shared_ram;
 
-const uint8_t *s32_sound_rom_at(uint32_t offset)
+const uint8_t *s32_sound_data_at(uint32_t offset)
 {
 	const uint8_t *found;
 
@@ -34,15 +34,15 @@ const uint8_t *s32_sound_rom_at(uint32_t offset)
 	return found;
 }
 
-/* A byte of the sound program's chip for the Z80's bus: as the chip holds it (sound_byte_at), where the C's
-   own reads of its tables take the data in the host's order (s32_sound_rom_at) */
+/* A value's low byte first (sound_byte_at), where the C's own reads of its tables take the data in the host's order
+   (s32_sound_data_at) */
 uint8_t s32_sound_byte(uint32_t offset)
 {
 	const uint8_t *found;
 
 	offset %= S32_SOUND_ROM_SIZE;
 	if (s32_board.sound_rom || !s32_board.sound_byte_at)
-		return *s32_sound_rom_at(offset);
+		return *s32_sound_data_at(offset);
 	if (!(found = s32_board.sound_byte_at(offset)))
 	{
 		fprintf(stderr, "Sound program data read at %05X, where no asset has data\n", offset);
@@ -51,12 +51,11 @@ uint8_t s32_sound_byte(uint32_t offset)
 	return *found;
 }
 
-const void *s32_sound_data_in(uint16_t address, uint8_t bank)
+const void *s32_sound_data_in(uint16_t address, uint8_t page)
 {
-	/* as s32_sound_data_at, the window's bank given; none where the chip (or no asset) has no data, and none for the
-	   window onto the chip's first 40 KB (a bank below 5): its place stands for the fixed address there, so the C
-	   keeps the window's number as it is */
-	const uint32_t offset = (address < 0xa000 ? address : (uint32_t)bank * 0x2000 + (address & 0x1fff))
+	/* none where no asset has data, and none for a page below 5: what it holds has an address below A000, so the C keeps
+	   this one as it is */
+	const uint32_t offset = (address < 0xa000 ? address : (uint32_t)page * 0x2000 + (address & 0x1fff))
 		% S32_SOUND_ROM_SIZE;
 
 	if (address >= 0xa000 && offset < 0xa000)
@@ -66,7 +65,7 @@ const void *s32_sound_data_in(uint16_t address, uint8_t bank)
 	return s32_board.sound_at(offset);
 }
 
-/* The offset of the chip a pointer into the program's data stands for */
+/* The place of the data a pointer into it stands for */
 static uint32_t sound_data_offset(const void *pointer)
 {
 	uint32_t offset;
@@ -83,8 +82,6 @@ static uint32_t sound_data_offset(const void *pointer)
 
 uint16_t s32_sound_data_word(const void *place)
 {
-	/* the two bytes as the chip holds them, the Z80's order: a piece of the assets keeps a value's bytes in the
-	   host's (s32_sound_byte) */
 	const uint32_t offset = sound_data_offset(place);
 
 	return (uint16_t)(s32_sound_byte(offset) | s32_sound_byte(offset + 1) << 8);
@@ -96,22 +93,18 @@ uint16_t s32_sound_data_address(const void *pointer)
 
 	if (offset <= 0xa000)
 		return (uint16_t)offset;
-	/* past the fixed part, the address in the window of its bank, whichever bank the board shows now: a sequence
-	   player's position, whose bank its record keeps (the projection's) */
+	/* past it, the address in its page: a sequence player's position, whose page its record keeps (the projection's) */
 	return (uint16_t)(0xa000 + (offset & 0x1fff));
 }
 
-static uint16_t sound_rom_word(uint32_t offset)
+static uint16_t data_word(uint32_t offset)
 {
 	return (uint16_t)(s32_sound_byte(offset) | s32_sound_byte(offset + 1) << 8);
 }
 
 /* Makes the tables of links (sound_link_tables) arrays of pointers to what each link leads to, the program's data
-   where the chip (or the assets) has it: from each table's words as the Z80 reads them (sound_rom_word), as many as its
-   count; a place of the RAM it shares where the word is one (E000-FFFF: synth_patches[0x7F], read past its links,
-   F80D), the byte the bus reads there; none for 0, for a place past the program ROM (the banked window's) or
-   where no asset has data (code: what the original would read there as data, none of which the program reads).
-   The arrays are made once and filled at each hook, once the tables' views are set */
+   or a place of its state (E000-FFFF); none for 0, for a place in a page or where no asset has data (none of which the
+   program reads). The arrays are made once and filled at each hook, once the tables' views are set */
 static void make_link_tables(void)
 {
 	static const void **links;
@@ -136,10 +129,10 @@ static void make_link_tables(void)
 		}
 		for (size_t link = 0; link < sound_link_table_counts[index]; link++)
 		{
-			const uint16_t word = sound_rom_word(sound_tables[table].address + (uint32_t)link * 2);
+			const uint16_t word = data_word(sound_tables[table].address + (uint32_t)link * 2);
 			links[at + link] = word >= 0xe000u ? &s32_board.shared_ram[word & 0x1fff]
 				: word == 0 || word >= 0xa000u ? NULL
-				: s32_board.sound_rom ? s32_sound_rom_at(word) : s32_board.sound_at(word);
+				: s32_board.sound_rom ? s32_sound_data_at(word) : s32_board.sound_at(word);
 		}
 		*sound_link_tables[index] = &links[at];
 		at += sound_link_table_counts[index];
@@ -148,10 +141,10 @@ static void make_link_tables(void)
 
 void sound_data_attach(void)
 {
-	/* the tables the program reads by name, where the chip (or the assets) has them, those of links as arrays of
+	/* the tables the program reads by name, where the data has them, those of links as arrays of
 	   pointers */
 	for (size_t index = 0; index < sound_table_count; index++)
-		*sound_tables[index].data = s32_sound_rom_at(sound_tables[index].address);
+		*sound_tables[index].data = s32_sound_data_at(sound_tables[index].address);
 	make_link_tables();
 }
 

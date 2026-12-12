@@ -551,7 +551,7 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 		if (controller == 0x20u)
 		{
 			sound_set = part_templates[control_value];
-			move_from_rom(&sound->midi_parts[0], sound_set, 0x50u);
+			copy_from_data(&sound->midi_parts[0], sound_set, 0x50u);
 			new_sets = (sound->sets_by_screen & 0x38u) | sound_set[80];
 			sample_sets(new_sets);
 			sound->sets_by_screen = new_sets;
@@ -1548,7 +1548,7 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 		if (controller == 0x20u)
 		{
 			sound_set = part_templates[control_value];
-			move_from_rom(&sound->midi_parts[13], sound_set, 0x50u);
+			copy_from_data(&sound->midi_parts[13], sound_set, 0x50u);
 			new_sets = (sound->sets_by_screen & 7u) | ((((uint32_t)sound_set[80] << 1) << 1) << 1);
 			sample_sets(new_sets);
 			sound->sets_by_screen = new_sets;

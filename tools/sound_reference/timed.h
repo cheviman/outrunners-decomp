@@ -32,15 +32,15 @@
 #define TABLE8(table, offset)  (*(const uint8_t *)((const uint8_t *)table##_data + (offset)))
 #define TABLE16(table, offset) (*(const uint16_t *)((const uint8_t *)table##_data + (offset)))
 
-#define SOUND_ROM8(address)  (*s32_sound_rom_at(address))
+#define SOUND_ROM8(address)  (*s32_sound_data_at(address))
 #define SOUND_ROM16(address) ((uint16_t)(SOUND_ROM8(address) | SOUND_ROM8((address) + 1) << 8))
 #define SOUND_RAM8S(address)  (*(int8_t *)&SOUND_RAM8(address))
 #define SOUND_RAM16S(address) (*(int16_t *)&SOUND_RAM8(address))
 
-const void *s32_sound_data_at(uint16_t address);
+const void *s32_bus_data_at(uint16_t address);
 static inline const void *rom_pointer(uint32_t address)
 {
-	return (address & 0xffff) ? s32_sound_data_at((uint16_t)address) : NULL;
+	return (address & 0xffff) ? s32_bus_data_at((uint16_t)address) : NULL;
 }
 
 /* A part of a variable or field read on its own: the variable's first bytes, or bytes further in */

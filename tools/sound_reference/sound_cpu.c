@@ -188,7 +188,7 @@ void fill_block(void *place, uint8_t value, size_t count)
 	move_block(address, (uint16_t)(address + 1), (uint16_t)(count - 1), true);
 }
 
-void move_from_rom(void *place, const uint8_t *source, uint16_t count)
+void copy_from_data(void *place, const uint8_t *source, uint16_t count)
 {
 	const uint32_t rounds = count;
 

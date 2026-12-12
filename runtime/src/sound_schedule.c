@@ -23,7 +23,7 @@
 void sound_reset(void);
 void sound_tick(void);
 void sound_pass(void);
-/* the links into its RAM the program's C keeps as pointers (src/sound/host.c, tools/core/z80/host_links.py): their
+/* the links into its RAM the program's C keeps as pointers (src/sound/host.c): their
    addresses into the RAM's bytes, and back */
 void sound_project(void);
 void sound_unproject(void);

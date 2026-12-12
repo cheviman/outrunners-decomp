@@ -71,7 +71,7 @@ extern "C" {
 #define S32_EEPROM_WORDS     64
 #define S32_ANALOG_INPUTS    8            /* MAME's ANALOG1-8 */
 
-#define S32_SOUND_ROM_SIZE   0x80000      /* the Z80 program: 0x0000-0x9FFF, then 8 KB pages at 0xA000 */
+#define S32_SOUND_ROM_SIZE   0x80000      /* the sound program and its data */
 
 /* Work RAM left out of state comparisons: the V70's stacks, which a decompiled program does not have.
    Boot starts the first task's at 0x21F400; the second task's goes down from 0x21F800 and its interrupt
@@ -85,8 +85,8 @@ extern "C" {
    it there: the copy of what is left out above is left out of the sprite RAM too (the game uses those
    places of the sprite RAM for nothing else) */
 /* Its sound RAM test does the same with the sound board's RAM (0x700000-0x701FFF to the sprite RAM's
-   0x0000-0x1FFF): the copy of the Z80's stack (0xFD00-0xFDFF), which the decompiled sound program does not
-   have either (sound_board_state_hash leaves it out), is left out of the sprite RAM too */
+   0x0000-0x1FFF): the copy of the sound program's stack (0xFD00-0xFDFF), which the decompiled one does not
+   have either (sound_state_hash leaves it out), is left out of the sprite RAM too */
 #define S32_SOUND_STACK_COPY      0x1d00
 #define S32_SOUND_STACK_COPY_SIZE 0x100
 
@@ -147,7 +147,7 @@ typedef struct s32_machine
 	uint8_t sprite_ram[S32_SPRITE_RAM_SIZE];        /* 16-bit words, little endian */
 	uint16_t palette[S32_SCREENS][S32_PALETTE_ENTRIES];    /* stored as xBBBBBGGGGGRRRRR */
 	uint16_t mixer[S32_SCREENS][S32_MIXER_REGISTERS];
-	uint8_t shared_ram[S32_SHARED_RAM_SIZE];        /* shared with the Z80 sound CPU */
+	uint8_t shared_ram[S32_SHARED_RAM_SIZE];        /* shared with the sound program */
 
 	uint8_t sprite_control[8];
 	uint8_t sprite_control_latched[8];
@@ -182,21 +182,22 @@ typedef struct s32_machine
 	uint8_t comm_cn;
 	uint8_t comm_fg;
 
-	const uint8_t *sound_rom;                       /* 512 KB, owned by the caller; set after s32_init */
-	const uint8_t *(*sound_at)(uint32_t offset);    /* without sound_rom: the sound program's data at an offset
-	                                                   of its chip, NULL where it has none (the game's assets:
+	const uint8_t *sound_rom;                       /* 512 KB, owned by the caller; set after s32_init:
+	                                                   the comparison's (tools/sound_reference) */
+	const uint8_t *(*sound_at)(uint32_t offset);    /* without sound_rom: the sound program's data at a place
+	                                                   of it, NULL where it has none (the game's assets:
 	                                                   assets_sound_data) */
-	const uint8_t *(*sound_byte_at)(uint32_t offset);    /* the same for the Z80's bus: the byte as the chip
-	                                                   holds it (assets_sound_byte); none, sound_at's */
-	int (*sound_offset_of)(const void *pointer, uint32_t *offset);    /* back from sound_at's: the offset in the
-	                                                   chip a pointer into its data stands for, 0 where it is in
+	const uint8_t *(*sound_byte_at)(uint32_t offset);    /* a byte of it, a value's low byte first
+	                                                   (assets_sound_byte); none, sound_at's */
+	int (*sound_offset_of)(const void *pointer, uint32_t *offset);    /* back from sound_at's: the place of
+	                                                   the data a pointer into it stands for, 0 where it is in
 	                                                   none (assets_sound_offset) */
 	const struct sampler_sample *(*sample_at)(unsigned number, unsigned set);    /* a sample by its number in a set
 	                                                   (the game's: assets_sample) */
 	uint64_t sound_cycles;                          /* when the sound program's events happen (board cycles) */
 
 	uint32_t random_state;
-	uint32_t sound_requests;                        /* V70 -> Z80 interrupt requests */
+	uint32_t sound_requests;                        /* the game's calls to the sound program */
 	uint32_t unmapped_reads;
 	uint32_t unmapped_writes;
 	uint32_t pc;                                    /* instruction being executed, for diagnostics */
@@ -211,7 +212,7 @@ typedef struct s32_machine
 	void (*time_passes)(uint64_t until);            /* the board's time is about to move on to 'until': the
 	                                                   sound board runs up to then */
 	void (*sound_requested)(void);                  /* the game calls the sound program through the interrupts */
-	void (*sound_reset_changed)(bool held);         /* the first I/O chip's CNT2 output holds the Z80 in reset */
+	void (*sound_reset_changed)(bool held);         /* the first I/O chip's CNT2 output holds the sound program in reset */
 	void (*log)(const char *message);
 } s32_machine;
 

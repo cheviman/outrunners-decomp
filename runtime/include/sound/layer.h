@@ -8,10 +8,9 @@
  *
  *    license:BSD-3-Clause
  *    The decompiled sound program (src/sound/) calls these, an event each, with musical values: the screen whose
- *    speakers play it, a sample's number, a pitch, a level. Who plays them is the game's: runtime/src/sound_layer.c
- *    writes them into the board's chips at the cycles the program did; a port gives them to its own hardware.
- *    Which runs of the program's code each event stands for: sound_symbols.txt's event lines
- *    (tools/core/z80/events.py)
+ *    speakers play it, a sample's number, a pitch, a level. runtime/src/sound_layer.c plays them on the game's
+ *    sampler (sound/sampler.h); a port can give them to its own hardware. Which runs of the original's code each
+ *    stands for: sound_symbols.txt's event lines
  */
 #ifndef SOUND_LAYER_H
 #define SOUND_LAYER_H
@@ -38,7 +37,7 @@ void sampled_level(uint8_t voice, uint8_t level, uint8_t volume);
 void sampled_vibrato(uint8_t voice, uint8_t speed_and_depth);    /* the speed in bits 3-5, the depth in bits 0-2 */
 void sampled_note_off(uint8_t voice);
 
-/* An FM note. 'voice' is 0-2 or 4-6 (3 and 7 are no voice: the modulation wheel's mistake names them). 'pitch' is a
+/* A note of the synthesizer's (the game plays none: sound_layer.c). 'voice' is 0-2 or 4-6 (3 and 7 are no voice: the modulation wheel's mistake names them). 'pitch' is a
    frequency: (the low 11 bits) * 2^(the octave, in the 3 above them). 'attenuation' (0-7F, 0 the loudest) is added to the
    levels the patch lets it; 'sides_and_depth' the speakers it plays on (bit 7 the left, bit 6 the right) and how deep its
    vibrato is (bits 0-2) */

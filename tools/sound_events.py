@@ -13,9 +13,8 @@ build/scenarios/NAME/sound_events.txt, a line for each event of runtime/include/
 
     TICK CYCLES FRAME EVENT ARGUMENTS...
 
-the tick it is in (0 before the first), the V70's cycles since that tick started, the frame, the event's name and its
-arguments in hexadecimal. A run whose sound the events log changed would not be worth anything: the game's hashes of
-every frame are compared with the reference's, as check_scenarios.py does.
+the tick it is in (0 before the first), the board's cycles since that tick started, the frame, the event's name and its
+arguments in hexadecimal. That they are the original's, and its sound, is tools/check_sound.py's to say.
 
 Usage: py tools/sound_events.py [NAME ...] [--jobs N]
 """
@@ -34,18 +33,17 @@ GAME = ROOT / "build" / "bin" / ("orunners_game_headless" + (".exe" if os.name =
 def write_events(name):
     """(the scenario's events by name, the problem or None)"""
     out = ROOT / "build" / "scenarios" / name
-    log, hashes = out / "sound_events.txt", out / "events_sound_hashes.txt"
+    log, hashes = out / "sound_events.txt", out / "events_sound_hashes.txt"    # (the sound runs when it is asked for)
     log.unlink(missing_ok=True)
     run = subprocess.run([str(GAME), "--script", str(ROOT / "tests" / "controls" / f"{name}.txt"),
                           "--eeprom", str(out / "events_eeprom.bin"), "--sound-hashes", str(hashes)],
                          env={**os.environ, "ORUNNERS_SOUND_EVENTS": str(log)}, capture_output=True, text=True)
     if run.returncode or not log.exists():
         return Counter(), (run.stderr.strip().splitlines() or ["no events written"])[-1]
-    same = hashes.read_text(encoding="ascii").split() == (out / "sound_hashes.txt").read_text(encoding="ascii").split()
     for left in (hashes, out / "events_eeprom.bin"):
         left.unlink(missing_ok=True)
     with log.open(encoding="ascii") as lines:
-        return Counter(line.split()[3] for line in lines), None if same else "its sound is not the reference's"
+        return Counter(line.split()[3] for line in lines), None
 
 
 def main():

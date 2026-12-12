@@ -54,7 +54,6 @@ typedef struct s32_sound_bus
 } s32_sound_bus;
 
 extern s32_sound_bus sound_bus;
-#define S32_SOUND_BOARD sound_bus    /* (where the core's reference finds the chips and the interrupt line) */
 
 /* The Z80's memory (the program, the banked page of the sound ROM, the MultiPCM and the shared RAM) and its I/O ports
    (the YM3438, the banks, the interrupt controller) */

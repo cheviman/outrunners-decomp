@@ -122,8 +122,7 @@ else()
 endif()
 
 # The game: its runtime plus its C, src/ (tools/decompile.py writes it; ORUNNERS_DECOMPILED_DIR picks
-# another folder). Its own video and sound come back into it when their libraries draw the two screens and
-# play the MultiPCM
+# another folder)
 set(ORUNNERS_DECOMPILED_DIR ${CMAKE_SOURCE_DIR}/src CACHE PATH "The game's C (tools/decompile.py)")
 file(GLOB_RECURSE ORUNNERS_DECOMPILED CONFIGURE_DEPENDS ${ORUNNERS_DECOMPILED_DIR}/*.c)
 list(FILTER ORUNNERS_DECOMPILED EXCLUDE REGEX "/sound/[^/]*\\.c$")    # (the sound program's: a library of its own)
@@ -217,18 +216,20 @@ endif()
 # The sound's comparison with the reference (tools/sound_reference), never linked into the game: the same program's C
 # with the original's time in it (tools/decompile_sound.py --timed --out build/sound_timed), on the sound board and its
 # chips. orunners_sound_reference is the game's headless run with it
+set(ORUNNERS_SOUND_BOARD ${CMAKE_SOURCE_DIR}/tools/sound_reference)
+add_library(orunners_sound_board STATIC EXCLUDE_FROM_ALL ${ORUNNERS_SOUND_BOARD}/sound_bus.c ${ORUNNERS_SOUND_BOARD}/multipcm.c)
+target_include_directories(orunners_sound_board PUBLIC ${ORUNNERS_SOUND_BOARD})
+target_link_libraries(orunners_sound_board PUBLIC s32runtime)
 set(ORUNNERS_TIMED_SOUND_DIR ${CMAKE_SOURCE_DIR}/build/sound_timed CACHE PATH "The sound program's C with its time")
 file(GLOB ORUNNERS_TIMED_SOUND CONFIGURE_DEPENDS ${ORUNNERS_TIMED_SOUND_DIR}/*.c)
 if(ORUNNERS_TIMED_SOUND)
-	set(ORUNNERS_SOUND_BOARD ${CMAKE_SOURCE_DIR}/tools/sound_reference)
-	add_library(orunners_sound_timed STATIC ${ORUNNERS_SOUND_BOARD}/sound_bus.c ${ORUNNERS_SOUND_BOARD}/sound_cpu.c
-		${ORUNNERS_SOUND_BOARD}/sound_chips.c ${ORUNNERS_SOUND_BOARD}/chip_layer.c ${ORUNNERS_SOUND_BOARD}/multipcm.c
-		${ORUNNERS_SOUND_BOARD}/ym3438.c runtime/src/sound_schedule.c runtime/src/sound_data.c ${ORUNNERS_TIMED_SOUND})
+	add_library(orunners_sound_timed STATIC ${ORUNNERS_SOUND_BOARD}/sound_cpu.c ${ORUNNERS_SOUND_BOARD}/sound_chips.c
+		${ORUNNERS_SOUND_BOARD}/chip_layer.c ${ORUNNERS_SOUND_BOARD}/ym3438.c runtime/src/sound_schedule.c runtime/src/sound_data.c ${ORUNNERS_TIMED_SOUND})
 	set_source_files_properties(${ORUNNERS_TIMED_SOUND} PROPERTIES COMPILE_OPTIONS "${ORUNNERS_BYTE_ORDER_FLAGS}")
 	target_include_directories(orunners_sound_timed PUBLIC runtime/include ${ORUNNERS_SOUND_BOARD}
 		PRIVATE ${ORUNNERS_TIMED_SOUND_DIR})
 	target_compile_definitions(orunners_sound_timed INTERFACE ORUNNERS_SOUND_REFERENCE)
-	target_link_libraries(orunners_sound_timed PUBLIC s32runtime)
+	target_link_libraries(orunners_sound_timed PUBLIC orunners_sound_board s32runtime)
 	if(MSVC)
 		target_compile_options(orunners_sound_timed PRIVATE /bigobj)
 	else()
@@ -267,5 +268,7 @@ if(ORUNNERS_REFERENCE_TOOLS)
 	# the reference on MAME's cores (arcade-decomp's system32/reference: s32ref, the disassemblers' oracles,
 	# pcmcheck), with OutRunners' data library
 	set(S32_GAME_DATA orunners_data)
+	set(S32_SOUND_BOARD_LIBRARY orunners_sound_board)
+	set(S32_SOUND_BOARD_HEADER bus.h)
 	include(${CMAKE_SOURCE_DIR}/tools/core/system32/reference/reference.cmake)
 endif()

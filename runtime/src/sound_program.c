@@ -21,7 +21,7 @@ void fill_block(void *place, uint8_t value, size_t count)
 	s32_order_bytes(place, count);
 }
 
-void move_from_rom(void *place, const uint8_t *source, uint16_t count)
+void copy_from_data(void *place, const uint8_t *source, uint16_t count)
 {
 	memcpy(place, source, count);
 	s32_order_bytes(place, count);

@@ -58,20 +58,20 @@ void s32_sound_requested(void)
 	s32_sound_signal_irq(S32_SOUND_IRQ_V60);
 }
 
-const void *s32_sound_data_at(uint16_t address)
+const void *s32_bus_data_at(uint16_t address)
 {
 	/* the program ROM's start at 0000-9FFF, the rest through its bank's window at A000-BFFF */
 	if (address < 0xa000)
-		return s32_sound_rom_at(address);
-	return s32_sound_rom_at((uint32_t)sound_bus.bank * 0x2000 + (address & 0x1fff));
+		return &s32_board.sound_rom[address];
+	return &s32_board.sound_rom[((uint32_t)sound_bus.bank * 0x2000 + (address & 0x1fff)) % S32_SOUND_ROM_SIZE];
 }
 
 uint8_t s32_z80_read(uint16_t address)
 {
 	if (address < 0xa000)
-		return s32_sound_byte(address);
+		return s32_board.sound_rom[address];
 	if (address < 0xc000)
-		return s32_sound_byte((uint32_t)sound_bus.bank * 0x2000 + (address & 0x1fff));
+		return s32_board.sound_rom[((uint32_t)sound_bus.bank * 0x2000 + (address & 0x1fff)) % S32_SOUND_ROM_SIZE];
 	if (address < 0xe000)
 		return sound_bus.chips.pcm_read(address & 0x1fff);
 	return s32_board.shared_ram[address & 0x1fff];

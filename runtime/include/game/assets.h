@@ -252,16 +252,15 @@ const uint8_t *data_if_any(uint32_t address);
    points at (one that walks a list stands past its end before it jumps back: welcome_letter_palette_steps) */
 int program_data_address(const void *pointer, uint32_t *address);
 
-/* The sound program's data at an offset of its chip (512 KB: the Z80 sees the start at 0000-9FFF and the
-   rest through its bank's window at A000-BFFF): the piece's bytes there, NULL where no piece is (its code:
-   the C replaces it). For the board's sound: s32_board.sound_at */
+/* The sound program's data at a place of it (512 KB): the piece's bytes there, NULL where no piece is (its code: the C
+   replaces it). s32_board.sound_at */
 const uint8_t *assets_sound_data(uint32_t offset);
 
-/* The byte at an offset of the sound program's chip as the chip holds it, for the Z80's bus
-   (s32_board.sound_byte_at): on a big-endian processor a value's bytes lie the other way round in its piece */
+/* A byte of it, a value's low byte first (s32_board.sound_byte_at): on a big-endian processor a value's bytes lie the
+   other way round in its piece */
 const uint8_t *assets_sound_byte(uint32_t offset);
 
-/* Back from assets_sound_data: the offset of the sound program's chip a pointer into one of its pieces, or just past
+/* Back from assets_sound_data: the place of the data a pointer into one of its pieces, or just past
    its end, stands for (1), or 0 where it points into none (s32_board.sound_offset_of) */
 int assets_sound_offset(const void *pointer, uint32_t *offset);
 

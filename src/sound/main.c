@@ -149,11 +149,11 @@ void init_parts(void)
 
 	sound_set = part_templates[0];
 	pushed_sound_set = sound_set;
-	move_from_rom(&sound->midi_parts[0], sound_set, 0x50u);
-	move_from_rom(&sound->midi_parts[8], sound_set + 0x51u, 0x32u);
+	copy_from_data(&sound->midi_parts[0], sound_set, 0x50u);
+	copy_from_data(&sound->midi_parts[8], sound_set + 0x51u, 0x32u);
 	sound_set = pushed_sound_set;
-	move_from_rom(&sound->midi_parts[13], sound_set, 0x50u);
-	move_from_rom(&sound->midi_parts[21], sound_set + 0x51u, 0x32u);
+	copy_from_data(&sound->midi_parts[13], sound_set, 0x50u);
+	copy_from_data(&sound->midi_parts[21], sound_set + 0x51u, 0x32u);
 	part = &sound->midi_parts[0];
 	parts_left = 0x1A00u;
 	do

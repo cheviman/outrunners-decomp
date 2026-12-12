@@ -631,6 +631,7 @@ SOUND_HARDWARE = [(0xA000, 0xC000, "SAMPLE_BANK"), (0xC000, 0xE000, "MULTIPCM")]
 SOUND_EVENT_DEVICES = ("MULTIPCM",)
 SOUND_TIME_EVENTS = ("sound_layer_open", "sound_tick_start", "sound_tick_taken")    # (... and none of these)
 SOUND_PROGRAM_TIME = False    # (the C keeps no cycles: the runtime gives its tick and its passes their rate)
+SOUND_CHECK = "check_sound"      # (... so its sound is compared in two steps: tools/check_sound.py)
 SOUND_PROGRAM_PORTS = (0xA0,)    # (ROM_BANK: the sequences' window on the ROM)
 SOUND_LAYER_TABLES = {"synth_patches"}    # (its links are the layer's to follow: synth_note_on, synth_level)
 SOUND_NOTES = {
@@ -708,11 +709,11 @@ SOUND_LINK_MOVES = {("take_voice_screen_1", "sample_pitch_steps"): "signed",
 # step 6 (t6, b): read_table_word's calls on these tables written as its body in the caller (z80/links.inline_reads),
 # the table read by its name there: instruments[program], a link of a table of links, engine_pitches[revs] a value
 SOUND_TABLE_READERS = {"read_table_word": frozenset({"instruments", "drum_kits", "bend_range_tables", "engine_pitches"})}
-# step 6 (p): ... and the sound sets, whose bytes are copied into the parts (move_from_rom, SOUND_ROM_MOVES)
+# step 6 (p): ... and the sound sets, whose bytes are copied into the parts (copy_from_data, SOUND_ROM_MOVES)
 SOUND_TABLE_READERS["read_table_word"] |= frozenset({"part_templates"})
 SOUND_LINK_TABLES |= frozenset({"instruments", "drum_kits", "bend_range_tables"})
 SOUND_LINK_TABLES |= frozenset({"part_templates"})    # (step 6 (p))
-# ... copied with LDIR into the parts: move_from_rom(&sound->midi_parts[0], sound_set, 0x50u), in the LDIR's time
+# ... copied with LDIR into the parts: copy_from_data(&sound->midi_parts[0], sound_set, 0x50u), in the LDIR's time
 # (memory.STATE_ROM_MOVES, z80/rom_moves.py), init_parts' PUSH HL keeping the set
 SOUND_ROM_MOVES = True
 SOUND_STATE_SLOTS |= frozenset({("init_parts", "sound_set_bytes")})
