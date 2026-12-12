@@ -672,7 +672,7 @@ SOUND_STATE_SLOTS = frozenset({("play_midi_message_screen_1", "voice"), ("play_m
 SOUND_TEMPS = frozenset({("start_song", "sequence_player"), ("start_sound", "sequence_player")})
 # ... and a byte of a split pair that holds the pair's on every way into a block is not put back there
 # (step_player's E before start_sound: z80/pairs.Splitter.same_at)
-SOUND_PAIRS_ACROSS_BLOCKS = True
+SOUND_PAIRS_ACROSS_BLOCKS = False
 # step 6 (j): the players start_sound and take_sound_command hand each other, pointers both at once
 # (memory.STATE_PARAM_CYCLES: the closure of decompile.state_signatures only grows, so neither would be first)
 SOUND_PARAM_CYCLES = True

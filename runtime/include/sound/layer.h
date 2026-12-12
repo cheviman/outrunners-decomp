@@ -18,6 +18,16 @@
 
 #include <stdint.h>
 
+/* The layer opened as the program starts, then everything silent. From sound_tick_start on, the layer calls the program's
+   tick (sound_irq) at its fixed rate, and sound_tick_taken is the tick's word that it runs */
+void sound_layer_open(void);
+void sound_layer_silence(void);
+void sound_tick_start(void);
+void sound_tick_taken(void);
+
+/* Which set of the samples each screen's numbers are in: screen 1's in bits 0-2, screen 2's in bits 3-5 */
+void sample_sets(uint8_t by_screen);
+
 /* A sampled note of a screen's music or effects. 'voice' is the number voice->chip_channel has; a note on one that
    sounds takes its place. 'pitch' is a rate: 2^octave * (1024 + step) / 1024 times the sample's own, the octave, signed,
    in the high 4 bits, the step in the 10 below them. Each screen has its own set of the samples. How loud it is:

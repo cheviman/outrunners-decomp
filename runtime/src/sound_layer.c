@@ -19,6 +19,7 @@
 #define PCM_STATUS_AND_DATA 0xC000u
 #define PCM_VOICE 0xC001u
 #define PCM_REGISTER 0xC002u
+#define PCM_MARK 0xC009u    /* (what for is not known: the chip as MAME has it ignores it) */
 
 /* Its registers */
 enum
@@ -43,6 +44,7 @@ enum
 	FM_PITCH_LOW = 0xA0,
 	FM_PITCH_HIGH = 0xA4,    /* (taken with the low one's write) */
 	FM_SIDES_AND_DEPTH = 0xB4,
+	FM_TIMERS = 0x27,
 	FM_KEY = 0x28,
 };
 
@@ -51,6 +53,7 @@ enum
 #define FM_KEY_ON 0xF0u          /* the four operators */
 #define PART_2 4u                /* the voice's bit that says which part of the chip it is on */
 #define CHANNEL 3u
+#define TIMER_A_ON 0x15u       /* loaded, its interrupt on, its overflow cleared */
 
 /* By screen: the voice each thing plays on, and the side its speakers are */
 static const uint8_t engine_voices[2] = { 0x1D, 0x1E };
@@ -251,6 +254,96 @@ void fm_modulation(uint8_t voice, uint8_t sides_and_depth)
 void fm_note_off(uint8_t voice)
 {
 	fm_write(0, FM_KEY, voice);
+}
+
+/* The board's interrupt controller: the timer's line on the Z80's interrupt, with nothing pending */
+void sound_layer_open(void)
+{
+	port_out(IRQ_VECTOR0_INPUT, 0);
+	port_out(IRQ_VECTOR1_INPUT, 1);
+	port_out(IRQ_VECTOR2_INPUT, 2);
+	port_out(IRQ_CONTROL, 0);
+	port_out(IRQ_ACKNOWLEDGE, 0);
+	port_out(IRQ_CONTROL_D8, 0x0B);
+	port_out(IRQ_MASK, 0);
+}
+
+static void pcm_silence(void)
+{
+	enum { VOICES = 28 };    /* (the last 4 are the YM3438's voices: the sampler's 0-2 and 4 are set up twice) */
+
+	z80_block(55, 6);
+	z80_write8(PCM_MARK, 3);
+	port_out(PCM_BANKS, 0x1A);
+	for (int index = 0; index < VOICES; index++)
+	{
+		z80_block(13, 2);
+		pcm_wait();
+		z80_block(48, 5);
+		pcm_voice(voice_chip_channels[index]);
+		pcm_write(PAN, 0x80);
+		z80_block(31, 3);
+		pcm_write(KEY, KEY_OFF);
+		z80_block(31, 3);
+		pcm_write(LEVEL, 0xFE);
+		z80_block(8, 1);
+		if (index + 1 < VOICES)
+			z80_cycles(5);
+	}
+	z80_block(30, 3);
+	z80_write8(PCM_MARK, 3);
+}
+
+static void fm_silence(void)
+{
+	enum { GLOBAL = 11, OPERATORS = 36 };    /* the pairs of fm_global_init, and of fm_operator_init (both parts) */
+
+	z80_block(17, 2);
+	for (int index = 0; index < GLOBAL; index++)
+	{
+		z80_block(43, 5);
+		fm_write(0, fm_global_init[index].register_number, fm_global_init[index].value);
+		z80_block(8, 1);
+		if (index + 1 < GLOBAL)
+			z80_cycles(5);
+	}
+	z80_block(17, 2);
+	for (int index = 0; index < OPERATORS; index++)
+	{
+		z80_block(43, 5);
+		fm_write(0, fm_operator_init[index].register_number, fm_operator_init[index].value);
+		z80_block(67, 6);
+		fm_write(PART_2, fm_operator_init[index].register_number, fm_operator_init[index].value);
+		z80_block(8, 1);
+		if (index + 1 < OPERATORS)
+			z80_cycles(5);
+	}
+	z80_block(10, 1);
+}
+
+void sound_layer_silence(void)
+{
+	z80_block(17, 1);
+	pcm_silence();
+	z80_block(17, 1);
+	fm_silence();
+}
+
+void sound_tick_start(void)
+{
+	fm_write(0, FM_TIMERS, TIMER_A_ON);
+}
+
+void sound_tick_taken(void)
+{
+	port_out(IRQ_ACKNOWLEDGE, 0);
+	port_out(FM_ADDRESS, FM_TIMERS);
+	port_out(FM_DATA, TIMER_A_ON);
+}
+
+void sample_sets(uint8_t by_screen)
+{
+	port_out(PCM_BANKS, by_screen);
 }
 
 void engine_start(uint8_t screen)

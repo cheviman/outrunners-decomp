@@ -1543,3 +1543,11 @@ event_set 1444 b a    # what write_fm_channel hands back over the count of voice
 event 1444-1447 fm_modulation voice=a@1434 sides_and_depth=a@1442    # (that count taken for a voice)
 event_set 1842 b a
 event 1842-1845 fm_modulation voice=a@1832 sides_and_depth=a@1840
+# the set-up and the tick (the YM3438's timer A through the board's interrupt controller: the layer's)
+event_writer init_pcm_chip init_fm_chip
+event 0113-0129 sound_layer_open
+event 01B4-01BA sound_layer_silence
+event 01E9-01EC sound_tick_start
+event 0041-004D sound_tick_taken
+event 09A2-09A4 sample_sets by_screen=a@09A1    # a sound set's samples (part_templates' byte 50)
+event 11E4-11E6 sample_sets by_screen=a@11E3

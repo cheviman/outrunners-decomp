@@ -843,7 +843,7 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 			z80_block(112, 13);
 			move_from_rom(&sound->midi_parts[0], sound_set, 0x50u);
 			new_banks = (sound->pcm_banks & 0x38u) | sound_set[80];
-			port_out(PCM_BANKS, new_banks);
+			sample_sets(new_banks);
 			sound->pcm_banks = new_banks;
 			music_part = &sound->midi_parts[0];
 			parts_left = 8u;
@@ -1341,7 +1341,7 @@ void set_voice_modulation_screen_1(struct voice *voice, struct midi_part *part, 
 		lfo_register = 6u;
 		sampled_vibrato(t2, sound->voice_modulation | part->lfo_frequency);
 		z80_block(16, 2);
-		voices_left = (voices_left & ~0xFFu) | lfo_register;
+		voices_left = ((uint32_t)b << 8) | lfo_register;
 	}
 	*p_voices_left = voices_left;
 	*p_voice = voice;
@@ -2367,7 +2367,7 @@ void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 			z80_block(136, 19);
 			move_from_rom(&sound->midi_parts[13], sound_set, 0x50u);
 			new_banks = (sound->pcm_banks & 7u) | ((((uint32_t)sound_set[80] << 1) << 1) << 1);
-			port_out(PCM_BANKS, new_banks);
+			sample_sets(new_banks);
 			sound->pcm_banks = new_banks;
 			music_part = &sound->midi_parts[13];
 			parts_left = 8u;
@@ -2851,7 +2851,7 @@ void set_voice_modulation_screen_2(struct voice *voice, struct midi_part *part, 
 		lfo_register = 6u;
 		sampled_vibrato(t2, sound->voice_modulation | part->lfo_frequency);
 		z80_block(16, 2);
-		voices_left = (voices_left & ~0xFFu) | lfo_register;
+		voices_left = ((uint32_t)b << 8) | lfo_register;
 	}
 	*p_voices_left = voices_left;
 	*p_voice = voice;

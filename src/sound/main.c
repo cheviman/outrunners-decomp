@@ -25,13 +25,7 @@ void sound_reset(void)
 	sound_host->next_voice = NULL;
 	for (size_t n = 0; n < sizeof sound_host->sequence_players / sizeof sound_host->sequence_players[0]; n++)
 		sound_host->sequence_players[n] = (struct sequence_player_host){0};
-	port_out(IRQ_VECTOR0_INPUT, 0u);
-	port_out(IRQ_VECTOR1_INPUT, 1u);
-	port_out(IRQ_VECTOR2_INPUT, 2u);
-	port_out(IRQ_CONTROL, 0u);
-	port_out(IRQ_ACKNOWLEDGE, 0u);
-	port_out(IRQ_CONTROL_D8, 0xBu);
-	port_out(IRQ_MASK, 0u);
+	sound_layer_open();
 	sound_init();
 	z80_block(4, 1);
 	interrupts_on_after_block();
@@ -43,9 +37,7 @@ void sound_irq(void)
 {
 	z80_block(121, 16);
 	interrupts_off();
-	port_out(IRQ_ACKNOWLEDGE, 0u);
-	port_out(FM_ADDRESS, 0x27u);
-	port_out(FM_DATA, 0x15u);
+	sound_tick_taken();
 	sequence_tick();
 	z80_block(17, 1);
 	drum_timeout_tick();
@@ -161,12 +153,7 @@ void drum_timeout_tick(void)
    register 27 = 15: timer A loaded and its interrupt on. */
 void sound_init(void)
 {
-	uint8_t fm_register = 0, value = 0;
-
-	z80_block(17, 1);
-	init_pcm_chip();
-	z80_block(17, 1);
-	init_fm_chip();
+	sound_layer_silence();
 	z80_block(172, 15);
 	sound->screen_pages[0].midi_write = 0u;
 	sound->screen_1_midi_read = 0xFFu;
@@ -181,155 +168,8 @@ void sound_init(void)
 	z80_block(17, 1);
 	init_parts();
 	z80_block(31, 3);
-	value = 0x15u;
-	fm_register = 0x27u;
-	write_fm(fm_register, value);
+	sound_tick_start();
 	z80_block(10, 1);
-}
-
-/* Sets the YM3438 up: fm_global_init's 11 pairs on part I (the LFO on, timer A 3F0 and timer B FF, all
-   six channels keyed off, the DAC off), then fm_operator_init's 36 pairs on both parts (every operator
-   silent: total level 7F, release FF, no SSG-EG). */
-void init_fm_chip(void)
-{
-	uint8_t fm_register = 0, pairs_left = 0, register_number = 0, value = 0;
-	const struct register_value_pair *init_entry = NULL;
-
-	z80_block(17, 2);
-	init_entry = fm_global_init;
-	pairs_left = 0xBu;
-	for (;;)
-	{
-		z80_block(43, 5);
-		register_number = init_entry->register_number;
-		value = init_entry->value;
-		init_entry++;
-		fm_register = register_number;
-		write_fm(fm_register, value);
-		z80_block(8, 1);
-		pairs_left--;
-		if (pairs_left == 0u)
-			break;
-		z80_cycles(5);
-	}
-	z80_block(17, 2);
-	init_entry = fm_operator_init;
-	pairs_left = 0x24u;
-	for (;;)
-	{
-		z80_block(43, 5);
-		register_number = init_entry->register_number;
-		value = init_entry->value;
-		init_entry++;
-		fm_register = register_number;
-		write_fm(fm_register, value);
-		z80_block(67, 6);
-		write_fm_part2(fm_register, value);
-		z80_block(8, 1);
-		pairs_left--;
-		if (pairs_left == 0u)
-			break;
-		z80_cycles(5);
-	}
-	z80_block(10, 1);
-}
-
-/* Writes value to the YM3438's register fm_register on part I (FM_ADDRESS, then FM_DATA), with the
-   interrupts off between the two. */
-void write_fm(uint8_t fm_register, uint8_t value)
-{
-	uint8_t saved_value = 0;
-
-	z80_block(73, 10);
-	saved_value = value;
-	interrupts_off();
-	port_out(FM_ADDRESS, (uint8_t)fm_register);
-	port_out(FM_DATA, saved_value);
-	interrupts_on();
-}
-
-/* Writes value to the YM3438's register fm_register on part II (FM_PART2_ADDRESS, then FM_PART2_DATA),
-   with the interrupts off between the two. */
-void write_fm_part2(uint8_t fm_register, uint8_t value)
-{
-	uint8_t saved_value = 0;
-
-	z80_block(73, 10);
-	saved_value = value;
-	interrupts_off();
-	port_out(FM_PART2_ADDRESS, (uint8_t)fm_register);
-	port_out(FM_PART2_DATA, saved_value);
-	interrupts_on();
-}
-
-/* Sets the MultiPCM up: 3 into its place C009 before and after (what for is not known: the chip as MAME
-   has it ignores it), PCM_BANKS 1A (the first sample window on bank 2, the second on bank 3), then for
-   the first 28 entries of voice_chip_channels: the voice selected, pan 80, keyed off, level FE (silent).
-   The last 4 of those 28 are YM3438 codes (80-82, 84), so MultiPCM voices 0-2 and 4 are set up twice and
-   voices 24-27 (the tyre noises' and the engines') not at all. */
-void init_pcm_chip(void)
-{
-	uint8_t chip_code = 0, pcm_register = 0, value = 0, voices_left = 0;
-	const uint8_t *code_entry = NULL;
-
-	z80_block(55, 6);
-	sound_device_write8(PCM_SET_UP_MARK, 3u);
-	port_out(PCM_BANKS, 0x1Au);
-	code_entry = voice_chip_channels;
-	voices_left = 0x1Cu;
-	for (;;)
-	{
-		z80_block(13, 2);
-		chip_code = code_entry[0];
-		code_entry++;
-		do
-		{
-			z80_block(27, 3);
-		} while (sound_device_read8(PCM_DATA) & 1u);
-		z80_block(48, 5);
-		sound_device_write8(PCM_VOICE_SELECT, chip_code);
-		value = 0x80u;
-		pcm_register = 0u;
-		write_pcm_register(pcm_register, value);
-		z80_block(31, 3);
-		value = 0u;
-		pcm_register = 4u;
-		write_pcm_register(pcm_register, value);
-		z80_block(31, 3);
-		value = 0xFEu;
-		pcm_register = 5u;
-		write_pcm_register(pcm_register, value);
-		z80_block(8, 1);
-		voices_left--;
-		if (voices_left == 0u)
-			break;
-		z80_cycles(5);
-	}
-	z80_block(30, 3);
-	sound_device_write8(PCM_SET_UP_MARK, 3u);
-}
-
-/* Writes value to the register pcm_register of the MultiPCM voice selected in PCM_VOICE_SELECT: waits
-   while the chip is busy (PCM_DATA bit 0), puts the register number in PCM_REGISTER_SELECT, waits again,
-   then the value in PCM_DATA. */
-void write_pcm_register(uint8_t pcm_register, uint8_t value)
-{
-	uint8_t saved_value = 0;
-
-	z80_block(11, 1);
-	saved_value = value;
-	do
-	{
-		z80_block(27, 3);
-	} while (sound_device_read8(PCM_DATA) & 1u);
-	z80_block(55, 4);
-	sound_device_write8(PCM_REGISTER_SELECT, pcm_register);
-	do
-	{
-		z80_block(27, 3);
-	} while (sound_device_read8(PCM_DATA) & 1u);
-	z80_block(33, 3);
-	sound_device_write8(PCM_DATA, saved_value);
 }
 
 /* Gives the 30 voices their chip_channel from voice_chip_channels: voices 0-23 the MultiPCM voices
