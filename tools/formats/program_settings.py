@@ -5,7 +5,7 @@ Description: the program's defaults and small tables: the settings' and the book
              test mode's cells and items, the time's digits, the signature
 Version:     0.1.0
 Created:     27-10-2026
-Modified:    11-11-2026
+Modified:    12-12-2026
 Author:      Sebastian Toyos
 
 Every format writes the typed format of tools/core/formats/typed.py (from_text is typed.from_text): a
@@ -85,7 +85,16 @@ def _places(base, size, extra):
     return places
 
 
+# Records the C reads at other widths than the structure of symbols.txt with the same bytes: (size, columns). The
+# bookkeeping is halfwords (bookkeeping_copy and bookkeeping_checksum take its 3E as they are): its course records,
+# course_record's 6 bytes, are three there, the model in the low byte of the first
+OWN_RECORDS = {"bookkeeping_course_record": (6, [("model_and_initial", 0, "u16"), ("name_rest", 2, "u16"),
+                                                 ("time", 4, "u16")])}
+
+
 def _place_size(kind):
+    if kind in OWN_RECORDS:
+        return OWN_RECORDS[kind][0]
     return typed.SIZES[kind] if kind in typed.SIZES else typed.element_size(kind)
 
 
@@ -120,7 +129,7 @@ def variables_format(base, description, extra=lambda: ()):
                 items.append((name, _place_size(kind) * count, columns,
                               [[value_text(value, kind) for value in values]], at))
             else:
-                columns = record_columns(kind)
+                columns = OWN_RECORDS[kind][1] if kind in OWN_RECORDS else record_columns(kind)
                 rows = [[value_text(struct.unpack_from("<" + typed.VALUE_TYPES[column_kind], data,
                                                        at + index * _place_size(kind) + offset)[0], column_kind)
                          for _, offset, column_kind in columns] for index in range(count)]
@@ -148,12 +157,12 @@ def variables_format(base, description, extra=lambda: ()):
 
 
 def _bookkeeping_places():
-    """The bookkeeping block's fields (701F00 on), its histogram and its course records (laid out as the program's
-    defaults, course_record)."""
+    """The bookkeeping block's fields (701F00 on), its histogram and its course records (halfwords, as all of it:
+    OWN_RECORDS)."""
     columns = record_columns("bookkeeping_block") or []
     places = [(BOOKKEEPING + offset, name, kind, 1) for name, offset, kind in columns if not name.startswith("at_")]
     return places + [(BOOKKEEPING + 0x24, "histogram", "u16", 7),
-                     (BOOKKEEPING + 0x32, "course_record", "course_record", 10)]
+                     (BOOKKEEPING + 0x32, "course_record", "bookkeeping_course_record", 10)]
 
 
 BOOKKEEPING = 0x701F00
@@ -449,7 +458,7 @@ FORMATS = {
     "program_bookkeeping_defaults": variables_format(
         BOOKKEEPING + 2, "the defaults bookkeeping_reset copies over the bookkeeping (bookkeeping_copy: 3E halfwords to "
         "701F02): bookkeeping_block's fields, the time histogram (games by the stage they ended at: PRE-STAGE, "
-        "STAGE 1-5, COMPLETE), the courses' records (as course_record lays them out: none with a negative model)",
+        "STAGE 1-5, COMPLETE), the courses' records (course_record's bytes as halfwords: none with a negative model)",
         _bookkeeping_places),
     "program_task_frame": (".txt", task_frame_to_text, typed.from_text),
     "program_register_halfwords": (".txt", register_halfwords_to_text, typed.from_text),

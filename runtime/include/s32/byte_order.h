@@ -4,7 +4,7 @@
  *                 a check of the C on one unlike the PC's
  *    Version:     0.1.0
  *    Created:     13-11-2026
- *    Modified:    13-11-2026
+ *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -51,6 +51,10 @@ void s32_order_in(const void *to, uint32_t address, size_t size);
 /* a bus write at 'address' of the video RAM or the sprite RAM, over the lanes of 'mask': what s32_order_out
    moved there is gone from them */
 void s32_order_bus_write(uint32_t address, uint16_t mask);
+/* 'size' bytes the C is about to copy from 'from' (the two memories, or the program's data: each byte with its
+   place there; anywhere else, bytes of their own) to 'to': the C's memcpy and memmove (s32/order_copies.h), which
+   the compiler does not call for */
+void s32_order_copied(const void *to, const void *from, size_t size);
 /* 'size' bytes written there whose places the caller knows (from the program's data, as the loader laid it
    out: how far from each the V70's byte it holds is) */
 void s32_order_placed(const void *place, const int8_t *places, size_t size);

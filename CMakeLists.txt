@@ -61,8 +61,10 @@ if(ORUNNERS_BYTE_ORDER_CHECK)
 	endif()
 	add_compile_definitions(S32_BYTE_ORDER_CHECK)
 	# (ThreadSanitizer's calls, one before every read and every write, which runtime/src/byte_order.c has in
-	# place of its library, which is not linked)
-	set(ORUNNERS_BYTE_ORDER_FLAGS -fsanitize=thread --param=tsan-instrument-func-entry-exit=0)
+	# place of its library, which is not linked; the C's memcpy, memmove and memset, which it does not call for,
+	# say so themselves: s32/order_copies.h)
+	set(ORUNNERS_BYTE_ORDER_FLAGS -fsanitize=thread --param=tsan-instrument-func-entry-exit=0
+		-include ${CMAKE_CURRENT_SOURCE_DIR}/runtime/include/s32/order_copies.h)
 endif()
 
 if(MSVC)

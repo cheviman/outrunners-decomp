@@ -4,7 +4,7 @@
  *                 order (s32/byte_order.h), from every read and write the C makes
  *    Version:     0.1.0
  *    Created:     13-11-2026
- *    Modified:    13-11-2026
+ *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -313,6 +313,8 @@ void s32_order_stored(const void *at, size_t width)
 	settle();
 }
 
+static void forget_out(const void *at, size_t size);
+
 void s32_order_bytes(const void *at, size_t size)
 {
 	int8_t *memory, *places;
@@ -320,6 +322,7 @@ void s32_order_bytes(const void *at, size_t size)
 	size_t memory_size;
 
 	settle();
+	forget_out(at, size);
 	if (!(places = places_of(at, size, &memory, &memory_size)))
 		return;
 	for (size_t index = 0; index < size; index += WIDEST)
@@ -338,6 +341,23 @@ void s32_order_moved(const void *to, const void *from, size_t size)
 		return;
 	from_places = places_of(from, size, &from_memory, &from_size);
 	move_places(memory, memory_size, places, from_places, size, "moved", __builtin_return_address(0));
+}
+
+void s32_order_copied(const void *to, const void *from, size_t size)
+{
+	static int8_t copied_places[0x4000];    /* (the widest copy into the two memories is far below it) */
+	int8_t *memory, *places, *from_memory;
+	const int8_t *from_places;
+	size_t memory_size, from_size;
+
+	settle();
+	forget_out(to, size);
+	if (!(places = places_of(to, size, &memory, &memory_size)))
+		return;
+	from_places = places_of(from, size, &from_memory, &from_size);
+	if (!from_places && s32_order_data && size <= sizeof(copied_places) && s32_order_data(from, copied_places, size))
+		from_places = copied_places;
+	move_places(memory, memory_size, places, from_places, size, "copied", __builtin_return_address(0));
 }
 
 void s32_order_placed(const void *at, const int8_t *new_places, size_t size)
@@ -439,6 +459,22 @@ void s32_order_bus_write(uint32_t address, uint16_t mask)
 		out_kept[memory][at + 1] = 0;
 }
 
+/* ... and the C's own writes over them, which reach the two memories as arrays and not through the bus
+   (init_sprite_lists, right after the memory test) */
+static void forget_out(const void *at, size_t size)
+{
+	uint8_t *const memories[] = { s32_board.video_ram, s32_board.sprite_ram };
+
+	for (int memory = 0; memory < 2; memory++)
+	{
+		const uintptr_t first = (uintptr_t)at - (uintptr_t)memories[memory];
+
+		if (first < sizeof(out_kept[0]))
+			for (size_t place = first; place < first + size && place < sizeof(out_kept[0]); place++)
+				out_kept[memory][place ^ S32_BYTE_LANE] = 0;
+	}
+}
+
 const uint8_t *s32_order_words(const uint8_t *memory)
 {
 	const int which = memory == s32_board.sprite_ram ? 1 : 0;
@@ -474,6 +510,7 @@ const uint8_t *s32_order_v70(const uint8_t *memory)
 static void will_write(const void *at, size_t width, const void *by)
 {
 	settle();
+	forget_out(at, width);
 	written = at;
 	written_width = width;
 	written_by = by;
