@@ -50,10 +50,10 @@
 # ======== functions (the 57 sound_XXXX) ========
 
 0158  func  drum_timeout_tick
-comment drum_timeout_tick The drum notes' time-out, on every timer tick: drum_timeout_wait counts 140 ticks, then a pass (drum_timeout_pass bit 0) visits the 24 MultiPCM voices, one a tick (drum_timeout_cursor, drum_timeout_voices_left): each one's drum_timeout goes down by one, and a sounding drum note (flags bits 6 and 4) whose count runs out, and that is not being stopped already, gets the stop flag (flags bit 0) for stop_flagged_voices. Instrument notes are counted down too, but never stopped by it.
+comment drum_timeout_tick The drum notes' time-out, on every timer tick: drum_timeout_wait counts 140 ticks, then a pass (drum_timeout_pass bit 0) visits the 24 sampled voices, one a tick (drum_timeout_cursor, drum_timeout_voices_left): each one's drum_timeout goes down by one, and a sounding drum note (flags bits 6 and 4) whose count runs out, and that is not being stopped already, gets the stop flag (flags bit 0) for stop_flagged_voices. Instrument notes are counted down too, but never stopped by it.
 
 01B4  func  sound_init
-comment sound_init Sets the sound up at reset: the MultiPCM (init_pcm_chip) and the YM3438 (init_fm_chip); both screens' MIDI queues empty (screen_1_midi_write 0, screen_1_midi_read and screen_2_midi_read FF), next_voice the first voice, screen_1_tick_countdown 1, drum_timeout_wait 140 ticks, both music volumes FF; the voices' chip channels (init_voice_channels) and both screens' parts (init_parts); last, YM3438 register 27 = 15: timer A loaded and its interrupt on.
+comment sound_init Sets the sound up at reset: the sound layer silent; both screens' MIDI queues empty (screen_1_midi_write 0, screen_1_midi_read and screen_2_midi_read FF), next_voice the first voice, screen_1_tick_countdown 1, drum_timeout_wait 140 ticks, both music volumes FF; the voices' chip channels (init_voice_channels) and both screens' parts (init_parts); last, the tick started (sound_irq).
 
 01ED  func  init_fm_chip
 comment init_fm_chip Sets the YM3438 up: fm_global_init's 11 pairs on part I (the LFO on, timer A 3F0 and timer B FF, all six channels keyed off, the DAC off), then fm_operator_init's 36 pairs on both parts (every operator silent: total level 7F, release FF, no SSG-EG).
@@ -74,10 +74,10 @@ comment init_pcm_chip Sets the MultiPCM up: 3 into its place C009 before and aft
 comment write_pcm_register Writes value to the register pcm_register of the MultiPCM voice selected in PCM_VOICE_SELECT: waits while the chip is busy (PCM_DATA bit 0), puts the register number in PCM_REGISTER_SELECT, waits again, then the value in PCM_DATA.
 
 0302  func  init_voice_channels
-comment init_voice_channels Gives the 30 voices their chip_channel from voice_chip_channels: voices 0-23 the MultiPCM voices (00-06, 08-0E, 10-16, 18-1A), voices 24-29 the YM3438's channels (80-82 on part I, 84-86 on part II).
+comment init_voice_channels Gives the 30 voices their chip_channel from voice_chip_channels: voices 0-23 the sampled ones (00-06, 08-0E, 10-16, 18-1A), voices 24-29 the FM ones (80-82, 84-86).
 
 0316  func  init_parts
-comment init_parts Sets both screens' 13 parts from sound set 0 (part_templates[0]): its 8 music parts and, after its bank byte, the 5 parts of MIDI channels A-E (the effects' and the fades'), for screen 1 (midi_part 0-12) and screen 2 (midi_part 13-25); then every part's effective_volume: volume x (FF with flags bit 0, else screen_1_music_volume, for screen 2's parts too) / 256, + 1 if not 0. The set's bank byte does not go to PCM_BANKS here.
+comment init_parts Sets both screens' 13 parts from sound set 0 (part_templates[0]): its 8 music parts and, after its bank byte, the 5 parts of MIDI channels A-E (the effects' and the fades'), for screen 1 (midi_part 0-12) and screen 2 (midi_part 13-25); then every part's effective_volume: volume x (FF with flags bit 0, else screen_1_music_volume, for screen 2's parts too) / 256, + 1 if not 0. The set's bank byte does not choose the samples (sample_sets) here.
 
 0366  func  read_table_word
 comment read_table_word Hands back the 16-bit entry 'entry' of the table of words at 'table'. Every call reads a table of the sound program's by its name, and the C writes the read in the caller (songs[song], instruments[program]...: SOUND_TABLE_READERS): nothing calls this one. So it reads the table through the Z80's bus by its address, as the original does (the sound program's one read of the bus).
@@ -90,28 +90,28 @@ comment handle_midi_message_screen_1 Takes one message off screen 1's MIDI queue
 comment skip_midi_data_screen_1 Moves screen_1_midi_read to the last byte of the message that starts with first_byte: past a status byte, then past one data byte for C0 and D0 (program change, channel pressure) and two for the others. play_midi_message_screen_1 does the same for A0 and D0, which play nothing (handle_midi_message_screen_1 puts the place back and skips the message itself).
 
 03D3  func  play_midi_message_screen_1
-comment play_midi_message_screen_1 Plays one MIDI message of screen 1's queue for part, by screen_1_midi_status: 90 note on (velocity 0: note off): note_number (+ transpose) and its note_code, note_level from the velocity; a drum kit (program F0 on, drum_kits) gives drum_pitch, the drum_timeout and the sample (FF: no sound), and on channel 15 notes 2A and 2C (closed and pedal hi-hat) stop screen 1's open hi-hat (note code CA); an FM instrument (instruments' flags bit 1) takes a free FM voice for start_fm_note; else the instrument's key split for note_number gives sample_or_patch, split_tune and split_octave; the MultiPCM voice is the next free one from next_voice, or the oldest (allocation_order 0) taken over; its record (flags 40, + 10 for a drum note), then the pitch, the sample, the level (x the part's effective_volume), pan 70 (right) and key on. 80 note off: drum notes ignore it; the sounding voice of the note on the channel gets the stop flag (an FM one is freed and keyed off), or is held (flags bit 1) while the sustain pedal is down. E0 pitch bend: through bend_range_tables[bend_range] into pitch_bend and screen_1_pitch_bends, the channel's sounding voices retuned. B0 control change: 1 modulation (set_voice_modulation_screen_1), 7 the part's volume, 10 screen_1_music_volume for the 8 music parts, 40 sustain pedal, 7B all notes off, 50 stops all of the screen's MultiPCM voices (7E: all but drum notes on channels other than 15) and clears its channels' controls and half of their pitch bends, 20 a sound set (part_templates: the 8 music parts and screen 1's sample bank), 51 stops one note; a new volume reaches the sounding voices at once. C0 program change. A0 and D0 skipped.
-comment cut_open_hi_hat_screen_1 A closed or pedal hi-hat (notes 2A and 2C on channel 15) stops screen 1's open hi-hat: each MultiPCM voice of screen 1 (flags bit 6, not bit 3) on channel 15 playing note code CA gets the stop flag (bit 0); then take_voice_screen_1 for the new note.
-comment take_voice_screen_1 A MultiPCM voice for a note of screen 1 (play_midi_message_screen_1 and cut_open_hi_hat_screen_1 go on to it): the next free one from next_voice (reset_next_voice past the last), or else the oldest (allocation_order 0) taken over, the others' orders one down (none: no note); its record (flags 40, + 10 and the drum_timeout for a drum note), then the pitch (an instrument's through pcm_pitch_tables, with its channel's pitch bend, split_tune and split_octave; a drum's drum_pitch), the sample, the level (x the part's effective_volume), pan 70 (right) and key on.
-comment release_note_screen_1 Releases a note of screen 1 (note off, or a note on at velocity 0: play_midi_message_screen_1 goes on to it): drum notes (program F0 on) ignore it; the voice playing the note on its channel (an FM voice for an FM instrument, else a MultiPCM one; screen 1's, sounding, not held) is held (flags bit 1) while the channel's sustain pedal is down, else the MultiPCM voice gets the stop flag (bit 0) and the FM voice is freed and keyed off.
+comment play_midi_message_screen_1 Plays one MIDI message of screen 1's queue for part, by screen_1_midi_status: 90 note on (velocity 0: note off): note_number (+ transpose) and its note_code, note_level from the velocity; a drum kit (program F0 on, drum_kits) gives drum_pitch, the drum_timeout and the sample (FF: no sound), and on channel 15 notes 2A and 2C (closed and pedal hi-hat) stop screen 1's open hi-hat (note code CA); an FM instrument (instruments' flags bit 1) takes a free FM voice for start_fm_note; else the instrument's key split for note_number gives sample_or_patch, split_tune and split_octave; the sampled voice is the next free one from next_voice, or the oldest (allocation_order 0) taken over; its record (flags 40, + 10 for a drum note), then the pitch, the sample, the level (x the part's effective_volume), pan 70 (right) and key on. 80 note off: drum notes ignore it; the sounding voice of the note on the channel gets the stop flag (an FM one is freed and keyed off), or is held (flags bit 1) while the sustain pedal is down. E0 pitch bend: through bend_range_tables[bend_range] into pitch_bend and screen_1_pitch_bends, the channel's sounding voices retuned. B0 control change: 1 modulation (set_voice_modulation_screen_1), 7 the part's volume, 10 screen_1_music_volume for the 8 music parts, 40 sustain pedal, 7B all notes off, 50 stops all of the screen's sampled voices (7E: all but drum notes on channels other than 15) and clears its channels' controls and half of their pitch bends, 20 a sound set (part_templates: the 8 music parts and screen 1's sample bank), 51 stops one note; a new volume reaches the sounding voices at once. C0 program change. A0 and D0 skipped.
+comment cut_open_hi_hat_screen_1 A closed or pedal hi-hat (notes 2A and 2C on channel 15) stops screen 1's open hi-hat: each sampled voice of screen 1 (flags bit 6, not bit 3) on channel 15 playing note code CA gets the stop flag (bit 0); then take_voice_screen_1 for the new note.
+comment take_voice_screen_1 A sampled voice for a note of screen 1 (play_midi_message_screen_1 and cut_open_hi_hat_screen_1 go on to it): the next free one from next_voice (reset_next_voice past the last), or else the oldest (allocation_order 0) taken over, the others' orders one down (none: no note); its record (flags 40, + 10 and the drum_timeout for a drum note), then the pitch (an instrument's through pcm_pitch_tables, with its channel's pitch bend, split_tune and split_octave; a drum's drum_pitch), the sample, the level (x the part's effective_volume), pan 70 (right) and key on.
+comment release_note_screen_1 Releases a note of screen 1 (note off, or a note on at velocity 0: play_midi_message_screen_1 goes on to it): drum notes (program F0 on) ignore it; the voice playing the note on its channel (an FM voice for an FM instrument, else a sampled one; screen 1's, sounding, not held) is held (flags bit 1) while the channel's sustain pedal is down, else the sampled voice gets the stop flag (bit 0) and the FM voice is freed and keyed off.
 
 06E3  func  retune_voice_screen_1
-comment retune_voice_screen_1 Retunes a sounding voice after a pitch bend of screen 1: an FM voice through retune_fm_voice; a MultiPCM voice gets its note's pitch again from pcm_pitch_tables[semitone] at pitch_bend + its tune, its octave + octave_shift (registers 3 and 2). The same code as retune_voice_screen_2.
+comment retune_voice_screen_1 Retunes a sounding voice after a pitch bend of screen 1: an FM voice through retune_fm_voice; a sampled voice gets its note's pitch again from pcm_pitch_tables[semitone] at pitch_bend + its tune, its octave + octave_shift. The same code as retune_voice_screen_2.
 
 07BC  func  set_voice_modulation_screen_1
-comment set_voice_modulation_screen_1 CC 1 of screen 1 for a sounding voice of the channel: a MultiPCM voice gets register 6 = voice_modulation | the part's lfo_frequency. For an FM voice the program means B4 = 40 | the depth, but takes the channel from voices_left, the caller's count of voices left, instead of the voice's chip_channel, and write_fm_channel hands the value back where that count was, so the caller's walk goes on past the 30 voices.
+comment set_voice_modulation_screen_1 CC 1 of screen 1 for a sounding voice of the channel: a sampled voice gets the vibrato voice_modulation | the part's lfo_frequency. For an FM voice the program means the right side (40) | the depth, but takes the channel from voices_left, the caller's count of voices left, instead of the voice's chip_channel, and leaves that value where the count was, so the caller's walk goes on past the 30 voices.
 
 0A39  func  read_midi_byte_screen_1
 comment read_midi_byte_screen_1 Moves screen_1_midi_read on by one and hands back the byte of screen 1's MIDI queue (midi_queues[0]) there.
 
 0A43  func  stop_flagged_voices
-comment stop_flagged_voices Stops the MultiPCM voices flagged to stop (flags bit 0), first thing each main loop pass: the voice is freed (flags and midi_channel 0) and keyed off; unless it was a drum note on a channel other than 15 (which has no allocation order), pcm_voices_used goes down by one and the voices allocated after it move one down.
+comment stop_flagged_voices Stops the sampled voices flagged to stop (flags bit 0), first thing each main loop pass: the voice is freed (flags and midi_channel 0) and keyed off; unless it was a drum note on a channel other than 15 (which has no allocation order), pcm_voices_used goes down by one and the voices allocated after it move one down.
 
 0B77  func  multiply_bytes
 comment multiply_bytes Hands back the high byte of value times the low byte of factor (8 x 8 bits, shift and add); the callers keep the product's high byte: a level or a volume scaled by another.
 
 0BA6  func  reset_next_voice
-comment reset_next_voice Puts next_voice back on the first voice and hands it back: the free voice search wraps after the 24 MultiPCM voices.
+comment reset_next_voice Puts next_voice back on the first voice and hands it back: the free voice search wraps after the 24 sampled voices.
 
 0BAD  func  handle_midi_message_screen_2
 comment handle_midi_message_screen_2 As handle_midi_message_screen_1 for screen 2: screen_2_midi_count, screen_2_midi_status, screen_2_midi_read, screen 2's parts (midi_part 13-25), play_midi_message_screen_2 and skip_midi_data_screen_2.
@@ -120,7 +120,7 @@ comment handle_midi_message_screen_2 As handle_midi_message_screen_1 for screen 
 comment skip_midi_data_screen_2 As skip_midi_data_screen_1 on screen_2_midi_read and screen_2_midi_status.
 
 0C0E  func  play_midi_message_screen_2
-comment play_midi_message_screen_2 As play_midi_message_screen_1 for screen 2's queue and parts: its voices get flags bit 3 (48), and it only touches voices with that bit (screen 1's only those without); its notes play the samples from 100 on (MultiPCM register 2 bit 0) on the left (pan 90; FM B4 80); its channels' state is screen_2_channel_controls and screen_2_pitch_bends; CC 10 sets screen_2_music_volume and CC 20 screen 2's sample bank (pcm_banks bits 3-5).
+comment play_midi_message_screen_2 As play_midi_message_screen_1 for screen 2's queue and parts: its voices get flags bit 3 (48), and it only touches voices with that bit (screen 1's only those without); its notes play its own set of the samples, on the left; its channels' state is screen_2_channel_controls and screen_2_pitch_bends; CC 10 sets screen_2_music_volume and CC 20 screen 2's sample bank (pcm_banks bits 3-5).
 comment cut_open_hi_hat_screen_2 As cut_open_hi_hat_screen_1 for screen 2's voices (flags bit 3); then take_voice_screen_2.
 comment take_voice_screen_2 As take_voice_screen_1 for a note of screen 2 (play_midi_message_screen_2 and cut_open_hi_hat_screen_2 go on to it): its voice gets flags bit 3 (48), plays the samples from 100 on and pans left (90).
 comment release_note_screen_2 As release_note_screen_1 for screen 2's voices (flags bit 3) (play_midi_message_screen_2 goes on to it).
@@ -135,16 +135,16 @@ comment set_voice_modulation_screen_2 As set_voice_modulation_screen_1 for scree
 comment read_midi_byte_screen_2 Moves screen_2_midi_read on by one and hands back the byte of screen 2's MIDI queue (midi_queues[1]) there.
 
 12E0  func  start_fm_note
-comment start_fm_note The FM note on's chip side: the F-number of the note's semitone from fm_fnum_tables at the channel's pitch bend (pitch_bends[midi_channel]) and the block from its octave (A4, A0); the patch (load_fm_patch, or load_fm_patch_part2 for a channel of part II); the 4 operators' total levels (fm_level_registers): a patch level with bit 7 as it is, the others plus note_level; B4 = voice_modulation (the output side and the modulation depth); all four operators keyed on (28 = F0 | fm_channel).
+comment start_fm_note The FM note on: the F-number of the note's semitone from fm_fnum_tables at the channel's pitch bend (pitch_bends[midi_channel]) and the block from its octave make its pitch; the patch is sample_or_patch, the attenuation note_level, the sides and the vibrato's depth voice_modulation.
 
 13D8  func  retune_fm_voice
-comment retune_fm_voice Retunes an FM voice after a pitch bend: fm_channel from its chip_channel, the F-number of its note from fm_fnum_tables at pitch_bend and the block from its octave (A4, then A0, on its part).
+comment retune_fm_voice Retunes an FM voice after a pitch bend: fm_channel from its chip_channel, the F-number of its note from fm_fnum_tables at pitch_bend and the block from its octave.
 
 1449  func  stop_fm_voice
-comment stop_fm_voice Frees an FM voice (flags and midi_channel 0) and keys its channel off (28): the sustain pedal's release of an FM note it held.
+comment stop_fm_voice Frees an FM voice (flags and midi_channel 0) and stops its note: the sustain pedal's release of an FM note it held.
 
 145A  func  apply_fm_music_volume
-comment apply_fm_music_volume CC 10 for a sounding FM voice (part in iy): note_level = 7F - its level x the part's effective_volume / 2, then the patch's operator levels without bit 7 plus note_level (write_fm_channel); those with bit 7 are left alone. It reads the patch number from the instrument's byte 1, where every FM instrument has 7F (the note on reads byte 2), so the levels come from past the 32 patches of fm_patches.
+comment apply_fm_music_volume CC 10 for a sounding FM voice (part in iy): note_level = 7F - its level x the part's effective_volume / 2, the attenuation it gives fm_level. It reads the patch number from the instrument's byte 1, where every FM instrument has 7F (the note on reads byte 2), so the levels come from past the 32 patches of fm_patches.
 
 14A8  func  apply_fm_channel_volume
 comment apply_fm_channel_volume As apply_fm_music_volume for CC 7 (part in ix), with the same patch number mistake.
@@ -156,31 +156,31 @@ comment load_fm_patch Writes the 21 registers of fm_patches[sample_or_patch] (fm
 comment load_fm_patch_part2 As load_fm_patch on part II.
 
 36AD  func  update_engine_screen_1
-comment update_engine_screen_1 Screen 1's engine on MultiPCM voice 26 (selected as 1D), each main loop pass while screen_1_engine_requests is set: revs 0 key it off (when screen_1_engine_state bit 7 says it is on) and clear the requests; else it is keyed on first (pan 70, key_on_with_pan), then the requests are done and cleared: bit 6 nothing on screen 1, bit 7 the sample (set_engine_sample with screen_1_engine_sample), bit 5 the pitch and level for screen_1_engine_revs (set_engine_pitch with screen_1_engine_loudness).
+comment update_engine_screen_1 Screen 1's engine (engine_start and the events after it), each main loop pass while screen_1_engine_requests is set: revs 0 stop it (when screen_1_engine_state bit 7 says it is on) and clear the requests; else it is started first (start_engine), then the requests are done and cleared: bit 6 nothing on screen 1, bit 7 the sample (set_engine_sample with screen_1_engine_sample), bit 5 the pitch and level for screen_1_engine_revs (set_engine_pitch with screen_1_engine_loudness).
 
 36F6  func  update_engine_screen_2
-comment update_engine_screen_2 As update_engine_screen_1 for screen 2 on voice 27 (1E), pan 90; its bit 6 sets the level to screen_2_engine_loudness x 2.
+comment update_engine_screen_2 As update_engine_screen_1 for screen 2; its bit 6 sets the attenuation to screen_2_engine_loudness x 2.
 
-3748  func  key_on_with_pan
-comment key_on_with_pan Sets the selected MultiPCM voice's pan (register 0) and keys it on.
+3748  func  start_engine
+comment start_engine Starts the engine's voice, silent until it has a sample.
 
 376D  func  set_engine_pitch
-comment set_engine_pitch The engine's sound for the revs (high byte of revs_and_loudness): the pitch engine_pitches[revs] (registers 3 and 2), with a random amount (the refresh register) added where its octave is negative (revs below A2); the level engine_levels[revs] - the loudness (low byte); a random LFO (register 6) and tremolo depth 1 (register 0A).
+comment set_engine_pitch The engine's sound for the revs (high byte of revs_and_loudness): the pitch engine_pitches[revs], with a random amount (the refresh register) added where its octave is negative (revs below A2); the level engine_levels[revs] - the loudness (low byte).
 
 37B5  func  set_engine_sample
-comment set_engine_sample Gives the selected MultiPCM voice its sample (register 1, which loads the sample's envelope and LFO), register 2 cleared first so that it is one of the first 256.
+comment set_engine_sample Gives the engine its sample.
 
 3AF3  func  engine_sweep_tick
 comment engine_sweep_tick On every timer tick: while engine_sweep_on is set, every 65 ticks screen 1's engine plays the next revs of engine_sweep_revs (screen_1_engine_revs with a pitch request), up the table, then back down (engine_sweep_down turns at its ends). Nothing sets engine_sweep_on, so in the game it only turns engine_sweep_down and the position over every tick.
 
 3DE6  func  update_tyre_noise_screen_1
-comment update_tyre_noise_screen_1 Screen 1's tyre noise on MultiPCM voice 24 (selected as 1B), each main loop pass: a request (screen_1_tyre_noise, 1-8) is taken and cleared: screen_1_tyre_noise_time = the noise's duration and, unless its sample plays already (screen_1_tyre_noise_sample), start_tyre_noise with pan 70; without one, unless the noise is off (screen_1_tyre_noise_off), the time counts down by one a pass and at 0 the noise is keyed off.
+comment update_tyre_noise_screen_1 Screen 1's tyre noise (tyre_noise_start, tyre_noise_stop), each main loop pass: a request (screen_1_tyre_noise, 1-8) is taken and cleared: screen_1_tyre_noise_time = the noise's duration and, unless its sample plays already (screen_1_tyre_noise_sample), start_tyre_noise; without one, unless the noise is off (screen_1_tyre_noise_off), the time counts down by one a pass and at 0 the noise stops.
 
 3E36  func  update_tyre_noise_screen_2
-comment update_tyre_noise_screen_2 As update_tyre_noise_screen_1 for screen 2 on voice 25 (1C), pan 90.
+comment update_tyre_noise_screen_2 As update_tyre_noise_screen_1 for screen 2.
 
 3E86  func  start_tyre_noise
-comment start_tyre_noise Starts a tyre noise on the selected MultiPCM voice: the page's tyre_noise_off cleared, the noise's sample (register 1, also into tyre_noise_sample), level, pan, pitch (register 3) and key on.
+comment start_tyre_noise Starts a tyre noise: the page's tyre_noise_off cleared, the noise's sample (also into tyre_noise_sample), level and pitch.
 
 3EED  func  sequence_tick
 comment sequence_tick The sequence players' step, on every timer tick: screen_1_tick_countdown runs 4 to 1 and picks a group, each stepped once in four ticks (step_player): at its wrap screen 2's seven effect players (fade_player_volume on the first of them before), at 3 screen 2's music player (fade_music_volume before), at 2 screen 1's seven effect players, at 1 screen 1's music player; a group waits while its screen's MIDI queue holds 64 messages or more.
@@ -227,8 +227,8 @@ comment fade_player_volume The same for the player after the music player, with 
 4387  func  next_sequence_byte
 comment next_sequence_byte Moves the sequence position on by one; at the end of the player's bank (C000, the window's end) the bank goes one on (ROM_BANK) and the position runs on into the next bank's data (the original's back to A000, the window's start).
 
-comment sound_reset The sound CPU's start: interrupts off, the shared RAM E000-FDFF cleared (from shared_ram_start), the interrupt inputs mapped (IRQ_VECTOR0_INPUT-IRQ_VECTOR2_INPUT: 0 the YM3438's timers, 1 the V70's request, 2), the pending ones cleared, none masked, sound_init, then interrupts on.
-comment sound_irq The timer interrupt (the YM3438's timer A): acknowledges the pending inputs, rearms the timer (register 27 = 15), then sequence_tick, drum_timeout_tick and engine_sweep_tick.
+comment sound_reset The sound CPU's start: interrupts off, the shared RAM E000-FDFF cleared (from shared_ram_start), the sound layer opened, sound_init, then interrupts on.
+comment sound_irq The program's tick, which the sound layer calls at a fixed rate (the board's, on the YM3438's timer A): sequence_tick, drum_timeout_tick and engine_sweep_tick.
 comment sound_main_loop One pass of the main loop: waits, interrupts off, while sound_cpu_hold is set; then stop_flagged_voices, one message of each screen's MIDI queue (handle_midi_message_screen_1 and _screen_2), both engines, both tyre noises and poll_sound_commands.
 
 # ======== code labels (the handlers inside the functions; the listing and the C's labels) ========
@@ -971,7 +971,7 @@ param  load_fm_patch_part2       a   channel_code
 param  load_fm_patch_part2       bc  channel_in_part
 param  load_fm_patch_part2       de  register_list
 param  load_fm_patch_part2       hl  patch_data
-param  key_on_with_pan           de  screen
+param  start_engine           de  screen
 param  set_engine_pitch          de  revs_and_loudness
 param  set_engine_pitch          ix  screen
 param  set_engine_sample         a   sample
@@ -1452,7 +1452,7 @@ elements channel_controls u8 ram
 # ======== source files: the files of src/sound/ and the stretches of the program each takes ========
 0000  file  main                      # the sound program's frame: the reset, the timer interrupt, sound_init and the chips set up and written
 0372  file  midi                      # the MIDI messages of each screen's queue for its parts: note on and off, pitch bend, controllers, programs; the voices they take
-12E0  file  voices                    # the YM3438's FM voices: starting a note, retuning, stopping, their volume and patches
+12E0  file  voices                    # the FM voices: starting a note, retuning, stopping, their volume and patches
 36AD  file  engine                    # the engine and tyre noise of each screen's car
 3EED  file  sequences                 # the sequence players and the playlist: their tick, their events into the MIDI queues, the sound commands, the music's fade
 
@@ -1551,3 +1551,13 @@ event 01E9-01EC sound_tick_start
 event 0041-004D sound_tick_taken
 event 09A2-09A4 sample_sets by_screen=a@09A1    # a sound set's samples (part_templates' byte 50)
 event 11E4-11E6 sample_sets by_screen=a@11E3
+# the names of what the events left
+local  take_voice_screen_1    0542,05A9,05AC  a  pitch_octave    # the pitch's high byte, with the split's octave; a drum's whole pitch
+local  take_voice_screen_2    0D7D,0DE4,0DE7  a  pitch_octave
+local  retune_fm_voice        13EF  de  bend
+local  set_voice_modulation_screen_1 07BC  b  count_left    # the caller's count of voices left
+local  set_voice_modulation_screen_2 0FF8  b  count_left
+local  set_voice_modulation_screen_1 143D,1440,1442  a  sides_and_depth
+local  set_voice_modulation_screen_2 183B,183E,1840  a  sides_and_depth
+local  set_voice_modulation_screen_1 1444  b  handed_back
+local  set_voice_modulation_screen_2 1842  b  handed_back

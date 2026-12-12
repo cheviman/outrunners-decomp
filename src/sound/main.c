@@ -12,8 +12,7 @@
 #include "sound.h"
 
 /* The sound CPU's start: interrupts off, the shared RAM E000-FDFF cleared (from shared_ram_start), the
-   interrupt inputs mapped (IRQ_VECTOR0_INPUT-IRQ_VECTOR2_INPUT: 0 the YM3438's timers, 1 the V70's
-   request, 2), the pending ones cleared, none masked, sound_init, then interrupts on. */
+   sound layer opened, sound_init, then interrupts on. */
 void sound_reset(void)
 {
 	z80_block(14, 2);
@@ -31,8 +30,8 @@ void sound_reset(void)
 	interrupts_on_after_block();
 }
 
-/* The timer interrupt (the YM3438's timer A): acknowledges the pending inputs, rearms the timer
-   (register 27 = 15), then sequence_tick, drum_timeout_tick and engine_sweep_tick. */
+/* The program's tick, which the sound layer calls at a fixed rate (the board's, on the YM3438's timer
+   A): sequence_tick, drum_timeout_tick and engine_sweep_tick. */
 void sound_irq(void)
 {
 	z80_block(121, 16);
@@ -83,7 +82,7 @@ void sound_main_loop(void)
 }
 
 /* The drum notes' time-out, on every timer tick: drum_timeout_wait counts 140 ticks, then a pass
-   (drum_timeout_pass bit 0) visits the 24 MultiPCM voices, one a tick (drum_timeout_cursor,
+   (drum_timeout_pass bit 0) visits the 24 sampled voices, one a tick (drum_timeout_cursor,
    drum_timeout_voices_left): each one's drum_timeout goes down by one, and a sounding drum note (flags
    bits 6 and 4) whose count runs out, and that is not being stopped already, gets the stop flag (flags
    bit 0) for stop_flagged_voices. Instrument notes are counted down too, but never stopped by it. */
@@ -146,11 +145,11 @@ void drum_timeout_tick(void)
 	sound_host->drum_timeout_cursor = cursor + 1;
 }
 
-/* Sets the sound up at reset: the MultiPCM (init_pcm_chip) and the YM3438 (init_fm_chip); both screens'
-   MIDI queues empty (screen_1_midi_write 0, screen_1_midi_read and screen_2_midi_read FF), next_voice
-   the first voice, screen_1_tick_countdown 1, drum_timeout_wait 140 ticks, both music volumes FF; the
-   voices' chip channels (init_voice_channels) and both screens' parts (init_parts); last, YM3438
-   register 27 = 15: timer A loaded and its interrupt on. */
+/* Sets the sound up at reset: the sound layer silent; both screens' MIDI queues empty
+   (screen_1_midi_write 0, screen_1_midi_read and screen_2_midi_read FF), next_voice the first voice,
+   screen_1_tick_countdown 1, drum_timeout_wait 140 ticks, both music volumes FF; the voices' chip
+   channels (init_voice_channels) and both screens' parts (init_parts); last, the tick started
+   (sound_irq). */
 void sound_init(void)
 {
 	sound_layer_silence();
@@ -172,8 +171,8 @@ void sound_init(void)
 	z80_block(10, 1);
 }
 
-/* Gives the 30 voices their chip_channel from voice_chip_channels: voices 0-23 the MultiPCM voices
-   (00-06, 08-0E, 10-16, 18-1A), voices 24-29 the YM3438's channels (80-82 on part I, 84-86 on part II). */
+/* Gives the 30 voices their chip_channel from voice_chip_channels: voices 0-23 the sampled ones (00-06,
+   08-0E, 10-16, 18-1A), voices 24-29 the FM ones (80-82, 84-86). */
 void init_voice_channels(void)
 {
 	uint8_t voices_left = 0;
@@ -204,7 +203,7 @@ void init_voice_channels(void)
    bank byte, the 5 parts of MIDI channels A-E (the effects' and the fades'), for screen 1 (midi_part
    0-12) and screen 2 (midi_part 13-25); then every part's effective_volume: volume x (FF with flags bit
    0, else screen_1_music_volume, for screen 2's parts too) / 256, + 1 if not 0. The set's bank byte does
-   not go to PCM_BANKS here. */
+   not choose the samples (sample_sets) here. */
 void init_parts(void)
 {
 	uint8_t factor = 0, rounded_volume = 0, volume_scale = 0;

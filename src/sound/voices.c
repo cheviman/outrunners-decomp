@@ -1,6 +1,6 @@
 /**
  *    Name:        voices.c
- *    Description: the YM3438's FM voices: starting a note, retuning, stopping, their volume and patches
+ *    Description: the FM voices: starting a note, retuning, stopping, their volume and patches
  *    Version:     0.1.0
  *    Created:     13-10-2026
  *    Modified:    12-12-2026
@@ -11,12 +11,9 @@
  */
 #include "sound.h"
 
-/* The FM note on's chip side: the F-number of the note's semitone from fm_fnum_tables at the channel's
-   pitch bend (pitch_bends[midi_channel]) and the block from its octave (A4, A0); the patch
-   (load_fm_patch, or load_fm_patch_part2 for a channel of part II); the 4 operators' total levels
-   (fm_level_registers): a patch level with bit 7 as it is, the others plus note_level; B4 =
-   voice_modulation (the output side and the modulation depth); all four operators keyed on (28 = F0 |
-   fm_channel). */
+/* The FM note on: the F-number of the note's semitone from fm_fnum_tables at the channel's pitch bend
+   (pitch_bends[midi_channel]) and the block from its octave make its pitch; the patch is
+   sample_or_patch, the attenuation note_level, the sides and the vibrato's depth voice_modulation. */
 void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t *pitch_bends)
 {
 	uint16_t fnumber = 0;
@@ -34,11 +31,11 @@ void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t *pitch_bends)
 }
 
 /* Retunes an FM voice after a pitch bend: fm_channel from its chip_channel, the F-number of its note
-   from fm_fnum_tables at pitch_bend and the block from its octave (A4, then A0, on its part). */
+   from fm_fnum_tables at pitch_bend and the block from its octave. */
 void retune_fm_voice(struct voice *voice, uint8_t chip_channel)
 {
 	uint8_t note = 0;
-	uint16_t de = 0, fnumber = 0;
+	uint16_t bend = 0, fnumber = 0;
 	const uint16_t *const *run_entry = NULL;
 	const uint16_t *fnum_entry = NULL;
 
@@ -46,14 +43,14 @@ void retune_fm_voice(struct voice *voice, uint8_t chip_channel)
 	sound->fm_channel = chip_channel & 7u;
 	note = voice->note;
 	run_entry = &fm_fnum_tables[note & 0xFu];
-	de = sound->pitch_bend;
-	fnum_entry = run_entry[0] + (int16_t)de;
+	bend = sound->pitch_bend;
+	fnum_entry = run_entry[0] + (int16_t)bend;
 	fnumber = fnum_entry[0];
 	fm_retune(sound->fm_channel, (uint16_t)((fnumber & 0xFFu) | ((uint32_t)(uint8_t)(((note & ~0xFu) >> 1) + (fnumber >> 8)) << 8)));
 }
 
-/* Frees an FM voice (flags and midi_channel 0) and keys its channel off (28): the sustain pedal's
-   release of an FM note it held. */
+/* Frees an FM voice (flags and midi_channel 0) and stops its note: the sustain pedal's release of an FM
+   note it held. */
 void stop_fm_voice(struct voice *voice)
 {
 	z80_block(85, 10);
@@ -63,9 +60,9 @@ void stop_fm_voice(struct voice *voice)
 }
 
 /* CC 10 for a sounding FM voice (part in iy): note_level = 7F - its level x the part's effective_volume
-   / 2, then the patch's operator levels without bit 7 plus note_level (write_fm_channel); those with bit
-   7 are left alone. It reads the patch number from the instrument's byte 1, where every FM instrument
-   has 7F (the note on reads byte 2), so the levels come from past the 32 patches of fm_patches. */
+   / 2, the attenuation it gives fm_level. It reads the patch number from the instrument's byte 1, where
+   every FM instrument has 7F (the note on reads byte 2), so the levels come from past the 32 patches of
+   fm_patches. */
 void apply_fm_music_volume(uint8_t chip_channel, struct voice *voice_field, struct midi_part *part)
 {
 	uint8_t effective_volume = 0, program = 0;

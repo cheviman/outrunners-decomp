@@ -11,12 +11,11 @@
  */
 #include "sound.h"
 
-/* Screen 1's engine on MultiPCM voice 26 (selected as 1D), each main loop pass while
-   screen_1_engine_requests is set: revs 0 key it off (when screen_1_engine_state bit 7 says it is on)
-   and clear the requests; else it is keyed on first (pan 70, key_on_with_pan), then the requests are
-   done and cleared: bit 6 nothing on screen 1, bit 7 the sample (set_engine_sample with
-   screen_1_engine_sample), bit 5 the pitch and level for screen_1_engine_revs (set_engine_pitch with
-   screen_1_engine_loudness). */
+/* Screen 1's engine (engine_start and the events after it), each main loop pass while
+   screen_1_engine_requests is set: revs 0 stop it (when screen_1_engine_state bit 7 says it is on) and
+   clear the requests; else it is started first (start_engine), then the requests are done and cleared:
+   bit 6 nothing on screen 1, bit 7 the sample (set_engine_sample with screen_1_engine_sample), bit 5 the
+   pitch and level for screen_1_engine_revs (set_engine_pitch with screen_1_engine_loudness). */
 void update_engine_screen_1(void)
 {
 	uint8_t engine_revs = 0, engine_state = 0, revs = 0, sample = 0, screen = 0, screen_2 = 0, screen_3 = 0;
@@ -56,7 +55,7 @@ void update_engine_screen_1(void)
 		z80_block(45, 5);
 		sound->screen_pages[0].engine_state = engine_state | 0x80u;
 		screen = 0u;
-		key_on_with_pan(screen);
+		start_engine(screen);
 	}
 	z80_block(32, 4);
 	screen_page = &sound->screen_pages[0];
@@ -88,8 +87,8 @@ void update_engine_screen_1(void)
 	set_engine_pitch(revs_and_loudness, screen_3);
 }
 
-/* As update_engine_screen_1 for screen 2 on voice 27 (1E), pan 90; its bit 6 sets the level to
-   screen_2_engine_loudness x 2. */
+/* As update_engine_screen_1 for screen 2; its bit 6 sets the attenuation to screen_2_engine_loudness x
+   2. */
 void update_engine_screen_2(void)
 {
 	uint8_t engine_revs = 0, engine_state = 0, revs = 0, sample = 0, screen = 0, screen_2 = 0, screen_3 = 0;
@@ -128,7 +127,7 @@ void update_engine_screen_2(void)
 		z80_block(45, 5);
 		sound->screen_pages[1].engine_state = engine_state | 0x80u;
 		screen = 1u;
-		key_on_with_pan(screen);
+		start_engine(screen);
 	}
 	z80_block(32, 4);
 	screen_page = &sound->screen_pages[1];
@@ -161,22 +160,21 @@ void update_engine_screen_2(void)
 	set_engine_pitch(revs_and_loudness, screen_3);
 }
 
-/* Sets the selected MultiPCM voice's pan (register 0) and keys it on. */
-void key_on_with_pan(uint8_t screen)
+/* Starts the engine's voice, silent until it has a sample. */
+void start_engine(uint8_t screen)
 {
 	z80_block(28, 3);
 	engine_start((uint8_t)screen);
 }
 
-/* The engine's sound for the revs (high byte of revs_and_loudness): the pitch engine_pitches[revs]
-   (registers 3 and 2), with a random amount (the refresh register) added where its octave is negative
-   (revs below A2); the level engine_levels[revs] - the loudness (low byte); a random LFO (register 6)
-   and tremolo depth 1 (register 0A). */
+/* The engine's sound for the revs (high byte of revs_and_loudness): the pitch engine_pitches[revs], with
+   a random amount (the refresh register) added where its octave is negative (revs below A2); the level
+   engine_levels[revs] - the loudness (low byte). */
 void set_engine_pitch(uint16_t revs_and_loudness, uint8_t screen)
 {
 	uint8_t random_amount = 0, random_sign = 0, refresh_value = 0, revs = 0;
 	uint16_t pitch = 0;
-	uint16_t t1 = 0;
+	uint16_t event_pitch = 0;
 
 	z80_block(31, 3);
 	revs = (uint8_t)(revs_and_loudness >> 8);
@@ -186,8 +184,8 @@ void set_engine_pitch(uint16_t revs_and_loudness, uint8_t screen)
 	if ((int8_t)(pitch >> 8) >= 0)
 	{
 		z80_block(35, 4);
-		t1 = pitch;
-		engine_pitch((uint8_t)screen, t1, (uint8_t)(engine_levels[revs_and_loudness >> 8] - revs_and_loudness));
+		event_pitch = pitch;
+		engine_pitch((uint8_t)screen, event_pitch, (uint8_t)(engine_levels[revs_and_loudness >> 8] - revs_and_loudness));
 		return;
 	}
 	z80_block(27, 5);
@@ -206,12 +204,11 @@ void set_engine_pitch(uint16_t revs_and_loudness, uint8_t screen)
 	z80_block(11, 1);
 	pitch += ((uint32_t)random_sign << 8) | random_amount;
 	z80_block(35, 4);
-	t1 = pitch;
-	engine_pitch((uint8_t)screen, t1, (uint8_t)(engine_levels[revs_and_loudness >> 8] - revs_and_loudness));
+	event_pitch = pitch;
+	engine_pitch((uint8_t)screen, event_pitch, (uint8_t)(engine_levels[revs_and_loudness >> 8] - revs_and_loudness));
 }
 
-/* Gives the selected MultiPCM voice its sample (register 1, which loads the sample's envelope and LFO),
-   register 2 cleared first so that it is one of the first 256. */
+/* Gives the engine its sample. */
 void set_engine_sample(uint8_t screen, uint8_t sample)
 {
 	z80_block(32, 4);
@@ -287,11 +284,11 @@ void engine_sweep_tick(void)
 	sound->engine_sweep_down = 0u;
 }
 
-/* Screen 1's tyre noise on MultiPCM voice 24 (selected as 1B), each main loop pass: a request
+/* Screen 1's tyre noise (tyre_noise_start, tyre_noise_stop), each main loop pass: a request
    (screen_1_tyre_noise, 1-8) is taken and cleared: screen_1_tyre_noise_time = the noise's duration and,
-   unless its sample plays already (screen_1_tyre_noise_sample), start_tyre_noise with pan 70; without
-   one, unless the noise is off (screen_1_tyre_noise_off), the time counts down by one a pass and at 0
-   the noise is keyed off. */
+   unless its sample plays already (screen_1_tyre_noise_sample), start_tyre_noise; without one, unless
+   the noise is off (screen_1_tyre_noise_off), the time counts down by one a pass and at 0 the noise
+   stops. */
 void update_tyre_noise_screen_1(void)
 {
 	uint8_t noise_request = 0, screen = 0, tyre_noise_time = 0;
@@ -339,7 +336,7 @@ void update_tyre_noise_screen_1(void)
 	tyre_noise_stop(0u);
 }
 
-/* As update_tyre_noise_screen_1 for screen 2 on voice 25 (1C), pan 90. */
+/* As update_tyre_noise_screen_1 for screen 2. */
 void update_tyre_noise_screen_2(void)
 {
 	uint8_t noise_request = 0, screen = 0, tyre_noise_time = 0;
@@ -387,18 +384,18 @@ void update_tyre_noise_screen_2(void)
 	tyre_noise_stop(1u);
 }
 
-/* Starts a tyre noise on the selected MultiPCM voice: the page's tyre_noise_off cleared, the noise's
-   sample (register 1, also into tyre_noise_sample), level, pan, pitch (register 3) and key on. */
+/* Starts a tyre noise: the page's tyre_noise_off cleared, the noise's sample (also into
+   tyre_noise_sample), level and pitch. */
 void start_tyre_noise(uint8_t screen, struct screen_page *page, const struct tyre_noise *noise)
 {
 	uint8_t sample = 0;
-	uint8_t t1 = 0, level = 0;
+	uint8_t event_sample = 0, event_attenuation = 0;
 
 	z80_block(85, 9);
 	page->tyre_noise_off = 0u;
 	sample = noise->sample;
-	t1 = sample;
+	event_sample = sample;
 	page->tyre_noise_sample = sample;
-	level = noise->level;
-	tyre_noise_start((uint8_t)screen, t1, noise->pitch, level);
+	event_attenuation = noise->level;
+	tyre_noise_start((uint8_t)screen, event_sample, noise->pitch, event_attenuation);
 }

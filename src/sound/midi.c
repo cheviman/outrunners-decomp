@@ -119,15 +119,15 @@ void skip_midi_data_screen_1(uint8_t first_byte)
    (program F0 on, drum_kits) gives drum_pitch, the drum_timeout and the sample (FF: no sound), and on
    channel 15 notes 2A and 2C (closed and pedal hi-hat) stop screen 1's open hi-hat (note code CA); an FM
    instrument (instruments' flags bit 1) takes a free FM voice for start_fm_note; else the instrument's
-   key split for note_number gives sample_or_patch, split_tune and split_octave; the MultiPCM voice is
-   the next free one from next_voice, or the oldest (allocation_order 0) taken over; its record (flags
-   40, + 10 for a drum note), then the pitch, the sample, the level (x the part's effective_volume), pan
-   70 (right) and key on. 80 note off: drum notes ignore it; the sounding voice of the note on the
-   channel gets the stop flag (an FM one is freed and keyed off), or is held (flags bit 1) while the
-   sustain pedal is down. E0 pitch bend: through bend_range_tables[bend_range] into pitch_bend and
+   key split for note_number gives sample_or_patch, split_tune and split_octave; the sampled voice is the
+   next free one from next_voice, or the oldest (allocation_order 0) taken over; its record (flags 40, +
+   10 for a drum note), then the pitch, the sample, the level (x the part's effective_volume), pan 70
+   (right) and key on. 80 note off: drum notes ignore it; the sounding voice of the note on the channel
+   gets the stop flag (an FM one is freed and keyed off), or is held (flags bit 1) while the sustain
+   pedal is down. E0 pitch bend: through bend_range_tables[bend_range] into pitch_bend and
    screen_1_pitch_bends, the channel's sounding voices retuned. B0 control change: 1 modulation
    (set_voice_modulation_screen_1), 7 the part's volume, 10 screen_1_music_volume for the 8 music parts,
-   40 sustain pedal, 7B all notes off, 50 stops all of the screen's MultiPCM voices (7E: all but drum
+   40 sustain pedal, 7B all notes off, 50 stops all of the screen's sampled voices (7E: all but drum
    notes on channels other than 15) and clears its channels' controls and half of their pitch bends, 20 a
    sound set (part_templates: the 8 music parts and screen 1's sample bank), 51 stops one note; a new
    volume reaches the sounding voices at once. C0 program change. A0 and D0 skipped. */
@@ -952,7 +952,7 @@ void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 	skip_midi_data_screen_1(message_byte);
 }
 
-/* A closed or pedal hi-hat (notes 2A and 2C on channel 15) stops screen 1's open hi-hat: each MultiPCM
+/* A closed or pedal hi-hat (notes 2A and 2C on channel 15) stops screen 1's open hi-hat: each sampled
    voice of screen 1 (flags bit 6, not bit 3) on channel 15 playing note code CA gets the stop flag (bit
    0); then take_voice_screen_1 for the new note. */
 void cut_open_hi_hat_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
@@ -998,7 +998,7 @@ void cut_open_hi_hat_screen_1(uint8_t velocity_then_timeout, struct midi_part *p
 	take_voice_screen_1(velocity_then_timeout, part);
 }
 
-/* A MultiPCM voice for a note of screen 1 (play_midi_message_screen_1 and cut_open_hi_hat_screen_1 go on
+/* A sampled voice for a note of screen 1 (play_midi_message_screen_1 and cut_open_hi_hat_screen_1 go on
    to it): the next free one from next_voice (reset_next_voice past the last), or else the oldest
    (allocation_order 0) taken over, the others' orders one down (none: no note); its record (flags 40, +
    10 and the drum_timeout for a drum note), then the pitch (an instrument's through pcm_pitch_tables,
@@ -1006,7 +1006,7 @@ void cut_open_hi_hat_screen_1(uint8_t velocity_then_timeout, struct midi_part *p
    level (x the part's effective_volume), pan 70 (right) and key on. */
 void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 {
-	uint8_t a = 0, channel = 0, chip_channel = 0, drum_timeout = 0, oldest_order = 0, order = 0, stored_note = 0, voice_channel = 0, voice_note = 0, voices_left = 0;
+	uint8_t channel = 0, chip_channel = 0, drum_timeout = 0, oldest_order = 0, order = 0, pitch_octave = 0, stored_note = 0, voice_channel = 0, voice_note = 0, voices_left = 0;
 	uint16_t pitch = 0, tune = 0, voice_size = 0;
 	const uint16_t *const *pitch_table_entry = NULL;
 	const uint16_t *pitch_entry = NULL;
@@ -1014,8 +1014,8 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 	struct voice *new_voice_field = NULL, *ordered_voice = NULL, *voice = NULL;
 	struct voice *pushed_voice = NULL, *pushed_oldest = NULL;
 	uint16_t bent_pitch = 0;
-	uint8_t t2 = 0;
-	uint16_t t1 = 0;
+	uint8_t event_sample = 0;
+	uint16_t event_pitch = 0;
 
 	drum_timeout = (uint8_t)velocity_then_timeout;
 	z80_block(33, 3);
@@ -1113,7 +1113,7 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 		pitch_entry = pitch_table_entry[0] + (int16_t)bent_pitch;
 		pitch = pitch_entry[0];
 		pitch = (pitch & 0xFFu) | ((uint32_t)(uint8_t)((voice_note & ~0xFu) + (pitch >> 8)) << 8);
-		a = sound->split_octave + (pitch >> 8);
+		pitch_octave = sound->split_octave + (pitch >> 8);
 	}
 	else
 	{
@@ -1139,19 +1139,19 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 			new_voice_field->allocation_order = 0xFFu;
 		}
 		z80_block(30, 3);
-		a = sound->drum_pitch;
+		pitch_octave = sound->drum_pitch;
 		pitch = 0u;
 	}
 	z80_block(24, 2);
-	t1 = ((uint32_t)a << 8) | (uint8_t)pitch;
-	t2 = sound->sample_or_patch;
-	sampled_note_on(chip_channel, 0u, t1, t2, sound->note_level, part->effective_volume);
+	event_pitch = ((uint32_t)pitch_octave << 8) | (uint8_t)pitch;
+	event_sample = sound->sample_or_patch;
+	sampled_note_on(chip_channel, 0u, event_pitch, event_sample, sound->note_level, part->effective_volume);
 }
 
 /* Releases a note of screen 1 (note off, or a note on at velocity 0: play_midi_message_screen_1 goes on
    to it): drum notes (program F0 on) ignore it; the voice playing the note on its channel (an FM voice
-   for an FM instrument, else a MultiPCM one; screen 1's, sounding, not held) is held (flags bit 1) while
-   the channel's sustain pedal is down, else the MultiPCM voice gets the stop flag (bit 0) and the FM
+   for an FM instrument, else a sampled one; screen 1's, sounding, not held) is held (flags bit 1) while
+   the channel's sustain pedal is down, else the sampled voice gets the stop flag (bit 0) and the FM
    voice is freed and keyed off. */
 void release_note_screen_1(struct midi_part *part)
 {
@@ -1278,8 +1278,8 @@ void release_note_screen_1(struct midi_part *part)
 }
 
 /* Retunes a sounding voice after a pitch bend of screen 1: an FM voice through retune_fm_voice; a
-   MultiPCM voice gets its note's pitch again from pcm_pitch_tables[semitone] at pitch_bend + its tune,
-   its octave + octave_shift (registers 3 and 2). The same code as retune_voice_screen_2. */
+   sampled voice gets its note's pitch again from pcm_pitch_tables[semitone] at pitch_bend + its tune,
+   its octave + octave_shift. The same code as retune_voice_screen_2. */
 void retune_voice_screen_1(struct voice *voice)
 {
 	uint8_t chip_channel = 0, note = 0;
@@ -1308,40 +1308,40 @@ void retune_voice_screen_1(struct voice *voice)
 	sampled_retune(voice->chip_channel, (uint16_t)(((uint32_t)(uint8_t)(voice->octave_shift + (pitch >> 8)) << 8) | (uint8_t)pitch));
 }
 
-/* CC 1 of screen 1 for a sounding voice of the channel: a MultiPCM voice gets register 6 =
-   voice_modulation | the part's lfo_frequency. For an FM voice the program means B4 = 40 | the depth,
-   but takes the channel from voices_left, the caller's count of voices left, instead of the voice's
-   chip_channel, and write_fm_channel hands the value back where that count was, so the caller's walk
-   goes on past the 30 voices. */
+/* CC 1 of screen 1 for a sounding voice of the channel: a sampled voice gets the vibrato
+   voice_modulation | the part's lfo_frequency. For an FM voice the program means the right side (40) |
+   the depth, but takes the channel from voices_left, the caller's count of voices left, instead of the
+   voice's chip_channel, and leaves that value where the count was, so the caller's walk goes on past the
+   30 voices. */
 void set_voice_modulation_screen_1(struct voice *voice, struct midi_part *part, uint16_t *p_voices_left, struct voice **p_voice)
 {
 	uint16_t voices_left = (uint16_t)*p_voices_left;
-	uint8_t a = 0, b = 0, chip_channel = 0, count_as_channel = 0, lfo_register = 0, pan_register = 0;
-	uint8_t t1 = 0, t2 = 0;
+	uint8_t chip_channel = 0, count_as_channel = 0, count_left = 0, handed_back = 0, lfo_register = 0, pan_register = 0, sides_and_depth = 0;
+	uint8_t event_voice = 0, event_voice_2 = 0;
 
-	b = (uint8_t)(voices_left >> 8);
+	count_left = (uint8_t)(voices_left >> 8);
 	z80_block(31, 5);
 	chip_channel = voice->chip_channel;
 	if (chip_channel >> 7 != 0u)
 	{
 		z80_block(79, 9);
-		count_as_channel = b;
-		t1 = count_as_channel;
+		count_as_channel = count_left;
+		event_voice = count_as_channel;
 		sound->fm_channel = count_as_channel;
 		pan_register = (count_as_channel & 3u) - 0x4Cu;
-		a = (sound->voice_modulation & 0x3Fu) | 0x40u;
-		b = a;
-		fm_modulation(t1, a);
+		sides_and_depth = (sound->voice_modulation & 0x3Fu) | 0x40u;
+		handed_back = sides_and_depth;
+		fm_modulation(event_voice, sides_and_depth);
 		z80_block(16, 2);
-		voices_left = ((uint32_t)b << 8) | pan_register;
+		voices_left = ((uint32_t)handed_back << 8) | pan_register;
 	}
 	else
 	{
-		t2 = chip_channel;
+		event_voice_2 = chip_channel;
 		lfo_register = 6u;
-		sampled_vibrato(t2, sound->voice_modulation | part->lfo_frequency);
+		sampled_vibrato(event_voice_2, sound->voice_modulation | part->lfo_frequency);
 		z80_block(16, 2);
-		voices_left = ((uint32_t)b << 8) | lfo_register;
+		voices_left = ((uint32_t)count_left << 8) | lfo_register;
 	}
 	*p_voices_left = voices_left;
 	*p_voice = voice;
@@ -1362,7 +1362,7 @@ void read_midi_byte_screen_1(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte)
 	*p_midi_byte = midi_byte;
 }
 
-/* Stops the MultiPCM voices flagged to stop (flags bit 0), first thing each main loop pass: the voice is
+/* Stops the sampled voices flagged to stop (flags bit 0), first thing each main loop pass: the voice is
    freed (flags and midi_channel 0) and keyed off; unless it was a drum note on a channel other than 15
    (which has no allocation order), pcm_voices_used goes down by one and the voices allocated after it
    move one down. */
@@ -1373,7 +1373,7 @@ void stop_flagged_voices(void)
 	struct voice *voice = NULL, *voice_field = NULL;
 	struct voice *pushed_voice = NULL;
 	uint8_t saved_flags = 0, saved_voices_left = 0;
-	uint8_t chip_channel = 0;
+	uint8_t event_voice = 0;
 
 	z80_block(27, 3);
 	voice_field = &sound->voices[0];
@@ -1389,9 +1389,9 @@ void stop_flagged_voices(void)
 			pushed_voice = voice_field;
 			saved_flags = voice_field->flags;
 			voice_field->flags = 0u;
-			chip_channel = voice_field->chip_channel;
+			event_voice = voice_field->chip_channel;
 			key_off_value = 0u;
-			sampled_note_off(chip_channel);
+			sampled_note_off(event_voice);
 			z80_block(79, 12);
 			midi_channel = voice_field->midi_channel;
 			voice_field->midi_channel = key_off_value;
@@ -1541,7 +1541,7 @@ uint16_t multiply_bytes(uint16_t factor, uint16_t value)
 }
 
 /* Puts next_voice back on the first voice and hands it back: the free voice search wraps after the 24
-   MultiPCM voices. */
+   sampled voices. */
 struct voice *reset_next_voice(void)
 {
 	struct voice *first_voice = NULL;
@@ -1651,10 +1651,9 @@ void skip_midi_data_screen_2(uint8_t first_byte)
 }
 
 /* As play_midi_message_screen_1 for screen 2's queue and parts: its voices get flags bit 3 (48), and it
-   only touches voices with that bit (screen 1's only those without); its notes play the samples from 100
-   on (MultiPCM register 2 bit 0) on the left (pan 90; FM B4 80); its channels' state is
-   screen_2_channel_controls and screen_2_pitch_bends; CC 10 sets screen_2_music_volume and CC 20 screen
-   2's sample bank (pcm_banks bits 3-5). */
+   only touches voices with that bit (screen 1's only those without); its notes play its own set of the
+   samples, on the left; its channels' state is screen_2_channel_controls and screen_2_pitch_bends; CC 10
+   sets screen_2_music_volume and CC 20 screen 2's sample bank (pcm_banks bits 3-5). */
 void play_midi_message_screen_2(uint8_t message_byte, struct midi_part *part)
 {
 	uint32_t carry = 0;
@@ -2524,7 +2523,7 @@ void cut_open_hi_hat_screen_2(uint8_t velocity_then_timeout, struct midi_part *p
    go on to it): its voice gets flags bit 3 (48), plays the samples from 100 on and pans left (90). */
 void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 {
-	uint8_t a = 0, channel = 0, chip_channel = 0, drum_timeout = 0, oldest_order = 0, order = 0, stored_note = 0, voice_channel = 0, voice_note = 0, voices_left = 0;
+	uint8_t channel = 0, chip_channel = 0, drum_timeout = 0, oldest_order = 0, order = 0, pitch_octave = 0, stored_note = 0, voice_channel = 0, voice_note = 0, voices_left = 0;
 	uint16_t pitch = 0, tune = 0, voice_size = 0;
 	const uint16_t *const *pitch_table_entry = NULL;
 	const uint16_t *pitch_entry = NULL;
@@ -2532,8 +2531,8 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 	struct voice *new_voice_field = NULL, *ordered_voice = NULL, *voice = NULL;
 	struct voice *pushed_voice = NULL, *pushed_oldest = NULL;
 	uint16_t bent_pitch = 0;
-	uint8_t t2 = 0;
-	uint16_t t1 = 0;
+	uint8_t event_sample = 0;
+	uint16_t event_pitch = 0;
 
 	drum_timeout = (uint8_t)velocity_then_timeout;
 	z80_block(33, 3);
@@ -2631,7 +2630,7 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 		pitch_entry = pitch_table_entry[0] + (int16_t)bent_pitch;
 		pitch = pitch_entry[0];
 		pitch = (pitch & 0xFFu) | ((uint32_t)(uint8_t)((voice_note & ~0xFu) + (pitch >> 8)) << 8);
-		a = sound->split_octave + (pitch >> 8);
+		pitch_octave = sound->split_octave + (pitch >> 8);
 	}
 	else
 	{
@@ -2657,13 +2656,13 @@ void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 			new_voice_field->allocation_order = 0xFFu;
 		}
 		z80_block(30, 3);
-		a = sound->drum_pitch;
+		pitch_octave = sound->drum_pitch;
 		pitch = 0u;
 	}
 	z80_block(24, 2);
-	t1 = ((uint32_t)a << 8) | (uint8_t)pitch;
-	t2 = sound->sample_or_patch;
-	sampled_note_on(chip_channel, 1u, t1, t2, sound->note_level, part->effective_volume);
+	event_pitch = ((uint32_t)pitch_octave << 8) | (uint8_t)pitch;
+	event_sample = sound->sample_or_patch;
+	sampled_note_on(chip_channel, 1u, event_pitch, event_sample, sound->note_level, part->effective_volume);
 }
 
 /* As release_note_screen_1 for screen 2's voices (flags bit 3) (play_midi_message_screen_2 goes on to
@@ -2826,32 +2825,32 @@ void retune_voice_screen_2(struct voice *voice)
 void set_voice_modulation_screen_2(struct voice *voice, struct midi_part *part, uint16_t *p_voices_left, struct voice **p_voice)
 {
 	uint16_t voices_left = (uint16_t)*p_voices_left;
-	uint8_t a = 0, b = 0, chip_channel = 0, count_as_channel = 0, lfo_register = 0, pan_register = 0;
-	uint8_t t1 = 0, t2 = 0;
+	uint8_t chip_channel = 0, count_as_channel = 0, count_left = 0, handed_back = 0, lfo_register = 0, pan_register = 0, sides_and_depth = 0;
+	uint8_t event_voice = 0, event_voice_2 = 0;
 
-	b = (uint8_t)(voices_left >> 8);
+	count_left = (uint8_t)(voices_left >> 8);
 	z80_block(31, 5);
 	chip_channel = voice->chip_channel;
 	if (chip_channel >> 7 != 0u)
 	{
 		z80_block(79, 9);
-		count_as_channel = b;
-		t1 = count_as_channel;
+		count_as_channel = count_left;
+		event_voice = count_as_channel;
 		sound->fm_channel = count_as_channel;
 		pan_register = (count_as_channel & 3u) - 0x4Cu;
-		a = (sound->voice_modulation & 0x3Fu) | 0x80u;
-		b = a;
-		fm_modulation(t1, a);
+		sides_and_depth = (sound->voice_modulation & 0x3Fu) | 0x80u;
+		handed_back = sides_and_depth;
+		fm_modulation(event_voice, sides_and_depth);
 		z80_block(16, 2);
-		voices_left = ((uint32_t)b << 8) | pan_register;
+		voices_left = ((uint32_t)handed_back << 8) | pan_register;
 	}
 	else
 	{
-		t2 = chip_channel;
+		event_voice_2 = chip_channel;
 		lfo_register = 6u;
-		sampled_vibrato(t2, sound->voice_modulation | part->lfo_frequency);
+		sampled_vibrato(event_voice_2, sound->voice_modulation | part->lfo_frequency);
 		z80_block(16, 2);
-		voices_left = ((uint32_t)b << 8) | lfo_register;
+		voices_left = ((uint32_t)count_left << 8) | lfo_register;
 	}
 	*p_voices_left = voices_left;
 	*p_voice = voice;

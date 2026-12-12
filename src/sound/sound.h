@@ -720,7 +720,7 @@ void sound_unproject(void);
 /* engine.c: the engine and tyre noise of each screen's car */
 void update_engine_screen_1(void);
 void update_engine_screen_2(void);
-void key_on_with_pan(uint8_t screen);
+void start_engine(uint8_t screen);
 void set_engine_pitch(uint16_t revs_and_loudness, uint8_t screen);
 void set_engine_sample(uint8_t screen, uint8_t sample);
 void engine_sweep_tick(void);
@@ -778,7 +778,7 @@ uint8_t fade_music_volume(struct sequence_player *player, struct screen_page *pa
 uint8_t fade_player_volume(struct sequence_player *player, struct screen_page *page, uint8_t write_index, struct midi_queue *queue);
 const uint8_t *next_sequence_byte(const uint8_t *position, struct sequence_player *player);
 
-/* voices.c: the YM3438's FM voices: starting a note, retuning, stopping, their volume and patches */
+/* voices.c: the FM voices: starting a note, retuning, stopping, their volume and patches */
 void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t *pitch_bends);
 void retune_fm_voice(struct voice *voice, uint8_t chip_channel);
 void stop_fm_voice(struct voice *voice);
