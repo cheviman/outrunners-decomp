@@ -3,7 +3,7 @@
  *    Description: the engine and tyre noise of each screen's car
  *    Version:     0.1.0
  *    Created:     13-10-2026
- *    Modified:    06-12-2026
+ *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the Z80 sound program decompiled into C by
@@ -339,7 +339,7 @@ void engine_sweep_tick(void)
    the noise is keyed off. */
 void update_tyre_noise_screen_1(void)
 {
-	uint8_t noise_request = 0, pan = 0, pcm_register = 0, tyre_noise_time = 0, value = 0;
+	uint8_t noise_request = 0, screen = 0, tyre_noise_time = 0;
 	struct screen_page *page = NULL;
 	const struct tyre_noise *noise = NULL;
 
@@ -357,14 +357,10 @@ void update_tyre_noise_screen_1(void)
 			z80_cycles(6);
 			return;
 		}
-		do
-		{
-			z80_block(27, 3);
-		} while (sound_device_read8(PCM_DATA) & 1u);
+		z80_block(27, 3);
 		z80_block(37, 4);
-		sound_device_write8(PCM_VOICE_SELECT, 0x1Bu);
-		pan = 0x70u;
-		start_tyre_noise(pan, page, noise);
+		screen = 0u;
+		start_tyre_noise(screen, page, noise);
 		return;
 	}
 	z80_block(42, 6);
@@ -385,22 +381,13 @@ void update_tyre_noise_screen_1(void)
 	z80_block(49, 6);
 	page->tyre_noise_sample = 0u;
 	page->tyre_noise_off = 0xFFu;
-	do
-	{
-		z80_block(27, 3);
-	} while (sound_device_read8(PCM_DATA) & 1u);
-	z80_block(51, 5);
-	sound_device_write8(PCM_VOICE_SELECT, 0x1Bu);
-	value = 0u;
-	pcm_register = 4u;
-	write_pcm_register(pcm_register, value);
-	z80_block(10, 1);
+	tyre_noise_stop(0u);
 }
 
 /* As update_tyre_noise_screen_1 for screen 2 on voice 25 (1C), pan 90. */
 void update_tyre_noise_screen_2(void)
 {
-	uint8_t noise_request = 0, pan = 0, pcm_register = 0, tyre_noise_time = 0, value = 0;
+	uint8_t noise_request = 0, screen = 0, tyre_noise_time = 0;
 	struct screen_page *page = NULL;
 	const struct tyre_noise *noise = NULL;
 
@@ -418,14 +405,10 @@ void update_tyre_noise_screen_2(void)
 			z80_cycles(6);
 			return;
 		}
-		do
-		{
-			z80_block(27, 3);
-		} while (sound_device_read8(PCM_DATA) & 1u);
+		z80_block(27, 3);
 		z80_block(37, 4);
-		sound_device_write8(PCM_VOICE_SELECT, 0x1Cu);
-		pan = 0x90u;
-		start_tyre_noise(pan, page, noise);
+		screen = 1u;
+		start_tyre_noise(screen, page, noise);
 		return;
 	}
 	z80_block(42, 6);
@@ -446,45 +429,21 @@ void update_tyre_noise_screen_2(void)
 	z80_block(49, 6);
 	page->tyre_noise_sample = 0u;
 	page->tyre_noise_off = 0xFFu;
-	do
-	{
-		z80_block(27, 3);
-	} while (sound_device_read8(PCM_DATA) & 1u);
-	z80_block(51, 5);
-	sound_device_write8(PCM_VOICE_SELECT, 0x1Cu);
-	value = 0u;
-	pcm_register = 4u;
-	write_pcm_register(pcm_register, value);
-	z80_block(10, 1);
+	tyre_noise_stop(1u);
 }
 
 /* Starts a tyre noise on the selected MultiPCM voice: the page's tyre_noise_off cleared, the noise's
    sample (register 1, also into tyre_noise_sample), level, pan, pitch (register 3) and key on. */
-void start_tyre_noise(uint8_t pan, struct screen_page *page, const struct tyre_noise *noise)
+void start_tyre_noise(uint8_t screen, struct screen_page *page, const struct tyre_noise *noise)
 {
-	uint8_t level = 0, pcm_register = 0, pitch = 0, sample = 0, value = 0;
+	uint8_t sample = 0;
+	uint8_t t1 = 0, level = 0;
 
 	z80_block(85, 9);
 	page->tyre_noise_off = 0u;
 	sample = noise->sample;
+	t1 = sample;
 	page->tyre_noise_sample = sample;
-	pcm_register = 1u;
-	write_pcm_register(pcm_register, sample);
-	z80_block(43, 4);
 	level = noise->level;
-	pcm_register = 5u;
-	write_pcm_register(pcm_register, level);
-	z80_block(28, 3);
-	value = (uint8_t)pan;
-	pcm_register = 0u;
-	write_pcm_register(pcm_register, value);
-	z80_block(43, 4);
-	pitch = noise->pitch;
-	pcm_register = 3u;
-	write_pcm_register(pcm_register, pitch);
-	z80_block(31, 3);
-	value = 0x80u;
-	pcm_register = 4u;
-	write_pcm_register(pcm_register, value);
-	z80_block(10, 1);
+	tyre_noise_start((uint8_t)screen, t1, noise->pitch, level);
 }

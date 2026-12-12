@@ -627,6 +627,8 @@ function.FRAME_COUNTER = "frame_ready"
 
 # the sound program's board (z80/emit.py): its banked window and its sound chip
 SOUND_HARDWARE = [(0xA000, 0xC000, "SAMPLE_BANK"), (0xC000, 0xE000, "MULTIPCM")]
+# step 8: the chips whose accesses go into the sound layer's events (sound_symbols.txt's event lines: z80/events.py)
+SOUND_EVENT_DEVICES = ("MULTIPCM",)
 SOUND_NOTES = {
     "variables": ["/* the sound program's variables, in the RAM it shares with the V70 (E000-FFFF) */"],
     "scoped": ["/* shared RAM as one family of functions uses it */"],

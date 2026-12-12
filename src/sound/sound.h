@@ -3,7 +3,7 @@
  *    Description: the sound program's ports, variables, tables, structures and functions
  *    Version:     0.1.0
  *    Created:     13-10-2026
- *    Modified:    06-12-2026
+ *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the Z80 sound program decompiled into C by
@@ -13,6 +13,7 @@
 #define ORUNNERS_SOUND_H
 
 #include "sound/support.h"
+#include "sound/layer.h"
 
 /* the board's I/O ports the program uses */
 #define FM_ADDRESS 0x80u
@@ -725,7 +726,7 @@ void set_engine_sample(uint8_t sample);
 void engine_sweep_tick(void);
 void update_tyre_noise_screen_1(void);
 void update_tyre_noise_screen_2(void);
-void start_tyre_noise(uint8_t pan, struct screen_page *page, const struct tyre_noise *noise);
+void start_tyre_noise(uint8_t screen, struct screen_page *page, const struct tyre_noise *noise);
 
 /* main.c: the sound program's frame: the reset, the timer interrupt, sound_init and the chips set up and written */
 void sound_reset(void);

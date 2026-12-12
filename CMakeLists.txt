@@ -137,7 +137,7 @@ list(FILTER ORUNNERS_DECOMPILED EXCLUDE REGEX "/sound/[^/]*\\.c$")    # (the sou
 # (runtime/src/sound_cpu.c). The decompiled game and the scaffold both play it
 file(GLOB ORUNNERS_SOUND_DECOMPILED CONFIGURE_DEPENDS ${ORUNNERS_DECOMPILED_DIR}/sound/*.c)
 if(ORUNNERS_SOUND_DECOMPILED)
-	add_library(orunners_sound STATIC runtime/src/sound_cpu.c ${ORUNNERS_SOUND_DECOMPILED})
+	add_library(orunners_sound STATIC runtime/src/sound_cpu.c runtime/src/sound_layer.c ${ORUNNERS_SOUND_DECOMPILED})
 	set_source_files_properties(${ORUNNERS_SOUND_DECOMPILED} PROPERTIES COMPILE_OPTIONS "${ORUNNERS_BYTE_ORDER_FLAGS}")
 	target_include_directories(orunners_sound PUBLIC runtime/include PRIVATE ${ORUNNERS_DECOMPILED_DIR}/sound)
 	target_link_libraries(orunners_sound PUBLIC s32runtime)

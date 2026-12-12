@@ -978,7 +978,7 @@ handback  load_fm_patch_part2  hl  patch_data  fm_patch_bytes
 param  key_on_with_pan           de  pan
 param  set_engine_pitch          de  revs_and_loudness
 param  set_engine_sample         a   sample
-param  start_tyre_noise          de  pan
+param  start_tyre_noise          de  screen
 param  start_tyre_noise          ix  page  screen_page
 param  start_tyre_noise          iy  noise  tyre_noise
 param  playlist_command          a   playlist_byte
@@ -1479,3 +1479,15 @@ elements engine_pitch_values u16         # engine_pitches (38F3): by revs 00-FF,
 local  set_engine_pitch              376D  a  revs                                        # the revs (D), engine_pitches' entry
 local  apply_fm_music_volume         147F  a  patch_number                                # the instrument's byte 1 (7F: past the 32 patches)
 local  apply_fm_channel_volume       14CD  a  patch_number                                # the instrument's byte 1
+
+# The runs of code that write the chips, as the events of the sound layer (step 8: tools/core/z80/events.py;
+# runtime/include/sound/layer.h has the events, runtime/src/sound_layer.c writes the registers)
+event_writer write_pcm_register write_fm write_fm_part2 write_fm_channel
+# the tyre noises: the screen in E, where the program had the chip's pan for it (70 left, 90 right)
+event_quiet 3E25-3E31    # screen 1's voice (1B) selected: tyre_noise_start does
+event_value 3E31 e 0
+event_quiet 3E75-3E81    # screen 2's (1C)
+event_value 3E81 e 1
+event 3E92-3EB3 tyre_noise_start screen=e@3E86 sample=a@3E8C pitch=a@3EA5 attenuation=a@3E97
+event 3EBC-3ED0 tyre_noise_stop screen=0
+event 3ED9-3EED tyre_noise_stop screen=1
