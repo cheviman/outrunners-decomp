@@ -22,7 +22,7 @@
 
 #define SAMPLE_PERIOD 448u          /* board cycles a sample of the sound takes */
 #define VOLUME        0.35
-#define SETTING_VOICES 28
+#define SAMPLED_VOICES 24u         /* the sampler's voices in layer_voices, the first ones: the synthesizer's follow */
 #define SCREENS       2
 
 /* By screen: the voice each thing plays on, and the side its speakers are */
@@ -163,7 +163,7 @@ void sound_layer_silence(void)
 	EVENT();
 	begin();
 	choose_sets(0x1A);
-	for (int index = 0; index < SETTING_VOICES; index++)
+	for (unsigned index = 0; index < SAMPLED_VOICES; index++)
 	{
 		const uint8_t voice = layer_voices[index];
 
