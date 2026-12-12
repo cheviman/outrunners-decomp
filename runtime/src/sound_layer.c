@@ -15,6 +15,9 @@
 #include "sound/support.h"
 #include "sound.h"    /* (multiply_bytes: the program's, for its time) */
 
+#include <stdio.h>
+#include <stdlib.h>
+
 /* The MultiPCM on the Z80's bus */
 #define PCM_STATUS_AND_DATA 0xC000u
 #define PCM_VOICE 0xC001u
@@ -60,6 +63,44 @@ static const uint8_t engine_voices[2] = { 0x1D, 0x1E };
 static const uint8_t tyre_voices[2] = { 0x1B, 0x1C };
 static const uint8_t pans[2] = { 0x70, 0x90 };
 
+/* The events log: with ORUNNERS_SOUND_EVENTS=FILE in the environment, a line for each event: the tick it is in (0
+   before the first), the board's cycles since that tick, the frame, the event's name and its arguments. It is what a
+   port's own layer gets, in its order */
+static struct
+{
+	FILE *file;
+	bool opened;
+	unsigned long tick;
+	uint64_t tick_time;
+} events_log;
+
+static void log_event(const char *name, const unsigned *values, size_t count)
+{
+	if (!events_log.opened)
+	{
+		const char *path = getenv("ORUNNERS_SOUND_EVENTS");
+
+		events_log.opened = true;
+		if (path && !(events_log.file = fopen(path, "w")))
+		{
+			fprintf(stderr, "Cannot write the sound's events to %s\n", path);
+			exit(3);
+		}
+	}
+	if (!events_log.file)
+		return;
+	fprintf(events_log.file, "%lu %llu %llu %s", events_log.tick,
+	        (unsigned long long)(s32_board.sound_cycles - events_log.tick_time), (unsigned long long)s32_board.frame,
+	        name);
+	for (size_t index = 1; index < count; index++)
+		fprintf(events_log.file, " %X", values[index]);
+	fputc('\n', events_log.file);
+}
+
+/* An event's line, its arguments' list first (the 0 before them: an event may have none) */
+#define EVENT(...) log_event(__func__, (const unsigned[]){ 0, __VA_ARGS__ }, \
+                             sizeof((const unsigned[]){ 0, __VA_ARGS__ }) / sizeof(unsigned))
+
 /* The program's wait for the chip, which is never busy: its time */
 static void pcm_wait(void)
 {
@@ -93,6 +134,7 @@ void sampled_note_on(uint8_t voice, uint8_t screen, uint16_t pitch, uint8_t samp
 {
 	uint8_t attenuation;
 
+	EVENT(voice, screen, pitch, sample, level, volume);
 	pcm_voice(voice);
 	pcm_write(PITCH_HIGH, (uint8_t)(pitch >> 8));
 	if (screen)
@@ -114,6 +156,7 @@ void sampled_note_on(uint8_t voice, uint8_t screen, uint16_t pitch, uint8_t samp
 
 void sampled_retune(uint8_t voice, uint16_t pitch)
 {
+	EVENT(voice, pitch);
 	pcm_voice(voice);
 	pcm_write(PITCH_HIGH, (uint8_t)(pitch >> 8));
 	z80_block(21, 3);
@@ -124,6 +167,7 @@ void sampled_level(uint8_t voice, uint8_t level, uint8_t volume)
 {
 	uint8_t attenuation;
 
+	EVENT(voice, level, volume);
 	pcm_wait();
 	z80_block(81, 8);
 	pcm_voice(voice);
@@ -134,6 +178,7 @@ void sampled_level(uint8_t voice, uint8_t level, uint8_t volume)
 
 void sampled_vibrato(uint8_t voice, uint8_t speed_and_depth)
 {
+	EVENT(voice, speed_and_depth);
 	pcm_wait();
 	z80_block(73, 7);
 	pcm_voice(voice);
@@ -142,6 +187,7 @@ void sampled_vibrato(uint8_t voice, uint8_t speed_and_depth)
 
 void sampled_note_off(uint8_t voice)
 {
+	EVENT(voice);
 	pcm_wait();
 	z80_block(54, 6);
 	pcm_voice(voice);
@@ -207,6 +253,7 @@ void fm_note_on(uint8_t voice, uint16_t pitch, uint8_t patch, uint8_t attenuatio
 {
 	const uint8_t *values = fm_patches[patch];
 
+	EVENT(voice, pitch, patch, attenuation, sides_and_depth);
 	fm_pitch(voice, pitch, 65);
 	if (!(voice & PART_2))
 		z80_block(10, 1);
@@ -236,11 +283,13 @@ void fm_note_on(uint8_t voice, uint16_t pitch, uint8_t patch, uint8_t attenuatio
 
 void fm_retune(uint8_t voice, uint16_t pitch)
 {
+	EVENT(voice, pitch);
 	fm_pitch(voice, pitch, 58);
 }
 
 void fm_level(uint8_t voice, uint8_t patch, uint8_t attenuation)
 {
+	EVENT(voice, patch, attenuation);
 	z80_block(88, 11);
 	z80_block(38, 4);
 	fm_levels(voice, fm_patches[patch] + FM_PATCH_REGISTERS, attenuation, 0);
@@ -248,17 +297,20 @@ void fm_level(uint8_t voice, uint8_t patch, uint8_t attenuation)
 
 void fm_modulation(uint8_t voice, uint8_t sides_and_depth)
 {
+	EVENT(voice, sides_and_depth);
 	fm_write_by_voice(voice, FM_SIDES_AND_DEPTH + (voice & CHANNEL), sides_and_depth);
 }
 
 void fm_note_off(uint8_t voice)
 {
+	EVENT(voice);
 	fm_write(0, FM_KEY, voice);
 }
 
 /* The board's interrupt controller: the timer's line on the Z80's interrupt, with nothing pending */
 void sound_layer_open(void)
 {
+	EVENT();
 	port_out(IRQ_VECTOR0_INPUT, 0);
 	port_out(IRQ_VECTOR1_INPUT, 1);
 	port_out(IRQ_VECTOR2_INPUT, 2);
@@ -323,6 +375,7 @@ static void fm_silence(void)
 
 void sound_layer_silence(void)
 {
+	EVENT();
 	z80_block(17, 1);
 	pcm_silence();
 	z80_block(17, 1);
@@ -331,11 +384,14 @@ void sound_layer_silence(void)
 
 void sound_tick_start(void)
 {
+	EVENT();
 	fm_write(0, FM_TIMERS, TIMER_A_ON);
 }
 
 void sound_tick_taken(void)
 {
+	events_log.tick++;
+	events_log.tick_time = s32_board.sound_cycles;
 	port_out(IRQ_ACKNOWLEDGE, 0);
 	port_out(FM_ADDRESS, FM_TIMERS);
 	port_out(FM_DATA, TIMER_A_ON);
@@ -343,11 +399,13 @@ void sound_tick_taken(void)
 
 void sample_sets(uint8_t by_screen)
 {
+	EVENT(by_screen);
 	port_out(PCM_BANKS, by_screen);
 }
 
 void engine_start(uint8_t screen)
 {
+	EVENT(screen);
 	pcm_voice(engine_voices[screen & 1u]);
 	pcm_write(PAN, pans[screen & 1u]);
 	z80_block(31, 3);
@@ -357,6 +415,7 @@ void engine_start(uint8_t screen)
 
 void engine_sample(uint8_t screen, uint8_t sample)
 {
+	EVENT(screen, sample);
 	pcm_voice(engine_voices[screen & 1u]);
 	pcm_write(PITCH_LOW, 0);
 	z80_block(28, 3);
@@ -366,6 +425,7 @@ void engine_sample(uint8_t screen, uint8_t sample)
 
 void engine_pitch(uint8_t screen, uint16_t pitch, uint8_t attenuation)
 {
+	EVENT(screen, pitch, attenuation);
 	pcm_voice(engine_voices[screen & 1u]);
 	pcm_write(PITCH_LOW, (uint8_t)(pitch & 0xFCu));
 	z80_block(28, 3);
@@ -381,12 +441,14 @@ void engine_pitch(uint8_t screen, uint16_t pitch, uint8_t attenuation)
 
 void engine_attenuation(uint8_t screen, uint8_t attenuation)
 {
+	EVENT(screen, attenuation);
 	pcm_voice(engine_voices[screen & 1u]);
 	pcm_write(LEVEL, attenuation);
 }
 
 void engine_stop(uint8_t screen)
 {
+	EVENT(screen);
 	pcm_voice(engine_voices[screen & 1u]);
 	pcm_write(KEY, KEY_OFF);
 	z80_block(31, 4);
@@ -394,6 +456,7 @@ void engine_stop(uint8_t screen)
 
 void tyre_noise_start(uint8_t screen, uint8_t sample, uint8_t pitch, uint8_t attenuation)
 {
+	EVENT(screen, sample, pitch, attenuation);
 	pcm_voice(tyre_voices[screen & 1u]);
 	pcm_write(SAMPLE, sample);
 	z80_block(43, 4);
@@ -409,6 +472,7 @@ void tyre_noise_start(uint8_t screen, uint8_t sample, uint8_t pitch, uint8_t att
 
 void tyre_noise_stop(uint8_t screen)
 {
+	EVENT(screen);
 	pcm_wait();
 	z80_block(51, 5);
 	pcm_voice(tyre_voices[screen & 1u]);
