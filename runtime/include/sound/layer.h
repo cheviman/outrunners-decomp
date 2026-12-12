@@ -19,7 +19,7 @@
 #include <stdint.h>
 
 /* The layer opened as the program starts, then everything silent. From sound_tick_start on, the layer calls the program's
-   tick (sound_irq) at its fixed rate, and sound_tick_taken is the tick's word that it runs */
+   tick (sound_tick) at its fixed rate, and sound_tick_taken is the tick's word that it runs */
 void sound_layer_open(void);
 void sound_layer_silence(void);
 void sound_tick_start(void);

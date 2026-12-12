@@ -22,7 +22,7 @@
  *    Levels are logarithmic until the last step: an envelope or a sine is an attenuation, attenuations
  *    add, and one ROM turns the sum into a linear volume.
  */
-#include "s32/ym3438.h"
+#include "ym3438.h"
 
 #include <string.h>
 

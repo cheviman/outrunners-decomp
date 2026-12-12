@@ -71,11 +71,7 @@ extern "C" {
 #define S32_EEPROM_WORDS     64
 #define S32_ANALOG_INPUTS    8            /* MAME's ANALOG1-8 */
 
-/* The sound board: a Z80 and a YM3438 on 32 MHz / 4, a MultiPCM on 40 MHz / 4 */
-#define S32_SOUND_CLOCK      8000000u
-#define S32_MULTIPCM_CLOCK   10000000u
 #define S32_SOUND_ROM_SIZE   0x80000      /* the Z80 program: 0x0000-0x9FFF, then 8 KB pages at 0xA000 */
-#define S32_PCM_ROM_SIZE     0x400000     /* the MultiPCM's samples */
 
 /* Work RAM left out of state comparisons: the V70's stacks, which a decompiled program does not have.
    Boot starts the first task's at 0x21F400; the second task's goes down from 0x21F800 and its interrupt
@@ -103,22 +99,6 @@ enum
 	S32_IRQ_TIMER0,
 	S32_IRQ_TIMER1
 };
-
-/* Sound interrupt controller inputs */
-enum
-{
-	S32_SOUND_IRQ_FM,           /* the YM3438's timers */
-	S32_SOUND_IRQ_V60           /* the V70 writes the interrupt controller's 0x0C-0x0F */
-};
-
-/* The sound chips as the Z80 reaches them: the reference plugs in MAME's, the game its own */
-typedef struct s32_sound_chips
-{
-	uint8_t (*fm_read)(int offset);                         /* YM3438, offsets 0-3 */
-	void (*fm_write)(int offset, uint8_t data);
-	uint8_t (*pcm_read)(int offset);                        /* MultiPCM, offsets 0-0x1FFF of 0xC000 */
-	void (*pcm_write)(int offset, uint8_t data);
-} s32_sound_chips;
 
 /* Controls, active low like the board: a cleared bit is a pressed button. [0] is the first I/O chip,
    [1] the second (MAME's _A and _B ports). OutRunners: port A bits 0-1 shift up and down, port B bits
@@ -211,17 +191,9 @@ typedef struct s32_machine
 	int (*sound_offset_of)(const void *pointer, uint32_t *offset);    /* back from sound_at's: the offset in the
 	                                                   chip a pointer into its data stands for, 0 where it is in
 	                                                   none (assets_sound_offset) */
-	const uint8_t *pcm_rom;                        /* 4 MB, owned by the caller; set after s32_init */
-	uint8_t (*pcm_at)(uint32_t place);              /* without pcm_rom: a byte of the 4 MB at a place (the
-	                                                   game's samples: assets_pcm_byte) */
-	uint8_t sound_bank;                             /* the 8 KB page of the sound ROM at Z80 0xA000 */
-	uint8_t pcm_bank;                               /* the MultiPCM's banks: bits 0-2 its 0x100000-0x17FFFF,
-	                                                   bits 3-5 its 0x180000-0x1FFFFF, 512 KB pages */
-	uint8_t sound_irq_control[4];                   /* the input of vectors 0-2, and the mask */
-	uint8_t sound_irq_input;                        /* pending, by vector */
-	uint8_t sound_spare;                            /* the byte at Z80 port 0xF1 */
-	uint64_t sound_cycles;                          /* when the Z80's reads and writes happen (board cycles) */
-	s32_sound_chips chips;
+	const struct sampler_sample *(*sample_at)(unsigned number, unsigned set);    /* a sample by its number in a set
+	                                                   (the game's: assets_sample) */
+	uint64_t sound_cycles;                          /* when the sound program's events happen (board cycles) */
 
 	uint32_t random_state;
 	uint32_t sound_requests;                        /* V70 -> Z80 interrupt requests */
@@ -238,7 +210,7 @@ typedef struct s32_machine
 	                                                   and draw the list (with the controls just latched) */
 	void (*time_passes)(uint64_t until);            /* the board's time is about to move on to 'until': the
 	                                                   sound board runs up to then */
-	void (*sound_irq_changed)(bool asserted, uint8_t vector);   /* interrupt line to the Z80 */
+	void (*sound_requested)(void);                  /* the game calls the sound program through the interrupts */
 	void (*sound_reset_changed)(bool held);         /* the first I/O chip's CNT2 output holds the Z80 in reset */
 	void (*log)(const char *message);
 } s32_machine;
@@ -268,19 +240,6 @@ void s32_sprite_update(void);   /* MAME runs it 50 us after the end of VBLANK */
 
 /* Whether a screen is on: the CNT1 output of its I/O chip */
 bool s32_display_enabled(int screen);
-
-/* The Z80's side of the sound board (sound.c): its memory (the program, the banked page of the sound
-   ROM, the MultiPCM and the shared RAM) and its I/O ports (the YM3438, the banks, the interrupt
-   controller) */
-uint8_t s32_z80_read(uint16_t address);
-void s32_z80_write(uint16_t address, uint8_t data);
-uint8_t s32_z80_in(uint8_t port);
-void s32_z80_out(uint8_t port, uint8_t data);
-void s32_sound_signal_irq(int input);
-void s32_sound_clear_irq(int input);
-
-/* A byte of the MultiPCM's address space (22 bits) through the banks: the chip's sample memory */
-uint8_t s32_pcm_sample_read(uint32_t address);
 
 /* Board time when a frame starts (VBLANK ends) and when one of its lines starts */
 uint64_t s32_frame_start(uint64_t frame);

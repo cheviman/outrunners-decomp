@@ -8,7 +8,7 @@
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
- *    Plugs runtime/src/ym3438.c and multipcm.c into the Z80's side of the board (s32_board.chips). The
+ *    Plugs ym3438.c and multipcm.c into the Z80's side of the board (sound_bus.chips). The
  *    chips keep no time: before every write they make the samples that start before it, at the time the
  *    Z80's block makes its accesses (s32_board.sound_cycles, sound_cpu.c), and the timers they ask for run
  *    out where sound_cpu.c says (sound_chips_timers_due). Sample n of the YM3438 starts at n x 360 board
@@ -16,10 +16,12 @@
  *    tools/core/system32/reference/sound/s32sound.cpp does the same with ymfm's YM3438 and MAME's MultiPCM: the frame's
  *    hashes compare. OutRunners uses the YM3438 for its timers only: it plays no note.
  */
-#include "sound/chips.h"
+#include "bus.h"
+#include "chips.h"
+#include "sound/output.h"
 
-#include "s32/multipcm.h"
-#include "s32/ym3438.h"
+#include "multipcm.h"
+#include "ym3438.h"
 #include "s32/byte_order.h"
 
 #include <stdlib.h>
@@ -28,8 +30,6 @@
 #define FM_PERIOD           (144ull * S32_CPU_CLOCK / S32_SOUND_CLOCK)     /* board cycles a YM3438 sample takes */
 #define PCM_PERIOD          (224ull * S32_CPU_CLOCK / S32_MULTIPCM_CLOCK)  /* ... and a MultiPCM one */
 #define NO_TIMER            UINT64_MAX
-#define STACK_START         0xFD00u                                     /* the Z80's stack, FD00-FDFF: not in the hash */
-#define STACK_END           0xFE00u
 
 /* The samples a chip has made and the frame has not taken yet: its two outputs, from sample 'first' on */
 typedef struct sample_buffer
@@ -194,15 +194,6 @@ void sound_chips_pcm_banks_changing(void)
 
 /* ---- frames ---- */
 
-static uint64_t hash_bytes(const void *data, size_t size, uint64_t hash)
-{
-	const uint8_t *bytes = (const uint8_t *)data;
-
-	for (size_t index = 0; index < size; index++)
-		hash = (hash ^ bytes[index]) * 0x100000001b3ull;
-	return hash;
-}
-
 /* 32-bit samples hashed by their bytes low first, as the PC holds them, on a processor of either order */
 static uint64_t hash_samples(const int32_t *samples, size_t count, uint64_t hash)
 {
@@ -272,7 +263,9 @@ static void mix(void)
 	sound.mix_frames = frames;
 }
 
-void sound_chips_end_frame(uint64_t time)
+static bool fixed_rate;
+
+void sound_end_frame(uint64_t time)
 {
 	uint64_t hash = 0xcbf29ce484222325ull;
 
@@ -280,43 +273,38 @@ void sound_chips_end_frame(uint64_t time)
 	pcm_catch_up(time);
 	hash = take(&sound.fm_buffer, (time + FM_PERIOD - 1) / FM_PERIOD, hash, 0);
 	sound.frame_hash = take(&sound.pcm_buffer, (time + PCM_PERIOD - 1) / PCM_PERIOD, hash, 1);
+	if (fixed_rate)
+	{
+		/* what the game's own sampler makes (runtime/src/sound_layer.c): the MultiPCM's alone, left first */
+		sound.frame_hash = 0xcbf29ce484222325ull;
+		for (size_t index = 0; index < sound.frame_counts[1]; index += 2)
+		{
+			const int32_t sides[2] = { sound.frame[1][index + 1], sound.frame[1][index] };
+
+			sound.frame_hash = hash_samples(sides, 2, sound.frame_hash);
+		}
+	}
 	mix();
 }
 
-uint64_t sound_chips_frame_hash(void)
+uint64_t sound_frame_hash(void)
 {
 	return sound.frame_hash;
 }
 
-uint64_t sound_board_state_hash(void)
-{
-	const uint8_t *ram = s32_order_v70(s32_board.shared_ram);    /* (as the Z80 holds it: s32/byte_order.h) */
-	uint64_t hash = 0xcbf29ce484222325ull;
-
-	hash = hash_bytes(ram, STACK_START - 0xE000u, hash);
-	return hash_bytes(ram + (STACK_END - 0xE000u), 0x10000u - STACK_END, hash);
-}
-
-const int32_t *sound_chips_frame_samples(int chip, size_t *count)
-{
-	if (count)
-		*count = sound.frame_counts[chip & 1] / 2;
-	return sound.frame[chip & 1];
-}
-
-const int16_t *sound_chips_frame_mix(size_t *frames)
+const int16_t *sound_frame_mix(size_t *frames)
 {
 	if (frames)
 		*frames = sound.mix_frames;
 	return sound.mix;
 }
 
-uint32_t sound_chips_mix_rate(void)
+uint32_t sound_mix_rate(void)
 {
 	return S32_SOUND_CLOCK / 144;
 }
 
-void sound_chips_attach(void)
+static void chips_attach(void)
 {
 	memset(&sound.fm, 0, sizeof(sound.fm));
 	sound.deadline[0] = sound.deadline[1] = NO_TIMER;
@@ -330,8 +318,17 @@ void sound_chips_attach(void)
 	multipcm_reset(&sound.pcm);
 	sound.fm_samples = sound.pcm_samples = 0;
 	sound.fm_buffer.first = sound.pcm_buffer.first = 0;
-	s32_board.chips.fm_read = fm_read;
-	s32_board.chips.fm_write = fm_write;
-	s32_board.chips.pcm_read = pcm_read;
-	s32_board.chips.pcm_write = pcm_write;
+	sound_bus.chips.fm_read = fm_read;
+	sound_bus.chips.fm_write = fm_write;
+	sound_bus.chips.pcm_read = pcm_read;
+	sound_bus.chips.pcm_write = pcm_write;
+}
+
+void sound_attach(void)
+{
+	const char *rate = getenv("ORUNNERS_SOUND_RATE");
+
+	fixed_rate = rate && strcmp(rate, "fixed") == 0;
+	chips_attach();
+	sound_cpu_attach(fixed_rate);
 }

@@ -15,70 +15,37 @@
    sound layer opened, sound_init, then interrupts on. */
 void sound_reset(void)
 {
-	z80_block(14, 2);
-	interrupts_off();
-	z80_block(201, 23);
 	fill_block(sound, 0u, 0x1E00u);
 	sound_host->drum_timeout_cursor = NULL;
 	sound_host->engine_sweep_position = NULL;
 	sound_host->next_voice = NULL;
 	for (size_t n = 0; n < sizeof sound_host->sequence_players / sizeof sound_host->sequence_players[0]; n++)
 		sound_host->sequence_players[n] = (struct sequence_player_host){0};
-	sound_layer_open();
 	sound_init();
-	z80_block(4, 1);
-	interrupts_on_after_block();
 }
 
 /* The program's tick, which the sound layer calls at a fixed rate (the board's, on the YM3438's timer
    A): sequence_tick, drum_timeout_tick and engine_sweep_tick. */
-void sound_irq(void)
+void sound_tick(void)
 {
-	z80_block(121, 16);
-	interrupts_off();
-	sound_tick_taken();
 	sequence_tick();
-	z80_block(17, 1);
 	drum_timeout_tick();
-	z80_block(17, 1);
 	engine_sweep_tick();
-	z80_block(54, 9);
-	interrupts_on();
 }
 
 /* One pass of the main loop: waits, interrupts off, while sound_cpu_hold is set; then
    stop_flagged_voices, one message of each screen's MIDI queue (handle_midi_message_screen_1 and
    _screen_2), both engines, both tyre noises and poll_sound_commands. */
-void sound_main_loop(void)
+void sound_pass(void)
 {
-	z80_block(27, 3);
-	if (sound->sound_cpu_hold != 0u)
-	{
-		do
-		{
-			z80_block(31, 4);
-			interrupts_off();
-		} while (sound->sound_cpu_hold != 0u);
-		z80_block(4, 1);
-		interrupts_on_after_block();
-	}
-	z80_block(17, 1);
 	stop_flagged_voices();
-	z80_block(17, 1);
 	handle_midi_message_screen_1();
-	z80_block(17, 1);
 	handle_midi_message_screen_2();
-	z80_block(17, 1);
 	update_engine_screen_1();
-	z80_block(17, 1);
 	update_engine_screen_2();
-	z80_block(17, 1);
 	update_tyre_noise_screen_1();
-	z80_block(17, 1);
 	update_tyre_noise_screen_2();
-	z80_block(17, 1);
 	poll_sound_commands();
-	z80_block(10, 1);
 }
 
 /* The drum notes' time-out, on every timer tick: drum_timeout_wait counts 140 ticks, then a pass
@@ -92,56 +59,37 @@ void drum_timeout_tick(void)
 	struct voice *cursor = NULL;
 	uint8_t wait_ticks = 0, voices_left = 0, drum_timeout = 0;
 
-	z80_block(31, 4);
 	if ((sound->drum_timeout_pass & 1u) == 0u)
 	{
-		z80_block(26, 3);
 		wait_ticks = sound->drum_timeout_wait;
 		sound->drum_timeout_wait = wait_ticks - 1u;
 		if (wait_ticks != 1u)
-		{
-			z80_cycles(6);
 			return;
-		}
-		z80_block(101, 10);
 		sound->drum_timeout_wait = 0x8Cu;
 		sound_host->drum_timeout_cursor = &sound->voices[0];
 		sound->drum_timeout_voices_left = 0x19u;
 		sound->drum_timeout_pass |= 1u;
 		return;
 	}
-	z80_block(31, 3);
 	voices_left = sound->drum_timeout_voices_left;
 	sound->drum_timeout_voices_left = voices_left - 1u;
 	if (voices_left == 1u)
 	{
-		z80_block(35, 4);
 		sound->drum_timeout_pass &= ~1u;
 		return;
 	}
-	z80_block(37, 3);
 	cursor = sound_host->drum_timeout_cursor;
 	drum_timeout = cursor->drum_timeout;
 	cursor->drum_timeout = drum_timeout - 1u;
 	if (drum_timeout != 1u)
 	{
-		z80_block(47, 4);
 		sound_host->drum_timeout_cursor = cursor + 1;
 		return;
 	}
-	z80_block(49, 6);
 	voice_flags = cursor->flags;
 	saved_flags = voice_flags;
-	if ((voice_flags & 0x81u) == 0u)
-	{
-		z80_block(28, 4);
-		if ((saved_flags & 0x70u) >= 0x50u)
-		{
-			z80_block(15, 2);
-			cursor->flags |= 1u;
-		}
-	}
-	z80_block(47, 4);
+	if ((voice_flags & 0x81u) == 0u && (saved_flags & 0x70u) >= 0x50u)
+		cursor->flags |= 1u;
 	sound_host->drum_timeout_cursor = cursor + 1;
 }
 
@@ -149,11 +97,10 @@ void drum_timeout_tick(void)
    (screen_1_midi_write 0, screen_1_midi_read and screen_2_midi_read FF), next_voice the first voice,
    screen_1_tick_countdown 1, drum_timeout_wait 140 ticks, both music volumes FF; the voices' chip
    channels (init_voice_channels) and both screens' parts (init_parts); last, the tick started
-   (sound_irq). */
+   (sound_tick). */
 void sound_init(void)
 {
 	sound_layer_silence();
-	z80_block(172, 15);
 	sound->screen_pages[0].midi_write = 0u;
 	sound->screen_1_midi_read = 0xFFu;
 	sound->screen_2_midi_read = 0xFFu;
@@ -164,11 +111,7 @@ void sound_init(void)
 	sound->screen_1_music_volume = 0xFFu;
 	sound->screen_2_music_volume = 0xFFu;
 	init_voice_channels();
-	z80_block(17, 1);
 	init_parts();
-	z80_block(31, 3);
-	sound_tick_start();
-	z80_block(10, 1);
 }
 
 /* Gives the 30 voices their chip_channel from voice_chip_channels: voices 0-23 the sampled ones (00-06,
@@ -180,23 +123,17 @@ void init_voice_channels(void)
 	const uint8_t *code_entry = NULL;
 	uint8_t saved_voices_left = 0;
 
-	z80_block(27, 3);
 	voice = &sound->voices[0];
 	code_entry = voice_chip_channels;
 	voices_left = 0x1Eu;
-	for (;;)
+	do
 	{
-		z80_block(70, 8);
 		saved_voices_left = voices_left;
 		voice->chip_channel = code_entry[0];
 		code_entry++;
 		voice++;
 		voices_left = saved_voices_left - 1u;
-		if (voices_left == 0u)
-			break;
-		z80_cycles(5);
-	}
-	z80_block(10, 1);
+	} while (voices_left != 0u);
 }
 
 /* Sets both screens' 13 parts from sound set 0 (part_templates[0]): its 8 music parts and, after its
@@ -212,10 +149,7 @@ void init_parts(void)
 	const uint8_t *sound_set = NULL;
 	const uint8_t *pushed_sound_set = NULL;
 
-	z80_block(34, 3);
-	z80_block(88, 11);
 	sound_set = part_templates[0];
-	z80_block(178, 21);
 	pushed_sound_set = sound_set;
 	move_from_rom(&sound->midi_parts[0], sound_set, 0x50u);
 	move_from_rom(&sound->midi_parts[8], sound_set + 0x51u, 0x32u);
@@ -224,48 +158,19 @@ void init_parts(void)
 	move_from_rom(&sound->midi_parts[21], sound_set + 0x51u, 0x32u);
 	part = &sound->midi_parts[0];
 	parts_left = 0x1A00u;
-	for (;;)
+	do
 	{
-		z80_block(56, 6);
 		volume_product = (uint32_t)part->volume << 8;
 		volume_scale = 0xFFu;
 		if ((part->flags & 1u) == 0u)
-		{
-			z80_block(13, 1);
 			volume_scale = sound->screen_1_music_volume;
-		}
-		z80_block(21, 2);
 		factor = volume_scale;
 		volume_product = multiply_bytes(factor, volume_product);
-		z80_block(18, 3);
 		rounded_volume = (uint8_t)(volume_product >> 8);
 		if (rounded_volume != 0u)
-		{
-			z80_block(4, 1);
 			rounded_volume++;
-		}
-		z80_block(52, 6);
 		part->effective_volume = rounded_volume;
 		part++;
 		parts_left = (uint32_t)(uint8_t)((parts_left >> 8) - 1u) << 8;
-		if (parts_left >> 8 == 0u)
-			break;
-		z80_cycles(5);
-	}
-	z80_block(10, 1);
-}
-
-/* Hands back the 16-bit entry 'entry' of the table of words at 'table'. Every call reads a table of the
-   sound program's by its name, and the C writes the read in the caller (songs[song],
-   instruments[program]...: SOUND_TABLE_READERS): nothing calls this one. So it reads the table through
-   the Z80's bus by its address, as the original does (the sound program's one read of the bus). */
-uint16_t read_table_word(uint16_t table, uint8_t entry)
-{
-	uint16_t offset = 0;
-
-	z80_block(88, 11);
-	offset = entry;
-	table = table + offset + offset;
-	table = z80_read16(table);
-	return table;
+	} while (parts_left >> 8 != 0u);
 }

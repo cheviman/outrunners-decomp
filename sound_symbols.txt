@@ -29,9 +29,9 @@
 
 # Functions and labels
 0000  func  sound_reset          # DI; JP 0100 (name kept: runtime/src/sound_cpu.c calls it)
-0038  func  sound_irq            # IM 1: the YM3438's timer; acknowledges the inputs (C1 = 0), rearms timer A (27 = 15) (name kept: sound_cpu.c calls it)
+0038  func  sound_tick            # IM 1: the YM3438's timer; acknowledges the inputs (C1 = 0), rearms timer A (27 = 15) (name kept: sound_cpu.c calls it)
 0100  code  sound_main           # IM 1, SP = FDFF, clears E000-FDFF, maps the interrupt inputs (D0-D2), sound_init, EI, then the loop
-012D  loop  sound_main_loop      # waits while FFFF is not 0, then the main loop's calls (name kept: sound_cpu.c calls it)
+012D  loop  sound_pass      # waits while FFFF is not 0, then the main loop's calls (name kept: sound_cpu.c calls it)
 
 # ======== the sound program's names (naming batch S) ========
 #
@@ -53,7 +53,7 @@
 comment drum_timeout_tick The drum notes' time-out, on every timer tick: drum_timeout_wait counts 140 ticks, then a pass (drum_timeout_pass bit 0) visits the 24 sampled voices, one a tick (drum_timeout_cursor, drum_timeout_voices_left): each one's drum_timeout goes down by one, and a sounding drum note (flags bits 6 and 4) whose count runs out, and that is not being stopped already, gets the stop flag (flags bit 0) for stop_flagged_voices. Instrument notes are counted down too, but never stopped by it.
 
 01B4  func  sound_init
-comment sound_init Sets the sound up at reset: the sound layer silent; both screens' MIDI queues empty (screen_1_midi_write 0, screen_1_midi_read and screen_2_midi_read FF), next_voice the first voice, screen_1_tick_countdown 1, drum_timeout_wait 140 ticks, both music volumes FF; the voices' chip channels (init_voice_channels) and both screens' parts (init_parts); last, the tick started (sound_irq).
+comment sound_init Sets the sound up at reset: the sound layer silent; both screens' MIDI queues empty (screen_1_midi_write 0, screen_1_midi_read and screen_2_midi_read FF), next_voice the first voice, screen_1_tick_countdown 1, drum_timeout_wait 140 ticks, both music volumes FF; the voices' chip channels (init_voice_channels) and both screens' parts (init_parts); last, the tick started (sound_tick).
 
 01ED  func  init_fm_chip
 comment init_fm_chip Sets the YM3438 up: fm_global_init's 11 pairs on part I (the LFO on, timer A 3F0 and timer B FF, all six channels keyed off, the DAC off), then fm_operator_init's 36 pairs on both parts (every operator silent: total level 7F, release FF, no SSG-EG).
@@ -228,8 +228,8 @@ comment fade_player_volume The same for the player after the music player, with 
 comment next_sequence_byte Moves the sequence position on by one; at the end of the player's bank (C000, the window's end) the bank goes one on (ROM_BANK) and the position runs on into the next bank's data (the original's back to A000, the window's start).
 
 comment sound_reset The sound CPU's start: interrupts off, the shared RAM E000-FDFF cleared (from shared_ram_start), the sound layer opened, sound_init, then interrupts on.
-comment sound_irq The program's tick, which the sound layer calls at a fixed rate (the board's, on the YM3438's timer A): sequence_tick, drum_timeout_tick and engine_sweep_tick.
-comment sound_main_loop One pass of the main loop: waits, interrupts off, while sound_cpu_hold is set; then stop_flagged_voices, one message of each screen's MIDI queue (handle_midi_message_screen_1 and _screen_2), both engines, both tyre noises and poll_sound_commands.
+comment sound_tick The program's tick, which the sound layer calls at a fixed rate (the board's, on the YM3438's timer A): sequence_tick, drum_timeout_tick and engine_sweep_tick.
+comment sound_pass One pass of the main loop: waits, interrupts off, while sound_cpu_hold is set; then stop_flagged_voices, one message of each screen's MIDI queue (handle_midi_message_screen_1 and _screen_2), both engines, both tyre noises and poll_sound_commands.
 
 # ======== code labels (the handlers inside the functions; the listing and the C's labels) ========
 
@@ -1561,3 +1561,4 @@ local  set_voice_modulation_screen_1 143D,1440,1442  a  sides_and_depth
 local  set_voice_modulation_screen_2 183B,183E,1840  a  sides_and_depth
 local  set_voice_modulation_screen_1 1444  b  handed_back
 local  set_voice_modulation_screen_2 1842  b  handed_back
+event_timed 0134-013D    # the wait while the V70 holds the program: without time, no tick and no pass runs then

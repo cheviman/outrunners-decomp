@@ -50,7 +50,7 @@
 #include "s32/program.h"
 #include "s32/script.h"
 #include "s32/video.h"
-#include "sound/chips.h"
+#include "sound/output.h"
 #include "game/assets.h"
 
 #include <SDL.h>
@@ -424,13 +424,13 @@ static void on_frame_done(void)
 	/* the sound board up to the frame's end, then the samples that start before it */
 	if (s32_board.time_passes)
 		s32_board.time_passes(s32_board.cycles);
-	sound_chips_end_frame(s32_board.cycles);
-	mix = sound_chips_frame_mix(&count);
-	if (audio && !fast && SDL_GetQueuedAudioSize(audio) < sound_chips_mix_rate() / S32_FRAME_RATE * 4 * QUEUE_FRAMES_MAX)
+	sound_end_frame(s32_board.cycles);
+	mix = sound_frame_mix(&count);
+	if (audio && !fast && SDL_GetQueuedAudioSize(audio) < sound_mix_rate() / S32_FRAME_RATE * 4 * QUEUE_FRAMES_MAX)
 		SDL_QueueAudio(audio, mix, (Uint32)(count * 2 * sizeof(int16_t)));
 	if (sound_hashes)
-		fprintf(sound_hashes, "%" PRIu64 " %016" PRIx64 " %016" PRIx64 "\n", frame, sound_chips_frame_hash(),
-			sound_board_state_hash());
+		fprintf(sound_hashes, "%" PRIu64 " %016" PRIx64 " %016" PRIx64 "\n", frame, sound_frame_hash(),
+			sound_state_hash());
 	if (script && s32_script_frames(script) && program_frames() >= s32_script_frames(script))
 		program_stop();
 
@@ -600,9 +600,9 @@ int main(int argc, char **argv)
 	SDL_RenderSetIntegerScale(renderer, SDL_FALSE);
 	SDL_SetTextureScaleMode(texture, SDL_ScaleModeNearest);
 
-	/* the mix at the YM3438's rate; SDL takes it to the device's */
+	/* the mix at the sampler's rate; SDL takes it to the device's */
 	SDL_zero(wanted);
-	wanted.freq = (int)sound_chips_mix_rate();
+	wanted.freq = (int)sound_mix_rate();
 	wanted.format = AUDIO_S16SYS;
 	wanted.channels = 2;
 	wanted.samples = 1024;
@@ -622,9 +622,8 @@ int main(int argc, char **argv)
 	s32_board.sound_at = assets_sound_data;
 	s32_board.sound_byte_at = assets_sound_byte;
 	s32_board.sound_offset_of = assets_sound_offset;
-	s32_board.pcm_at = assets_pcm_byte;
-	sound_chips_attach();
-	sound_cpu_attach();
+	s32_board.sample_at = assets_sample;
+	sound_attach();
 	if (!script)
 	{
 		load_eeprom();

@@ -730,13 +730,12 @@ void start_tyre_noise(uint8_t screen, struct screen_page *page, const struct tyr
 
 /* main.c: the sound program's frame: the reset, the timer interrupt, sound_init and the chips set up and written */
 void sound_reset(void);
-void sound_irq(void);
-void sound_main_loop(void);
+void sound_tick(void);
+void sound_pass(void);
 void drum_timeout_tick(void);
 void sound_init(void);
 void init_voice_channels(void);
 void init_parts(void);
-uint16_t read_table_word(uint16_t table, uint8_t entry);
 
 /* midi.c: the MIDI messages of each screen's queue for its parts: note on and off, pitch bend, controllers, programs; the voices they take */
 void handle_midi_message_screen_1(void);

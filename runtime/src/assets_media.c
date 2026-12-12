@@ -30,6 +30,7 @@
 #include "assets_internal.h"
 #include "json.h"
 #include "png.h"
+#include "sound/sampler.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -43,6 +44,7 @@
 #define PCM_HEADER     12u
 #define PCM_FIXED      0x100000u     /* the chip's addresses below it are its own; above, two windows */
 #define PCM_WINDOW     0x80000u
+#define PCM_PAGES      8u            /* of 512 KB */
 #define PCM_SETS       32
 
 /* ---- lines of a text ---- */
@@ -703,7 +705,7 @@ int assets_read_samples(const char *folder)
 	return 1;
 }
 
-uint8_t assets_pcm_byte(uint32_t place)
+static uint8_t pcm_byte(uint32_t place)
 {
 	size_t low = 0, high = pcm_block_count;
 
@@ -725,6 +727,38 @@ uint8_t assets_pcm_byte(uint32_t place)
 		return 0xff;    /* (no sample there) */
 	last_pcm = low - 1;
 	return pcm_blocks[low - 1].data[place - pcm_blocks[low - 1].offset];
+}
+
+/* A header and where its sample is: what the sampler plays. Those in a window have one for each page */
+const sampler_sample *assets_sample(unsigned number, unsigned page)
+{
+	static sampler_sample *made[PCM_HEADERS][PCM_PAGES];
+	const uint8_t *header = &pcm_headers[(number % PCM_HEADERS) * PCM_HEADER];
+	const uint32_t start = ((uint32_t)header[0] << 16 | (uint32_t)header[1] << 8 | header[2]) & 0x1FFFFF;
+	sampler_sample **const found = &made[number % PCM_HEADERS][page % PCM_PAGES];
+	const uint32_t place = start < 2 * PCM_WINDOW ? start : page % PCM_PAGES * PCM_WINDOW + start % PCM_WINDOW;
+	int8_t *values;
+
+	if (*found)
+		return *found;
+	if (!(*found = calloc(1, sizeof(**found))))
+		return NULL;
+	(*found)->length = 0x10000u - ((uint32_t)header[5] << 8 | header[6]);
+	(*found)->loop = (uint32_t)header[3] << 8 | header[4];
+	(*found)->vibrato = header[7];
+	(*found)->attack = header[8] >> 4;
+	(*found)->decay = header[8] & 0xF;
+	(*found)->sustain = header[9] >> 4;
+	(*found)->fade = header[9] & 0xF;
+	(*found)->key_scaling = header[10] >> 4;
+	(*found)->release = header[10] & 0xF;
+	(*found)->tremolo = header[11] & 0xF;
+	if (!(values = malloc((*found)->length)))
+		return NULL;
+	for (uint32_t at = 0; at < (*found)->length; at++)    /* (some play on past their WAV's end, into the next's) */
+		values[at] = (int8_t)pcm_byte(place + at);
+	(*found)->data = values;
+	return *found;
 }
 
 /* ---- the graphics for the video ---- */

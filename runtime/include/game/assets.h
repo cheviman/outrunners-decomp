@@ -272,9 +272,8 @@ size_t assets_data_bytes(void);
 /* The board's graphics from the tilesets and the sprite sheets, for the video (s32_video_init_graphics) */
 const s32_graphics *assets_graphics(void);
 
-/* A byte of the MultiPCM's 4 MB from the samples and their headers, by its place: 0xFF where no sample is
-   (for the board's sound: s32_board.pcm_at) */
-uint8_t assets_pcm_byte(uint32_t place);
+/* Sample 'number' (0-1FF) of the set 'page', for the game's sampler (s32_board.sample_at) */
+const struct sampler_sample *assets_sample(unsigned number, unsigned page);
 
 /* Every loaded piece into 'path' (a development aid: what the loader read, to compare with the ROM set):
    per piece its address and size (32 bits, little endian), then its bytes; false when it cannot be written */

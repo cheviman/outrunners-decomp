@@ -3,7 +3,7 @@
  *    Description: runs the decompiled sound program on the board's time: the Z80's timing model
  *    Version:     0.1.0
  *    Created:     13-10-2026
- *    Modified:    13-11-2026
+ *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -15,7 +15,7 @@
  *        last; the board's time is 2.5 board cycles a Z80 cycle (20 MHz against 8), rounded down;
  *      - when a block starts, the YM3438 timers due by then run out, and an interrupt is taken if the
  *        line is up and the Z80 lets interrupts in (not right after an EI that ended the block before):
- *        13 cycles and one count of the refresh register, then sound_irq(); after it returns the same is
+ *        13 cycles and one count of the refresh register, then sound_tick(); after it returns the same is
  *        looked at again;
  *      - the refresh register counts the opcode fetches: every block's (tools/z80/timing.py fetches), two
  *        for every round of a block move but its last, and one for an interrupt; it starts at 0;
@@ -25,8 +25,10 @@
  *        past the board's (the loop's top is where it waits, sound_symbols.txt's "loop" line); while the
  *        Z80 is held in reset, only the timers run.
  */
-#include "sound/support.h"
-#include "sound/chips.h"
+#include "bus.h"
+#include "chips.h"
+#include "timed.h"
+#include "sound/schedule.h"
 #include "s32/byte_order.h"
 
 #include <stdio.h>
@@ -49,8 +51,8 @@ static uint64_t z80_time(uint64_t time)
 
 /* the sound program's ways in (sound_symbols.txt) */
 void sound_reset(void);
-void sound_irq(void);
-void sound_main_loop(void);
+void sound_tick(void);
+void sound_pass(void);
 /* the links into its RAM the program's C keeps as pointers (src/sound/host.c, tools/core/z80/host_links.py): their
    addresses into the RAM's bytes, and back */
 void sound_project(void);
@@ -68,8 +70,14 @@ static struct
 	uint32_t block_refresh; /* ... when the block started */
 } z80 = { 0, false, false, false, true, false, 0, 0 };
 
+/* Without the original's time: the program runs at the game's own rates (sound/schedule.h), as the game's C does, which
+   has to give the same */
+static bool fixed_rate;
+
 void z80_block(int cycles, int fetches)
 {
+	if (fixed_rate)
+		return;
 	for (;;)
 	{
 		sound_chips_timers_due(board_time(z80.clock));
@@ -78,7 +86,7 @@ void z80_block(int cycles, int fetches)
 		z80.interrupts = false;
 		z80.clock += INTERRUPT_CYCLES;
 		z80.refresh++;
-		sound_irq();
+		sound_tick();
 	}
 	z80.after_ei = false;
 	s32_board.sound_cycles = board_time(z80.clock);
@@ -89,6 +97,8 @@ void z80_block(int cycles, int fetches)
 
 uint8_t refresh_read(int fetches)
 {
+	if (fixed_rate)
+		return sound_random();
 	return (uint8_t)((z80.block_refresh + (uint32_t)fetches) & 0x7f);
 }
 
@@ -117,9 +127,6 @@ void interrupts_off(void)
 {
 	z80.interrupts = false;
 }
-
-/* the sound program's state is the RAM it shares, as the board has it (sound/support.h) */
-struct sound *sound = (struct sound *)s32_board.shared_ram;
 
 uint8_t (z80_read8)(uint16_t address)
 {
@@ -205,6 +212,11 @@ void sound_invalid_jump(uint32_t address)
 
 static void on_time_passes(uint64_t until)
 {
+	if (fixed_rate)
+	{
+		sound_schedule_run(until);
+		return;
+	}
 	if (z80.held)
 	{
 		sound_chips_timers_due(until);
@@ -222,7 +234,7 @@ static void on_time_passes(uint64_t until)
 		sound_reset();
 	}
 	while (board_time(z80.clock) < until)
-		sound_main_loop();
+		sound_pass();
 	sound_project();
 }
 
@@ -234,6 +246,7 @@ static void on_sound_irq(bool asserted, uint8_t vector)
 
 static void on_sound_reset(bool held)
 {
+	sound_schedule_hold(held);
 	if (held)
 	{
 		z80.running = false;
@@ -244,56 +257,14 @@ static void on_sound_reset(bool held)
 	z80.held = held;
 }
 
-/* Makes the tables of links (sound_link_tables) arrays of pointers to what each link leads to, the program's data
-   where the chip (or the assets) has it: from each table's words as the Z80 reads them (z80_read16), as many as its
-   count; a place of the RAM it shares where the word is one (E000-FFFF: fm_patches[0x7F], read past its links,
-   F80D), the byte the bus reads there; none for 0, for a place past the program ROM (the banked window's) or
-   where no asset has data (code: what the original would read there as data, none of which the program reads).
-   The arrays are made once and filled at each hook, once the tables' views are set */
-static void make_link_tables(void)
-{
-	static const void **links;
-	size_t total = 0, at = 0;
-
-	for (size_t index = 0; index < sound_link_table_count; index++)
-		total += sound_link_table_counts[index];
-	if (!links && total && !(links = malloc(total * sizeof(*links))))
-	{
-		fprintf(stderr, "No memory for the sound program's tables of links\n");
-		exit(3);
-	}
-	for (size_t index = 0; index < sound_link_table_count; index++)
-	{
-		size_t table = 0;
-		while (table < sound_table_count && sound_tables[table].data != sound_link_tables[index])
-			table++;
-		if (table == sound_table_count)
-		{
-			fprintf(stderr, "A table of links of the sound program is none of its tables\n");
-			exit(3);
-		}
-		for (size_t link = 0; link < sound_link_table_counts[index]; link++)
-		{
-			const uint16_t word = z80_read16((uint16_t)(sound_tables[table].address + link * 2));
-			links[at + link] = word >= 0xe000u ? &s32_board.shared_ram[word & 0x1fff]
-				: word == 0 || word >= 0xa000u ? NULL
-				: s32_board.sound_rom ? s32_sound_rom_at(word) : s32_board.sound_at(word);
-		}
-		*sound_link_tables[index] = &links[at];
-		at += sound_link_table_counts[index];
-	}
-}
-
 /* Hooks the sound program to the board; s32_board.sound_rom and the chips have to be set */
-void sound_cpu_attach(void)
+void sound_cpu_attach(bool at_fixed_rate)
 {
-	/* the tables the program reads by name, where the chip (or the assets) has them, those of links as arrays of
-	   pointers */
-	for (size_t index = 0; index < sound_table_count; index++)
-		*sound_tables[index].data = s32_sound_rom_at(sound_tables[index].address);
-	make_link_tables();
+	fixed_rate = at_fixed_rate;
+	sound_data_attach();
 	z80.clock = z80_time(s32_board.cycles);
 	s32_board.time_passes = on_time_passes;
-	s32_board.sound_irq_changed = on_sound_irq;
+	s32_board.sound_requested = s32_sound_requested;
+	sound_bus.sound_irq_changed = on_sound_irq;
 	s32_board.sound_reset_changed = on_sound_reset;
 }

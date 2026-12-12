@@ -21,7 +21,6 @@ void start_fm_note(uint8_t note, uint16_t midi_channel, uint16_t *pitch_bends)
 	const uint16_t *fnum_entry = NULL;
 	uint16_t channel_pitch_bend = 0;
 
-	z80_block(242, 35);
 	pitch_bends += midi_channel;
 	channel_pitch_bend = pitch_bends[0];
 	run_entry = &fm_fnum_tables[note & 0xFu];
@@ -39,7 +38,6 @@ void retune_fm_voice(struct voice *voice, uint8_t chip_channel)
 	const uint16_t *const *run_entry = NULL;
 	const uint16_t *fnum_entry = NULL;
 
-	z80_block(234, 33);
 	sound->fm_channel = chip_channel & 7u;
 	note = voice->note;
 	run_entry = &fm_fnum_tables[note & 0xFu];
@@ -53,7 +51,6 @@ void retune_fm_voice(struct voice *voice, uint8_t chip_channel)
    note it held. */
 void stop_fm_voice(struct voice *voice)
 {
-	z80_block(85, 10);
 	voice->flags = 0u;
 	voice->midi_channel = 0u;
 	fm_note_off(voice->chip_channel & 7u);
@@ -69,19 +66,14 @@ void apply_fm_music_volume(uint8_t chip_channel, struct voice *voice_field, stru
 	uint16_t level_product = 0;
 	const uint8_t *instrument = NULL;
 
-	z80_block(103, 11);
 	sound->fm_channel = chip_channel;
 	level_product = (uint32_t)voice_field->level << 8;
 	effective_volume = part->effective_volume;
 	level_product = multiply_bytes(effective_volume, level_product);
-	z80_block(78, 9);
 	sound->note_level = 0x7Fu - ((uint16_t)((uint32_t)((level_product >> 8) >> 1) << 8) >> 8);
 	program = part->program;
-	z80_block(88, 11);
 	instrument = instruments[program];
-	z80_block(40, 4);
 	fm_level(sound->fm_channel, instrument[1], sound->note_level);
-	z80_block(20, 2);
 }
 
 /* As apply_fm_music_volume for CC 7 (part in ix), with the same patch number mistake. */
@@ -91,17 +83,12 @@ void apply_fm_channel_volume(uint8_t chip_channel, struct voice *voice_field, st
 	uint16_t level_product = 0;
 	const uint8_t *instrument = NULL;
 
-	z80_block(103, 11);
 	sound->fm_channel = chip_channel;
 	level_product = (uint32_t)voice_field->level << 8;
 	effective_volume = part->effective_volume;
 	level_product = multiply_bytes(effective_volume, level_product);
-	z80_block(78, 9);
 	sound->note_level = 0x7Fu - ((uint16_t)((uint32_t)((level_product >> 8) >> 1) << 8) >> 8);
 	program = part->program;
-	z80_block(88, 11);
 	instrument = instruments[program];
-	z80_block(40, 4);
 	fm_level(sound->fm_channel, instrument[1], sound->note_level);
-	z80_block(20, 2);
 }

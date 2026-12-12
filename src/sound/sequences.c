@@ -24,127 +24,80 @@ void sequence_tick(void)
 	struct sequence_player *first_player = NULL, *player_address = NULL;
 	uint8_t countdown = 0;
 
-	z80_block(31, 3);
 	screen_page = &sound->screen_pages[0];
 	countdown = sound->screen_pages[0].tick_countdown;
 	sound->screen_pages[0].tick_countdown = countdown - 1u;
 	if (countdown == 1u)
 	{
-		z80_block(55, 7);
 		sound->screen_pages[0].tick_countdown = 4u;
 		page = &sound->screen_pages[1];
 		if (sound->screen_pages[1].midi_count >= 0x40u)
-		{
-			z80_cycles(6);
 			return;
-		}
-		z80_block(54, 5);
 		first_player = &sound->sequence_players[9];
 		queue = &sound->midi_queues[1];
 		write_index = sound->screen_pages[1].midi_write;
 		write_index = fade_player_volume(first_player, page, write_index, queue);
-		z80_block(24, 2);
 		write_index = step_player(first_player, page, write_index, queue);
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[10];
 		write_index = step_player(player_address, page, write_index, queue);
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[11];
 		write_index = step_player(player_address, page, write_index, queue);
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[12];
 		write_index = step_player(player_address, page, write_index, queue);
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[13];
 		write_index = step_player(player_address, page, write_index, queue);
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[14];
 		write_index = step_player(player_address, page, write_index, queue);
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[15];
 		step_player(player_address, page, write_index, queue);
-		z80_block(10, 1);
 		return;
 	}
-	z80_block(24, 3);
 	if (3u == screen_page->tick_countdown)
 	{
-		z80_block(45, 6);
 		page = &sound->screen_pages[1];
 		if (sound->screen_pages[1].midi_count >= 0x40u)
-		{
-			z80_cycles(6);
 			return;
-		}
-		z80_block(54, 5);
 		first_player = &sound->sequence_players[8];
 		queue = &sound->midi_queues[1];
 		write_index = sound->screen_pages[1].midi_write;
 		write_index = fade_music_volume(first_player, page, write_index, queue);
-		z80_block(24, 2);
 		step_player(first_player, page, write_index, queue);
-		z80_block(10, 1);
 		return;
 	}
-	z80_block(24, 3);
 	if (2u == screen_page->tick_countdown)
 	{
-		z80_block(45, 6);
 		page = &sound->screen_pages[0];
 		if (sound->screen_pages[0].midi_count >= 0x40u)
-		{
-			z80_cycles(6);
 			return;
-		}
-		z80_block(54, 5);
 		first_player = &sound->sequence_players[1];
 		queue = &sound->midi_queues[0];
 		write_index = sound->screen_pages[0].midi_write;
 		write_index = fade_player_volume(first_player, page, write_index, queue);
-		z80_block(24, 2);
 		write_index = step_player(first_player, page, write_index, queue);
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[2];
 		write_index = step_player(player_address, page, write_index, queue);
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[3];
 		write_index = step_player(player_address, page, write_index, queue);
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[4];
 		write_index = step_player(player_address, page, write_index, queue);
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[5];
 		write_index = step_player(player_address, page, write_index, queue);
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[6];
 		write_index = step_player(player_address, page, write_index, queue);
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[7];
 		step_player(player_address, page, write_index, queue);
-		z80_block(10, 1);
 		return;
 	}
-	z80_block(19, 3);
 	if (1u != screen_page->tick_countdown)
-	{
-		z80_cycles(6);
 		return;
-	}
-	z80_block(45, 6);
 	page = &sound->screen_pages[0];
 	if (sound->screen_pages[0].midi_count >= 0x40u)
-	{
-		z80_cycles(6);
 		return;
-	}
-	z80_block(54, 5);
 	first_player = &sound->sequence_players[0];
 	queue = &sound->midi_queues[0];
 	write_index = sound->screen_pages[0].midi_write;
 	write_index = fade_music_volume(first_player, page, write_index, queue);
-	z80_block(24, 2);
 	step_player(first_player, page, write_index, queue);
-	z80_block(10, 1);
 }
 
 /* A playlist byte F0-FF, through playlist_command_table by its low nibble: F0 (and F3-FD) jumps to the
@@ -158,11 +111,8 @@ void playlist_command(const uint8_t *playlist, struct sequence_player *player, s
 	struct sequence_player *pushed_player = NULL;
 	const uint8_t *saved_playlist = NULL;
 
-	z80_block(45, 4);
 	saved_playlist = playlist;
 	playlist_byte &= 0xFu;
-	z80_block(88, 11);
-	z80_block(4, 1);
 	switch (playlist_byte)
 	{
 	case 0:
@@ -177,23 +127,19 @@ void playlist_command(const uint8_t *playlist, struct sequence_player *player, s
 	case 11:
 	case 12:
 	case 13:
-		z80_block(57, 8);
 		playlist = sound_data_link(saved_playlist, 0u);
 		playlist_byte = playlist[0];
 		playlist++;
 		break;
 	case 1:
-		z80_block(53, 6);
 		playlist = saved_playlist;
 		playlist_byte = (page->playlist_choice_1 & 7u) | 0x90u;
 		break;
 	case 2:
-		z80_block(53, 6);
 		playlist = saved_playlist;
 		playlist_byte = (page->playlist_choice_2 & 7u) | 0x90u;
 		break;
 	case 14:
-		z80_block(117, 15);
 		pushed_player = player;
 		cleared_player = pushed_player;
 		playlist_byte = 0u;
@@ -203,10 +149,8 @@ void playlist_command(const uint8_t *playlist, struct sequence_player *player, s
 		playlist = saved_playlist;
 		break;
 	case 15:
-		z80_block(32, 4);
 		if (queue == &sound->midi_queues[1])
 		{
-			z80_block(57, 7);
 			playlist_byte = 0u;
 			fill_block(&sound->sequence_players[8], 0u, 8u * sizeof sound->sequence_players[8]);
 			for (size_t n = 8u; n < sizeof sound_host->sequence_players / sizeof sound_host->sequence_players[0]; n++)
@@ -214,13 +158,11 @@ void playlist_command(const uint8_t *playlist, struct sequence_player *player, s
 		}
 		else
 		{
-			z80_block(67, 8);
 			playlist_byte = 0u;
 			fill_block(&sound->sequence_players[0], 0u, 8u * sizeof sound->sequence_players[0]);
 			for (size_t n = 0; n < 8u; n++)
 				sound_host->sequence_players[n] = (struct sequence_player_host){0};
 		}
-		z80_block(30, 3);
 		playlist = saved_playlist;
 		break;
 	}
@@ -249,357 +191,215 @@ uint8_t step_player(struct sequence_player *player_address, struct screen_page *
 	uint8_t controller = 0;
 	uint16_t delta_time_left = 0;
 
-	z80_block(17, 3);
 	if (player_address->flags >> 7 == 0u)
-	{
-		z80_cycles(6);
 		return write_index;
-	}
-	z80_block(49, 8);
 	sequence_player = player_address;
 	delta_time_low = sequence_player->delta_time_low;
 	delta_time_left = (((uint32_t)sequence_player->delta_time_high << 8) | delta_time_low) - 1u;
 	delta_time_left_high = (uint8_t)(delta_time_left >> 8);
 	delta_time_left_low = (uint8_t)delta_time_left;
 	zero_delta = 0u;
-	if (0u != delta_time_left_low)
+	if (0u != delta_time_left_low || zero_delta != delta_time_left_high)
 	{
-		z80_block(35, 5);
 		delta_time_at = sequence_player;
 		delta_time_at->delta_time_low = delta_time_left_low;
 		delta_time_at->delta_time_high = delta_time_left_high;
 		return write_index;
 	}
-	z80_block(14, 2);
-	if (zero_delta != delta_time_left_high)
-	{
-		z80_block(35, 5);
-		delta_time_at = sequence_player;
-		delta_time_at->delta_time_low = delta_time_left_low;
-		delta_time_at->delta_time_high = delta_time_left_high;
-		return write_index;
-	}
-	z80_block(32, 4);
 	player_start = sequence_player;
 	player = player_start;
 	for (;;)
 	{
-		z80_block(68, 7);
-		port_out(ROM_BANK, player->bank);
 		position = sequence_player_host(player)->position;
 		for (;;)
 		{
-			z80_block(48, 6);
 			player->flags &= 0xBFu;
 			status = position[0];
 			if (status >> 7 == 0u)
 			{
-				z80_block(35, 4);
 				status = player->running_status;
 				position--;
 			}
 			else
-			{
-				z80_block(19, 2);
 				player->running_status = status;
-			}
-			z80_block(17, 2);
 			if (status == 0xFFu)
 			{
-				z80_block(17, 1);
 				position = next_sequence_byte(position, player);
-				z80_block(24, 3);
 				meta_type = position[0];
 				if (meta_type == 0x2Fu)
 					break;
-				z80_block(17, 2);
 				if (meta_type == 0x51u)
 				{
-					z80_block(17, 1);
 					position = next_sequence_byte(position, player);
-					z80_block(17, 1);
 					position = next_sequence_byte(position, player);
-					z80_block(25, 4);
 					meta_51_value = position[0];
 					if (meta_51_value >> 7)
-					{
-						z80_block(23, 5);
 						meta_51_value = (0u - meta_51_value) | 0x80u;
-					}
-					z80_block(36, 3);
 					player->meta_51_value = meta_51_value;
 					position = next_sequence_byte(position, player);
-					z80_block(10, 1);
 				}
 				else
 				{
-					z80_block(17, 1);
 					position = next_sequence_byte(position, player);
-					z80_block(7, 1);
 					meta_bytes_left = position[0];
-					for (;;)
+					do
 					{
-						z80_block(17, 1);
 						position = next_sequence_byte(position, player);
-						z80_block(8, 1);
 						meta_bytes_left--;
-						if (meta_bytes_left == 0u)
-							break;
-						z80_cycles(5);
-					}
-					z80_block(17, 1);
+					} while (meta_bytes_left != 0u);
 					position = next_sequence_byte(position, player);
-					z80_block(10, 1);
 				}
 			}
 			else
 			{
-				z80_block(28, 4);
 				queued_byte = status;
 				status &= ~0xFu;
 				if (status == 0xF0u)
 				{
-					z80_block(21, 2);
 					system_status = queued_byte;
 					position = next_sequence_byte(position, player);
-					z80_block(17, 2);
 					if (system_status == 0xF7u)
 					{
-						z80_block(7, 1);
 						sysex_bytes_left = position[0];
-						for (;;)
+						do
 						{
-							z80_block(24, 2);
 							position = next_sequence_byte(position, player);
-							z80_block(8, 1);
 							sysex_bytes_left--;
-							if (sysex_bytes_left == 0u)
-								break;
-							z80_cycles(5);
-						}
-						z80_block(10, 1);
+						} while (sysex_bytes_left != 0u);
 					}
 					else
 					{
-						z80_block(17, 2);
 						if (system_status != 0xF0u)
-						{
-							z80_block(10, 1);
 							break;
-						}
-						for (;;)
+						do
 						{
-							z80_block(24, 2);
 							sysex_byte = position[0];
 							position = next_sequence_byte(position, player);
-							z80_block(17, 2);
-							if (sysex_byte == 0xF7u)
-								break;
-							z80_block(10, 1);
-						}
+						} while (sysex_byte != 0xF7u);
 					}
-					z80_block(33, 3);
+					page->midi_count++;
+				}
+				else if (status == 0x80u)
+				{
+					queue->bytes[write_index] = queued_byte;
+					write_index++;
+					position = next_sequence_byte(position, player);
+					data_byte = position[0];
+					if (data_byte >> 7 != 0u)
+						data_byte = chain_next_event(player, data_byte);
+					queue->bytes[write_index] = data_byte;
+					write_index++;
+					position = next_sequence_byte(position, player);
+					queue->bytes[write_index] = 0x7Fu;
+					write_index++;
+					page->midi_count++;
+				}
+				else if (status == 0xB0u)
+				{
+					queue->bytes[write_index] = queued_byte;
+					write_index++;
+					position = next_sequence_byte(position, player);
+					controller_number = position[0];
+					queue->bytes[write_index] = controller_number;
+					write_index++;
+					position = next_sequence_byte(position, player);
+					controller = controller_number;
+					control_value = position[0];
+					if (controller == 0x10u)
+					{
+						volume_value = control_value;
+						if (player->fade_speed == 0u)
+						{
+							control_value = volume_value;
+							player->fade_volume = volume_value & 0x7Fu;
+						}
+						else
+							control_value = player->fade_volume;
+					}
+					if (control_value >> 7 != 0u)
+						control_value = chain_next_event(player, control_value);
+					queue->bytes[write_index] = control_value;
+					write_index++;
+					position = next_sequence_byte(position, player);
 					page->midi_count++;
 				}
 				else
 				{
-					z80_block(17, 2);
-					if (status == 0x80u)
+					if (status != 0xC0u && status != 0xD0u)
 					{
-						z80_block(32, 4);
 						queue->bytes[write_index] = queued_byte;
 						write_index++;
 						position = next_sequence_byte(position, player);
-						z80_block(25, 4);
-						data_byte = position[0];
-						if (data_byte >> 7 != 0u)
-						{
-							z80_cycles(7);
-							data_byte = chain_next_event(player, data_byte);
-						}
-						z80_block(28, 3);
-						queue->bytes[write_index] = data_byte;
-						write_index++;
-						position = next_sequence_byte(position, player);
-						z80_block(51, 6);
-						queue->bytes[write_index] = 0x7Fu;
-						write_index++;
-						page->midi_count++;
+						queued_byte = position[0];
 					}
-					else
-					{
-						z80_block(17, 2);
-						if (status == 0xB0u)
-						{
-							z80_block(32, 4);
-							queue->bytes[write_index] = queued_byte;
-							write_index++;
-							position = next_sequence_byte(position, player);
-							z80_block(35, 4);
-							controller_number = position[0];
-							queue->bytes[write_index] = controller_number;
-							write_index++;
-							position = next_sequence_byte(position, player);
-							z80_block(24, 3);
-							controller = controller_number;
-							control_value = position[0];
-							if (controller == 0x10u)
-							{
-								z80_block(37, 5);
-								volume_value = control_value;
-								if (player->fade_speed == 0u)
-								{
-									z80_block(31, 5);
-									control_value = volume_value;
-									player->fade_volume = volume_value & 0x7Fu;
-								}
-								else
-								{
-									z80_block(29, 3);
-									control_value = player->fade_volume;
-								}
-							}
-							z80_block(18, 3);
-							if (control_value >> 7 != 0u)
-							{
-								z80_cycles(7);
-								control_value = chain_next_event(player, control_value);
-							}
-							z80_block(28, 3);
-							queue->bytes[write_index] = control_value;
-							write_index++;
-							position = next_sequence_byte(position, player);
-							z80_block(33, 3);
-							page->midi_count++;
-						}
-						else
-						{
-							z80_block(17, 2);
-							if (status != 0xC0u)
-							{
-								z80_block(17, 2);
-								if (status != 0xD0u)
-								{
-									z80_block(10, 1);
-									z80_block(32, 4);
-									queue->bytes[write_index] = queued_byte;
-									write_index++;
-									position = next_sequence_byte(position, player);
-									z80_block(7, 1);
-									queued_byte = position[0];
-								}
-							}
-							z80_block(32, 4);
-							queue->bytes[write_index] = queued_byte;
-							write_index++;
-							position = next_sequence_byte(position, player);
-							z80_block(25, 4);
-							data_byte = position[0];
-							if (data_byte >> 7 != 0u)
-							{
-								z80_cycles(7);
-								data_byte = chain_next_event(player, data_byte);
-							}
-							z80_block(28, 3);
-							queue->bytes[write_index] = data_byte;
-							write_index++;
-							position = next_sequence_byte(position, player);
-							z80_block(33, 3);
-							page->midi_count++;
-						}
-					}
+					queue->bytes[write_index] = queued_byte;
+					write_index++;
+					position = next_sequence_byte(position, player);
+					data_byte = position[0];
+					if (data_byte >> 7 != 0u)
+						data_byte = chain_next_event(player, data_byte);
+					queue->bytes[write_index] = data_byte;
+					write_index++;
+					position = next_sequence_byte(position, player);
+					page->midi_count++;
 				}
 			}
-			z80_block(30, 3);
 			if (((player->flags >> 6) & 1u) != 0u)
 				continue;
-			z80_block(24, 2);
 			delta_byte = position[0];
 			position = next_sequence_byte(position, player);
-			z80_block(14, 2);
 			if (delta_byte == 0u)
 				continue;
-			z80_block(18, 3);
 			if (delta_byte >> 7 == 0u)
 			{
-				z80_block(86, 9);
 				player->delta_time_low = delta_byte;
 				sequence_player_host(player)->position = position;
 				page->midi_write = write_index;
 				return write_index;
 			}
-			z80_block(37, 7);
 			delta_byte &= 0x7Fu;
 			carry = delta_byte & 1u;
 			new_delta_high = delta_byte >> 1;
 			delta_byte = position[0];
 			if (carry)
-			{
-				z80_block(8, 2);
 				delta_byte |= 0x80u;
-			}
-			z80_block(17, 1);
 			position = next_sequence_byte(position, player);
-			z80_block(19, 2);
 			player->delta_time_high = new_delta_high;
-			z80_block(86, 9);
 			player->delta_time_low = delta_byte;
 			sequence_player_host(player)->position = position;
 			page->midi_write = write_index;
 			return write_index;
 		}
-		z80_block(30, 3);
 		if (((player->flags >> 5) & 1u) == 0u)
 		{
-			z80_block(30, 3);
 			if (((player->flags >> 4) & 1u) != 0u)
-			{
-				z80_cycles(7);
 				clear_player_end_flag(page);
-			}
-			z80_block(52, 6);
 			player->flags = 0u;
 			page->midi_write = write_index;
 			return write_index;
 		}
-		z80_block(62, 6);
 		playlist = sequence_player_host(player)->playlist;
 		playlist_byte = playlist[0];
 		playlist = next_sequence_byte(playlist, player);
-		z80_block(17, 2);
 		if (playlist_byte >= 0xF0u)
-		{
-			z80_cycles(7);
 			playlist_command(playlist, player, page, queue, &playlist, &playlist_byte);
-		}
-		z80_block(14, 2);
 		if (playlist_byte == 0u)
 		{
-			z80_block(30, 3);
 			if (((player->flags >> 4) & 1u) != 0u)
-			{
-				z80_cycles(7);
 				clear_player_end_flag(page);
-			}
-			z80_block(52, 6);
 			player->flags = 0u;
 			page->midi_write = write_index;
 			return write_index;
 		}
-		z80_block(104, 11);
 		sequence_player_host(player)->playlist = playlist;
 		pushed_player = player;
 		playlist_player = pushed_player;
 		if (((player->flags >> 4) & 1u) != 0u)
 		{
-			z80_block(17, 1);
 			start_sound(playlist_player, playlist_byte);
-			z80_block(20, 2);
 			continue;
 		}
-		z80_block(17, 1);
 		start_song(playlist_player, playlist_byte);
-		z80_block(20, 2);
 	}
 }
 
@@ -607,7 +407,6 @@ uint8_t step_player(struct sequence_player *player_address, struct screen_page *
    the next event is read at once, with no delta time. */
 uint8_t chain_next_event(struct sequence_player *player, uint8_t data_byte)
 {
-	z80_block(41, 5);
 	data_byte &= 0x7Fu;
 	player->flags |= 0x40u;
 	return data_byte;
@@ -617,7 +416,6 @@ uint8_t chain_next_event(struct sequence_player *player, uint8_t data_byte)
    sets it. */
 void clear_player_end_flag(struct screen_page *page)
 {
-	z80_block(33, 4);
 	page->player_end_flag = 0u;
 }
 
@@ -629,31 +427,25 @@ void poll_sound_commands(void)
 	struct screen_page *page = NULL;
 	struct sequence_player *player_address = NULL;
 
-	z80_block(31, 4);
 	page = &sound->screen_pages[0];
 	command = sound->screen_pages[0].command;
 	if (command != 0u)
 	{
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[0];
 		take_sound_command(player_address, page, command);
 	}
-	z80_block(31, 4);
 	page = &sound->screen_pages[1];
 	command = sound->screen_pages[1].command;
 	if (command != 0u)
 	{
-		z80_block(27, 2);
 		player_address = &sound->sequence_players[8];
 		take_sound_command(player_address, page, command);
 	}
-	z80_block(10, 1);
 }
 
 /* Clears the screen's command byte and starts the command (start_sound). */
 void take_sound_command(struct sequence_player *player_address, struct screen_page *page, uint8_t command)
 {
-	z80_block(10, 1);
 	page->command = 0u;
 	start_sound(player_address, command);
 }
@@ -675,81 +467,54 @@ void start_sound(struct sequence_player *player, uint8_t command)
 	const uint8_t *command_header = NULL, *header = NULL;
 	struct sequence_player *swapped_player = NULL;
 
-	z80_block(27, 2);
-	z80_block(88, 11);
 	command_header = sound_commands[command];
-	z80_block(29, 5);
 	swapped_player = player;
 	header = command_header;
 	sequence_player = swapped_player;
 	header_flags = header[0];
 	if (header_flags >> 7 != 0u)
 	{
-		z80_block(18, 3);
 		if (((header_flags >> 6) & 1u) != 0u)
 		{
-			z80_block(29, 4);
 			sequence_player++;
 			sequence_player++;
 			sequence_player++;
 			select_channel_player(header, sequence_player, &header, &sequence_player);
-			z80_block(46, 7);
 			priority = header[0] & 0xFu;
 			if (priority < (sequence_player->flags & 0xFu))
-			{
-				z80_block(10, 1);
 				return;
-			}
-			z80_block(17, 1);
 			sequence_player = clear_player(sequence_player);
-			z80_block(87, 12);
 			sequence_player->flags = priority;
 			sequence_player_host(sequence_player)->position = header + 1;
 			sequence_player->delta_time_low = 1u;
 			sequence_player->flags |= 0x80u;
 			return;
 		}
-		z80_block(10, 1);
-		z80_block(54, 9);
 		sequence_player++;
 		sequence_player++;
 		priority = header[0] & 0xFu;
 		if (priority < (sequence_player->flags & 0xFu))
-		{
-			z80_block(10, 1);
 			return;
-		}
-		z80_block(17, 1);
 		sequence_player = clear_player(sequence_player);
-		z80_block(7, 1);
 		sequence_player->flags = priority;
-		z80_block(80, 11);
 		sequence_player_host(sequence_player)->position = header + 1;
 		sequence_player->delta_time_low = 1u;
 		sequence_player->flags |= 0x80u;
 		return;
 	}
-	z80_block(18, 3);
 	if (((header_flags >> 6) & 1u) != 0u)
 	{
-		z80_block(80, 11);
 		sequence_player_host(sequence_player)->position = header + 1;
 		sequence_player->delta_time_low = 1u;
 		sequence_player->flags |= 0x80u;
 		return;
 	}
-	z80_block(18, 3);
 	if (((header_flags >> 5) & 1u) != 0u)
 	{
 		start_sequence(header, sequence_player);
 		return;
 	}
-	z80_block(18, 3);
-	if (((header_flags >> 4) & 1u) == 0u)
-		z80_block(10, 1);
-	z80_block(17, 1);
 	sequence_player = clear_player(sequence_player);
-	z80_block(82, 12);
 	header++;
 	song = header[0];
 	sequence_player->flags |= 0x20u;
@@ -765,10 +530,7 @@ void start_song(struct sequence_player *player, uint8_t song)
 	const uint8_t *header = NULL, *song_record = NULL;
 	struct sequence_player *swapped_player = NULL;
 
-	z80_block(27, 2);
-	z80_block(88, 11);
 	song_record = songs[song];
-	z80_block(21, 3);
 	swapped_player = player;
 	header = song_record;
 	player_2 = swapped_player;
@@ -779,7 +541,6 @@ void start_song(struct sequence_player *player, uint8_t song)
    (byte 1) and address (bytes 2-3), delta_time_low 1, flags bit 7; nothing else of the player changes. */
 void start_sequence(const uint8_t *header, struct sequence_player *player)
 {
-	z80_block(127, 18);
 	header++;
 	player->bank = header[0];
 	sequence_player_host(player)->position = sound_data_link(header + 1, player->bank);
@@ -791,7 +552,6 @@ void start_sequence(const uint8_t *header, struct sequence_player *player)
    on as the low nibble of the header's first event (its status byte, channel A-E) less 0A. */
 void select_channel_player(const uint8_t *header, struct sequence_player *player, const uint8_t **p_effect_header, struct sequence_player **p_player)
 {
-	z80_block(55, 9);
 	header++;
 	player += (int8_t)((header[0] & 0xFu) - 0xAu);
 	header--;
@@ -802,7 +562,6 @@ void select_channel_player(const uint8_t *header, struct sequence_player *player
 /* Clears the player's bytes 00-30 (flags to playlist) and hands back its address. */
 struct sequence_player *clear_player(struct sequence_player *player)
 {
-	z80_block(101, 11);
 	fill_block(player, 0u, 0x31u);
 	sequence_player_host(player)->position = NULL;
 	sequence_player_host(player)->playlist = NULL;
@@ -815,24 +574,16 @@ struct sequence_player *clear_player(struct sequence_player *player)
    music's voices stop) and CC 79 0 (which nothing handles) go out on channel E. */
 uint8_t fade_music_volume(struct sequence_player *player, struct screen_page *page, uint8_t write_index, struct midi_queue *queue)
 {
-	z80_block(23, 4);
 	if (player->fade_speed == 0u)
-	{
-		z80_cycles(6);
 		return write_index;
-	}
-	z80_block(28, 4);
 	if (player->fade_wait != 0u)
 	{
-		z80_block(21, 2);
 		player->fade_wait--;
 		return write_index;
 	}
-	z80_block(39, 5);
 	player->fade_volume--;
 	if (player->fade_volume == 0u)
 	{
-		z80_block(223, 31);
 		player->flags &= 0x7Fu;
 		player->fade_speed = 0u;
 		queue->bytes[write_index] = 0xBEu;
@@ -852,7 +603,6 @@ uint8_t fade_music_volume(struct sequence_player *player, struct screen_page *pa
 		page->midi_write = write_index;
 		return write_index;
 	}
-	z80_block(134, 18);
 	queue->bytes[write_index] = 0xBEu;
 	write_index++;
 	queue->bytes[write_index] = 0x10u;
@@ -870,24 +620,16 @@ uint8_t fade_music_volume(struct sequence_player *player, struct screen_page *pa
    sets that player's fade_speed, and no command starts that player. */
 uint8_t fade_player_volume(struct sequence_player *player, struct screen_page *page, uint8_t write_index, struct midi_queue *queue)
 {
-	z80_block(23, 4);
 	if (player->fade_speed == 0u)
-	{
-		z80_cycles(6);
 		return write_index;
-	}
-	z80_block(28, 4);
 	if (player->fade_wait != 0u)
 	{
-		z80_block(21, 2);
 		player->fade_wait--;
 		return write_index;
 	}
-	z80_block(39, 5);
 	player->fade_channel_volume--;
 	if (player->fade_channel_volume == 0u)
 	{
-		z80_block(138, 19);
 		player->flags = 0u;
 		player->fade_speed = 0u;
 		queue->bytes[write_index] = 0xBAu;
@@ -900,7 +642,6 @@ uint8_t fade_player_volume(struct sequence_player *player, struct screen_page *p
 		page->midi_write = write_index;
 		return write_index;
 	}
-	z80_block(134, 18);
 	queue->bytes[write_index] = 0xBAu;
 	write_index++;
 	queue->bytes[write_index] = 7u;
@@ -918,14 +659,8 @@ uint8_t fade_player_volume(struct sequence_player *player, struct screen_page *p
    A000, the window's start). */
 const uint8_t *next_sequence_byte(const uint8_t *position, struct sequence_player *player)
 {
-	z80_block(38, 5);
 	position++;
 	if (position == sound_bank_end(player->bank))
-	{
-		z80_block(60, 6);
 		player->bank++;
-		port_out(ROM_BANK, player->bank);
-	}
-	z80_block(20, 2);
 	return position;
 }

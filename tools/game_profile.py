@@ -629,6 +629,8 @@ function.FRAME_COUNTER = "frame_ready"
 SOUND_HARDWARE = [(0xA000, 0xC000, "SAMPLE_BANK"), (0xC000, 0xE000, "MULTIPCM")]
 # step 8: the chips whose accesses go into the sound layer's events (sound_symbols.txt's event lines: z80/events.py)
 SOUND_EVENT_DEVICES = ("MULTIPCM",)
+SOUND_TIME_EVENTS = ("sound_layer_open", "sound_tick_start", "sound_tick_taken")    # (... and none of these)
+SOUND_PROGRAM_TIME = False    # (the C keeps no cycles: the runtime gives its tick and its passes their rate)
 SOUND_PROGRAM_PORTS = (0xA0,)    # (ROM_BANK: the sequences' window on the ROM)
 SOUND_LAYER_TABLES = {"fm_patches"}    # (its links are the layer's to follow: fm_note_on, fm_level)
 SOUND_NOTES = {
