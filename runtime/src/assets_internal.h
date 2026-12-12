@@ -26,8 +26,7 @@ char *assets_read_file(const char *path);
 /* 'path' in 'folder' (a buffer of its own, until the next call) */
 const char *assets_path(const char *folder, const char *path);
 
-/* The media of the assets (assets_media.c): the tilesets, the sprite sheets, the MultiPCM's samples and
-   their headers; false with assets_problem set when one cannot be read */
+/* The media of the assets (assets_media.c): the tilesets, the sprite sheets and the sounds' samples; false with assets_problem set when one cannot be read */
 int assets_read_tilesets(const char *folder);
 int assets_read_sprites(const char *folder);
 int assets_read_samples(const char *folder);

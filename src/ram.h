@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    10-12-2026
+ *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -29,7 +29,7 @@
 
 /* work RAM as one family of functions uses it (their scratch variables) */
 
-/* data in the program ROM the code reads */
+/* the program's data */
 extern const void *boot_e00000_bytes_data;
 #define boot_e00000_bytes ((const uint8_t *)boot_e00000_bytes_data)
 extern const void *boot_e80000_bytes_data;

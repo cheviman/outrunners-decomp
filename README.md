@@ -12,16 +12,24 @@ the tools verify it, extract the assets and build your own executable.
 ## Status
 
 How much of the C reads as C written by hand, measured on every run of `python tools/noise_report.py`
-(`clean`): 686 of the 805 functions (85.2%) and 27,771 of their 28,181 lines of code (98.5%) hold nothing
+(`clean`): 763 of the 835 functions (91.4%) and 27,503 of their 27,698 lines of code (99.3%) hold nothing
 of what the table under "What is left, and why" counts. Some of that the C has to keep to do what the
 original does: R12 and R14 where a value goes from one object's handler to the next through them, several fields
 moved in one access as the original's one instruction moves them, a byte or halfword of a value changed
 with the rest of it kept, as the original's byte and halfword instructions change it, and the memory the
 memory test and the copy reach by its address, whatever is there (`MEMORY_ROUTINES` in
-`tools/game_profile.py`, each with why). Without counting those (`faithful`), all 805 functions and all
-28,181 lines of code are clean, the goal before the ports.
+`tools/game_profile.py`, each with why). Without counting those (`faithful`), all 835 functions and all
+27,698 lines of code are clean, the goal before the ports.
 
-Apart from all that, the C keeps the game's state where the original had it, laid out as the board's work RAM (one structure, `struct game`, which the code reaches through `game`): structures reached by casting an address, addresses of the work RAM and of the board used as values, links within a 64 KB page, memory moved and filled through its address (the memory model's row of the table under "What is left, and why"). 448 of the game's 739 functions (60.6%) and 22,879 of their 24,288 lines of code (94.2%) touch none of it; taking the rest out comes once the C no longer leans on the processor it runs on (the last entries of the list below).
+The game's state is reached as C reaches its own: structures, arrays and pointers of the host
+(`game`, `object->...`, `screen`), laid out as the board's work RAM only so that each frame's state compares byte for byte
+with the original's. 669 of the game's 773 functions (86.5%) and 25,262 of their 25,510 lines of code (99.0%) touch none of
+the board's memory model (addresses used as values, links within a 64 KB page, memory moved through its address: its row
+under "What is left, and why"), and in the sound program 60 of 62 (2,186 of 2,188 lines).
+
+The game's sound is its own too, with nothing emulated: the sound program in C plays its notes on a sampler written for
+the game, from the WAV files and the tables of `assets/sound/`. The arcade's sound hardware is only in the tools that
+compare that sound with the original's.
 
 - [x] ROM set verification (MAME set `orunners`, World), by CRC32 and SHA-1 of every file
 - [x] Multi 32 board model in C (`runtime/`): memory map, interrupt controller and timers, the two I/O
@@ -85,8 +93,8 @@ Apart from all that, the C keeps the game's state where the original had it, lai
       bookkeeping), the test mode and the interrupt hooks, with the work RAM variables and screen fields
       they use; the code nothing that runs reaches is named and commented as well ("Unused:"). The sound
       program is named in `sound_symbols.txt`: one driver for both screens, each with its page of commands,
-      eight sequence players and a queue of MIDI messages, played on 24 MultiPCM voices and the YM3438's
-      six channels, and the engine and tyre noise the game drives through the page (the game's side of the
+      eight sequence players and a queue of MIDI messages, played on 24 sampled voices and six of a
+      synthesizer (silent in the arcade: no request plays them), and the engine and tyre noise the game drives through the page (the game's side of the
       shared RAM has the same names). Every parameter, result and local variable is named by what it holds
       (`symbols.txt`'s param, result and local lines: 2,100 were named after a register and 565 values the
       decompiler works out once were numbered), and so are the values a string move fills with; where a
@@ -115,10 +123,14 @@ Apart from all that, the C keeps the game's state where the original had it, lai
       `tools/memory_census.py` says what each one reaches over the scenarios, with the game built with
       `ORUNNERS_MEMORY_CENSUS`
 - [x] The game's own video and sound: `runtime/src/video.c` draws both screens; the sound program,
-      decompiled into C (`src/sound/`, `tools/decompile_sound.py` from `sound_symbols.txt`), runs on the
-      board's time with the YM3438 (`runtime/src/ym3438.c`) and the MultiPCM (`runtime/src/multipcm.c`,
-      the same as MAME's sample for sample). `orunners_game_headless` matches the reference frame by frame
-      in state, picture and sound in all 16 scenarios (`python tools/check_scenarios.py --video --sound`).
+      decompiled into C (`src/sound/`, `tools/decompile_sound.py` from `sound_symbols.txt`), runs at steady
+      rates of its own (`runtime/src/sound_schedule.c`) and plays events (`sound/layer.h`: a note, its
+      pitch, its level, the engine, the tyres) on the game's sampler (`runtime/src/sampler.c`). No processor
+      and no sound chip is in the game. `orunners_game_headless` matches the reference frame by frame in
+      state and picture in all 17 scenarios (`python tools/check_scenarios.py --video --sound`), and its
+      sound is proved in two steps (`tools/check_sound.py`): the same C with the original's time in it, on
+      models of the chips (`tools/sound_reference/`, never linked into the game), gives the reference's
+      samples one for one; and at the game's rates it gives the game's, one for one, with the same events.
       Left out of the comparisons: the V70's and the Z80's stacks, which the C keeps in no memory, and the
       copies the test mode's RAM tests leave of them in the sprite RAM (`runtime/include/s32/machine.h`)
 - [x] A window port (`orunners`, `ports/sdl2/`): both screens, the sound, the keyboard and game controllers;
@@ -127,8 +139,8 @@ Apart from all that, the C keeps the game's state where the original had it, lai
 - [x] The assets (`extract_assets.py`, driven by `assets.json`, which holds positions only), each with a
       name, in formats the usual tools open: the tiles as 37 tilesets by subject (the road, each course's
       backgrounds, the route map, the title...: `tilesets.txt`), the sprites as 264 sheets by subject
-      (`cars/<car>/`, `scenery/<course>/`, `hud/`, `traffic/`...: `sprite_sheets.txt`), the MultiPCM's
-      samples as 219 WAV files by what plays them (`pcm_samples.txt`) with the 512 sample headers as text,
+      (`cars/<car>/`, `scenery/<course>/`, `hud/`, `traffic/`...: `sprite_sheets.txt`), the samples
+      as 219 WAV files by what plays them (`pcm_samples.txt`) with the 512 sounds they make as text,
       the music and the sound effects as 324 MIDI files, and the program's and the sound program's tables
       as text records with their fields' names and addresses written as the names of what they reach.
       `python extract_assets.py --check` builds the 17 chips back from them, byte for byte (the code from
@@ -139,7 +151,7 @@ Apart from all that, the C keeps the game's state where the original had it, lai
       reads a table by its name (`game_mode_jumps[mode]`: a pointer the loader sets, `src/table.c`'s
       `game_tables`); an address the game keeps in its variables reaches its data through the assets'
       index (`data_at`); the video draws tiles from the tilesets by their numbers and sprites from the sheets
-      by their places, the MultiPCM plays the WAV files, the sound program reads its tables and rebuilds its
+      by their places, the sampler plays the WAV files, the sound program reads its tables and rebuilds its
       sequences from the MIDI files. What the loader reads is the ROM's data byte for byte (the program's
       818 pieces and the sound program's 396), and the 16 scenarios are identical in state, picture and
       sound. The reference and the translation scaffold read the ROM set when they start, as MAME does, and
@@ -741,7 +753,18 @@ Apart from all that, the C keeps the game's state where the original had it, lai
       765 -> 805. What is left is in the table under "What is left, and why". On the PC, with
       AddressSanitizer and on PowerPC, the 16 scenarios identical, state, picture and sound, and the static
       analysis finds all 16,103 addresses
-- [ ] After the decompilation (Sebas, 28-10-2026): the game's state out of the board's memory model. The C
+- [x] The game's state through the host's own structures and pointers, the board's devices and memories
+      through their registers' and cells' names, and the sound with nothing emulated: the places of the
+      video's memories, the mixers and the link board as arrays and device places, the sound program's
+      state and data as structures and links, the road's ring, the lists, the cars' riders and sprays, the
+      texts and the lamps as arrays of their records, and the notes as events for a sampler.
+      `ram_structures` 710 -> 26, `pointer_conversions` 770 -> 174, `page_links` 102 -> 10, `ram_blocks` 88 ->
+      17, `table_addresses` 42 -> 2, `mem_access` 21 -> 0, `context_registers` 336 -> 180, `partial_writes`
+      130 -> 67; `functions` 805 -> 835. A scenario more, `settings_saved` (the settings saved, read again by
+      a second run and reset). On the PC, with AddressSanitizer, with the alignment check and on PowerPC, the
+      17 scenarios identical, state, picture and sound, and the static analysis finds all 16,206 addresses
+- [ ] After the decompilation (Sebas, 28-10-2026): the game's state out of the board's memory model, what is
+      left of it. The entry was written before the one above, and its counts are of then. The C
       keeps it laid out as the board's work RAM (128 KB at 200000), at the places the original had it: one
       structure since the first step (`struct game`, its variables `game->game_frame_count`), its
       structures are reached by casting an address (`OBJECT`, `SCREEN`, `CAR`, `RACE`: 9,034 uses), its
@@ -787,13 +810,13 @@ names in brackets) or, for the ones it does not count, from the C as it is now.
 
 | What | Count | Why |
 |---|---|---|
-| R12 and R14 named after the register (`context_registers`) | 336 uses | Scratch registers whose last value the next handler reads: `race_cars_start` puts the car's address together from R12's high half, which the handler before it left (the screen's page), and the road rows' and the scenery's drawing keep the height of the last size step in R14 and skip reloading it when the object's step is the same. The C keeps them as globals, a copy for each task, only in the functions where they have to be (74, 104 before the twelfth round): the boundary functions (an object's handler, an interrupt, a task), the two that call through a memory slot (`run_objects`, `test_mode_frame`), `wait_for_frame` (the vertical blank's interrupt writes R12), the ones a value only goes through on its way to the next handler, and their callers. In the others they are registers like the rest: parameters and results with names of their own (`race_car_put_sprite(..., &last_piece, ..., &last_size_step)`, `eeprom_read_word(command, eeprom_port, ...)`), and locals; a value stays a local where nothing reads it after the function (the hit boxes' `first_segment`), and the C keeps the parts of the global a function only takes through (a halfword it writes keeps the page above it). 932 uses before the eighth round, 720 before the twelfth. R27 and R28 are locals: the one function that would read them before setting them, `player_car_project_road`, does so only if its projection pattern skipped every segment, and it starts with a 1 (`symbols.txt`'s `unread` lines) |
-| Memory reached through a computed address (`mem_access`) | 20 | The routines that work on memory by its address, whatever is there (`MEMORY_ROUTINES` in `tools/game_profile.py`, faithful): the memory test (6), `unrolled_copy`, a copy from any address to any other (8), what boot writes where the board maps nothing (E00000, E80000: 6). Nothing else: the last 4 went in the eleventh round (the car numbers one before the array by a count that goes down, the road's page table by page sets counted from 3, the body's frame by the steering from the middle of its table); 149 before the second round, 48 before the seventh |
+| R12 and R14 named after the register (`context_registers`) | 180 uses | Scratch registers whose last value the next handler reads: `race_cars_start` puts the car's address together from R12's high half, which the handler before it left (the screen's page), and the road rows' and the scenery's drawing keep the height of the last size step in R14 and skip reloading it when the object's step is the same. The C keeps them as globals, a copy for each task, only in the functions where they have to be (74, 104 before the twelfth round): the boundary functions (an object's handler, an interrupt, a task), the two that call through a memory slot (`run_objects`, `test_mode_frame`), `wait_for_frame` (the vertical blank's interrupt writes R12), the ones a value only goes through on its way to the next handler, and their callers. In the others they are registers like the rest: parameters and results with names of their own (`race_car_put_sprite(..., &last_piece, ..., &last_size_step)`, `eeprom_read_word(command, eeprom_port, ...)`), and locals; a value stays a local where nothing reads it after the function (the hit boxes' `first_segment`), and the C keeps the parts of the global a function only takes through (a halfword it writes keeps the page above it). 932 uses before the eighth round, 720 before the twelfth. R27 and R28 are locals: the one function that would read them before setting them, `player_car_project_road`, does so only if its projection pattern skipped every segment, and it starts with a 1 (`symbols.txt`'s `unread` lines) |
+| Memory reached through a computed address (`mem_access`) | 0 | None: the routines that work on memory by its address, whatever is there (the memory test, `unrolled_copy`, what boot writes where the board maps nothing), say which device or memory they reach. 149 before the second round, 48 before the seventh, 20 before the state left the board's addresses |
 | Several fields read or written at once, `AS16`/`AS32` (`wide_access`) | 8 | The original moves them in one instruction; where the access runs on from an element of an array into the next ones, or over named fields or the board's names (the bookkeeping's halfwords), the C moves each as its own (the entries under "Status"; 204, then 38 and 8 before): what is left moves bytes as they are, which comes out the same on a processor of either order: a projected segment's width code, road event and depth layer copied onto the next one's (4), the seats' bookkeeping bytes read as the halfword the backup keeps (2), and a byte of the EEPROM's page at an offset the callers pass, where no array is (`AT8(game->eeprom, setting_offset)`: the coins for a credit and the first chute's multiplier, 2) |
 | Jumps through a table with an index it does not have (`invalid_jump`) | 0 | The original jumps through its tables of code without checking the index, and so does the C: its switch has the cases the table holds and no `default:` (191 before). `python tools/decompile.py --checks` (and `decompile_sound.py --checks`) writes the C for a build where an index the table does not hold stops the game with the address the original would have jumped to (`invalid_jump`, 192 places); the 16 scenarios are identical in that build too. Three functions end in such a switch whose every case returns: the C says nothing goes on past it (`unreachable()`, C23's), as nothing does in the original |
 | Results written back before an early return (`copy_backs`) | 0 | A function hands back what it leaves in registers through pointers (`p_leftover`): kept in a local, it is written back as the function ends, once where the ways out meet at the end (`vector_angles`), straight through the pointer where the function only passes it on, and before the call that hands it on (`*p_leftover = x; draw_object_at_scale(..., p_leftover, ...);`). None left: `road_surface_lines`' 9, at three returns out of the loops its control flags left, went with them in the ninth round (64 before the sixth round) |
 | Functions with `bool` control flags (`control_variables`) | 0 | Where the original's jumps join paths that no nesting of ifs and loops can, a flag would say which way to go instead of a goto (59 functions had them before the sixth round). None is left: the decompiler writes what C can say: a small block several jump to written for each, a jump into a state's case right after storing its number written as the switch running again (`state = 3u; continue;`), a larger piece of a loop entered at two places copied for the second way in, a large piece several states jump to is a function of its own (`car_radio_talk`, `player_car_crash_step` and the ninth round's: `func` lines), a loop entered at more than two places gets a copy of the rest of the round those ways start (`palette_fade_step`), a test made again with nothing changed between goes straight to its side (`race_car_draw`), a short way out several blocks of a loop lead to is written where each is (`road_surface_lines`), and code two nested loops both leave to is where a function of their own goes back to its caller (`second_task_frames`, an `exit` line) |
-| Partial writes of a variable, `(x & ~0xFFFFu) \| ...` (`partial_writes`) | 130 | Each changes a part of a value and keeps the rest of the same value, as the original's byte and halfword instructions do (`colour_count`'s `inc.b`, `palette = (palette & ~0xFFu) \| (uint8_t)(palette + 1u)`; a pointer moved within its 64 KB page), which the faithful measure takes as the original's. None puts a part of one value into another (`mixed_partial_writes`: 23 lines, in 12 functions, before the tenth round): where something reads the rest a write keeps, the write changes a part of the one value the register holds, and the C writes it on that one variable, a step a line where the part written and the rest both carry something: two halves the code keeps in one register and turns round (the random numbers' state, `random_number`; a pair of x in `road_row_pair_draw`), bits shifted in one at a time (the A/D converter's, `read_switches_and_analog`; the EEPROM's, `eeprom_read_word`), a cell's attribute and character (`test_mode_bookkeeping_draw_histogram`), the Z80's register pair BC with a count in B and a register in C (`set_voice_modulation_screen_1` and `_2`), a result the code puts in the low byte of what a call left (the turntable's leftover and the item's flags, the memory test's results), the riders' gestures in R12 (`race_car_draw`), the last frame's segment in the low half of `road_surface_halfway_lines`' stripe count. A call passes only the parts of a register its callee reads, so what a caller would put in a part the callee clears first goes (`multiply_bytes`' callers: `level_product = (uint32_t)note_level << 8`). A bit tested by a register's number reads only the bits the numbers that register can hold reach (`ranges.py`: the link board's self-test, the staff credits code's controls, the coin chutes' switches from their table in the ROM), so a byte read into the register before such a test keeps nothing of what was there. The V70 writes the low byte or halfword of a 32-bit register and keeps the rest; the C does the same where the rest is read later: a pair packed in one register (`draw_text_at`'s position, x in the low halfword and y in the high one), halfword sums on a register whose high half goes on into a product or a store, a result the callers' variables take whole through a pointer. What every call passes and every way back hands back is followed bit by bit across functions, a function returns only what its callers read of its result, and a register a function only hands back is worked out only where its caller reads it afterwards, so those need none (439 before). A pointer moved within its 64 KB page (the next entry of a list, a link the code reads: `chain_tail = LINKED(chain_tail, DEPTH_LIST(depth_list)->tail)`) says so with `LINKED`, as the objects' links do (77), and a place so many bytes on from a pointer in its page, added in 16 bits as the original does, with `PAGE_ADD` (the ring of the road's segments, `PAGE_ADD(address_of(screen) + 0x2000u, player_car->segment_offset)`: 10), and one within its 256-byte page with `IN_PAGE` (the sound program's MIDI queue's next byte, a sequence player's field; the game's ports of an I/O chip) |
+| Partial writes of a variable, `(x & ~0xFFFFu) \| ...` (`partial_writes`) | 67 | Each changes a part of a value and keeps the rest of the same value, as the original's byte and halfword instructions do (`colour_count`'s `inc.b`, `palette = (palette & ~0xFFu) \| (uint8_t)(palette + 1u)`; a pointer moved within its 64 KB page), which the faithful measure takes as the original's. None puts a part of one value into another (`mixed_partial_writes`: 23 lines, in 12 functions, before the tenth round): where something reads the rest a write keeps, the write changes a part of the one value the register holds, and the C writes it on that one variable, a step a line where the part written and the rest both carry something: two halves the code keeps in one register and turns round (the random numbers' state, `random_number`; a pair of x in `road_row_pair_draw`), bits shifted in one at a time (the A/D converter's, `read_switches_and_analog`; the EEPROM's, `eeprom_read_word`), a cell's attribute and character (`test_mode_bookkeeping_draw_histogram`), the Z80's register pair BC with a count in B and a register in C (`set_voice_modulation_screen_1` and `_2`), a result the code puts in the low byte of what a call left (the turntable's leftover and the item's flags, the memory test's results), the riders' gestures in R12 (`race_car_draw`), the last frame's segment in the low half of `road_surface_halfway_lines`' stripe count. A call passes only the parts of a register its callee reads, so what a caller would put in a part the callee clears first goes (`multiply_bytes`' callers: `level_product = (uint32_t)note_level << 8`). A bit tested by a register's number reads only the bits the numbers that register can hold reach (`ranges.py`: the link board's self-test, the staff credits code's controls, the coin chutes' switches from their table in the ROM), so a byte read into the register before such a test keeps nothing of what was there. The V70 writes the low byte or halfword of a 32-bit register and keeps the rest; the C does the same where the rest is read later: a pair packed in one register (`draw_text_at`'s position, x in the low halfword and y in the high one), halfword sums on a register whose high half goes on into a product or a store, a result the callers' variables take whole through a pointer. What every call passes and every way back hands back is followed bit by bit across functions, a function returns only what its callers read of its result, and a register a function only hands back is worked out only where its caller reads it afterwards, so those need none (439 before). A pointer moved within its 64 KB page (the next entry of a list, a link the code reads: `chain_tail = LINKED(chain_tail, DEPTH_LIST(depth_list)->tail)`) says so with `LINKED`, as the objects' links do (77), and a place so many bytes on from a pointer in its page, added in 16 bits as the original does, with `PAGE_ADD` (the ring of the road's segments, `PAGE_ADD(address_of(screen) + 0x2000u, player_car->segment_offset)`: 10), and one within its 256-byte page with `IN_PAGE` (the sound program's MIDI queue's next byte, a sequence player's field; the game's ports of an I/O chip) |
 | Data read through its ROM address (`rom_reads`) | 0 | The course's stream, the input test's list and the test mode's texts read as the bytes of their tables, a halfword or a word of them with `AS16`/`AS32`; a fork's table of the road objects' streams as its own elements (26 before) |
 | Tables read by their address (`rom_table_reads`) | 0 | Both programs read their tables by name: a pointer each that the loader sets (`src/table.c`'s `game_tables`, `src/sound/tables.c`'s `sound_tables`); 847 before |
 | ROM addresses printed as numbers (`raw_rom_addresses`) | 0 | Every ROM address the code uses as a value has a name; the last four were `car_radio_update`'s switch going on at its own jump targets, which now runs the switch again or calls `car_radio_talk` |
@@ -801,8 +824,8 @@ names in brackets) or, for the ones it does not count, from the C as it is now.
 | A function the board puts its own in place of (`board_replaced`) | 1 | The memory test's sums of the ROM chips (`runtime/replaced.txt`): the game has no ROM chips to sum, so the board hands back the sums the program keeps for them (at 03FFF8 and 03FFFC), as good chips give |
 | Work RAM addresses printed as numbers | 25 uses | The tasks' stacks and frames (`0x21F800u`, `0x21FF84u`), places in the screens' blocks (the sprite places `0x20C000u`, one past screen 2's LCD text `0x218F20u`, where `test_mode_start` leaves R12) and the coin meters after the first: the decompiler names a constant only when it is a variable's own address. The memory model's `ram_addresses` counts them |
 | Names made up of an address or an offset (`unk_names`, `made_up_names`) | 0 | None in the code, none in a comment, none declared for nothing: 17 functions' comments gave fields by their offset, written before the fields had names (`the car object's unk_10`, its `timer`), `struct object`'s view of every object declared 64 fields named after their offset that no code reads, as the families' views name those bytes (86 before, now padding), and `test_mode_start` gave a place of screen 2's block by a name made up of its address (`unk_218F20_ADDRESS`), now its number |
-| The game's state in the board's memory model (`ram_structures`, `ram_variables`, `ram_addresses`, `code_addresses`, `table_addresses`, `page_links`, `ram_blocks`, `pointer_conversions`) | 710, 0, 86, 0, 42, 102, 88 and 770 | The game's state is one structure, `struct game`, laid out as the board's work RAM (128 KB at 200000), at the places the original had it, so that each frame's state compares byte for byte with the original's; the code reaches its variables as its fields (`game->game_frame_count`; 139 macros over fixed addresses before), and its blocks where the code reaches them at their fixed addresses (`game->screen_1.unpack_state`); the registers the whole program shares, and a function's own variables, parameters and results, that point at a structure are C pointers (`current_object->state`, `object->flags`). A field that holds an address is still read by casting it (`RACE(screen->race_copy)->stage_count`), the other pointers are 32-bit addresses, the C turns a pointer back into the address the original holds where it still needs it (`address_of(screen)`) and makes one from an address it holds (`pointer_to`), the board's tables are used by their addresses (40 of `table_addresses`' 42), a link is an address's low halfword in its 64 KB page (`LINKED`), and memory is moved, filled and searched through its address as the V60's string instructions do (`set_halfwords(object, 0x80u, 0u)` clears an object; the others clear lists, race records and tables, copy what the RAM holds and the program's tables (`copy_table`, whose source is the table), and the memory test keeps the work RAM in the sprite RAM while it tests it). Taking the game's state out of that model, with real pointers and plain C variables, comes next; the board's own memories (the video and sprite RAM, the palettes, the sound and link boards' RAM) come after it |
-| The program's data reached through an address (the rest of `table_addresses` and some of `pointer_conversions`) | 26 places | 24 conversions between pointers into the program's data and addresses, which go with the game's state: 4 `rom_pointer` (a sprite piece's place kept in R12, a palette list's colours, which may be a fade's own in its object, and 2 entries of the lists of tile pages, whose 24-bit address has a page number above it) and 20 `address_of` (what R12 and R14 keep for the next handler). And the 2 casts of the memory test's sum of the ROM chips, which the board puts its own function in place of (the row above on `board_replaced`); the 2 addresses the test starts from, 0 and 100000, are numbers. The V70's addresses of the tables are in `src/table.c` (where the loader finds each table) and in `src/projection.c` (which writes the state's links back as the original holds them, for each frame's comparison), not in the game's code |
+| The game's state in the board's memory model (`ram_structures`, `ram_variables`, `ram_addresses`, `code_addresses`, `table_addresses`, `page_links`, `ram_blocks`, `pointer_conversions`) | 26, 0, 19, 0, 2, 10, 17 and 174 | The game's state is one structure, `struct game`, laid out as the board's work RAM (128 KB at 200000), at the places the original had it, so that each frame's state compares byte for byte with the original's; the code reaches it through the host's structures, arrays and pointers, which `world_project` writes back as the addresses the original holds. What is left: a structure reached by casting an address (`ram_structures`), a link kept as an address's low halfword in its 64 KB page (`LINKED`), a pointer turned back into the address the original holds, most of them for a device's place or a register the next handler reads (`address_of`), and memory moved or filled through its address as the V60's string instructions do (the memory test keeps the work RAM in the sprite RAM while it tests it). 825, 0, 89, 0, 520, 102, 93 and 1,061 at the last saved count |
+| The program's data reached through an address (the rest of `table_addresses` and some of `pointer_conversions`) | 6 places | 4 `rom_pointer` (a sprite piece's place kept in R12, a palette list's colours, which may be a fade's own in its object, and 2 entries of the lists of tile pages, whose 24-bit address has a page number above it) and the 2 casts of the memory test's sum of the ROM chips, which the board puts its own function in place of (the row above on `board_replaced`). The V70's addresses of the tables are in `src/table.c` (where the loader finds each table) and in `src/projection.c` (which writes the state's links back as the original holds them, for each frame's comparison), not in the game's code |
 | Data without a name of its own | 186 pieces, 1 to 6 bytes | The `data_XXXXXX` sections of `assets/data/`: the alignment between the code and the tables (zeros), the V60's `nop`s at 000000-000005, and dead code bytes in two places (00E8D9, after `halt`s) that the code reaches by no way. Every table has a name, and every piece with a structure a format of its own |
 | Board registers without a name | 6 uses | The interrupt controller's register 5 (`IRQ_D00005`, which MAME does not know either) and the bytes boot writes to E00000 and E80000-E80003, where the board maps nothing |
 | Calls through a slot that holds a function's address | 11 wrappers | `src/table.c`: how `call_code()` runs a function from a code address it reads (`call_0006B0` runs `second_task`), named after that address |
@@ -889,7 +912,8 @@ git clone --recursive https://github.com/cheviman/outrunners-decomp
    `python tools/decompile.py` writes `src/` again, from the ROM and `symbols.txt`, and
    `python tools/decompile_sound.py` the sound program's C (`src/sound/`), from the ROM and
    `sound_symbols.txt`, with the timing model the reference runs the sound program on
-   (`build/sound/timing.txt`). With the picture and the sound:
+   (`build/sound/timing.txt`). With `--timed --out build/sound_timed` it writes the C the sound's comparison
+   takes, with the original's time in it (build again after it). With the picture and the sound:
 
    ```bash
    python tools/check_scenarios.py --video --sound
@@ -907,8 +931,8 @@ git clone --recursive https://github.com/cheviman/outrunners-decomp
    shift up and down; space: the DJ, `[` and `]`: the songs; 5 and 6: coins; 1 and 2: starts; 9: service;
    F2: test; F11: full screen; Escape: quit. A game controller per player: the left stick is the wheel,
    the triggers the pedals, the shoulders the gears. `--script FILE` plays a control script instead,
-   from a blank EEPROM it does not keep (`--fast` without waiting for the frames' time), and `--hashes`,
-   `--video-hashes` and `--sound-hashes` write the same hashes as the reference.
+   from a blank EEPROM it does not keep (`--fast` without waiting for the frames' time), and `--hashes`
+   and `--video-hashes` write the same hashes as the reference (`--sound-hashes`, the game's own sound's).
 
    The game keeps its EEPROM (the settings, `orunners.eeprom`) and the part of the sound board's RAM it
    keeps on the battery (the bookkeeping and the ten course records, `orunners.bookkeeping`) beside the
@@ -938,14 +962,14 @@ the names its texts use). The formats:
 - `assets/sprites/`: a sheet a subject, a row an animation; 4-bit sheets hold up to 8 palettes, 32 entries
   each (the pens the board draws, then the same pens where it does not); a JSON beside each says where
   each piece is and where it goes in the sprite chips; `sheets.txt` lists them.
-- `assets/sound/samples/`: the MultiPCM's samples as 8-bit WAV files by what plays them (`engine/`,
+- `assets/sound/samples/`: the samples as 8-bit WAV files by what plays them (`engine/`,
   `tyres/`, `speech/`, `drums/<song>/`, `instruments/<song>/`, `effects/`...), with a `smpl` loop where the
-  sample loops; `headers.txt`, the 512 sample headers with their fields by name and the sample each one
-  plays in each sound set; `samples.txt`, where each sample is.
+  sample loops; `sounds.txt`, the 512 sounds the notes play (the sample, its loop, the envelope, the vibrato)
+  and the sample each one plays in each group; `groups.txt`, the samples of each group, which a sound set picks.
 - `assets/sound/data/`: the music (`music/`), the effects (`effects/`), the DJ's voices (`voices/`) and the
   sound sets' commands (`controls/`) as Standard MIDI Files, a tick a tick of the sound program
   (`tools/formats/sound_music.py` says how a sequence becomes a file and back); the sound program's
-  tables as text, by subject (`chips.txt`, `tuning.txt`, `instruments.txt`, `engine.txt`, `commands.txt`).
+  tables as text, by subject (`tuning.txt`, `instruments.txt`, `engine.txt`, `commands.txt`).
 - `assets/data/`: the program's data as text files by subject, the C's subjects
   (`assets/data/race/course.txt`): a table goes with the C file that reads it the most. A file has a
   section a piece (cut where `symbols.txt` names a place and where the C reads a table; a name inside a
@@ -1014,7 +1038,8 @@ was. What it does not look at: the reference and the compiler (a change to eithe
 
 `--big-endian` does the same for the big-endian build, which has a verified state of its own, through
 `big_endian_scenarios.py [NAME ...]`: the scripts on `build/bin-ppc`'s game under `qemu-ppc` (through WSL on
-Windows), each frame's picture and sound samples compared with the reference's in `build/scenarios/`.
+Windows), each frame's picture and sound samples compared with the reference's in `build/scenarios/`
+(or with another folder's, `--against DIR`: the game's own on the PC, whose sound is at its own rates).
 `big_endian_scenarios.py --state` runs a build with `-DORUNNERS_BYTE_ORDER_CHECK=ON` (`build/bin-ppc-order`)
 and compares each frame's state and sound board RAM too, as the V70 holds them (`runtime/include/s32/byte_order.h`).
 
@@ -1036,8 +1061,8 @@ censuses, cuts and formats (`tilesets.py`, `pcm_samples.py`, `sprite_sheets.py`,
 ## Legal
 
 - This project is licensed under the BSD 3-Clause License; see `LICENSE`.
-- The board's runtime (`runtime/`) follows the behavior of MAME's System 32 and Multi 32 driver, its sound
-  chips and ymfm's YM3438, BSD 3-Clause, whose terms are in `tools/core/system32/reference/mame/LICENSE`
+- The board's runtime (`runtime/`) follows the behavior of MAME's System 32 and Multi 32 driver, its
+  sampler the one of MAME's MultiPCM, and `tools/sound_reference/` that chip and ymfm's YM3438, BSD 3-Clause, whose terms are in `tools/core/system32/reference/mame/LICENSE`
   and `ymfm/LICENSE` beside it.
 - The window port links SDL2 (zlib License); the packages the CI makes carry it inside the executable, with
   its terms and the ones above in `licenses/`.

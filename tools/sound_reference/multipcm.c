@@ -19,7 +19,7 @@
  *    release); 10 the amplitude depth. A sample's header in the ROM, 12 bytes at 12 x its number, loads
  *    6-10 when register 1 is written.
  */
-#include "s32/multipcm.h"
+#include "multipcm.h"
 
 #include <math.h>
 #include <string.h>

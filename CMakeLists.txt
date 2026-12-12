@@ -78,19 +78,14 @@ if(MSVC)
 	endif()
 endif()
 
-# Multi 32 board model (script.c drives the controls in test runs; video.c draws the two screens; sound.c
-# is the Z80's side of the board and sound_chips.c its YM3438 and MultiPCM)
+# Multi 32 board model (script.c drives the controls in test runs; video.c draws the two screens)
 add_library(s32runtime STATIC
 	runtime/src/machine.c
 	runtime/src/io.c
 	runtime/src/script.c
-	runtime/src/sound.c
-	runtime/src/ym3438.c
 	runtime/src/memory_census.c
 	runtime/src/tasks.c
 	runtime/src/video.c
-	runtime/src/multipcm.c
-	runtime/src/sound_chips.c
 )
 if(ORUNNERS_BYTE_ORDER_CHECK)
 	target_sources(s32runtime PRIVATE runtime/src/byte_order.c)
@@ -129,17 +124,17 @@ else()
 endif()
 
 # The game: its runtime plus its C, src/ (tools/decompile.py writes it; ORUNNERS_DECOMPILED_DIR picks
-# another folder). Its own video and sound come back into it when their libraries draw the two screens and
-# play the MultiPCM
+# another folder)
 set(ORUNNERS_DECOMPILED_DIR ${CMAKE_SOURCE_DIR}/src CACHE PATH "The game's C (tools/decompile.py)")
 file(GLOB_RECURSE ORUNNERS_DECOMPILED CONFIGURE_DEPENDS ${ORUNNERS_DECOMPILED_DIR}/*.c)
 list(FILTER ORUNNERS_DECOMPILED EXCLUDE REGEX "/sound/[^/]*\\.c$")    # (the sound program's: a library of its own)
 
-# The sound program: the Z80's C (src/sound/, tools/decompile_sound.py) on the board's time
-# (runtime/src/sound_cpu.c). The decompiled game and the scaffold both play it
+# The sound program: its C (src/sound/, tools/decompile_sound.py), run at the game's own rates
+# (runtime/src/sound_schedule.c), and the layer that plays it on the game's sampler
 file(GLOB ORUNNERS_SOUND_DECOMPILED CONFIGURE_DEPENDS ${ORUNNERS_DECOMPILED_DIR}/sound/*.c)
 if(ORUNNERS_SOUND_DECOMPILED)
-	add_library(orunners_sound STATIC runtime/src/sound_cpu.c ${ORUNNERS_SOUND_DECOMPILED})
+	add_library(orunners_sound STATIC runtime/src/sound_program.c runtime/src/sound_schedule.c
+		runtime/src/sound_data.c runtime/src/sound_layer.c runtime/src/sampler.c ${ORUNNERS_SOUND_DECOMPILED})
 	set_source_files_properties(${ORUNNERS_SOUND_DECOMPILED} PROPERTIES COMPILE_OPTIONS "${ORUNNERS_BYTE_ORDER_FLAGS}")
 	target_include_directories(orunners_sound PUBLIC runtime/include PRIVATE ${ORUNNERS_DECOMPILED_DIR}/sound)
 	target_link_libraries(orunners_sound PUBLIC s32runtime)
@@ -170,9 +165,6 @@ if(ORUNNERS_DECOMPILED AND ORUNNERS_SOUND_DECOMPILED)
 	option(ORUNNERS_MEMORY_CENSUS "Count the game's memory accesses by line of C" OFF)
 	if(ORUNNERS_MEMORY_CENSUS)
 		target_compile_definitions(orunners_game PUBLIC S32_MEMORY_CENSUS)
-		if(TARGET orunners_sound)
-			target_compile_definitions(orunners_sound PRIVATE S32_MEMORY_CENSUS)
-		endif()
 	endif()
 
 	add_executable(orunners_game_headless ports/headless/main.c)
@@ -220,11 +212,41 @@ else()
 	message(STATUS "No game C in ${ORUNNERS_DECOMPILED_DIR}")
 endif()
 
+# The sound's comparison with the reference (tools/sound_reference), never linked into the game: the same program's C
+# with the original's time in it (tools/decompile_sound.py --timed --out build/sound_timed), on the sound board and its
+# chips. orunners_sound_reference is the game's headless run with it
+set(ORUNNERS_SOUND_BOARD ${CMAKE_SOURCE_DIR}/tools/sound_reference)
+add_library(orunners_sound_board STATIC EXCLUDE_FROM_ALL ${ORUNNERS_SOUND_BOARD}/sound_bus.c ${ORUNNERS_SOUND_BOARD}/multipcm.c)
+target_include_directories(orunners_sound_board PUBLIC ${ORUNNERS_SOUND_BOARD})
+target_link_libraries(orunners_sound_board PUBLIC s32runtime)
+set(ORUNNERS_TIMED_SOUND_DIR ${CMAKE_SOURCE_DIR}/build/sound_timed CACHE PATH "The sound program's C with its time")
+file(GLOB ORUNNERS_TIMED_SOUND CONFIGURE_DEPENDS ${ORUNNERS_TIMED_SOUND_DIR}/*.c)
+if(ORUNNERS_TIMED_SOUND)
+	add_library(orunners_sound_timed STATIC ${ORUNNERS_SOUND_BOARD}/sound_cpu.c ${ORUNNERS_SOUND_BOARD}/sound_chips.c
+		${ORUNNERS_SOUND_BOARD}/chip_layer.c ${ORUNNERS_SOUND_BOARD}/ym3438.c runtime/src/sound_schedule.c runtime/src/sound_data.c ${ORUNNERS_TIMED_SOUND})
+	set_source_files_properties(${ORUNNERS_TIMED_SOUND} PROPERTIES COMPILE_OPTIONS "${ORUNNERS_BYTE_ORDER_FLAGS}")
+	target_include_directories(orunners_sound_timed PUBLIC runtime/include ${ORUNNERS_SOUND_BOARD}
+		PRIVATE ${ORUNNERS_TIMED_SOUND_DIR})
+	target_compile_definitions(orunners_sound_timed INTERFACE ORUNNERS_SOUND_REFERENCE)
+	target_link_libraries(orunners_sound_timed PUBLIC orunners_sound_board s32runtime)
+	if(MSVC)
+		target_compile_options(orunners_sound_timed PRIVATE /bigobj)
+	else()
+		target_compile_options(orunners_sound_timed PRIVATE -fno-strict-aliasing)
+	endif()
+	if(TARGET orunners_game)
+		add_executable(orunners_sound_reference ports/headless/main.c)
+		target_link_libraries(orunners_sound_reference PRIVATE orunners_game orunners_sound_timed orunners_data)
+	endif()
+else()
+	message(STATUS "No timed sound C in ${ORUNNERS_TIMED_SOUND_DIR}: no comparison of the sound with the reference")
+endif()
+
 # The translation scaffold: the V60 runtime plus the C tools/recompile.py writes from the user's ROM into
 # build/generated, instruction by instruction (to run the program natively before the decompiler exists)
 option(ORUNNERS_SCAFFOLD "Build the V70 translation scaffold (orunners_headless)" OFF)
 file(GLOB ORUNNERS_GENERATED CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/build/generated/*.c)
-if(ORUNNERS_SCAFFOLD AND ORUNNERS_GENERATED AND ORUNNERS_SOUND_DECOMPILED)
+if(ORUNNERS_SCAFFOLD AND ORUNNERS_GENERATED AND ORUNNERS_TIMED_SOUND)
 	add_library(orunners_program STATIC runtime/src/v60.c ${ORUNNERS_GENERATED})
 	target_include_directories(orunners_program PUBLIC runtime/include build/generated)
 	target_link_libraries(orunners_program PUBLIC s32runtime)
@@ -234,7 +256,7 @@ if(ORUNNERS_SCAFFOLD AND ORUNNERS_GENERATED AND ORUNNERS_SOUND_DECOMPILED)
 
 	add_executable(orunners_headless ports/headless/main.c)
 	target_compile_definitions(orunners_headless PRIVATE ORUNNERS_SCAFFOLD)
-	target_link_libraries(orunners_headless PRIVATE orunners_program orunners_sound orunners_data)
+	target_link_libraries(orunners_headless PRIVATE orunners_program orunners_sound_timed orunners_data)
 elseif(ORUNNERS_SCAFFOLD)
 	message(STATUS "No generated program in build/generated: no scaffold")
 endif()
@@ -245,5 +267,7 @@ if(ORUNNERS_REFERENCE_TOOLS)
 	# the reference on MAME's cores (arcade-decomp's system32/reference: s32ref, the disassemblers' oracles,
 	# pcmcheck), with OutRunners' data library
 	set(S32_GAME_DATA orunners_data)
+	set(S32_SOUND_BOARD_LIBRARY orunners_sound_board)
+	set(S32_SOUND_BOARD_HEADER bus.h)
 	include(${CMAKE_SOURCE_DIR}/tools/core/system32/reference/reference.cmake)
 endif()

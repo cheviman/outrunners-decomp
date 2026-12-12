@@ -3,7 +3,7 @@
  *    Description: the test mode: its menu and pages (memory, volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    10-12-2026
+ *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1701,8 +1701,8 @@ void test_mode_sound_test_draw(void)
 
 /* Plays monitor A's sound number sound_test_number_a from the list of 121 sound codes at 01D7C6
    (test_mode_queue_sound) and steps to the next; from number 40 on it first sends command D6 (DA from
-   66, D8 from 6B), which selects sound set 6 (A, 8): the music parts' templates and the screen's
-   MultiPCM sample bank; past the list's end (its closing 0) the number goes back to 0 without a sound. */
+   66, D8 from 6B), which selects sound set 6 (A, 8): the music parts' templates and the screen's group
+   of samples; past the list's end (its closing 0) the number goes back to 0 without a sound. */
 void test_mode_sound_test_play_a(void)
 {
 	uint16_t sound_set_request = 0;

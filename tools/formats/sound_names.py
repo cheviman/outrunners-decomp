@@ -20,6 +20,7 @@ address by its label. While data_formats builds the chip back, a name is where t
 name reader the typed format's from_text takes; write_names() writes names.txt beside the pieces, every name
 and its offset, which is all the game needs to read them.
 """
+import json
 import re
 from bisect import bisect_right
 from pathlib import Path
@@ -104,12 +105,18 @@ def resolve(text):
 
 def write_names(folder):
     """names.txt beside the sound program's data: the offset in the chip of every name sound_symbols.txt
-    gives (the pieces of data, the code's functions and labels), which a piece may give for a place; the game
-    reads it to read those pieces. Returns how many files."""
+    gives for a piece of data, or for a place of the code's that a piece gives; the game reads it to read those
+    pieces. Returns how many files."""
     lines = ["# NAME OFFSET: the names a piece of assets/sound/data may give for a place (sound_symbols.txt), and",
-             "# the place's offset in the sound program's chip (512 KB; NAME+0xNN is that offset plus NN)"]
-    lines += [f"{name} {offset:06X}" for name, offset in sorted(_names()["place"].items())]
-    (Path(folder) / "names.txt").write_text("\n".join(lines) + "\n", encoding="ascii")
+             "# the place's offset in the sound program's data (NAME+0xNN is that offset plus NN)"]
+    folder = Path(folder)
+    used = {piece["name"] for piece in json.loads((folder / "layout.json").read_text(encoding="ascii"))["pieces"]
+            if piece["format"] != "kept"}
+    for text in folder.rglob("*.txt"):    # (and the code's labels a table gives)
+        if text.name != "names.txt":
+            used.update(re.findall(r"\w+", text.read_text(encoding="ascii")))
+    lines += [f"{name} {offset:06X}" for name, offset in sorted(_names()["place"].items()) if name in used]
+    (folder / "names.txt").write_text("\n".join(lines) + "\n", encoding="ascii")
     return 1
 
 

@@ -504,7 +504,7 @@ memory.NOTES = {
     "host": ["/* the game's variables the code reaches only by name, in the host's memory (their places in the work",
              "   RAM, struct game, are where world_project puts them) */"],
     "scoped": ["/* work RAM as one family of functions uses it (their scratch variables) */"],
-    "tables": ["/* data in the program ROM the code reads */"],
+    "tables": ["/* the program's data */"],
     "hardware": ["/* the board's registers by their numbers: device_read8(NAME), device_write8(NAME, value)...; the address",
                  "   of each is projection.c's (board_register_addresses), and register_place(NAME) where the code",
                  "   works a place out from one */"],
@@ -627,15 +627,22 @@ function.FRAME_COUNTER = "frame_ready"
 
 # the sound program's board (z80/emit.py): its banked window and its sound chip
 SOUND_HARDWARE = [(0xA000, 0xC000, "SAMPLE_BANK"), (0xC000, 0xE000, "MULTIPCM")]
+# step 8: the chips whose accesses go into the sound layer's events (sound_symbols.txt's event lines: z80/events.py)
+SOUND_EVENT_DEVICES = ("MULTIPCM",)
+SOUND_TIME_EVENTS = ("sound_layer_open", "sound_tick_start", "sound_tick_taken")    # (... and none of these)
+SOUND_PROGRAM_TIME = False    # (the C keeps no cycles: the runtime gives its tick and its passes their rate)
+SOUND_CHECK = "check_sound"      # (... so its sound is compared in two steps: tools/check_sound.py)
+SOUND_PROGRAM_PORTS = (0xA0,)    # (ROM_BANK: the sequences' window on the ROM)
+SOUND_LAYER_TABLES = {"synth_patches"}    # (its links are the layer's to follow: synth_note_on, synth_level)
 SOUND_NOTES = {
-    "variables": ["/* the sound program's variables, in the RAM it shares with the V70 (E000-FFFF) */"],
+    "variables": ["/* the sound program's variables, in the RAM it shares with the game */"],
     "scoped": ["/* shared RAM as one family of functions uses it */"],
-    "tables": ["/* data in the program ROM the code reads */"],
+    "tables": ["/* the program's data */"],
     "hardware": ["/* the MultiPCM's registers, by their numbers (sound_device_read8(NAME)...; where each is on the bus",
                  "   is tables.c's sound_register_addresses) */"],
-    "state": ["/* The sound program's state: the RAM it shares with the V70 (8 KB at E000 of the Z80's map), laid out as",
-              "   the board has it, its variables and its arrays of structures at their places. The code reaches it",
-              "   through sound: sound->voices[n].note; its bytes are the board's (runtime/src/sound_cpu.c) */"],
+    "state": ["/* The sound program's state: the RAM it shares with the game (8 KB), laid out as the original had it, its",
+              "   variables and its arrays of structures at their places. The code reaches it through sound:",
+              "   sound->voices[n].note (runtime/src/sound_data.c) */"],
 }
 # step 5 (m): the sound board's registers by their numbers, as the game's (memory.DEVICE_NUMBERS)
 SOUND_DEVICE_NUMBERS = True
@@ -669,7 +676,7 @@ SOUND_STATE_SLOTS = frozenset({("play_midi_message_screen_1", "voice"), ("play_m
 SOUND_TEMPS = frozenset({("start_song", "sequence_player"), ("start_sound", "sequence_player")})
 # ... and a byte of a split pair that holds the pair's on every way into a block is not put back there
 # (step_player's E before start_sound: z80/pairs.Splitter.same_at)
-SOUND_PAIRS_ACROSS_BLOCKS = True
+SOUND_PAIRS_ACROSS_BLOCKS = False
 # step 6 (j): the players start_sound and take_sound_command hand each other, pointers both at once
 # (memory.STATE_PARAM_CYCLES: the closure of decompile.state_signatures only grows, so neither would be first)
 SOUND_PARAM_CYCLES = True
@@ -681,8 +688,8 @@ SOUND_PAGE_SLOTS = True
 # step 6 (h): take_voice's stack slot, which keeps the free voice and at another time the oldest one (at its
 # allocation_order) and then the bent pitch, a slot for each (z80/pairs.split_slot_webs)
 SOUND_SLOT_WEBS = frozenset({"take_voice_screen_1", "take_voice_screen_2"})
-# ... and so is a voice handed in at a field of its (memory.STATE_ENTRY_OFFSETS: apply_fm_channel_volume's at its
-# chip_channel, one byte in, voice_field->level where it read the byte before)
+# ... and so is a voice handed in at a field of its (memory.STATE_ENTRY_OFFSETS: apply_synth_channel_volume's at its
+# layer_voice, one byte in, voice_field->level where it read the byte before)
 SOUND_ENTRY_OFFSETS = True
 # step 6 (q6): the MIDI queue the sequence players write, DE (D its page, E the index of its next byte), handed down
 # sequence_tick's chain of calls: the queue and the index apart, queue->bytes[write_index] (memory.STATE_QUEUE_PAIRS)
@@ -690,23 +697,23 @@ SOUND_QUEUE_PAIRS = frozenset({("step_player", "de"), ("fade_music_volume", "de"
                                ("playlist_command", "de")})
 # step 6 (t6): its tables of 16-bit links as arrays of pointers the runtime makes when it hooks the program to the
 # board (memory.ROM_LINK_TABLES for the Z80, tools/core/z80/links.py; sound_symbols.txt: ADDRESS table NAME[COUNT] u16
-# TARGET): pcm_pitch_tables[semitone][bend]
-SOUND_LINK_TABLES = frozenset({"pcm_pitch_tables", "fm_fnum_tables"})
+# TARGET): sample_pitch_tables[semitone][bend]
+SOUND_LINK_TABLES = frozenset({"sample_pitch_tables", "synth_pitch_tables"})
 # ... and the semitone's run moved by the pitch bend, a signed number of steps (the runs go on below and above it, so a
-# bend reaches the neighbouring semitones: assets/sound/data/tuning.txt): pcm_pitch_tables[semitone] + (int16_t)bend
-SOUND_LINK_MOVES = {("take_voice_screen_1", "pcm_pitch_steps"): "signed",
-                    ("take_voice_screen_2", "pcm_pitch_steps"): "signed",
-                    ("retune_voice_screen_1", "pcm_pitch_steps"): "signed",
-                    ("retune_voice_screen_2", "pcm_pitch_steps"): "signed",
-                    ("start_fm_note", "fm_fnumbers"): "signed", ("retune_fm_voice", "fm_fnumbers"): "signed"}
+# bend reaches the neighbouring semitones: assets/sound/data/tuning.txt): sample_pitch_tables[semitone] + (int16_t)bend
+SOUND_LINK_MOVES = {("take_voice_screen_1", "sample_pitch_steps"): "signed",
+                    ("take_voice_screen_2", "sample_pitch_steps"): "signed",
+                    ("retune_voice_screen_1", "sample_pitch_steps"): "signed",
+                    ("retune_voice_screen_2", "sample_pitch_steps"): "signed",
+                    ("start_synth_note", "synth_pitches"): "signed", ("retune_synth_voice", "synth_pitches"): "signed"}
 # step 6 (t6, b): read_table_word's calls on these tables written as its body in the caller (z80/links.inline_reads),
 # the table read by its name there: instruments[program], a link of a table of links, engine_pitches[revs] a value
 SOUND_TABLE_READERS = {"read_table_word": frozenset({"instruments", "drum_kits", "bend_range_tables", "engine_pitches"})}
-# step 6 (p): ... and the sound sets, whose bytes are copied into the parts (move_from_rom, SOUND_ROM_MOVES)
+# step 6 (p): ... and the sound sets, whose bytes are copied into the parts (copy_from_data, SOUND_ROM_MOVES)
 SOUND_TABLE_READERS["read_table_word"] |= frozenset({"part_templates"})
 SOUND_LINK_TABLES |= frozenset({"instruments", "drum_kits", "bend_range_tables"})
 SOUND_LINK_TABLES |= frozenset({"part_templates"})    # (step 6 (p))
-# ... copied with LDIR into the parts: move_from_rom(&sound->midi_parts[0], sound_set, 0x50u), in the LDIR's time
+# ... copied with LDIR into the parts: copy_from_data(&sound->midi_parts[0], sound_set, 0x50u), in the LDIR's time
 # (memory.STATE_ROM_MOVES, z80/rom_moves.py), init_parts' PUSH HL keeping the set
 SOUND_ROM_MOVES = True
 SOUND_STATE_SLOTS |= frozenset({("init_parts", "sound_set_bytes")})
@@ -722,16 +729,13 @@ SOUND_CONSTANTS_ACROSS = True
 # stores set_halfword_byte(sound->screen_1_pitch_bends, bend_byte, 0u), each byte where the Z80 has it
 # (memory.STATE_BYTE_WALKS, z80/byte_walks.py)
 SOUND_BYTE_WALKS = True
-# step 6 (t): fm_patches, a table of links of 32 patches, read by its name (fm_patches[patch_number]) and past
+# step 6 (t): synth_patches, a table of links of 32 patches, read by its name (synth_patches[patch_number]) and past
 # its links as far as the reader's 8-bit index reaches: the volume functions read entry 7F (every FM
 # instrument's byte 1), whose word F80D is a place of the RAM it shares (sequence player 15's bytes), which the
 # runtime makes a pointer into it (z80/links.py, SOUND_LINK_REACH)
-SOUND_TABLE_READERS["read_table_word"] |= frozenset({"fm_patches"})
-SOUND_LINK_TABLES |= frozenset({"fm_patches"})
-SOUND_LINK_REACH = {"fm_patches": 0x100}
-# ... and load_fm_patch's register_list and patch_data, results only it hands back, typed pointers (handback lines
-# of registers it does not take: memory.RESULT_HANDBACKS)
-SOUND_RESULT_HANDBACKS = True
+SOUND_TABLE_READERS["read_table_word"] |= frozenset({"synth_patches"})
+SOUND_LINK_TABLES |= frozenset({"synth_patches"})
+SOUND_LINK_REACH = {"synth_patches": 0x100}
 # step 6 (u): the 16-bit places the Z80 reads and writes a byte at a time through a register pair with nothing
 # between (ld l,(ix+2); ld h,(ix+3); ld l,$02; ld (hl),e; inc l; ld (hl),d), one access of the pair each in the C:
 # player->position, player->playlist (memory.STATE_PAIR_ACCESSES, z80/pair_accesses.py)
@@ -766,13 +770,13 @@ SOUND_LINK_TABLES |= frozenset({"songs", "sound_commands"})
 # ... the sequence players' position and playlist, places of that data a byte at a time through HL, const pointers the
 # C keeps in a host record per player (sequence_player_host(player)->position), which the projection writes as the
 # window's address and takes back with the player's bank (memory.STATE_HOST_FIELD_LINKS, z80/host_links.py)
-SOUND_HOST_FIELD_LINKS = {"sequence_player.position": "bank", "sequence_player.playlist": "bank"}
+SOUND_HOST_FIELD_LINKS = {"sequence_player.position": "data_page", "sequence_player.playlist": "data_page"}
 # ... the links the data holds, read where they are: a playlist's jump (F0, in the fixed part) and a song's sequence
 # (in the bank its record gives the player), sound_data_link(place, bank) (memory.STATE_DATA_LINKS)
-SOUND_DATA_LINKS = {"playlist_command": None, "start_sequence": "sequence_player.bank"}
+SOUND_DATA_LINKS = {"playlist_command": None, "start_sequence": "sequence_player.data_page"}
 # ... and next_sequence_byte's step past the window's end into the next bank: the position runs on through the data
 # to the bank's end, sound_bank_end(player->bank), and its set back to A000 goes (memory.STATE_BANK_WRAPS)
-SOUND_BANK_WRAPS = {"next_sequence_byte": "sequence_player.bank"}
+SOUND_BANK_WRAPS = {"next_sequence_byte": "sequence_player.data_page"}
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches
@@ -1027,11 +1031,6 @@ memory.CLOSED_RECORD_WALKS = {"test_mode_draw_texts": "test_mode_text_line"}
 # values back as values of their own, not through r12
 memory.SCRATCH_SLOT_ENDS = {"test_mode_frame": (12,)}
 memory.SCRATCH_QUIET_INTERRUPTS = frozenset((12, 14))
-# step 7, context (fifth round): the sound program's one read of the Z80's bus is read_table_word's, which nothing calls
-# (every call reads its table by name in the caller: SOUND_TABLE_READERS): the noise report takes it as written
-# (noise_report.SOUND_BUS_ROUTINES, refused once something calls it)
-SOUND_BUS_ROUTINES = {"read_table_word": "nothing calls it (SOUND_TABLE_READERS reads each table by name in its "
-                                         "caller); it reads the table by its address, as the original does"}
 # step 7, context (fifth round): partial_writes counts too a register's two halves the C keeps as one value (two
 # variables joined, lo | (uint32_t)hi << 16, and a value's halves swapped in place, the rot #16), what
 # memory.REGISTER_HALVES leaves where a split register is handed on whole and what no split took

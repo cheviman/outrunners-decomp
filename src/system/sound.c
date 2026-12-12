@@ -3,7 +3,7 @@
  *    Description: the sound requests to the sound program: sounds, the engine and tyre noise, the music's fade
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    12-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -176,7 +176,7 @@ void fade_out_music(void)
 /* Fades out the screen's music: R0 into byte 18 of the screen's first track in the shared sound RAM
    (700918 for screen 1, 701118 for screen 2; music_fade_addresses), which has the sound program lower
    the music's volume, from its last CC 10, by one every 4 x (R0 + 1) of its ticks; at 0 it stops the
-   music's player and its MultiPCM voices (CC 50 7E). 20 from fade_out_music, 3F and 7F from
+   music's player and its sampled voices (CC 50 7E). 20 from fade_out_music, 3F and 7F from
    car_radio_update, 7F from goal_update. */
 void fade_out_music_at(uint8_t fade_delay)
 {
@@ -186,7 +186,7 @@ void fade_out_music_at(uint8_t fade_delay)
 /* Sends sound command 1F straight to the screen's request byte in the shared sound RAM (700700 + 100 *
    screen, without going through the ring of requests) and mutes the car's engine (710 = 0, 712 bit 5, as
    set_tyre_noise does in the silent demo). As the game modes start. Command 1F plays song 03, then FF:
-   song 03 sends CC 50 7F on channel E, which stops every MultiPCM voice of the screen, and FF clears the
+   song 03 sends CC 50 7F on channel E, which stops every sampled voice of the screen, and FF clears the
    screen's eight sequence players (music and effects); FM notes go on. */
 void reset_screen_sound(void)
 {

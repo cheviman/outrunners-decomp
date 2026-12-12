@@ -231,7 +231,8 @@ static void int_control_write(uint32_t offset, uint8_t data)
 			break;
 		default:                                     /* 12-15: interrupt to the sound CPU */
 			s32_board.sound_requests++;
-			s32_sound_signal_irq(S32_SOUND_IRQ_V60);
+			if (s32_board.sound_requested)
+				s32_board.sound_requested();
 			break;
 	}
 }
@@ -729,22 +730,20 @@ void s32_init(const uint8_t *program)
 	void (*frame_shown)(void) = s32_board.frame_shown;
 	void (*sprites_due)(bool, bool) = s32_board.sprites_due;
 	void (*time_passes)(uint64_t) = s32_board.time_passes;
-	void (*sound_irq_changed)(bool, uint8_t) = s32_board.sound_irq_changed;
+	void (*sound_requested)(void) = s32_board.sound_requested;
 	void (*sound_reset_changed)(bool) = s32_board.sound_reset_changed;
-	const s32_sound_chips chips = s32_board.chips;
 	const uint8_t *sound_rom = s32_board.sound_rom;
 	const uint8_t *(*sound_at)(uint32_t) = s32_board.sound_at;
 	const uint8_t *(*sound_byte_at)(uint32_t) = s32_board.sound_byte_at;
 	int (*sound_offset_of)(const void *, uint32_t *) = s32_board.sound_offset_of;
-	const uint8_t *pcm_rom = s32_board.pcm_rom;
-	uint8_t (*pcm_at)(uint32_t) = s32_board.pcm_at;
+	const struct sampler_sample *(*sample_at)(unsigned, unsigned) = s32_board.sample_at;
 	const bool frame_timing = s32_board.frame_timing;
 	const uint8_t *(*program_at)(uint32_t) = s32_board.program_at;
 	/* the work RAM: the world a program keeps its state in (the decompiled game's), or the board's own */
 	static uint8_t own_work_ram[S32_WORK_RAM_SIZE];
 	uint8_t *work_ram = s32_board.work_ram ? s32_board.work_ram : own_work_ram;
 
-	/* callbacks, the sound chips, the sound ROMs, the timing and where the work RAM is survive; everything
+	/* callbacks, the sound's data, the timing and where the work RAM is survive; everything
 	   else starts from power-on, the work RAM's contents too. A saved EEPROM is loaded after this. */
 	memset(&s32_board, 0, sizeof(s32_board));
 	s32_board.irq_changed = irq_changed;
@@ -753,15 +752,13 @@ void s32_init(const uint8_t *program)
 	s32_board.frame_shown = frame_shown;
 	s32_board.sprites_due = sprites_due;
 	s32_board.time_passes = time_passes;
-	s32_board.sound_irq_changed = sound_irq_changed;
+	s32_board.sound_requested = sound_requested;
 	s32_board.sound_reset_changed = sound_reset_changed;
-	s32_board.chips = chips;
 	s32_board.sound_rom = sound_rom;
 	s32_board.sound_at = sound_at;
 	s32_board.sound_byte_at = sound_byte_at;
 	s32_board.sound_offset_of = sound_offset_of;
-	s32_board.pcm_rom = pcm_rom;
-	s32_board.pcm_at = pcm_at;
+	s32_board.sample_at = sample_at;
 	s32_board.frame_timing = frame_timing;
 	s32_board.program = program;
 	s32_board.program_at = program_at;

@@ -1,36 +1,45 @@
 {
  "notes": [
-  "The pieces of the sound program's data (epr-15550) by the file of assets/sound/data that holds them (a folder for the MIDI files): its description, then {piece name: format}; tools/formats/sound_music.py, sound_tables.py and sound_code.py have the formats (null: 16-bit words or bytes in hex). The text files are the core's typed format (tools/core/formats/typed.py), read back by typed.from_text with the names of names.txt; the unused Z80 code is assembly. sound_symbols.txt cuts the pieces and says what each one is."
+  "The pieces of the sound program's data (epr-15550) that stay out of the assets, as its code does ('kept': why), and the others by the file of assets/sound/data that holds them (a folder for the MIDI files): its description, then {piece name: format}; tools/formats/sound_music.py, sound_tables.py and sound_code.py have the formats (null: 16-bit words or bytes in hex). The text files are the core's typed format (tools/core/formats/typed.py), read back by typed.from_text with the names of names.txt; the unused Z80 code is assembly. sound_symbols.txt cuts the pieces and says what each one is."
  ],
+ "kept": {
+  "fm_global_init": "the original's synthesizer chip set up: the game has none (tools/sound_reference)",
+  "fm_operator_init": "the same",
+  "fm_patch_registers": "the chip's registers a patch writes",
+  "fm_level_registers": "the same, its levels'",
+  "synth_patches": "the chip's 32 patches: no request of the game's plays one, and its instruments' only patch is silent",
+  "unused_restart_entries": "the bytes around that code",
+  "unused_nmi_entry": "the original processor's code no code reaches",
+  "unused_music_demo_loop": "the original processor's code no code reaches",
+  "unused_demo_commands": "the original processor's code no code reaches",
+  "unused_zeros_00CF": "the bytes around that code",
+  "unused_return_072F": "the original processor's code no code reaches",
+  "unused_midi_uart": "the original processor's code no code reaches",
+  "unused_loop_0BA2": "the original processor's code no code reaches",
+  "unused_return_0F6B": "the original processor's code no code reaches",
+  "unused_loop_1285": "the original processor's code no code reaches",
+  "unused_lowest_flags_player": "the original processor's code no code reaches",
+  "unused_return_4382": "the original processor's code no code reaches"
+ },
  "files": {
-  "chips": {
-   "description": "the chips' set-up: the YM3438's register writes at start, the voices' chip channels, the registers an FM patch and its levels write",
-   "pieces": {
-    "fm_global_init": "sound_register_pairs",
-    "fm_operator_init": "sound_register_pairs",
-    "voice_chip_channels": "sound_voice_channels",
-    "fm_patch_registers": "sound_register_list",
-    "fm_level_registers": "sound_register_list",
-    "unused_fm_fnum_pointers": "sound_semitone_pointers"
-   }
-  },
   "tuning": {
-   "description": "pitch and level: the YM3438's F-numbers and the MultiPCM's pitches by semitone and pitch bend step, the note codes, the velocity curve, the bend ranges",
+   "description": "pitch and level: the synthesizer's and the samples' pitches by semitone and pitch bend step, the note codes, the velocity curve, the bend ranges",
    "pieces": {
-    "fm_fnum_tables": "sound_fm_fnum_tables",
+    "unused_synth_pitch_pointers": "sound_semitone_pointers",
+    "synth_pitch_tables": "sound_synth_pitch_tables",
     "note_codes": "sound_note_codes",
     "velocity_levels": "sound_velocity_levels",
-    "unused_pcm_pitch_pointers": "sound_semitone_pointers",
-    "pcm_pitch_tables": "sound_pcm_pitch_tables",
+    "unused_sample_pitch_pointers": "sound_semitone_pointers",
+    "sample_pitch_tables": "sound_sample_pitch_tables",
     "bend_range_tables": "sound_bend_range_tables"
    }
   },
   "instruments": {
-   "description": "the instruments: the sound sets' MIDI part templates, the programs (MultiPCM key splits or an FM patch), the FM patches, the drum kits",
+   "description": "the instruments: the voices' numbers, the sound sets' MIDI part templates, the programs (samples by key, or the synthesizer's patch), the drum kits",
    "pieces": {
+    "layer_voices": "sound_voice_numbers",
     "part_templates": "sound_part_templates",
     "instruments": "sound_instruments",
-    "fm_patches": "sound_fm_patches",
     "drum_kits": "sound_drum_kits"
    }
   },
@@ -93,23 +102,6 @@
     "playlist_station_stage_00": "sound_playlists",
     "playlist_station_stages_21_30": "sound_playlists",
     "song_records": "sound_song_records"
-   }
-  },
-  "unused_code": {
-   "description": "Z80 code no code reaches, as assembly, and the padding around it (the C replaces the program's code; these bytes are no part of it): what each piece is, sound_symbols.txt says",
-   "pieces": {
-    "unused_restart_entries": null,
-    "unused_nmi_entry": "sound_z80_code",
-    "unused_music_demo_loop": "sound_z80_code",
-    "unused_demo_commands": "sound_command_list",
-    "unused_zeros_00CF": null,
-    "unused_return_072F": "sound_z80_code",
-    "unused_midi_uart": "sound_z80_code",
-    "unused_loop_0BA2": "sound_z80_code",
-    "unused_return_0F6B": "sound_z80_code",
-    "unused_loop_1285": "sound_z80_code",
-    "unused_lowest_flags_player": "sound_z80_code",
-    "unused_return_4382": "sound_z80_code"
    }
   },
   "music": {
