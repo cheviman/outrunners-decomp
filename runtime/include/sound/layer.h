@@ -18,6 +18,14 @@
 
 #include <stdint.h>
 
+/* A screen's car's engine: started (silent until it has a sample), its sample, its pitch (as the tyres', with the
+   step's lower bits in the low byte) and attenuation, with a tremor of its own, or its attenuation alone; and off */
+void engine_start(uint8_t screen);
+void engine_sample(uint8_t screen, uint8_t sample);
+void engine_pitch(uint8_t screen, uint16_t pitch, uint8_t attenuation);
+void engine_attenuation(uint8_t screen, uint8_t attenuation);
+void engine_stop(uint8_t screen);
+
 /* A screen's car's tyres, in place of what they play: the sample, its pitch (the sampler's octave in the high four
    bits, its step in the low ones) and its attenuation (0 the loudest, in steps of 1 / 256 of the sampler's range) */
 void tyre_noise_start(uint8_t screen, uint8_t sample, uint8_t pitch, uint8_t attenuation);

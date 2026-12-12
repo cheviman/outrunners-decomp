@@ -975,9 +975,11 @@ param  load_fm_patch_part2       de  register_list
 param  load_fm_patch_part2       hl  patch_data
 handback  load_fm_patch_part2  de  register_list  fm_register_numbers
 handback  load_fm_patch_part2  hl  patch_data  fm_patch_bytes
-param  key_on_with_pan           de  pan
+param  key_on_with_pan           de  screen
 param  set_engine_pitch          de  revs_and_loudness
+param  set_engine_pitch          ix  screen
 param  set_engine_sample         a   sample
+param  set_engine_sample         bc  screen
 param  start_tyre_noise          de  screen
 param  start_tyre_noise          ix  page  screen_page
 param  start_tyre_noise          iy  noise  tyre_noise
@@ -1488,6 +1490,25 @@ event_quiet 3E25-3E31    # screen 1's voice (1B) selected: tyre_noise_start does
 event_value 3E31 e 0
 event_quiet 3E75-3E81    # screen 2's (1C)
 event_value 3E81 e 1
+local  update_engine_screen_1        36ED  bc  screen
+local  update_engine_screen_1        3760  ix  screen
+local  update_engine_screen_2        373F  bc  screen
+local  update_engine_screen_2        376C  ix  screen
 event 3E92-3EB3 tyre_noise_start screen=e@3E86 sample=a@3E8C pitch=a@3EA5 attenuation=a@3E97
 event 3EBC-3ED0 tyre_noise_stop screen=0
 event 3ED9-3EED tyre_noise_stop screen=1
+# the engines: the screen in C, E or IX, which the code leaves free there (the same three functions for both)
+event_quiet 36B2-36BF    # screen 1's voice (1D) selected: the events below do
+event_quiet 36FB-3707    # screen 2's (1E)
+event_value 36D4 e 0
+event_value 371C e 1
+event 374B-3756 engine_start screen=e@3748
+event 37D2-37DB engine_stop screen=0
+event 37EA-37F3 engine_stop screen=1
+event_set 36ED c 0
+event_set 373F c 1
+event 37B9-37C3 engine_sample screen=c@37B5 sample=a@37B5
+event 3732-3735 engine_attenuation screen=1 attenuation=a@372E    # only screen 2's (36DE does nothing for screen 1)
+event_set 3760 ixl 0
+event_set 376C ixl 1
+event 378D-37B5 engine_pitch screen=ixl@3788 pitch=hl@3788 attenuation=a@379E

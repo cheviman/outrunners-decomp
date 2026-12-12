@@ -24,15 +24,19 @@ enum
 {
 	PAN = 0,
 	SAMPLE = 1,
+	PITCH_LOW = 2,     /* (and the sample number's bit 8, which no sound of the game has) */
 	PITCH_HIGH = 3,
 	KEY = 4,
 	LEVEL = 5,
+	VIBRATO = 6,       /* its speed, and its depth */
+	TREMOLO = 10,
 };
 
 #define KEY_ON 0x80u
 #define KEY_OFF 0u
 
 /* By screen: the voice each thing plays on, and the side its speakers are */
+static const uint8_t engine_voices[2] = { 0x1D, 0x1E };
 static const uint8_t tyre_voices[2] = { 0x1B, 0x1C };
 static const uint8_t pans[2] = { 0x70, 0x90 };
 
@@ -57,6 +61,52 @@ static void pcm_write(uint8_t number, uint8_t value)
 	pcm_wait();
 	z80_block(33, 3);
 	z80_write8(PCM_STATUS_AND_DATA, value);
+}
+
+void engine_start(uint8_t screen)
+{
+	pcm_voice(engine_voices[screen & 1u]);
+	pcm_write(PAN, pans[screen & 1u]);
+	z80_block(31, 3);
+	pcm_write(KEY, KEY_ON);
+	z80_block(10, 1);
+}
+
+void engine_sample(uint8_t screen, uint8_t sample)
+{
+	pcm_voice(engine_voices[screen & 1u]);
+	pcm_write(PITCH_LOW, 0);
+	z80_block(28, 3);
+	pcm_write(SAMPLE, sample);
+	z80_block(10, 1);
+}
+
+void engine_pitch(uint8_t screen, uint16_t pitch, uint8_t attenuation)
+{
+	pcm_voice(engine_voices[screen & 1u]);
+	pcm_write(PITCH_LOW, (uint8_t)(pitch & 0xFCu));
+	z80_block(28, 3);
+	pcm_write(PITCH_HIGH, (uint8_t)(pitch >> 8));
+	z80_block(67, 8);
+	pcm_write(LEVEL, attenuation);
+	z80_block(40, 5);
+	pcm_write(VIBRATO, refresh_read(2) & 0x3Fu);    /* (the program's random number: its opcode fetches so far) */
+	z80_block(31, 3);
+	pcm_write(TREMOLO, 1);
+	z80_block(10, 1);
+}
+
+void engine_attenuation(uint8_t screen, uint8_t attenuation)
+{
+	pcm_voice(engine_voices[screen & 1u]);
+	pcm_write(LEVEL, attenuation);
+}
+
+void engine_stop(uint8_t screen)
+{
+	pcm_voice(engine_voices[screen & 1u]);
+	pcm_write(KEY, KEY_OFF);
+	z80_block(31, 4);
 }
 
 void tyre_noise_start(uint8_t screen, uint8_t sample, uint8_t pitch, uint8_t attenuation)

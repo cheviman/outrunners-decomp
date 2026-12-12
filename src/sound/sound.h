@@ -720,9 +720,9 @@ void sound_unproject(void);
 /* engine.c: the engine and tyre noise of each screen's car */
 void update_engine_screen_1(void);
 void update_engine_screen_2(void);
-void key_on_with_pan(uint8_t pan);
-void set_engine_pitch(uint16_t revs_and_loudness);
-void set_engine_sample(uint8_t sample);
+void key_on_with_pan(uint8_t screen);
+void set_engine_pitch(uint16_t revs_and_loudness, uint8_t screen);
+void set_engine_sample(uint8_t screen, uint8_t sample);
 void engine_sweep_tick(void);
 void update_tyre_noise_screen_1(void);
 void update_tyre_noise_screen_2(void);

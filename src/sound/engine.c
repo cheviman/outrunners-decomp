@@ -19,7 +19,7 @@
    screen_1_engine_loudness). */
 void update_engine_screen_1(void)
 {
-	uint8_t engine_revs = 0, engine_state = 0, pan = 0, pcm_register = 0, revs = 0, sample = 0, value = 0;
+	uint8_t engine_revs = 0, engine_state = 0, revs = 0, sample = 0, screen = 0, screen_2 = 0, screen_3 = 0;
 	uint16_t revs_and_loudness = 0;
 	struct screen_page *screen_page = NULL;
 
@@ -30,12 +30,8 @@ void update_engine_screen_1(void)
 		return;
 	}
 	z80_block(10, 1);
-	do
-	{
-		z80_block(21, 3);
-	} while (sound_device_read8(PCM_DATA) & 1u);
+	z80_block(21, 3);
 	z80_block(51, 6);
-	sound_device_write8(PCM_VOICE_SELECT, 0x1Du);
 	engine_revs = sound->screen_pages[0].engine_revs;
 	revs = engine_revs;
 	if (engine_revs == 0u)
@@ -49,11 +45,8 @@ void update_engine_screen_1(void)
 		}
 		z80_block(52, 6);
 		sound->screen_pages[0].engine_state = engine_state & 0x7Fu;
-		value = 0u;
-		pcm_register = 4u;
-		write_pcm_register(pcm_register, value);
-		z80_block(31, 4);
 		sound->screen_pages[0].engine_requests = 0u;
+		engine_stop(0u);
 		return;
 	}
 	z80_block(31, 4);
@@ -62,8 +55,8 @@ void update_engine_screen_1(void)
 	{
 		z80_block(45, 5);
 		sound->screen_pages[0].engine_state = engine_state | 0x80u;
-		pan = 0x70u;
-		key_on_with_pan(pan);
+		screen = 0u;
+		key_on_with_pan(screen);
 	}
 	z80_block(32, 4);
 	screen_page = &sound->screen_pages[0];
@@ -78,26 +71,28 @@ void update_engine_screen_1(void)
 		z80_block(45, 4);
 		sound->screen_pages[0].engine_requests &= 0x7Fu;
 		sample = sound->screen_pages[0].engine_sample;
-		set_engine_sample(sample);
+		screen_2 = 0u;
+		set_engine_sample(screen_2, sample);
 	}
 	z80_block(22, 3);
-	if (((screen_page->engine_requests >> 5) & 1u) != 0u)
+	if (((screen_page->engine_requests >> 5) & 1u) == 0u)
 	{
-		z80_block(62, 7);
-		sound->screen_pages[0].engine_requests &= 0xDFu;
-		sound->screen_pages[0].engine_requests = sound->screen_pages[0].engine_requests;
-		revs_and_loudness = ((uint32_t)revs << 8) | sound->screen_pages[0].engine_loudness;
-		set_engine_pitch(revs_and_loudness);
+		z80_block(10, 1);
 		return;
 	}
-	z80_block(10, 1);
+	z80_block(62, 7);
+	sound->screen_pages[0].engine_requests &= 0xDFu;
+	sound->screen_pages[0].engine_requests = sound->screen_pages[0].engine_requests;
+	screen_3 = 0u;
+	revs_and_loudness = ((uint32_t)revs << 8) | sound->screen_pages[0].engine_loudness;
+	set_engine_pitch(revs_and_loudness, screen_3);
 }
 
 /* As update_engine_screen_1 for screen 2 on voice 27 (1E), pan 90; its bit 6 sets the level to
    screen_2_engine_loudness x 2. */
 void update_engine_screen_2(void)
 {
-	uint8_t engine_revs = 0, engine_state = 0, pan = 0, pcm_register = 0, revs = 0, sample = 0, value = 0;
+	uint8_t engine_revs = 0, engine_state = 0, revs = 0, sample = 0, screen = 0, screen_2 = 0, screen_3 = 0;
 	uint16_t revs_and_loudness = 0;
 	struct screen_page *screen_page = NULL;
 
@@ -107,12 +102,8 @@ void update_engine_screen_2(void)
 		z80_cycles(6);
 		return;
 	}
-	do
-	{
-		z80_block(27, 3);
-	} while (sound_device_read8(PCM_DATA) & 1u);
+	z80_block(27, 3);
 	z80_block(51, 6);
-	sound_device_write8(PCM_VOICE_SELECT, 0x1Eu);
 	engine_revs = sound->screen_pages[1].engine_revs;
 	revs = engine_revs;
 	if (engine_revs == 0u)
@@ -126,11 +117,8 @@ void update_engine_screen_2(void)
 		}
 		z80_block(52, 6);
 		sound->screen_pages[1].engine_state = engine_state & 0x7Fu;
-		value = 0u;
-		pcm_register = 4u;
-		write_pcm_register(pcm_register, value);
-		z80_block(31, 4);
 		sound->screen_pages[1].engine_requests = 0u;
+		engine_stop(1u);
 		return;
 	}
 	z80_block(31, 4);
@@ -139,8 +127,8 @@ void update_engine_screen_2(void)
 	{
 		z80_block(45, 5);
 		sound->screen_pages[1].engine_state = engine_state | 0x80u;
-		pan = 0x90u;
-		key_on_with_pan(pan);
+		screen = 1u;
+		key_on_with_pan(screen);
 	}
 	z80_block(32, 4);
 	screen_page = &sound->screen_pages[1];
@@ -148,119 +136,86 @@ void update_engine_screen_2(void)
 	{
 		z80_block(60, 7);
 		sound->screen_pages[1].engine_requests &= 0xBFu;
-		value = (uint32_t)sound->screen_pages[1].engine_loudness << 1;
-		pcm_register = 5u;
-		write_pcm_register(pcm_register, value);
+		engine_attenuation(1u, (uint8_t)((uint32_t)sound->screen_pages[1].engine_loudness << 1));
 	}
 	z80_block(22, 3);
 	if (screen_page->engine_requests >> 7)
 	{
 		z80_block(45, 4);
-		sound->screen_pages[1].engine_requests &= 0x7Fu;
+		screen_page->engine_requests &= 0x7Fu;
 		sample = sound->screen_pages[1].engine_sample;
-		set_engine_sample(sample);
+		screen_2 = 1u;
+		set_engine_sample(screen_2, sample);
 	}
 	z80_block(22, 3);
-	if (((screen_page->engine_requests >> 5) & 1u) != 0u)
+	if (((screen_page->engine_requests >> 5) & 1u) == 0u)
 	{
-		z80_block(52, 6);
-		sound->screen_pages[1].engine_requests &= 0xDFu;
-		sound->screen_pages[1].engine_requests = sound->screen_pages[1].engine_requests;
-		revs_and_loudness = ((uint32_t)revs << 8) | sound->screen_pages[1].engine_loudness;
-		set_engine_pitch(revs_and_loudness);
+		z80_block(10, 1);
 		return;
 	}
-	z80_block(10, 1);
+	z80_block(52, 6);
+	screen_page->engine_requests &= 0xDFu;
+	sound->screen_pages[1].engine_requests = screen_page->engine_requests;
+	screen_3 = 1u;
+	revs_and_loudness = ((uint32_t)revs << 8) | sound->screen_pages[1].engine_loudness;
+	set_engine_pitch(revs_and_loudness, screen_3);
 }
 
 /* Sets the selected MultiPCM voice's pan (register 0) and keys it on. */
-void key_on_with_pan(uint8_t pan)
+void key_on_with_pan(uint8_t screen)
 {
-	uint8_t pcm_register = 0, value = 0;
-
 	z80_block(28, 3);
-	value = (uint8_t)pan;
-	pcm_register = 0u;
-	write_pcm_register(pcm_register, value);
-	z80_block(31, 3);
-	value = 0x80u;
-	pcm_register = 4u;
-	write_pcm_register(pcm_register, value);
-	z80_block(10, 1);
+	engine_start((uint8_t)screen);
 }
 
 /* The engine's sound for the revs (high byte of revs_and_loudness): the pitch engine_pitches[revs]
    (registers 3 and 2), with a random amount (the refresh register) added where its octave is negative
    (revs below A2); the level engine_levels[revs] - the loudness (low byte); a random LFO (register 6)
    and tremolo depth 1 (register 0A). */
-void set_engine_pitch(uint16_t revs_and_loudness)
+void set_engine_pitch(uint16_t revs_and_loudness, uint8_t screen)
 {
-	uint8_t pcm_register = 0, random_amount = 0, random_lfo = 0, random_sign = 0, refresh_value = 0, revs = 0, value = 0;
+	uint8_t random_amount = 0, random_sign = 0, refresh_value = 0, revs = 0;
 	uint16_t pitch = 0;
+	uint16_t t1 = 0;
 
 	z80_block(31, 3);
 	revs = (uint8_t)(revs_and_loudness >> 8);
 	z80_block(88, 11);
 	pitch = engine_pitches[revs];
 	z80_block(18, 3);
-	if ((int8_t)(pitch >> 8) < 0)
+	if ((int8_t)(pitch >> 8) >= 0)
 	{
-		z80_block(27, 5);
-		refresh_value = refresh_read(2);
-		random_amount = refresh_value;
-		if ((int8_t)refresh_value < 0)
-		{
-			z80_block(7, 1);
-			random_sign = 0xFFu;
-		}
-		else
-		{
-			z80_block(17, 2);
-			random_sign = 0u;
-		}
-		z80_block(11, 1);
-		pitch += ((uint32_t)random_sign << 8) | random_amount;
+		z80_block(35, 4);
+		t1 = pitch;
+		engine_pitch((uint8_t)screen, t1, (uint8_t)(engine_levels[revs_and_loudness >> 8] - revs_and_loudness));
+		return;
 	}
+	z80_block(27, 5);
+	refresh_value = refresh_read(2);
+	random_amount = refresh_value;
+	if ((int8_t)refresh_value < 0)
+	{
+		z80_block(7, 1);
+		random_sign = 0xFFu;
+	}
+	else
+	{
+		z80_block(17, 2);
+		random_sign = 0u;
+	}
+	z80_block(11, 1);
+	pitch += ((uint32_t)random_sign << 8) | random_amount;
 	z80_block(35, 4);
-	value = pitch & 0xFCu;
-	pcm_register = 2u;
-	write_pcm_register(pcm_register, value);
-	z80_block(28, 3);
-	value = (uint8_t)(pitch >> 8);
-	pcm_register = 3u;
-	write_pcm_register(pcm_register, value);
-	z80_block(67, 8);
-	value = engine_levels[revs_and_loudness >> 8] - revs_and_loudness;
-	pcm_register = 5u;
-	write_pcm_register(pcm_register, value);
-	z80_block(40, 5);
-	random_lfo = refresh_read(2);
-	random_lfo &= 0x3Fu;
-	pcm_register = 6u;
-	write_pcm_register(pcm_register, random_lfo);
-	z80_block(31, 3);
-	value = 1u;
-	pcm_register = 0xAu;
-	write_pcm_register(pcm_register, value);
-	z80_block(10, 1);
+	t1 = pitch;
+	engine_pitch((uint8_t)screen, t1, (uint8_t)(engine_levels[revs_and_loudness >> 8] - revs_and_loudness));
 }
 
 /* Gives the selected MultiPCM voice its sample (register 1, which loads the sample's envelope and LFO),
    register 2 cleared first so that it is one of the first 256. */
-void set_engine_sample(uint8_t sample)
+void set_engine_sample(uint8_t screen, uint8_t sample)
 {
-	uint8_t pcm_register = 0, saved_sample = 0, value = 0;
-
 	z80_block(32, 4);
-	saved_sample = sample;
-	value = 0u;
-	pcm_register = 2u;
-	write_pcm_register(pcm_register, value);
-	z80_block(28, 3);
-	value = saved_sample;
-	pcm_register = 1u;
-	write_pcm_register(pcm_register, value);
-	z80_block(10, 1);
+	engine_sample((uint8_t)screen, sample);
 }
 
 /* On every timer tick: while engine_sweep_on is set, every 65 ticks screen 1's engine plays the next
