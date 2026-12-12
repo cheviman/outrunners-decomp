@@ -18,6 +18,10 @@ For each scenario of tests/controls, with the reference's hashes in build/scenar
 The program's C with its time has to be in build/sound_timed (py tools/decompile_sound.py --timed --out
 build/sound_timed) when the executables are built.
 
+The game's own state is compared in both steps too: the test mode's RAM test leaves a copy of the sound program's RAM in
+the sprite RAM, whose counters are where the sound's rate has them, so there the game's state is not the original's but
+what that C gives at the game's rates.
+
 Usage: py tools/check_sound.py [NAME ...] [--jobs N]
 """
 import argparse
@@ -35,14 +39,18 @@ REFERENCE = ROOT / "build" / "bin" / f"orunners_sound_reference{EXE}"
 TIME_EVENTS = {"sound_layer_open", "sound_tick_start"}    # the original's alone (game_profile.SOUND_TIME_EVENTS)
 
 
+def lines_of(path):
+    return [line.split() for line in path.read_text(encoding="ascii").splitlines()]
+
+
 def run(executable, name, folder, rate=None):
-    """(the sound's and its state's hashes by frame, the events), or the run's problem."""
-    hashes, log = folder / "hashes.txt", folder / "events.txt"
+    """(the sound's and its state's hashes by frame, the game's state's, the events), or the run's problem."""
+    hashes, state, log = folder / "hashes.txt", folder / "state.txt", folder / "events.txt"
     environment = {**os.environ, "ORUNNERS_SOUND_EVENTS": str(log)}
     if rate:
         environment["ORUNNERS_SOUND_RATE"] = rate
     done = subprocess.run([str(executable), "--script", str(ROOT / "tests" / "controls" / f"{name}.txt"), "--eeprom",
-                           str(folder / "eeprom.bin"), "--sound-hashes", str(hashes)], env=environment, cwd=ROOT,
+                           str(folder / "eeprom.bin"), "--sound-hashes", str(hashes), "--hashes", str(state)], env=environment, cwd=ROOT,
                           capture_output=True, text=True)
     if done.returncode or not hashes.exists():
         raise RuntimeError(f"{executable.name}: {(done.stderr.strip().splitlines() or ['it stopped'])[-1]}")
@@ -52,7 +60,7 @@ def run(executable, name, folder, rate=None):
             parts = line.split()
             if parts[3] not in TIME_EVENTS:
                 events.append((parts[2], *parts[3:]))
-    return [line.split() for line in hashes.read_text(encoding="ascii").splitlines()], events
+    return lines_of(hashes), lines_of(state), events
 
 
 def difference(one, other, what):
@@ -67,16 +75,18 @@ def check(name):
     with tempfile.TemporaryDirectory(prefix=f"sound_{name}_") as folder:
         folder = Path(folder)
         try:
-            exact, _ = run(REFERENCE, name, folder)
-            stored = ROOT / "build" / "scenarios" / name / "sound_hashes.txt"
-            problem = difference([line.split() for line in stored.read_text(encoding="ascii").splitlines()], exact, "frame")
+            exact, exact_state, _ = run(REFERENCE, name, folder)
+            stored = ROOT / "build" / "scenarios" / name
+            problem = difference(lines_of(stored / "sound_hashes.txt"), exact, "frame") \
+                or difference(lines_of(stored / "hashes.txt"), exact_state, "the game's state, frame")
             if problem:
                 return f"not the reference's at its cycles, {problem}"
-            fixed, fixed_events = run(REFERENCE, name, folder, "fixed")
-            game, game_events = run(GAME, name, folder)
+            fixed, fixed_state, fixed_events = run(REFERENCE, name, folder, "fixed")
+            game, game_state, game_events = run(GAME, name, folder)
         except (RuntimeError, OSError) as error:
             return str(error)
-    problem = difference(fixed_events, game_events, "event") or difference(fixed, game, "frame")
+    problem = difference(fixed_events, game_events, "event") or difference(fixed, game, "frame") \
+        or difference(fixed_state, game_state, "the game's state, frame")
     return f"the game's is not the chips' at its rates, {problem}" if problem else (len(game), len(game_events))
 
 

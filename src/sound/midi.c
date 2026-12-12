@@ -84,15 +84,15 @@ void skip_midi_data_screen_1(uint8_t first_byte)
    else the instrument's key split for note_number gives sample_or_patch, split_tune and split_octave;
    the sampled voice is the next free one from next_voice, or the oldest (allocation_order 0) taken over;
    its record (flags 40, + 10 for a drum note), then the pitch, the sample, the level (x the part's
-   effective_volume), pan 70 (right) and key on. 80 note off: drum notes ignore it; the sounding voice of
-   the note on the channel gets the stop flag (a synthesizer one is freed and keyed off), or is held
-   (flags bit 1) while the sustain pedal is down. E0 pitch bend: through bend_range_tables[bend_range]
-   into pitch_bend and screen_1_pitch_bends, the channel's sounding voices retuned. B0 control change: 1
-   modulation (set_voice_modulation_screen_1), 7 the part's volume, 10 screen_1_music_volume for the 8
-   music parts, 40 sustain pedal, 7B all notes off, 50 stops all of the screen's sampled voices (7E: all
-   but drum notes on channels other than 15) and clears its channels' controls and half of their pitch
-   bends, 20 a sound set (part_templates: the 8 music parts and screen 1's set of the samples), 51 stops
-   one note; a new volume reaches the sounding voices at once. C0 program change. A0 and D0 skipped. */
+   effective_volume), on the right. 80 note off: drum notes ignore it; the sounding voice of the note on
+   the channel gets the stop flag (a synthesizer one is freed and stopped), or is held (flags bit 1)
+   while the sustain pedal is down. E0 pitch bend: through bend_range_tables[bend_range] into pitch_bend
+   and screen_1_pitch_bends, the channel's sounding voices retuned. B0 control change: 1 modulation
+   (set_voice_modulation_screen_1), 7 the part's volume, 10 screen_1_music_volume for the 8 music parts,
+   40 sustain pedal, 7B all notes off, 50 stops all of the screen's sampled voices (7E: all but drum
+   notes on channels other than 15) and clears its channels' controls and half of their pitch bends, 20 a
+   sound set (part_templates: the 8 music parts and screen 1's set of the samples), 51 stops one note; a
+   new volume reaches the sounding voices at once. C0 program change. A0 and D0 skipped. */
 void play_midi_message_screen_1(uint8_t message_byte, struct midi_part *part)
 {
 	uint32_t carry = 0;
@@ -651,7 +651,7 @@ void cut_open_hi_hat_screen_1(uint8_t velocity_then_timeout, struct midi_part *p
    (allocation_order 0) taken over, the others' orders one down (none: no note); its record (flags 40, +
    10 and the drum_timeout for a drum note), then the pitch (an instrument's through sample_pitch_tables,
    with its channel's pitch bend, split_tune and split_octave; a drum's drum_pitch), the sample, the
-   level (x the part's effective_volume), pan 70 (right) and key on. */
+   level (x the part's effective_volume), on the right. */
 void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
 {
 	uint8_t channel = 0, drum_timeout = 0, layer_voice = 0, oldest_order = 0, order = 0, pitch_octave = 0, stored_note = 0, voice_channel = 0, voice_note = 0, voices_left = 0;
@@ -765,7 +765,7 @@ void take_voice_screen_1(uint8_t velocity_then_timeout, struct midi_part *part)
    to it): drum notes (program F0 on) ignore it; the voice playing the note on its channel (a synthesizer
    voice for a synthesizer instrument, else a sampled one; screen 1's, sounding, not held) is held (flags
    bit 1) while the channel's sustain pedal is down, else the sampled voice gets the stop flag (bit 0)
-   and the synthesizer voice is freed and keyed off. */
+   and the synthesizer voice is freed and stopped. */
 void release_note_screen_1(struct midi_part *part)
 {
 	uint8_t channel = 0, channel_index = 0, flags = 0, program = 0, voices_left = 0;
@@ -918,12 +918,12 @@ void read_midi_byte_screen_1(uint16_t *p_midi_byte_copy, uint8_t *p_midi_byte)
 }
 
 /* Stops the sampled voices flagged to stop (flags bit 0), first thing each main loop pass: the voice is
-   freed (flags and midi_channel 0) and keyed off; unless it was a drum note on a channel other than 15
+   freed (flags and midi_channel 0) and stopped; unless it was a drum note on a channel other than 15
    (which has no allocation order), sampled_voices_used goes down by one and the voices allocated after
    it move one down. */
 void stop_flagged_voices(void)
 {
-	uint8_t key_off_value = 0, midi_channel = 0, own_order = 0, voice_flags = 0, voices_left = 0;
+	uint8_t midi_channel = 0, own_order = 0, stop_value = 0, voice_flags = 0, voices_left = 0;
 	uint16_t voice_size = 0;
 	struct voice *voice = NULL, *voice_field = NULL;
 	struct voice *pushed_voice = NULL;
@@ -942,10 +942,10 @@ void stop_flagged_voices(void)
 			saved_flags = voice_field->flags;
 			voice_field->flags = 0u;
 			event_voice = voice_field->layer_voice;
-			key_off_value = 0u;
+			stop_value = 0u;
 			sampled_note_off(event_voice);
 			midi_channel = voice_field->midi_channel;
-			voice_field->midi_channel = key_off_value;
+			voice_field->midi_channel = stop_value;
 			voice_flags = saved_flags;
 			if (midi_channel == 0xFu || ((voice_flags >> 4) & 1u) == 0u)
 			{
@@ -1642,7 +1642,7 @@ void cut_open_hi_hat_screen_2(uint8_t velocity_then_timeout, struct midi_part *p
 }
 
 /* As take_voice_screen_1 for a note of screen 2 (play_midi_message_screen_2 and cut_open_hi_hat_screen_2
-   go on to it): its voice gets flags bit 3 (48), plays the samples from 100 on and pans left (90). */
+   go on to it): its voice gets flags bit 3 (48), plays the samples from 100 on and sounds on the left. */
 void take_voice_screen_2(uint8_t velocity_then_timeout, struct midi_part *part)
 {
 	uint8_t channel = 0, drum_timeout = 0, layer_voice = 0, oldest_order = 0, order = 0, pitch_octave = 0, stored_note = 0, voice_channel = 0, voice_note = 0, voices_left = 0;
