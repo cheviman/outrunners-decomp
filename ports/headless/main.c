@@ -20,9 +20,9 @@
  *    The board runs with frame timing, as s32ref does by default, and the hashes are the ones s32ref
  *    writes, so the two compare byte by byte. --video-hashes and --video-dump draw every frame of both
  *    screens with the board's video (runtime/src/video.c): the hash of each frame, and frames as BMP, the
- *    left screen beside the right. --sound-hashes runs the sound board too (the decompiled sound program
- *    and the chips, runtime/src/sound_cpu.c and sound_chips.c), and writes for each frame the hash of its
- *    samples and of the sound board's memory. The state's hashes and --dump-frame's dumps of the work RAM and
+ *    left screen beside the right. --sound-hashes runs the sound too (the decompiled sound
+ *    program and its layer, sound/output.h), and writes for each frame the hash of its samples and of the
+ *    sound program's memory. The state's hashes and --dump-frame's dumps of the work RAM and
  *    the sound board's RAM are of them as the V70 holds them, which on a big-endian processor takes a build
  *    with ORUNNERS_BYTE_ORDER_CHECK (s32/byte_order.h). --sprite-census and --tile-census write what the sprites and
  *    the tilemaps draw, with the colors each pen shows, for the asset extractor (tools/palette_census.py).
