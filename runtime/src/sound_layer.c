@@ -13,6 +13,7 @@
  */
 #include "sound/layer.h"
 #include "sound/support.h"
+#include "sound.h"    /* (multiply_bytes: the program's, for its time) */
 
 /* The MultiPCM on the Z80's bus */
 #define PCM_STATUS_AND_DATA 0xC000u
@@ -24,7 +25,7 @@ enum
 {
 	PAN = 0,
 	SAMPLE = 1,
-	PITCH_LOW = 2,     /* (and the sample number's bit 8, which no sound of the game has) */
+	PITCH_LOW = 2,     /* (and the sample number's bit 8: the screen's set) */
 	PITCH_HIGH = 3,
 	KEY = 4,
 	LEVEL = 5,
@@ -34,6 +35,7 @@ enum
 
 #define KEY_ON 0x80u
 #define KEY_OFF 0u
+#define LEVEL_AT_ONCE 1u    /* else the chip glides to it */
 
 /* By screen: the voice each thing plays on, and the side its speakers are */
 static const uint8_t engine_voices[2] = { 0x1D, 0x1E };
@@ -61,6 +63,71 @@ static void pcm_write(uint8_t number, uint8_t value)
 	pcm_wait();
 	z80_block(33, 3);
 	z80_write8(PCM_STATUS_AND_DATA, value);
+}
+
+/* level * volume as a total level: 7 bits, 0 the loudest */
+static uint8_t attenuation_of(uint8_t level, uint8_t volume)
+{
+	return (uint8_t)~(multiply_bytes(volume, (uint16_t)(level << 8)) >> 8);
+}
+
+void sampled_note_on(uint8_t voice, uint8_t screen, uint16_t pitch, uint8_t sample, uint8_t level, uint8_t volume)
+{
+	uint8_t attenuation;
+
+	pcm_voice(voice);
+	pcm_write(PITCH_HIGH, (uint8_t)(pitch >> 8));
+	if (screen)
+		z80_block(36, 5);
+	else
+		z80_block(28, 3);
+	pcm_write(PITCH_LOW, (uint8_t)(pitch | screen));
+	z80_block(37, 3);
+	pcm_write(SAMPLE, sample);
+	z80_block(53, 5);
+	attenuation = attenuation_of(level, volume);
+	z80_block(39, 5);
+	pcm_write(LEVEL, attenuation | LEVEL_AT_ONCE);
+	z80_block(31, 3);
+	pcm_write(PAN, pans[screen & 1u]);
+	z80_block(24, 3);
+	pcm_write(KEY, KEY_ON);
+}
+
+void sampled_retune(uint8_t voice, uint16_t pitch)
+{
+	pcm_voice(voice);
+	pcm_write(PITCH_HIGH, (uint8_t)(pitch >> 8));
+	z80_block(21, 3);
+	pcm_write(PITCH_LOW, (uint8_t)pitch);
+}
+
+void sampled_level(uint8_t voice, uint8_t level, uint8_t volume)
+{
+	uint8_t attenuation;
+
+	pcm_wait();
+	z80_block(81, 8);
+	pcm_voice(voice);
+	attenuation = attenuation_of(level, volume);
+	z80_block(39, 5);
+	pcm_write(LEVEL, (uint8_t)(attenuation & ~LEVEL_AT_ONCE));
+}
+
+void sampled_vibrato(uint8_t voice, uint8_t speed_and_depth)
+{
+	pcm_wait();
+	z80_block(73, 7);
+	pcm_voice(voice);
+	pcm_write(VIBRATO, speed_and_depth);
+}
+
+void sampled_note_off(uint8_t voice)
+{
+	pcm_wait();
+	z80_block(54, 6);
+	pcm_voice(voice);
+	pcm_write(KEY, KEY_OFF);
 }
 
 void engine_start(uint8_t screen)

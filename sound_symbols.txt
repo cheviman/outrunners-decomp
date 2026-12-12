@@ -1512,3 +1512,26 @@ event 3732-3735 engine_attenuation screen=1 attenuation=a@372E    # only screen 
 event_set 3760 ixl 0
 event_set 376C ixl 1
 event 378D-37B5 engine_pitch screen=ixl@3788 pitch=hl@3788 attenuation=a@379E
+# the music's and the effects' sampled notes: the voice is the number voice->chip_channel has (voice_chip_channels)
+event_helper multiply_bytes    # the note's level by its part's volume: the layer's
+event_quiet 0509-0515
+event_set 0512 iyl a
+event_quiet 054A-0556
+event_set 0553 iyl a
+event 05AF-05E1 sampled_note_on voice=iyl@05AD screen=0 pitch=a:l@05AD sample=a@05BA level=a@05C0 volume=e@05C4
+event_quiet 0D44-0D50
+event_set 0D4D iyl a
+event_quiet 0D85-0D91
+event_set 0D8E iyl a
+event 0DEA-0E1E sampled_note_on voice=iyl@0DE8 screen=1 pitch=a:l@0DE8 sample=a@0DF7 level=a@0DFD volume=e@0E01
+event 0A56-0A68 sampled_note_off voice=a@0A5E
+event_quiet 06EC-06F7
+event 0726-072F sampled_retune voice=[iy+1]@0724 pitch=a:l@0724
+event_quiet 0F29-0F34
+event 0F62-0F6B sampled_retune voice=[iy+1]@0F60 pitch=a:l@0F60
+event 088C-08AB sampled_level voice=c@0893 level=h@089B volume=e@089C    # CC 10, the music's volume
+event 0908-0927 sampled_level voice=c@090F level=h@0917 volume=e@0918    # CC 7, the part's
+event 10C8-10E7 sampled_level voice=c@10CF level=h@10D7 volume=e@10D8
+event 1144-1163 sampled_level voice=c@114B level=h@1153 volume=e@1154
+event 07C3-07D9 sampled_vibrato voice=c@07CA speed_and_depth=a@07D3
+event 0FFF-1015 sampled_vibrato voice=c@1006 speed_and_depth=a@100F
