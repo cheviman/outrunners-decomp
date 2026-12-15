@@ -2690,7 +2690,7 @@ scoped object turntable_scenery 18 item_list u32 turntable_scenery_item
 scoped object turntable_scenery 1C size u16
 scoped object turntable_scenery 2C angle u16
 scoped object turntable_scenery 50 previous_place u32
-scoped object turntable_scenery 80 item_places u16
+scoped object turntable_scenery 80 item_places u16[40]   # each item's pair of halfwords, by its place in item_list: the low half of its previous_place (the sprite place it was drawn at the frame before; 0 before it was drawn), and its flags bit 5 (drawn) with the high byte turntable_draw returned
 scoped object select_car_heading 10 timer u16
 scoped object select_instruction 10 timer u16
 scoped object select_instruction 18 piece_animation u16
@@ -3652,8 +3652,8 @@ field screen B00 unpack_state u16
 field screen B02 unpack_read_place u8
 field screen B03 unpack_write_place u8
 field screen B04 unpack_source u32 packed_bytes
-field screen B08 unpack_destination u32 unpacked_bytes
-field screen B0C unpack_copy_source u32 unpacked_bytes
+field screen B08 unpack_destination u32 io
+field screen B0C unpack_copy_source u32 io
 field screen B10 unpack_copy_count u8
 field screen B11 unpack_flags u8
 field screen B12 unpack_flags_left u8
@@ -3855,7 +3855,7 @@ comment test_mode_coin_assignments_manual_run Each frame of the MANUAL SETTING p
 comment test_mode_coin_assignments_manual_draw Draws the manual coin setting: coins_per_credit (N COIN(S) 1 CREDIT), the bonus_adder (N COINS GIVE 1 EXTRA COIN, NO BONUS ADDER, or FREE PLAY when negative), the first_chute_multiplier (1 COIN COUNTS AS N COIN(S)), and the table of what 1 to 9 coins give: each coin counts as the multiplier, the bonus adds a coin for every bonus_adder counted (the rest carried on), and the credits (at most 9) show as two digits (test_mode_draw_two_digits) with what is left over as a fraction of a credit in the font's fraction characters.
 comment test_mode_draw_two_digits Draws R5 (below 100) at text cell R10 as two digits in white (6A), a blank for a 0 tens digit, and returns the cell after them. Used by test_mode_coin_assignments_manual_draw.
 comment test_mode_coin_assignments_step_coin_to_credit COIN TO CREDIT: test_mode_coin_assignments_step_value with coins_per_credit.
-comment test_mode_coin_assignments_step_value Steps the coin setting R0 bytes into the settings (coins_per_credit or first_chute_multiplier) from 1 to 9 and round; unless free play is on, the coin setting becomes the manual one (coin_setting 1A); redraws (test_mode_coin_assignments_manual_draw).
+comment test_mode_coin_assignments_step_value Steps the coin setting R0 bytes into the EEPROM's contents (coins_per_credit or first_chute_multiplier; the C takes the setting's address, memory.STATE_OFFSET_PARAMETERS) from 1 to 9 and round; unless free play is on, the coin setting becomes the manual one (coin_setting 1A); redraws (test_mode_coin_assignments_manual_draw).
 comment test_mode_coin_assignments_step_bonus_adder BONUS ADDER: steps bonus_adder through none (0), 2 to 9 and back to none; from free play (FF) it goes to none and turns free_play off; the coin setting becomes the manual one (coin_setting 1A); redraws.
 comment test_mode_coin_assignments_step_multiplier MULTIPLIER: test_mode_coin_assignments_step_value with first_chute_multiplier (1 COIN COUNTS AS N COIN).
 comment test_mode_coin_assignments_manual_exit EXIT of the MANUAL SETTING page: back to the coin assignments page, its cursor on MANUAL SETTING (test_mode_page_cursor 1).
@@ -6398,7 +6398,7 @@ local unrolled_copy 010AB0 t4 second_word_64
 104020  data  text_font                     # load_text_font: the text layer's 384 characters (3000 bytes) it copies into 318000
 # Unpacking
 param unpack R10 source packed_bytes                      # the packed data (unpack_list, unpack_tile_pages)
-param unpack R11 destination unpacked_bytes
+param unpack R11 destination io
 local unpack 010DC4,010DD4,010DDA,010DE6,010DEC,010DF8,010DFE,010E08,010E0E R0 flags   # the byte of flag bits, shifted out highest first
 local unpack 010DC7,010DD0,010DD7,010DE2,010DE9,010DF4,010DFB,010E04,010E0B R1 flags_left
 local unpack 010DDF R2 back_offset                        # 010DDF "not.w #0, R2": all ones, the high bits of the offset back a match's halfword or byte goes under
@@ -6410,7 +6410,7 @@ local unpack_tile_pages 010F7D R12 entry_word
 local unpack_queued_step 010E49,010E61,010E67,010E8C,010E92,010E9E,010EA4,010EAE,010EB4,010F28 R0 flags
 local unpack_queued_step 010E4E,010E5D,010E64,010E88,010E8F,010E9A,010EA1,010EAA,010EB1,010F2B R1 flags_left
 local unpack_queued_step 010E53,010E61,010E8C,010E9E,010EAE,010EBA,010EEB,010EFA,010F22,010F28 R10 source packed_bytes
-local unpack_queued_step 010E58,010F25 R11 destination unpacked_bytes
+local unpack_queued_step 010E58,010F25 R11 destination io
 local unpack_queued_step 010F11 R11 request unpack_request # the request's place in the ring (screen + C00 + 8 * unpack_read_place)
 local unpack_queued_step 010E85 R2 back_offset                # 010E85 "not.w #0, R2": all ones, the high bits of the offset back a match's halfword or byte goes under
 local unpack_queued_step 010EBA,010EBF,010EEB,010EF1 R2 copy_source
@@ -8049,6 +8049,7 @@ field seat_credits 00 credits u8          # the credits, up to 9 (seat_credits[0
 field seat_credits 01 coin_units u8       # the coin units toward the next credit: a credit each coins_per_credit (seat_credits[0].coin_units, seat_credits[1].coin_units)
 field seat_credits 02 bonus_units u8      # the coin units toward the next bonus unit: one unit more each bonus_adder (insert_coin)
 field seat_credits 04 bookkeeping_byte u8      # seat_credits[0].bookkeeping_byte, seat_credits[1].bookkeeping_byte (check_game_start takes a credit: "dec.b [R2]" 00089B, "mov.b #0, 2[R2]" 00089D)
+field seat_credits 05 bookkeeping_high u8      # the high byte of the seat's second bookkeeping halfword, which write_bookkeeping_credits writes with bookkeeping_byte (011219 "mov.h A4[R24], [R12+]", 011225 for seat 2); no code of the coins writes it, and init_coins takes only bookkeeping_byte back (011053 "mov.b [R0+], A4[R24]", 011063)
 struct coin_meter 3            # a coin meter's pulse: coin_meters (20E080), 3 bytes for each chute's meter (seat 1's first and second, then seat 2's); pulse_coin_meter drives it
 # coin_meter 00: the vertical blanks its bit stays on (low byte), then off (high byte): 6 and 6 at a pulse; pulse_coin_meter reads and writes the two as one halfword (the C reads and writes its two bytes)
 field coin_meter 00 frames_on u8          # the first of them, counted down first
@@ -8123,7 +8124,7 @@ elements link_bytes u8 board   # the link board's memory (800000-800FFF), a byte
 # and unpack_queued_step takes it ("mov.w [R11+], R10; mov.w [R11+], R11" 010F22); census 208C00-218DFC
 struct unpack_request 8
 field unpack_request 00 packed_data u32 packed_bytes   # the packed data (unpack's format)
-field unpack_request 04 destination u32 unpacked_bytes   # where it unpacks in video RAM (a tile page: 300000 + 400 * page)
+field unpack_request 04 destination u32 io   # where it unpacks in video RAM (a tile page: 300000 + 400 * page)
 # A list of packed blocks for the unused unpack_list and queue_unpack_list: 8-byte entries, the packed data and
 # where to unpack it ("mov.w [R10+], R12; mov.w [R10+], R11" 010F66), closed by a negative entry ("test.w [R10]"
 # 010F75, 010FCA); nothing passes one (unpack_list carries its pointer in R12 across unpack: untyped)

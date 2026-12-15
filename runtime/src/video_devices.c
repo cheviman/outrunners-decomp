@@ -205,3 +205,40 @@ void video_registers_send(uint32_t number, const uint16_t *values, uint32_t coun
 {
 	memcpy(&video->registers[number], values, count * sizeof values[0]);
 }
+
+/* ---- the tile pages (step 9, v9h) ---- */
+
+void video_tile_byte(uint32_t place, uint8_t value)
+{
+	*board_byte(device_address_of(place)) = value;    /* (the layer's video RAM, the byte's lane: game/support.h) */
+}
+
+uint8_t video_tile_byte_at(uint32_t place)
+{
+	return *board_byte(device_address_of(place));
+}
+
+uint32_t video_tile_halfwords_set(uint32_t place, uint32_t count, uint32_t value)
+{
+	return place_after(place, set_halfwords(device_address_of(place), count, value));
+}
+
+/* ---- the text layer's cells (step 9 t9) ---- */
+/* (the chip's halfword of a cell: the character in the low 9 bits, the colour above; the sum cut to 16 bits is the
+   word the original wrote for every value it wrote, the game having moved only the constants' high bits out) */
+
+void video_text(uint16_t *cell, uint16_t character, uint16_t colour)
+{
+	*cell = (uint16_t)(character + ((uint32_t)colour << 9u));
+}
+
+uint16_t video_text_flip(uint16_t *cell, uint16_t character, uint16_t colour)
+{
+	*cell ^= (uint16_t)(character | ((uint32_t)colour << 9u));
+	return *cell != 0u;
+}
+
+void video_text_colour(uint16_t *cell, uint16_t colour)
+{
+	*cell = (uint16_t)((*cell & 0x1FFu) | ((uint32_t)colour << 9u));
+}

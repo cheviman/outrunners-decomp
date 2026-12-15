@@ -381,6 +381,8 @@ const uint32_t board_device_windows[BOARD_DEVICE_COUNT][2] =
 	{0xD80000u, 0x10u},    /* RANDOM_NUMBERS */
 	{0xE00000u, 0x10u},    /* UNMAPPED_E00000 */
 	{0xE80000u, 0x4u},    /* UNMAPPED_E80000 */
+	{0x300000u, 0x10000u},    /* TILE_PAGES */
+	{0x310000u, 0x8000u},    /* TILE_PAGES_HIGH */
 };
 const uint32_t board_device_windows_count = BOARD_DEVICE_COUNT;
 
@@ -723,6 +725,13 @@ static const void *rom_exact_link(unsigned kind, uint32_t address)
 static GAME_NORETURN void host_outside(const void *place)
 {
 	board_outside(address_of(place));
+}
+
+/* the address of the 64 KB page an object is in: where the low halves of the links it keeps point
+   (memory.STATE_PAIR_LINKS) */
+static uint32_t object_page(const struct object *object)
+{
+	return address_of(object) & 0xFFFF0000u;
 }
 
 /* the family of an object's handler (OBJECT_FAMILY_NONE for a number that is no function's) */
@@ -1095,6 +1104,9 @@ static void object_project(struct object *object, const union object_host *host)
 	case OBJECT_FAMILY_turntable_scenery:
 		object->turntable_scenery.car_select = ram_link_address(host->turntable_scenery.car_select, object->turntable_scenery.car_select);
 		object->turntable_scenery.item_list = rom_address(host->turntable_scenery.item_list, 0u);
+		for (size_t index = 0; index < 0x20; index++)
+			if (host->turntable_scenery.previous_places[index] != NULL)
+				object->turntable_scenery.item_places[2u * index] = LOW_LINK(host->turntable_scenery.previous_places[index]);
 		break;
 	case OBJECT_FAMILY_waiting_banner:
 		object->waiting_banner.car_select = ram_link_address(host->waiting_banner.car_select, object->waiting_banner.car_select);
@@ -1483,6 +1495,8 @@ static void object_unproject(const struct object *object, union object_host *hos
 	case OBJECT_FAMILY_turntable_scenery:
 		host->turntable_scenery.car_select = ram_link(object->turntable_scenery.car_select);
 		host->turntable_scenery.item_list = rom_place(object->turntable_scenery.item_list, 0u);
+		for (size_t index = 0; index < 0x20; index++)
+			host->turntable_scenery.previous_places[index] = object->turntable_scenery.item_places[2u * index] != 0u ? ram_link(object_page(object) | object->turntable_scenery.item_places[2u * index]) : NULL;
 		break;
 	case OBJECT_FAMILY_waiting_banner:
 		host->waiting_banner.car_select = ram_link(object->waiting_banner.car_select);
@@ -2845,6 +2859,14 @@ void world_project(void)
 	game->screen_2.mixer = device_field_address(game->screen_2.mixer);
 	game->screen_1.palette_ram = device_field_address(game->screen_1.palette_ram);
 	game->screen_2.palette_ram = device_field_address(game->screen_2.palette_ram);
+	game->screen_1.unpack_copy_source = device_field_address(game->screen_1.unpack_copy_source);
+	game->screen_2.unpack_copy_source = device_field_address(game->screen_2.unpack_copy_source);
+	game->screen_1.unpack_destination = device_field_address(game->screen_1.unpack_destination);
+	game->screen_2.unpack_destination = device_field_address(game->screen_2.unpack_destination);
+	for (size_t index = 0; index < 0x40; index++)
+		game->screen_1.unpack_queue[index].destination = device_field_address(game->screen_1.unpack_queue[index].destination);
+	for (size_t index = 0; index < 0x40; index++)
+		game->screen_2.unpack_queue[index].destination = device_field_address(game->screen_2.unpack_queue[index].destination);
 	object_devices(&game->object_area_1.spare_object, device_field_address);
 	for (size_t index = 0; index < 0x7C; index++)
 		object_devices(&game->object_area_1.objects[index], device_field_address);
@@ -2874,6 +2896,14 @@ void world_unproject(void)
 	game->screen_2.mixer = device_field_place(game->screen_2.mixer);
 	game->screen_1.palette_ram = device_field_place(game->screen_1.palette_ram);
 	game->screen_2.palette_ram = device_field_place(game->screen_2.palette_ram);
+	game->screen_1.unpack_copy_source = device_field_place(game->screen_1.unpack_copy_source);
+	game->screen_2.unpack_copy_source = device_field_place(game->screen_2.unpack_copy_source);
+	game->screen_1.unpack_destination = device_field_place(game->screen_1.unpack_destination);
+	game->screen_2.unpack_destination = device_field_place(game->screen_2.unpack_destination);
+	for (size_t index = 0; index < 0x40; index++)
+		game->screen_1.unpack_queue[index].destination = device_field_place(game->screen_1.unpack_queue[index].destination);
+	for (size_t index = 0; index < 0x40; index++)
+		game->screen_2.unpack_queue[index].destination = device_field_place(game->screen_2.unpack_queue[index].destination);
 	object_devices(&game->object_area_1.spare_object, device_field_place);
 	for (size_t index = 0; index < 0x7C; index++)
 		object_devices(&game->object_area_1.objects[index], device_field_place);
@@ -3447,5 +3477,15 @@ void race_state_to_halfwords(const struct race_state *record, uint16_t *halfword
 	halfwords[0x1B] = record->pass_order | record->pass_branch << 8;
 	halfwords[0x1C] = record->pass_time;
 	halfwords[0x1D] = record->time_left;
+}
+
+
+/* a link of turntable_scenery's item_places into the object's previous_place (memory.STATE_PAIR_LINKS): the address the
+   original holds into the bytes, for none (0 in the pair) the start of the object's page, as the
+   original's LINKED(page, 0) makes it; then the slot from the bytes (object_sync_field) */
+void host_set_item_previous_place(struct object *object, const void *place)
+{
+	object->previous_place = place != NULL ? ram_link_address(place, 0u) : object_page(object);
+	object_sync_field(object, &object->previous_place);
 }
 

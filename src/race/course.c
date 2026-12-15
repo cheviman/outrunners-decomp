@@ -3,7 +3,7 @@
  *    Description: the course: its segments built ahead of the car, the road projected for the view
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -302,7 +302,6 @@ uint32_t player_car_project_road(void)
 	struct road_segment *ring_segment = NULL;
 	uint8_t projected = 0;
 	uint16_t last_y = 0;
-	uint32_t copied_x_y = 0, copied_road_bytes = 0;
 
 	view_pitch = host_of(screen)->shown_view->pitch;
 	view_yaw = host_of(screen)->shown_view->yaw;
@@ -358,14 +357,7 @@ uint32_t player_car_project_road(void)
 		if (projected == 0u)
 		{
 			previous_projected = projected_segment - 1;
-			copied_x_y = (previous_projected->x | ((uint32_t)previous_projected->y << 16u));
-			projected_segment->scale = previous_projected->scale;
-			projected_segment->width = previous_projected->width;
-			projected_segment->x = (uint16_t)copied_x_y;
-			projected_segment->y = (uint16_t)(copied_x_y >> 16u);
-			copied_road_bytes = AS32(previous_projected->width_code);
-			AS32(projected_segment->depth_layer) = AS32(previous_projected->depth_layer);
-			AS32(projected_segment->width_code) = copied_road_bytes;
+			*projected_segment = *previous_projected;
 			projected_segment->width_code = ring_segment->width_code;
 			projected_segment->road_event = ring_segment->road_event;
 			segments_left--;

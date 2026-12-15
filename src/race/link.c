@@ -501,7 +501,7 @@ void network_check_result(uint32_t machine)
 		text = machine_id_text;
 		print_text_layer(text);
 		isdn_machine_id = link->bytes[LINK_MACHINE_NUMBER];
-		video->text_layer[TEXT_CELL(27, 14)] = (isdn_machine_id + 0x30u) | 0x6000u;
+		video_text(&video->text_layer[TEXT_CELL(27, 14)], isdn_machine_id + 0x30u, 0x30u);
 		frames_left = 0x80u;
 		do
 		{
@@ -536,7 +536,7 @@ void network_check_result(uint32_t machine)
 		text = machine_id_text;
 		print_text_layer(text);
 		slave_machine_id = link->bytes[LINK_MACHINE_NUMBER];
-		video->text_layer[TEXT_CELL(27, 14)] = (slave_machine_id + 0x30u) | 0x6000u;
+		video_text(&video->text_layer[TEXT_CELL(27, 14)], slave_machine_id + 0x30u, 0x30u);
 		frames_left = 0x80u;
 		do
 		{
@@ -554,7 +554,7 @@ void network_check_result(uint32_t machine)
 	text = machine_id_text;
 	print_text_layer(text);
 	master_machine_id = link->bytes[LINK_MACHINE_NUMBER];
-	video->text_layer[TEXT_CELL(27, 14)] = (master_machine_id + 0x30u) | 0x6000u;
+	video_text(&video->text_layer[TEXT_CELL(27, 14)], master_machine_id + 0x30u, 0x30u);
 	frames_left = 0x80u;
 	do
 	{
@@ -924,7 +924,7 @@ void network_check_clear_status_line(void)
 	cells_left = 0x28u;
 	do
 	{
-		cell[0] = 0u;
+		video_text(cell, 0u, 0u);
 		cells_left--;
 		cell++;
 	} while (cells_left != 0u);

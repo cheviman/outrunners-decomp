@@ -645,6 +645,8 @@ enum board_device
 	RANDOM_NUMBERS,
 	UNMAPPED_E00000,
 	UNMAPPED_E80000,
+	TILE_PAGES,
+	TILE_PAGES_HIGH,
 	BOARD_DEVICE_COUNT
 };
 
@@ -2427,7 +2429,7 @@ struct object
 			uint8_t pad_2E[0x22];
 			uint32_t previous_place;
 			uint8_t pad_54[0x2C];
-			uint16_t item_places;
+			uint16_t item_places[0x40];
 		} turntable_scenery;
 		struct
 		{
@@ -3521,7 +3523,8 @@ struct seat_credits
 	uint8_t bonus_units;
 	uint8_t pad_03[0x1];
 	uint8_t bookkeeping_byte;
-	uint8_t pad_05[0x3];
+	uint8_t bookkeeping_high;
+	uint8_t pad_06[0x2];
 };
 
 struct coin_meter
@@ -5600,6 +5603,8 @@ union object_host
 		const void *unused_0[0x5];
 		struct object *car_select;
 		const struct turntable_scenery_item *item_list;
+		const void *unused_7[0x19];
+		struct sprite_place *previous_places[0x20];
 	} turntable_scenery;
 	struct
 	{
@@ -5828,6 +5833,8 @@ void race_from_bytes(struct race *record, const uint8_t *bytes);
 
 void race_state_from_halfwords(struct race_state *record, const uint16_t *halfwords);
 void race_state_to_halfwords(const struct race_state *record, uint16_t *halfwords);
+
+void host_set_item_previous_place(struct object *object, const void *place);
 
 /* the arrays of the board's areas table.c's descriptors name by number (memory.BOARD_ARRAY_NUMBERS): their
    addresses are projection.c's, game_board_arrays */

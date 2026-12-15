@@ -3,7 +3,7 @@
  *    Description: the registers the whole program shares, the code calls through memory slots reach (by address), and the reset entry
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1824,7 +1824,7 @@ static const rom_record_member packed_block_entry_members[] =
 {
 	{ 0x00u, offsetof(struct packed_block_entry, source), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x00u, offsetof(struct packed_block_entry, end), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x04u, offsetof(struct packed_block_entry, destination), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct packed_block_entry, destination), ROM_MEMBER_DEVICE, 4u, 1u, ROM_RECORD_NONE },
 };
 
 static const rom_record_member palette_cycle_record_members[] =

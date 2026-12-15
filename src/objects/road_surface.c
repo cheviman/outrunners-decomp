@@ -3,7 +3,7 @@
  *    Description: the road's surface drawn line by line, and its tiles' changes
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -212,7 +212,7 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 	uint16_t *scroll_place = NULL, *select_place = NULL;
 	struct projected_segment *view_segment = NULL;
 	uint16_t *point_entry = NULL;
-	uint32_t scroll_bottom = 0;
+	uint16_t *scroll_bottom = NULL;
 	uint16_t segment_scale = 0, remaining_scale = 0;
 	uint32_t line_reached = 0, line_reached_first = 0, pairs_left = 0;
 
@@ -221,7 +221,7 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 	table_offset = (uint8_t)(table_offset + 8u);
 	table_offset = (table_offset & 0xCu) << 7;
 	scroll_place = host_of(current_object)->road_surface.line_scroll_table + table_offset * 2;
-	scroll_bottom = address_of(scroll_place);
+	scroll_bottom = scroll_place;
 	select_place = host_of(current_object)->road_surface.line_select_table + table_offset * 2;
 	segment = host_of(screen)->race_copy->state.window_segment;
 	stripe &= ~0xFFFFu;
@@ -428,7 +428,7 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 	screen->road_top_line = point_line;
 	point_entry[0] = 0xFFFFu;
 	road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &previous_x, &previous_depth, &stripe);
-	current_object->road_surface.near_scroll = LINE_TABLE_VALUES(scroll_bottom - 0x2u)[0];
+	current_object->road_surface.near_scroll = scroll_bottom[-1];
 	*p_previous_line = previous_line;
 	*p_previous_x = previous_x;
 	*p_previous_depth = previous_depth;

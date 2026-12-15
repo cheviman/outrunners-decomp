@@ -3,7 +3,7 @@
  *    Description: the coins and credits, and the bookkeeping
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -211,10 +211,10 @@ void write_bookkeeping_credits(uint16_t *bookkeeping_place)
 {
 	bookkeeping_place[0] = (game->seat_credits[0].credits | ((uint32_t)game->seat_credits[0].coin_units << 8u));
 	bookkeeping_place++;
-	bookkeeping_place[0] = AS16(game->seat_credits[0].bookkeeping_byte);
+	bookkeeping_place[0] = (game->seat_credits[0].bookkeeping_byte | ((uint32_t)game->seat_credits[0].bookkeeping_high << 8u));
 	bookkeeping_place++;
 	bookkeeping_place[0] = (game->seat_credits[1].credits | ((uint32_t)game->seat_credits[1].coin_units << 8u));
-	bookkeeping_place[1] = AS16(game->seat_credits[1].bookkeeping_byte);
+	bookkeeping_place[1] = (game->seat_credits[1].bookkeeping_byte | ((uint32_t)game->seat_credits[1].bookkeeping_high << 8u));
 }
 
 /* A service credit for the seat whose credits are at R10 (seat_credits[0].credits or

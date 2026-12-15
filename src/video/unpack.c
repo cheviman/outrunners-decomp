@@ -3,7 +3,7 @@
  *    Description: unpacking the tile pages and the lists of packed blocks, a step each frame
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -39,7 +39,7 @@ void unpack(const uint8_t *source, uint32_t destination)
 		flags = (uint8_t)(flags * 2u);
 		if (carry)
 		{
-			UNPACKED_BYTES(destination)[0] = source[0];
+			video_tile_byte(destination, source[0]);
 			source++;
 			destination++;
 			continue;
@@ -99,10 +99,10 @@ void unpack(const uint8_t *source, uint32_t destination)
 			source++;
 			copy_count += 2u;
 		}
-		copy_source += destination;
+		copy_source = destination + copy_source;
 		do
 		{
-			UNPACKED_BYTES(destination)[0] = UNPACKED_BYTES(copy_source)[0];
+			video_tile_byte(destination, video_tile_byte_at(copy_source));
 			copy_count--;
 			copy_source++;
 			destination++;
@@ -132,7 +132,7 @@ void unpack_queued_step(void)
 		{
 			unpack_copy_source = screen->unpack_copy_source;
 			unpack_destination = screen->unpack_destination;
-			UNPACKED_BYTES(unpack_destination)[0] = UNPACKED_BYTES(unpack_copy_source)[0];
+			video_tile_byte(unpack_destination, video_tile_byte_at(unpack_copy_source));
 			screen->unpack_copy_source = unpack_copy_source + 1u;
 			screen->unpack_destination = unpack_destination + 1u;
 			unpack_copy_count = screen->unpack_copy_count;
@@ -179,7 +179,7 @@ void unpack_queued_step(void)
 		flags = (uint8_t)(flags * 2u);
 		if (carry)
 		{
-			UNPACKED_BYTES(destination)[0] = source[0];
+			video_tile_byte(destination, source[0]);
 			screen->unpack_flags = flags;
 			screen->unpack_flags_left = flags_left;
 			host_of(screen)->unpack_source = source + 1;
@@ -206,8 +206,8 @@ void unpack_queued_step(void)
 		if (length_bits != 0u)
 		{
 			copy_count++;
-			copy_source += destination;
-			UNPACKED_BYTES(destination)[0] = UNPACKED_BYTES(copy_source)[0];
+			copy_source = destination + copy_source;
+			video_tile_byte(destination, video_tile_byte_at(copy_source));
 			screen->unpack_flags = flags;
 			screen->unpack_flags_left = flags_left;
 			screen->unpack_copy_source = copy_source + 1u;
@@ -221,8 +221,8 @@ void unpack_queued_step(void)
 		source++;
 		if (copy_count != 0u)
 		{
-			copy_source += destination;
-			UNPACKED_BYTES(destination)[0] = UNPACKED_BYTES(copy_source)[0];
+			copy_source = destination + copy_source;
+			video_tile_byte(destination, video_tile_byte_at(copy_source));
 			screen->unpack_flags = flags;
 			screen->unpack_flags_left = flags_left;
 			screen->unpack_copy_source = copy_source + 1u;
@@ -271,8 +271,8 @@ void unpack_queued_step(void)
 	copy_source = 0xFFFFFF00u | source[0];
 	source++;
 	copy_count++;
-	copy_source += destination;
-	UNPACKED_BYTES(destination)[0] = UNPACKED_BYTES(copy_source)[0];
+	copy_source = destination + copy_source;
+	video_tile_byte(destination, video_tile_byte_at(copy_source));
 	screen->unpack_flags = flags;
 	screen->unpack_flags_left = flags_left;
 	screen->unpack_copy_source = copy_source + 1u;
@@ -315,7 +315,7 @@ void unpack_tile_pages(const uint32_t *page_list)
 		page_bits = page_list[0];
 		entry_word = page_bits;
 		page_bits &= ~0xFFFFFFu;
-		destination = 0x300000u + (byte_swap32(page_bits) << 8) * 4u;
+		destination = DEVICE_PLACE(TILE_PAGES, 0u) + (byte_swap32(page_bits) << 8) * 4u;
 		next_entry = page_list + 1;
 		source = entry_word ^ page_bits;
 		unpack(rom_pointer(source), destination);
@@ -365,7 +365,7 @@ void queue_tile_pages(const uint32_t *page_list)
 		page_entry = page_bits;
 		page_bits &= ~0xFFFFFFu;
 		host_set_unpack_request(request, rom_pointer(page_entry ^ page_bits));
-		request->destination = 0x300000u + (byte_swap32(page_bits) << 8) * 4u;
+		request->destination = DEVICE_PLACE(TILE_PAGES, 0u) + (byte_swap32(page_bits) << 8) * 4u;
 		screen->unpack_state = (screen->unpack_state & 0xFF00u) | 0xFFu;
 		page_list++;
 	}

@@ -117,7 +117,7 @@ void erase_text_layer_to_blank_character(const struct text_layer_record *text_re
 	blank_cell = 0u;
 	do
 	{
-		cell_place[0] = blank_cell;
+		video_text(cell_place, blank_cell, 0u);
 		cell_place++;
 	} while ((uint8_t)cell_place[0] != 0u);
 }
@@ -159,7 +159,7 @@ void erase_text_layer_to_blank_cell(const struct text_layer_record *text_record)
 	blank_cell = 0u;
 	do
 	{
-		cell_place[0] = blank_cell;
+		video_text(cell_place, blank_cell, 0u);
 		cell_place++;
 	} while (cell_place[0] != 0u);
 }

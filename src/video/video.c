@@ -180,7 +180,7 @@ void clear_tile_pages(uint16_t last_page)
    halfwords copied from the zeros at 100800). */
 void clear_tile_page(uint16_t page)
 {
-	set_halfwords(0x300000u | page, 0x200u, 0u);
+	video_tile_halfwords_set(DEVICE_PLACE(TILE_PAGES, page), 0x200u, 0u);
 }
 
 /* Sets up the sprite chip at boot: its control registers 500000-50000C from 010B0A-010B0F (rendering

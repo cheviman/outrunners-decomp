@@ -108,4 +108,24 @@ void video_register_pair(uint32_t number, uint32_t values);
 void video_register_high_byte(uint32_t number, uint8_t value);
 void video_registers_send(uint32_t number, const uint16_t *values, uint32_t count);
 
+/* step 9, v9h: the tile pages (memory.DEVICE_CALLS, DEVICE_READ_CALLS): the tilemaps' pages the game unpacks into the
+   layer's tile memory, a byte at a time, at a place of it (DEVICE_PLACE(TILE_PAGES, offset): the page at 0x400 * page,
+   a page 512 tiles of 16 bits, the program's packed data's format); and a byte of it read back, where the unpacker
+   copies a match from what it has unpacked. A byte is the one at its place in the 16-bit words the layer keeps in the
+   host's order (the back-end finds its lane) */
+void video_tile_byte(uint32_t place, uint8_t value);
+uint8_t video_tile_byte_at(uint32_t place);
+/* and a tile page cleared, 'count' halfwords of 'value' from its place (clear_tile_page, which only unused code
+   calls): the place past the last */
+uint32_t video_tile_halfwords_set(uint32_t place, uint32_t count, uint32_t value);
+
+/* the text layer's cells (memory.TEXT_CELL_CALLS, step 9 t9): a cell of the game's text layer (video->text_layer) shows
+   'character' of the text font (0-511) in 'colour' (its palette, 0-127); the game passes them apart, the back-end
+   writes the board's halfword */
+void video_text(uint16_t *cell, uint16_t character, uint16_t colour);
+/* a cell's character and colour each xor-ed with those given (the cursor's blink): not 0 if the cell then shows
+   something (its character or its colour is not 0); a cell given 'colour', its character kept */
+uint16_t video_text_flip(uint16_t *cell, uint16_t character, uint16_t colour);
+void video_text_colour(uint16_t *cell, uint16_t colour);
+
 #endif

@@ -960,7 +960,7 @@ void test_mode_coin_assignments_manual_run(void);
 uint16_t test_mode_coin_assignments_manual_draw(uint32_t item_count);
 uint16_t *test_mode_draw_two_digits(uint32_t number, uint16_t *cell);
 void test_mode_coin_assignments_step_coin_to_credit(uint32_t item_count);
-void test_mode_coin_assignments_step_value(uint32_t setting_offset, uint32_t item_count);
+void test_mode_coin_assignments_step_value(uint8_t *setting, uint32_t item_count);
 void test_mode_coin_assignments_step_bonus_adder(uint32_t item_count);
 void test_mode_coin_assignments_step_multiplier(uint32_t item_count);
 void test_mode_coin_assignments_manual_exit(void);

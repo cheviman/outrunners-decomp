@@ -1531,3 +1531,79 @@ SOUND_POINTER_HANDBACKS.setdefault("playlist_command", (("p_next_playlist",), No
 # it is (memory.STATE_KEPT_COPY_CASES: a switch's case bodies as paths of their own)
 SOUND_KEPT_COPIES["playlist_command"] += ("saved_playlist",)
 SOUND_KEPT_COPY_CASES = frozenset({("playlist_command", "saved_playlist")})
+# step 9, v9h: (1) the tilemap pages as places of the layer's tile memory, not the video RAM's addresses: the
+# unpacker's destination and its match's place, the requests' destination (DEVICE_PLACE(TILE_PAGES, offset): the page at
+# 0x400 * page). The pages reach 0x317800 (page 5E) and a place's offset is 16 bits, so the tile memory is two devices
+# of DEVICES, the second right after the first in their numbers: a place 0x400 * page past TILE_PAGES' start runs on
+# into TILE_PAGES_HIGH, as the address runs on past 0x310000. The PC's back-end reads and writes the layer's memory at
+# the place (video/layer.h); the bytes the unpacker writes, and the ones it copies a match from, as the layer's calls
+memory.DEVICES += ((0x300000, 0x10000, "TILE_PAGES"), (0x310000, 0x8000, "TILE_PAGES_HIGH"))
+memory.DEVICE_FIELDS |= frozenset(("screen.unpack_destination", "screen.unpack_copy_source", "unpack_request.destination"))
+# (and the lists of packed blocks the unused unpack_list and queue_unpack_list take: native records, their
+# destination the loader's place; the program has no such list)
+memory.ROM_LINK_RECORDS |= frozenset(("packed_block_entry",))
+memory.DEVICE_FIELDS |= frozenset(("packed_block_entry.destination",))
+memory.DEVICE_CALLS = {**memory.DEVICE_CALLS, "TILE_PAGES": {"write8_at": "video_tile_byte",
+                                                             "set_halfwords_at": "video_tile_halfwords_set"},
+                       "TILE_PAGES_HIGH": {"write8_at": "video_tile_byte"}}
+memory.DEVICE_CALL_FIELDS = {**memory.DEVICE_CALL_FIELDS,
+                             **{field: ("TILE_PAGES", "TILE_PAGES_HIGH") for field in (
+                                 "screen.unpack_destination", "screen.unpack_copy_source", "unpack_request.destination")}}
+memory.DEVICE_READ_CALLS = {"TILE_PAGES": {"read8_at": "video_tile_byte_at"},
+                            "TILE_PAGES_HIGH": {"read8_at": "video_tile_byte_at"}}
+# (the match's place: its offset back moved by the destination, a variable of its own)
+memory.DEVICE_OFFSET_PLACES = frozenset(("unpack", "unpack_queued_step"))
+# (the tile pages are the video RAM's first 0x18000 bytes: 0x300000 is a tile page's place only where the pages are
+# worked out from it, elsewhere the video RAM's start, clear_video_ram's; no code names an address of the second
+# device; unpack's parameter holds the places its callers give it, the tile pages')
+memory.DEVICE_SCOPES = {"TILE_PAGES": frozenset(("queue_tile_pages", "unpack_tile_pages", "clear_tile_page"))}
+memory.DEVICE_PARAMETERS = {"unpack": ("TILE_PAGES", "TILE_PAGES_HIGH")}
+# step 9, v9h: (5) video.c's code that only unused code reaches. clear_tile_page (only clear_tile_pages, unused, calls
+# it) clears a tile page: 0x300000 | page is a place of TILE_PAGES (page a 16-bit offset, a multiple of 0x400; in
+# DEVICE_SCOPES above), its fill the layer's (video_tile_halfwords_set, in DEVICE_CALLS above), so nothing of the
+# board is left in it and it needs no UNUSED_MODEL_ROUTINES. unrolled_copy is the original's own unused code: nothing
+# calls it (symbols.txt "# unused", its comment), and its jump into the run of moves is worked out for 128 moves where
+# the run has 64, so what it copies from and to is no place the program has: its COPIED_WORDS are the original's bug,
+# as reserve_object_slot's, not a tie to the board a port must take out; refused if something calls it
+UNUSED_MODEL_ROUTINES = {**UNUSED_MODEL_ROUTINES,
+                         "unrolled_copy": "unused: its jump into the run of moves is worked out for 128 moves, the run has 64"}
+# step 9, v9h: (3) road_surface_lines keeps the line scroll table's place it starts from (scroll_place, the host's
+# uint16_t * into the object's line_scroll_table) in a stack slot, scroll_bottom, and at its end reads the value right
+# before it into near_scroll: the slot is that pointer (memory.SLOT_ELEMENT_POINTERS), scroll_bottom[-1], not
+# LINE_TABLE_VALUES(scroll_bottom - 2)[0] over the address
+memory.SLOT_ELEMENT_POINTERS = frozenset({("road_surface_lines", "scroll_bottom")})
+# step 9, t9: the text layer's cells (notes_t9.md). (1) A cell the game writes is the layer's video_text(cell, character,
+# colour): the character and the colour apart, the PC's back-end writing the chip's halfword (character + colour << 9);
+# in these functions every cell's value has a constant colour (a constant, a character plus a coloured base, a byte
+# or-ed into a colour, or a variable of those), and a variable that held the packed value holds the character
+# (text_cells.py)
+memory.TEXT_CELL_CALLS = {"text_layer_cells": {"call": "video_text", "shift": 9, "functions": frozenset((
+    "network_check_clear_status_line", "network_check_result", "erase_text_layer_to_blank_character",
+    "erase_text_layer_to_blank_cell", "kanji_text_viewer_update", "kanji_text_viewer_draw_number",
+    "test_mode_volume_adjustment_draw", "test_mode_crt_test_draw_bars",
+    "test_mode_coin_assignments_manual_draw", "test_mode_draw_two_digits", "test_mode_bookkeeping_draw_histogram",
+    "test_mode_blink_prompt", "test_mode_clear_cursor"))}}
+# (2) the cursor's blink (blink_cell[0] ^ 0x6A7Fu written back, then tested against 0) is the layer's
+# video_text_flip(cell, 0x7Fu, 0x35u), which says whether the cell shows something; a cell given another colour with its
+# character kept ((cell[0] & 0x1FFu) | 0x6400u) is video_text_colour(cell, 0x32u)
+memory.TEXT_CELL_CALLS["text_layer_cells"].update(flip="video_text_flip", colour="video_text_colour", functions=(
+    memory.TEXT_CELL_CALLS["text_layer_cells"]["functions"] | frozenset((
+        "test_mode_menu_run", "test_mode_volume_adjustment_select", "test_mode_output_test_run",
+        "test_mode_sound_test_run", "test_mode_game_assignments_run", "test_mode_coin_assignments_run",
+        "test_mode_coin_assignments_manual_run", "test_mode_network_assignments_run", "test_mode_backup_data_clear_run",
+        "test_mode_game_assignments_draw"))))
+# step 9, r9c: turntable_scenery keeps, for each item of its ring, the low half of the sprite place it drew the item at
+# the frame before (0 before it drew it) and the item's flags bit 5, a pair of halfwords an item: the C keeps the
+# places as pointers in the object's host part, previous_places, and gives them to previous_place and takes them back
+# by host_set_item_previous_place and host_of(object)->previous_place (memory.STATE_PAIR_LINKS), not as
+# LINKED(address_of(screen), place) and (uint16_t)previous_place
+memory.STATE_PAIR_LINKS = {"object.turntable_scenery.item_places": ("previous_places", "sprite_place", "previous_place",
+                                                                   "host_set_item_previous_place", "item_previous_place")}
+# step 9, r9c: a segment of the road with no projection of its own (projected 0) takes the one before's whole, its
+# x and y through one 32-bit value and its depth layer and width code with the bytes after them (two AS32): the
+# sixteen bytes of a projected segment, one assignment (memory.STATE_WHOLE_RECORD_COPIES)
+memory.STATE_WHOLE_RECORD_COPIES = frozenset(("player_car_project_road",))
+# step 9, r9c: test_mode_coin_assignments_step_value steps a coin setting given as its offset in the EEPROM's
+# contents (10 coins_per_credit, 11 first_chute_multiplier): it takes a pointer to the setting, its callers the
+# setting's address (memory.STATE_OFFSET_PARAMETERS), not AT8(game->eeprom, setting_offset)
+memory.STATE_OFFSET_PARAMETERS = {"test_mode_coin_assignments_step_value": ("setting_offset", "eeprom", "setting")}

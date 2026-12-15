@@ -3,7 +3,7 @@
  *    Description: the car select: the attendant and the turntable, the cars, the transmission, the flags of the other cabinets' choices, the countdown and the entry traffic
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -840,6 +840,7 @@ void turntable_scenery_show(void)
 	uint16_t leftover = 0, size = 0;
 	uint32_t across = 0, animation = 0, down = 0, item_angle = 0, point_depth = 0, ring_radius = 0;
 	uint16_t *saved_place = NULL;
+	struct sprite_place **item_previous_place = NULL;
 	const struct turntable_scenery_group *group = NULL;
 	const struct turntable_scenery_item *item_place = NULL;
 	uint16_t *kept_saved_place = NULL;
@@ -863,7 +864,8 @@ void turntable_scenery_show(void)
 		break;
 	}
 	item_place = host_of(current_object)->turntable_scenery.item_list;
-	saved_place = &current_object->turntable_scenery.item_places;
+	saved_place = &current_object->turntable_scenery.item_places[0];
+	item_previous_place = &host_of(current_object)->turntable_scenery.previous_places[0];
 	current_object->turntable_scenery.angle = host_of(current_object)->turntable_scenery.car_select->car_select.angle;
 	for (;;)
 	{
@@ -879,6 +881,7 @@ void turntable_scenery_show(void)
 			saved_place++;
 			saved_place[0] = 0u;
 			saved_place++;
+			item_previous_place++;
 			continue;
 		}
 		ring_radius += screen->turntable_radius_offset;
@@ -887,18 +890,18 @@ void turntable_scenery_show(void)
 		down = item_place->height;
 		point_depth += 0x140u;
 		kept_saved_place = saved_place;
-		current_object->previous_place = LINKED(address_of(screen), saved_place[0]);
-		object_sync_field(current_object, &current_object->previous_place);
+		host_set_item_previous_place(current_object, item_previous_place[0]);
 		current_object->flags = (current_object->flags & 0xDFu) | saved_place[1];
 		kept_item_place = item_place + 1;
 		leftover = turntable_draw(across, down, point_depth);
 		item_place = kept_item_place;
 		saved_place = kept_saved_place;
-		saved_place[0] = (uint16_t)current_object->turntable_scenery.previous_place;
+		item_previous_place[0] = host_of(current_object)->previous_place;
 		leftover = (uint16_t)((leftover & ~0xFFu) | current_object->flags);
 		saved_place++;
 		saved_place[0] = leftover & ~0xDFu;
 		saved_place++;
+		item_previous_place++;
 	}
 	animation_advance();
 }
