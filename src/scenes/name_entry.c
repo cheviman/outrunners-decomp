@@ -3,7 +3,7 @@
  *    Description: the name entry after a record: the certificate, the letters' drum, the LCD, the car, the drivers and the course's name
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -133,9 +133,9 @@ void name_entry_update(void)
 		return;
 	case 4:
 		time_record = &current_object->name_entry.time;
-		draw_text((const struct sprite_text_record *)time_record);
+		draw_text(time_record->x, time_record->y, time_record->attribute, time_record->characters);
 		name_record = &current_object->name_entry.name;
-		draw_text((const struct sprite_text_record *)name_record);
+		draw_text(name_record->x, name_record->y, name_record->attribute, name_record->letters);
 		return;
 	}
 	steps = (uint8_t)current_object->name_entry.turn_steps;
@@ -453,9 +453,9 @@ void name_entry_store_record(void)
 		current_object->state++;
 	}
 	time_record = &current_object->name_entry.time;
-	draw_text((const struct sprite_text_record *)time_record);
+	draw_text(time_record->x, time_record->y, time_record->attribute, time_record->characters);
 	name_record = &current_object->name_entry.name;
-	draw_text((const struct sprite_text_record *)name_record);
+	draw_text(name_record->x, name_record->y, name_record->attribute, name_record->letters);
 }
 
 /* The seconds left as the countdown number (timer frames / 30 in BCD, time_digits_draw), then the time
@@ -471,9 +471,9 @@ void name_entry_draw_time(void)
 	remaining_time = binary_to_bcd(remaining_time);
 	time_digits_draw(remaining_time);
 	time_record = &current_object->name_entry.time;
-	draw_text((const struct sprite_text_record *)time_record);
+	draw_text(time_record->x, time_record->y, time_record->attribute, time_record->characters);
 	name_record = &current_object->name_entry.name;
-	draw_text((const struct sprite_text_record *)name_record);
+	draw_text(name_record->x, name_record->y, name_record->attribute, name_record->letters);
 }
 
 /* A letter on the name entry's drum (font 2DE; index 0-31: A-Z ! ? . and the right arrow, the left arrow

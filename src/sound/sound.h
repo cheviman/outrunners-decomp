@@ -3,7 +3,7 @@
  *    Description: the sound program's variables, tables, structures and functions
  *    Version:     0.1.0
  *    Created:     13-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the sound program decompiled into C by
@@ -202,7 +202,7 @@ struct voice *reset_next_voice(void);
 
 /* sequences.c: the sequence players and the playlist: their tick, their events into the MIDI queues, the sound commands, the music's fade */
 void sequence_tick(void);
-void playlist_command(const uint8_t *playlist, struct sequence_player *player, struct sound_screen *page, struct midi_queue *queue, const uint8_t **p_next_playlist, uint8_t *p_playlist_byte);
+const uint8_t *playlist_command(const uint8_t *playlist, struct sequence_player *player, struct sound_screen *page, struct midi_queue *queue, uint8_t *p_playlist_byte);
 uint8_t step_player(struct sequence_player *player_address, struct sound_screen *page, uint8_t write_index, struct midi_queue *queue);
 uint8_t chain_next_event(struct sequence_player *player, uint8_t data_byte);
 void clear_player_end_flag(struct sound_screen *page);

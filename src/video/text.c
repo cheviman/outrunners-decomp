@@ -3,7 +3,7 @@
  *    Description: the text: the fonts, the text layer's strings, numbers in hexadecimal and BCD, text in sprites
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -304,21 +304,21 @@ void draw_text_at(uint32_t place, uint16_t attribute, const uint8_t *text)
 
 /* Draws the text record R19 (x and y, an attribute, a string closed by 0) as one sprite per character
    and returns the address of the record after it. */
-const void *draw_text(const struct sprite_text_record *text_record)
+const void *draw_text(uint16_t text_record_x, uint16_t text_record_y, uint16_t text_record_attribute, const uint8_t *text_record_characters)
 {
 	uint16_t attribute = 0;
 	uint32_t place = 0;
 	struct sprite_entry *sprite = NULL, *sprite_copy = NULL;
 	const uint8_t *text = NULL;
 
-	text = text_record->characters;
+	text = text_record_characters;
 	sprite = host_of(screen)->sprite_list_last + 1;
 	if (host_of(screen)->sprite_list_limit <= sprite)
 		return text;
 	sprite_copy = sprite + SPRITE_HALFWAY;
-	place = (text_record->x | ((uint32_t)text_record->y << 16u));
+	place = (text_record_x | ((uint32_t)text_record_y << 16u));
 	place = (place << 16) | (place >> 16);
-	attribute = text_sprite_palette | text_record->attribute;
+	attribute = text_sprite_palette | text_record_attribute;
 	return draw_text_sprites(place, attribute, sprite, sprite_copy, text);
 }
 

@@ -3,7 +3,7 @@
  *    Description: the race's display: the rev meter, the speedometer, the gear, the place, the lap timer, the time left, the stage and goal messages, the race result, the checkpoint board
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -423,7 +423,7 @@ void lap_timer_update(void)
 		if (split_frames != 1u)
 		{
 			text = &current_object->lap_timer.text;
-			draw_text((const struct sprite_text_record *)text);
+			draw_text(text->x, text->y, text->attribute, text->characters);
 			draw_object(lap_time);
 			return;
 		}
@@ -455,7 +455,7 @@ void lap_timer_update(void)
 			if (split_frames != 1u)
 			{
 				text = &current_object->lap_timer.text;
-				draw_text((const struct sprite_text_record *)text);
+				draw_text(text->x, text->y, text->attribute, text->characters);
 				draw_object(lap_time);
 				return;
 			}
@@ -464,12 +464,12 @@ void lap_timer_update(void)
 		}
 		lap_time = player_car->race_time / 0xAu - player_car->checkpoint_time;
 		time_to_text(lap_time, time_text);
-		draw_text((const struct sprite_text_record *)text);
+		draw_text(text->x, text->y, text->attribute, text->characters);
 		draw_object(lap_time);
 		return;
 	case 3:
 		text = &current_object->lap_timer.text;
-		draw_text((const struct sprite_text_record *)text);
+		draw_text(text->x, text->y, text->attribute, text->characters);
 		draw_object(lap_time);
 		return;
 	}
@@ -503,7 +503,7 @@ void stage_indicator_draw(void)
 	const struct sprite_text_record *text = NULL;
 
 	text = stage_level_texts[screen->route_stage_level];
-	draw_text(text);
+	draw_text(text->x, text->y, text->attribute, text->characters);
 	draw_object(0u);
 }
 
@@ -957,9 +957,9 @@ void goal_update(void)
 		}
 		draw_object(sound_code);
 		text = total_time_text;
-		draw_text(text);
+		draw_text(text->x, text->y, text->attribute, text->characters);
 		time_text = &current_object->goal.text;
-		draw_text((const struct sprite_text_record *)time_text);
+		draw_text(time_text->x, time_text->y, time_text->attribute, time_text->characters);
 		return;
 	case 5:
 		result_timer = current_object->goal.timer;
@@ -967,9 +967,9 @@ void goal_update(void)
 		if (result_timer != 1u)
 		{
 			text = total_time_text;
-			draw_text(text);
+			draw_text(text->x, text->y, text->attribute, text->characters);
 			time_text = &current_object->goal.text;
-			draw_text((const struct sprite_text_record *)time_text);
+			draw_text(time_text->x, time_text->y, time_text->attribute, time_text->characters);
 			return;
 		}
 		current_object->flags = 0u;
@@ -981,9 +981,9 @@ void goal_update(void)
 	{
 		draw_object(sound_code);
 		text = total_time_text;
-		draw_text(text);
+		draw_text(text->x, text->y, text->attribute, text->characters);
 		time_text = &current_object->goal.text;
-		draw_text((const struct sprite_text_record *)time_text);
+		draw_text(time_text->x, time_text->y, time_text->attribute, time_text->characters);
 		return;
 	}
 	song_title = dream_flying_song_title;
@@ -1007,9 +1007,9 @@ void goal_update(void)
 	}
 	draw_object(sound_code);
 	text = total_time_text;
-	draw_text(text);
+	draw_text(text->x, text->y, text->attribute, text->characters);
 	time_text = &current_object->goal.text;
-	draw_text((const struct sprite_text_record *)time_text);
+	draw_text(time_text->x, time_text->y, time_text->attribute, time_text->characters);
 }
 
 /* With two players, the result at the end of the race: the screen's place in big letters (animation 2F8:

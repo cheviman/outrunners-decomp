@@ -3,7 +3,7 @@
  *    Description: the road's objects: the streams that start them along the course, the scenery, the signs, the start gate and flagmen, the goal parades, the fork's branch
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1847,10 +1847,11 @@ void fork_branch_start_left(void)
 void fork_branch_draw(void)
 {
 	uint16_t end_position = 0, position = 0, row_y = 0, segment_position = 0, start_position = 0, window_segment = 0;
-	uint32_t branch_distance = 0, depth_layer = 0, height_word = 0, last_scale = 0, last_x = 0, last_y = 0, layer_head = 0, offset_palette = 0, piece_scale = 0, piece_x = 0, piece_y = 0, row_span = 0, rows_done = 0, rows_left = 0, rows_to_fill = 0, segment = 0, size_and_attributes = 0, width_bits = 0;
+	uint32_t attributes = 0, branch_distance = 0, depth_layer = 0, height_word = 0, last_scale = 0, last_x = 0, last_y = 0, layer_head = 0, palette = 0, piece_scale = 0, piece_x = 0, piece_y = 0, row_span = 0, rows_done = 0, rows_left = 0, rows_to_fill = 0, screen_bit = 0, segment = 0;
 	struct depth_list *depth_list = NULL;
 	struct projected_segment *view_record = NULL;
 	struct sprite_entry *first_sprite = NULL, *sprite = NULL;
+	const struct sprite_size_step *sprite_image = NULL;
 	uint16_t distance_from_start = 0;
 
 	switch (current_object->state)
@@ -1903,7 +1904,7 @@ void fork_branch_draw(void)
 		last_scale = 0x1FF8u;
 	branch_distance = (uint16_t)(branch_distance << 3);
 	last_x += (uint32_t)((int32_t)(((int32_t)((cosine_table[(uint16_t)(branch_distance + 0x800u)] + 0x4000u) * 0x5186u) >> 14) * last_scale) >> 12) * current_object->fork_branch.direction;
-	fork_branch_sprite(&size_and_attributes, &height_word, &width_bits, &offset_palette);
+	fork_branch_sprite(&sprite_image, &attributes, &height_word, &screen_bit, &palette);
 	for (;;)
 	{
 		view_record++;
@@ -1937,16 +1938,8 @@ void fork_branch_draw(void)
 			if (host_of(screen)->sprite_list_limit <= sprite)
 				break;
 			rows_to_fill = 0u;
-			sprite[SPRITE_HALFWAY].command = 0u;
-			sprite[SPRITE_HALFWAY].source_size = 0u;
-			sprite->command = (uint16_t)size_and_attributes;
-			sprite->source_size = (uint16_t)(size_and_attributes >> 16u);
-			sprite->height = height_word;
-			sprite->width = ((last_scale * 0x370u) >> 12) | width_bits;
-			sprite->y = piece_y;
-			sprite->x = piece_x;
-			sprite->image = (uint16_t)offset_palette;
-			sprite->palette = (uint16_t)(offset_palette >> 16u);
+			video_sprite_none(&sprite[SPRITE_HALFWAY]);
+			video_sprite(sprite, attributes, height_word, (last_scale * 0x370u) >> 12, piece_y, piece_x, sprite_image, palette, screen_bit);
 			sprite++;
 		}
 		else
@@ -1960,17 +1953,9 @@ void fork_branch_draw(void)
 				{
 					if (host_of(screen)->sprite_list_limit <= sprite)
 						return;
-					sprite[SPRITE_HALFWAY].command = 0u;
-					sprite[SPRITE_HALFWAY].source_size = 0u;
-					sprite->command = (uint16_t)size_and_attributes;
-					sprite->source_size = (uint16_t)(size_and_attributes >> 16u);
-					sprite->height = height_word;
-					sprite->width = ((divide_s32(piece_scale * rows_left + last_scale * rows_done, row_span) * 0x370u) >> 12) | width_bits;
-					sprite->y = row_y;
+					video_sprite_none(&sprite[SPRITE_HALFWAY]);
+					video_sprite(sprite, attributes, height_word, (divide_s32(piece_scale * rows_left + last_scale * rows_done, row_span) * 0x370u) >> 12, row_y, divide_s32(piece_x * rows_left + last_x * rows_done, row_span), sprite_image, palette, screen_bit);
 					row_y++;
-					sprite->x = divide_s32(piece_x * rows_left + last_x * rows_done, row_span);
-					sprite->image = (uint16_t)offset_palette;
-					sprite->palette = (uint16_t)(offset_palette >> 16u);
 					sprite++;
 				}
 				rows_left--;
@@ -1997,20 +1982,20 @@ void fork_branch_draw(void)
 /* Builds the sprite words of the branch's road piece for fork_branch_draw: the first frame of animation
    74 (its size and place in the sprite ROM, the size steps at 0x122B74) and the palette of the stage
    being built (fork_branch_stage_palettes by screen built_stage, into sprite_palettes). */
-void fork_branch_sprite(uint32_t *p_size_and_attributes, uint32_t *p_height_word, uint32_t *p_width_bits, uint32_t *p_offset_palette)
+void fork_branch_sprite(const struct sprite_size_step **p_sprite_image, uint32_t *p_attributes, uint32_t *p_height_word, uint32_t *p_screen_bit, uint32_t *p_palette)
 {
-	uint16_t height_word = 0, piece_attributes = 0, rom_offset = 0, width_bits = 0;
+	uint16_t height_word = 0, piece_attributes = 0, screen_bit = 0;
 	const struct sprite_frame *frames = NULL;
 	const struct sprite_size_step *size_step = NULL;
 
 	frames = fork_branch_piece_animation[0]->frames[0];
 	piece_attributes = frames->pieces[0].attributes;
 	size_step = &sprite_size_steps[frames->pieces[0].sprite / 3u];
-	*p_size_and_attributes = ((uint32_t)size_step->source_size << 16) | piece_attributes;
-	rom_offset = size_step->rom_offset;
-	height_word = 1u | size_step->height_bits;
-	width_bits = size_step->width_bits | screen->sprite_screen_bit;
-	*p_offset_palette = ((uint32_t)sprite_palettes[fork_branch_stage_palettes[screen->built_stage]][0] << 16) | rom_offset;
+	*p_sprite_image = size_step;
+	*p_attributes = piece_attributes;
+	height_word = 1u;
+	screen_bit = screen->sprite_screen_bit;
+	*p_palette = sprite_palettes[fork_branch_stage_palettes[screen->built_stage]][0];
 	*p_height_word = (*p_height_word & 0xFFFF0000u) | height_word;
-	*p_width_bits = width_bits;
+	*p_screen_bit = screen_bit;
 }

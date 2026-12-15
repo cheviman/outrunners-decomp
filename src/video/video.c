@@ -3,7 +3,7 @@
  *    Description: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -219,7 +219,7 @@ void init_sprite_chip(void)
    21C000 (next_sprite_place), sprite_groups 0, and sprite_lists_set_up = 1 (nothing reads it). */
 void init_sprite_lists(void)
 {
-	memcpy(&sprites->entries[0], sprite_ram_start_entries, 0x50u);
+	video_sprite_lists_start(&sprites->entries[0]);
 	host_of(&game->screen_1)->sprite_list_last = &sprites->entries[SPRITE_LIST_1_A];
 	host_of(&game->screen_2)->sprite_list_last = &sprites->entries[SPRITE_LIST_2_A];
 	host_of(&game->screen_1)->next_sprite_place = &game->screen_1.sprite_places[0];
@@ -293,9 +293,9 @@ void init_io_chips(void)
    indirect colour tables sprites can take from sprite RAM). */
 void load_sprite_ram_tables(void)
 {
-	memcpy(&sprites->entries[4096], solid_colour_blocks, 0x1E0u);
-	memcpy(&sprites->entries[256], indirect_colour_tables, 0x2400u);
-	memcpy(&sprites->entries[832], last_colour_tables, 0x180u);
+	video_sprite_solid_colours(&sprites->entries[4096]);
+	video_sprite_indirect_colours(&sprites->entries[256]);
+	video_sprite_last_colours(&sprites->entries[832]);
 }
 
 /* Unused: meant to copy R0 & 3F8 bytes from R10 to R11 by jumping into a run of 8-byte moves at 0109B4,

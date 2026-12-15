@@ -3,7 +3,7 @@
  *    Description: the screen's car each frame: its place, the view, the rivals' warning, the crash physics
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1308,7 +1308,7 @@ void rival_warning_update(void)
 	if (on_frames != 1u)
 	{
 		text = rival_warning_text;
-		draw_text(text);
+		draw_text(text->x, text->y, text->attribute, text->characters);
 		return;
 	}
 	blinks = current_object->rival_warning.blinks;

@@ -3,7 +3,7 @@
  *    Description: prototypes of the game's functions and the addresses of the code it keeps in memory slots
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -462,7 +462,7 @@ void goal_parade_dragon_update(void);
 void fork_branch_start_right(void);
 void fork_branch_start_left(void);
 void fork_branch_draw(void);
-void fork_branch_sprite(uint32_t *p_size_and_attributes, uint32_t *p_height_word, uint32_t *p_width_bits, uint32_t *p_offset_palette);
+void fork_branch_sprite(const struct sprite_size_step **p_sprite_image, uint32_t *p_attributes, uint32_t *p_height_word, uint32_t *p_screen_bit, uint32_t *p_palette);
 
 /* objects/traffic.c: the traffic: its cars, convoys, people and their hits */
 void traffic_spawner_update(void);
@@ -1039,7 +1039,7 @@ void print_hex_digits(uint32_t number, uint16_t cell, uint32_t digit_count, uint
 uint32_t bcd_to_binary(uint32_t value);
 uint32_t binary_to_bcd(uint32_t number);
 void draw_text_at(uint32_t place, uint16_t attribute, const uint8_t *text);
-const void *draw_text(const struct sprite_text_record *text_record);
+const void *draw_text(uint16_t text_record_x, uint16_t text_record_y, uint16_t text_record_attribute, const uint8_t *text_record_characters);
 const uint8_t *draw_text_sprites(uint32_t place, uint16_t attribute, struct sprite_entry *sprite, struct sprite_entry *sprite_copy, const uint8_t *text);
 
 /* video/unpack.c: unpacking the tile pages and the lists of packed blocks, a step each frame */

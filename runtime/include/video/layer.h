@@ -3,7 +3,7 @@
  *    Description: the video layer: the memories the game draws into, with no board in them
  *    Version:     0.1.0
  *    Created:     14-12-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -69,6 +69,18 @@ void video_sprite_copy_jump(struct sprite_entry *copy, uint32_t link);
 uint16_t video_sprite_link(const struct sprite_entry *entry);
 /* the end of a sprite list: the entry after a screen's last group when the frame draws nothing (init_sprite_lists) */
 void video_sprite_end(struct sprite_entry *entry);
+/* an entry drawn as nothing: a draw command with no flags and an image of no size (the chip's first two words cleared),
+   the rest of the entry as it was (memory.DRAW_HANDED: the halfway copy of the road's branch, fork_branch_draw) */
+void video_sprite_none(struct sprite_entry *entry);
+/* the sprite lists' start, from the list's first record on: the chip's start commands (the clip, the origin, the jumps
+   to the two screens' lists, an end), the program's table sprite_ram_start_entries (memory.TABLE_CALLS) */
+void video_sprite_lists_start(struct sprite_entry *entries);
+/* the chip's colour tables in sprite RAM, outside the lists, from the given record on (memory.TABLE_CALLS:
+   load_sprite_ram_tables at boot): the solid colour blocks (30 records), the indirect colour tables sprites take
+   from sprite RAM (576 records), and the last twelve tables of sixteen halfwords (24 records) */
+void video_sprite_solid_colours(struct sprite_entry *entries);
+void video_sprite_indirect_colours(struct sprite_entry *entries);
+void video_sprite_last_colours(struct sprite_entry *entries);
 /* a jump of the sprite list from an entry on to another (memory.BOARD_JUMP_MEMBERS: a list's end on to entry 3 or 4,
    entries 2 and 3 on to the lists just finished), the entry the program's record says (the loader's pointer) */
 void video_sprite_jump_to(struct sprite_entry *entry, const struct sprite_entry *to);

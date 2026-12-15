@@ -3,7 +3,7 @@
  *    Description: the sequence players and the playlist: their tick, their events into the MIDI queues, the sound commands, the music's fade
  *    Version:     0.1.0
  *    Created:     13-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the sound program decompiled into C by
@@ -104,13 +104,11 @@ void sequence_tick(void)
    playlist address that follows and hands back the byte there (the next song); F1 and F2 hand back song
    90 + (playlist_choice_1 or playlist_choice_2 & 7); FE clears the player (it stops); FF clears all 8 of
    the screen's players (the screen by the queue's page) and hands back 0, which stops it. */
-void playlist_command(const uint8_t *playlist, struct sequence_player *player, struct sound_screen *page, struct midi_queue *queue, const uint8_t **p_next_playlist, uint8_t *p_playlist_byte)
+const uint8_t *playlist_command(const uint8_t *playlist, struct sequence_player *player, struct sound_screen *page, struct midi_queue *queue, uint8_t *p_playlist_byte)
 {
 	uint8_t playlist_byte = *p_playlist_byte;
 	struct sequence_player *cleared_player = NULL;
-	const uint8_t *saved_playlist = NULL;
 
-	saved_playlist = playlist;
 	playlist_byte &= 0xFu;
 	switch (playlist_byte)
 	{
@@ -126,23 +124,20 @@ void playlist_command(const uint8_t *playlist, struct sequence_player *player, s
 	case 11:
 	case 12:
 	case 13:
-		playlist = sound_data_link(saved_playlist, 0u);
+		playlist = sound_data_link(playlist, 0u);
 		playlist_byte = playlist[0];
 		playlist++;
 		break;
 	case 1:
-		playlist = saved_playlist;
 		playlist_byte = (page->playlist_choice_1 & 7u) | 0x90u;
 		break;
 	case 2:
-		playlist = saved_playlist;
 		playlist_byte = (page->playlist_choice_2 & 7u) | 0x90u;
 		break;
 	case 14:
 		cleared_player = player;
 		playlist_byte = 0u;
 		*cleared_player = (struct sequence_player){0};
-		playlist = saved_playlist;
 		break;
 	case 15:
 		if (queue == &sound->midi_queues[1])
@@ -157,11 +152,10 @@ void playlist_command(const uint8_t *playlist, struct sequence_player *player, s
 			for (size_t n = 0; n < 8u; n++)
 				sound->sequence_players[n] = (struct sequence_player){0};
 		}
-		playlist = saved_playlist;
 		break;
 	}
-	*p_next_playlist = playlist;
 	*p_playlist_byte = playlist_byte;
+	return playlist;
 }
 
 /* Steps a playing sequence player (flags bit 7): its delta time (delta_time_high, delta_time_low) counts
@@ -371,7 +365,7 @@ uint8_t step_player(struct sequence_player *player_address, struct sound_screen 
 		playlist_byte = playlist[0];
 		playlist++;
 		if (playlist_byte >= 0xF0u)
-			playlist_command(playlist, player, page, queue, &playlist, &playlist_byte);
+			playlist = playlist_command(playlist, player, page, queue, &playlist_byte);
 		if (playlist_byte == 0u)
 		{
 			if (((player->flags >> 4) & 1u) != 0u)

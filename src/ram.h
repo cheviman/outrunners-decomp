@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -5825,6 +5825,9 @@ uint8_t eeprom_contents_byte(const struct eeprom_contents *record, const void *p
 uint16_t crc16_eeprom_contents(const struct eeprom_contents *record, const void *data, uint32_t byte_count);
 
 void race_from_bytes(struct race *record, const uint8_t *bytes);
+
+void race_state_from_halfwords(struct race_state *record, const uint16_t *halfwords);
+void race_state_to_halfwords(const struct race_state *record, uint16_t *halfwords);
 
 /* the arrays of the board's areas table.c's descriptors name by number (memory.BOARD_ARRAY_NUMBERS): their
    addresses are projection.c's, game_board_arrays */

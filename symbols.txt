@@ -6862,7 +6862,7 @@ local fork_branch_draw 013EE7,013F4B R3 piece_x
 local fork_branch_draw 013EEF,013EFC R5 piece_scale
 local fork_branch_draw 013EEB R21 depth_layer
 local fork_branch_draw 013ED2 R13 height_word              # fork_branch_sprite's (L5's names)
-local fork_branch_draw 013ED2 R15 offset_palette
+local fork_branch_draw 013ED2 R15 palette
 local fork_branch_draw 013E7B,013E86,013F6F,013FE0,013FEE R18 rows_to_fill
 local fork_branch_draw 013F62 R10 sprite sprite_entry   # (set here; it then walks its entry field by field)
 local fork_branch_draw 013F7A R6 row_span
@@ -6873,8 +6873,8 @@ local fork_branch_draw 013F80,013FC2 R0 row_y
 014A64  table  unfinished_ending_actors  object_list_pair   # race_car_start_ending 0146DB-0146E2 "movea.w 14A60[PC], R10; mov.w [R10+], R0": past unfinished_ending_actor_count's count, its (handler, script) pairs, read with [R10+] at 0146FA, 0146FF
 014A7C  table  ending_actors  u32   # the 16 lists ending_actor_lists points at, one after another: a 32-bit count, then its (handler, script) pairs (race_car_start_ending 0146E9-0146FF); 014A7C-01500B
 01500C  table  goal_actor_scripts  u16   # the actors' scripts, which the lists' pairs point at (goal_actor script): goal_actor_run reads them a halfword at a time (goal_actor_script_words; "movz.hw [R10+], R5", 01484B); 156 scripts, 01500C-016AFF
-param fork_branch_sprite R13 height_word      # sprite word 2 of fork_branch_draw's pieces: a height of 1 or-ed with the size step's height_bits (014092-014095)
-param fork_branch_sprite R15 offset_palette   # sprite words 6 and 7: the size step's rom_offset and the stage's palette word (0140A2-0140BE)
+param fork_branch_sprite R13 height_word      # sprite word 2 of fork_branch_draw's pieces: a height of 1 (014092; the original ors the size step's height_bits in at 014095: memory.DRAW_HANDED)
+param fork_branch_sprite R15 palette   # sprite word 7: the stage's palette word (0140A2-0140BE; the original's high half, under the size step's rom_offset, word 6: memory.DRAW_HANDED hands back the size step itself)
 local fork_branch_sprite 014095 R13 height_word
 local race_car_occupant_update 01412C R9 animation              # race_car_occupant_animations by occupant, for animation_start
 local race_car_occupant_update 01418D,014198,0141D1 R0 scale     # the car's width_scale, at most 100 (draw_object passes R0 on)
@@ -8486,8 +8486,8 @@ field sprite_place 0C spare u32           # nothing reads it: the blank after a 
 # (014072 "mov.h 2[R26], R27", 014076 "movz.hw 4[R26], R26")
 field sprite_frame 02 pieces sprite_piece[]   # the frame's pieces, piece_count of them (put_object_sprites walks them from frames[frame] + 2)
 local fork_branch_sprite 01406E R26 frames sprite_frame   # "mov.w 4[R26], R26": the first frame of animation 74
-param fork_branch_sprite R12 size_and_attributes
-param fork_branch_sprite R14 width_bits
+param fork_branch_sprite R12 attributes   # sprite word 0: the first piece's attributes (the original's low half, under the size step's source_size, word 1: memory.DRAW_HANDED)
+param fork_branch_sprite R14 screen_bit   # or-ed into sprite word 3: the screen's bit (01409E; the original ors the size step's width_bits in too: memory.DRAW_HANDED)
 # An object list (object_area frame_list, next_frame_list: 200200 and 200300, the two lists of screen 1), its entries after the
 # count a halfword each, the low half of an object's address, 0 at the end: run_objects 011CE4 "mov.h [R22+], R20"
 elements object_links u16 ram

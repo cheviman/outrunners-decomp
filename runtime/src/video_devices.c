@@ -4,7 +4,7 @@
  *                 the game hands the layer, written to the board's devices
  *    Version:     0.1.0
  *    Created:     14-12-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -104,6 +104,32 @@ uint16_t video_sprite_link(const struct sprite_entry *entry)
 void video_sprite_end(struct sprite_entry *entry)
 {
 	entry->command = 0xFFFFu;    /* (the chip's end of the list) */
+}
+
+void video_sprite_lists_start(struct sprite_entry *entries)
+{
+	memcpy(entries, sprite_ram_start_entries, 5u * sizeof entries[0]);    /* (five records, the table's 40 halfwords) */
+}
+
+void video_sprite_solid_colours(struct sprite_entry *entries)
+{
+	memcpy(entries, solid_colour_blocks, 30u * sizeof entries[0]);    /* (the table's 240 halfwords) */
+}
+
+void video_sprite_indirect_colours(struct sprite_entry *entries)
+{
+	memcpy(entries, indirect_colour_tables, 576u * sizeof entries[0]);    /* (the table's 4608 halfwords) */
+}
+
+void video_sprite_last_colours(struct sprite_entry *entries)
+{
+	memcpy(entries, last_colour_tables, 24u * sizeof entries[0]);    /* (the table's 192 halfwords) */
+}
+
+void video_sprite_none(struct sprite_entry *entry)
+{
+	entry->command = 0u;    /* (a draw command with no flags...) */
+	entry->source_size = 0u;    /* (...of an image of no size: the chip draws nothing) */
 }
 
 void video_sprite_jump_to(struct sprite_entry *entry, const struct sprite_entry *to)

@@ -1484,3 +1484,50 @@ memory.STATE_SLOTS |= frozenset((("turntable_scenery_show", "item_place_words"),
 # step 9, r9: car_radio_show_title keeps start_song_title's object to store it in the radio's title (a RAM field): a
 # variable only set from a call that returns an object is that pointer (memory.STATE_RESULT_LOCALS)
 memory.STATE_RESULT_LOCALS = frozenset((("car_radio_show_title", "object"),))
+
+# step 9, v9g: the video with no board, the second round (build/p2r9/par/notes_v9g.md)
+# (1) the road's branch as the layer's sprites: fork_branch_sprite makes the branch's piece's words for fork_branch_draw
+# and hands them back in R12-R15 (R12 source_size << 16 | the piece's attributes, R13 1 | height_bits, R14 width_bits |
+# the screen's bit, R15 the palette << 16 | rom_offset: 014082-0140BE); it hands back its size step instead, through a
+# parameter of its own (p_sprite_image), and the words without the size step's members, and fork_branch_draw writes
+# each piece as video_sprite and its halfway copy, whose first two words it clears, as video_sprite_none; the size step
+# holds the source size whole, not passed (draw_handed.py)
+memory.DRAW_HANDED = {"fork_branch_sprite": {"kind": "sprite_entry", "caller": "fork_branch_draw",
+                                             "image": "sprite_image", "none": "video_sprite_none",
+                                             "results": {12: ("command", "source_size"), 13: ("height", None),
+                                                         14: ("width", None), 15: ("image", "palette")},
+                                             "held": ("source_size",)}}
+# (2) the text records: draw_text takes a text record's members (x, y, attribute, characters) instead of a pointer to
+# it, so the race's lap timer and the name entry pass their own time and name texts without a cast
+# (split_params.py)
+memory.SPLIT_RECORD_PARAMS = {"draw_text": 19}
+# (3) the sprite lists' start: init_sprite_lists' copy of the chip's five start commands (sprite_ram_start_entries)
+# into the list's first records is the layer's video_sprite_lists_start, which the PC's back-end does (table_calls.py);
+# (3b) and load_sprite_ram_tables' three copies of the chip's colour tables into sprite RAM, each the layer's call
+memory.TABLE_CALLS = {"sprite_ram_start_entries": "video_sprite_lists_start",
+                      "solid_colour_blocks": "video_sprite_solid_colours",
+                      "indirect_colour_tables": "video_sprite_indirect_colours",
+                      "last_colour_tables": "video_sprite_last_colours"}
+# step 9, r9b: the link-up keeps the bookkeeping's ten course records (0x1E halfwords) in a race record's state while
+# the cabinets link up (network_check_result, link_take_master_settings): the moves are race_state_from_halfwords and
+# race_state_to_halfwords, projection.c's, each field from or into its halfwords whatever the host's order
+# (memory.STATE_HALFWORD_COPIES), not move_halfwords by the addresses of the state and the board's backup memory
+memory.STATE_HALFWORD_COPIES = {"race_state": 0x1E}
+# step 9, r9b: what the memory model leaves out (noise_report's UNUSED_MODEL_ROUTINES): code nothing calls whose places
+# are the original's own. reserve_object_slot (unused, symbols.txt "# unused" and its comment) makes its object's
+# address from the slot byte's (its low half shifted 8 left into the page), where no object is: the C says that
+# address as the original works it out, so its LINKED, address_of and set_halfwords are the original's bug, not a tie
+# to the board a port must take out; refused if something calls it
+UNUSED_MODEL_ROUTINES = {"reserve_object_slot": "unused: its object's address is made from the slot byte's, where no object is"}
+# step 9, r9b: game_mode_play walks a race record's racer_count and then its race_order (the member right after it) as
+# one run of bytes: the count read by its name and the walk started at race_order (memory.STATE_COUNT_HEADS)
+memory.STATE_COUNT_HEADS = frozenset(("game_mode_play",))
+# step 9, r9b: playlist_command returns the playlist it moves on (z9's L, first try; the hand-back through
+# p_next_playlist was its last copy_back only by noise_report's misreading of a last return, which reads it right now).
+# setdefault: a profile that names playlist_command already (z9's refusal case of its byte) keeps its own entry
+SOUND_POINTER_HANDBACKS.setdefault("playlist_command", (("p_next_playlist",), None))
+# step 9, r9b: playlist_command's saved_playlist, the playlist's copy across the switch (z9's place 3): case 0 moves the
+# playlist on after reading the copy, the other cases give the copy back, which on their own paths is the playlist as
+# it is (memory.STATE_KEPT_COPY_CASES: a switch's case bodies as paths of their own)
+SOUND_KEPT_COPIES["playlist_command"] += ("saved_playlist",)
+SOUND_KEPT_COPY_CASES = frozenset({("playlist_command", "saved_playlist")})

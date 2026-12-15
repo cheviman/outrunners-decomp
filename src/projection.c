@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -3368,5 +3368,84 @@ void race_from_bytes(struct race *record, const uint8_t *bytes)
 	record->state.pass_time = bytes[0x68] | bytes[0x69] << 8;
 	record->state.time_left = bytes[0x6A] | bytes[0x6B] << 8;
 	record->state.race_time = (bytes[0x6C] | bytes[0x6D] << 8 | bytes[0x6E] << 16) + bytes[0x6F] * 0x1000000u;
+}
+
+/* a struct race_state's first 0x1E halfwords from the halfwords the V70 keeps of them (a value's
+   lowest byte first): each field whatever the host's order (memory.STATE_HALFWORD_COPIES) */
+void race_state_from_halfwords(struct race_state *record, const uint16_t *halfwords)
+{
+	record->world_x = halfwords[0x0] + halfwords[0x1] * 0x10000u;
+	record->world_y = halfwords[0x2] + halfwords[0x3] * 0x10000u;
+	record->world_z = halfwords[0x4] + halfwords[0x5] * 0x10000u;
+	record->animation = halfwords[0x6];
+	record->palette = halfwords[0x7];
+	record->segment_fraction = halfwords[0x8];
+	record->segment = halfwords[0x9];
+	record->road_x = halfwords[0xA];
+	record->window_segment = halfwords[0xB];
+	record->car_choice_and_model = halfwords[0xC];
+	record->frame = halfwords[0xD] & 0xFFu;
+	record->view_slot = halfwords[0xD] >> 8;
+	record->speed = halfwords[0xE];
+	record->sideways_speed = halfwords[0xF];
+	record->wheel_effect_sides = halfwords[0x10] & 0xFFu;
+	record->wheel_effect_1 = halfwords[0x10] >> 8;
+	record->wheel_effect_2 = halfwords[0x11] & 0xFFu;
+	record->hard_acceleration = halfwords[0x11] >> 8;
+	record->segment_pitch = halfwords[0x12];
+	record->bounce_height = halfwords[0x13];
+	record->car_flags = halfwords[0x14];
+	record->link_pad_5A = halfwords[0x15] & 0xFFu;
+	record->link_pad_5B = halfwords[0x15] >> 8;
+	record->ready = halfwords[0x16] & 0xFFu;
+	record->started = halfwords[0x16] >> 8;
+	record->finished = halfwords[0x17] & 0xFFu;
+	record->published = halfwords[0x17] >> 8;
+	record->stage_count = halfwords[0x18] & 0xFFu;
+	record->pass_seen = halfwords[0x18] >> 8;
+	record->stage = halfwords[0x19] & 0xFFu;
+	record->pass_count = halfwords[0x19] >> 8;
+	record->pass_player = halfwords[0x1A] & 0xFFu;
+	record->pass_checkpoint = halfwords[0x1A] >> 8;
+	record->pass_order = halfwords[0x1B] & 0xFFu;
+	record->pass_branch = halfwords[0x1B] >> 8;
+	record->pass_time = halfwords[0x1C];
+	record->time_left = halfwords[0x1D];
+}
+
+/* the halfwords the V70 keeps of a struct race_state's first 0x1E halfwords, from its fields,
+   whatever the host's order (memory.STATE_HALFWORD_COPIES) */
+void race_state_to_halfwords(const struct race_state *record, uint16_t *halfwords)
+{
+	halfwords[0x0] = record->world_x & 0xFFFFu;
+	halfwords[0x1] = record->world_x >> 16;
+	halfwords[0x2] = record->world_y & 0xFFFFu;
+	halfwords[0x3] = record->world_y >> 16;
+	halfwords[0x4] = record->world_z & 0xFFFFu;
+	halfwords[0x5] = record->world_z >> 16;
+	halfwords[0x6] = record->animation;
+	halfwords[0x7] = record->palette;
+	halfwords[0x8] = record->segment_fraction;
+	halfwords[0x9] = record->segment;
+	halfwords[0xA] = record->road_x;
+	halfwords[0xB] = record->window_segment;
+	halfwords[0xC] = record->car_choice_and_model;
+	halfwords[0xD] = record->frame | record->view_slot << 8;
+	halfwords[0xE] = record->speed;
+	halfwords[0xF] = record->sideways_speed;
+	halfwords[0x10] = record->wheel_effect_sides | record->wheel_effect_1 << 8;
+	halfwords[0x11] = record->wheel_effect_2 | record->hard_acceleration << 8;
+	halfwords[0x12] = record->segment_pitch;
+	halfwords[0x13] = record->bounce_height;
+	halfwords[0x14] = record->car_flags;
+	halfwords[0x15] = record->link_pad_5A | record->link_pad_5B << 8;
+	halfwords[0x16] = record->ready | record->started << 8;
+	halfwords[0x17] = record->finished | record->published << 8;
+	halfwords[0x18] = record->stage_count | record->pass_seen << 8;
+	halfwords[0x19] = record->stage | record->pass_count << 8;
+	halfwords[0x1A] = record->pass_player | record->pass_checkpoint << 8;
+	halfwords[0x1B] = record->pass_order | record->pass_branch << 8;
+	halfwords[0x1C] = record->pass_time;
+	halfwords[0x1D] = record->time_left;
 }
 

@@ -3,7 +3,7 @@
  *    Description: the link between the cabinets: the ISDN connection, the network check at boot, the race's entries and progress, the course records, the records sent and received
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -473,7 +473,7 @@ void network_check_result(uint32_t machine)
 		race->master_time_difficulty[3] = game->eeprom.settings.time_difficulty[3];
 		race->master_time_difficulty[4] = game->eeprom.settings.time_difficulty[4];
 		race->master_time_difficulty[5] = game->eeprom.settings.time_difficulty[5];
-		move_halfwords(address_of(&race->state), address_of(&shared->bookkeeping[bookkeeping_course_records]), 0x1Eu);
+		race_state_from_halfwords(&race->state, &shared->bookkeeping[bookkeeping_course_records]);
 	}
 	clear_text_layer();
 	text = network_check_text;
@@ -1041,9 +1041,9 @@ void link_take_master_settings(void)
 		car_number_slot++;
 		players_left--;
 	} while (players_left != 0u);
-	move_halfwords(address_of(&shared->bookkeeping[bookkeeping_course_records]), address_of(&game->race_copies[0].state), 0x1Eu);
+	race_state_to_halfwords(&game->race_copies[0].state, &shared->bookkeeping[bookkeeping_course_records]);
 	bookkeeping_update_checksum((uint16_t)players_left);
-	move_halfwords(address_of(&shared->bookkeeping[bookkeeping_backup_course_records]), address_of(&game->race_copies[0].state), 0x1Eu);
+	race_state_to_halfwords(&game->race_copies[0].state, &shared->bookkeeping[bookkeeping_backup_course_records]);
 	load_course_records();
 	race = &game->race_copies[0];
 	coins_changed = 0u;
