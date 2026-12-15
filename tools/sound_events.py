@@ -11,10 +11,9 @@ license:BSD-3-Clause
 Runs the decompiled game over the scenarios of tests/controls (all of them, or those named) and writes
 build/scenarios/NAME/sound_events.txt, a line for each event of runtime/include/sound/layer.h in its order:
 
-    TICK CYCLES FRAME EVENT ARGUMENTS...
+    TIME EVENT ARGUMENTS...
 
-the tick it is in (0 before the first), the board's cycles since that tick started, the frame, the event's name and its
-arguments in hexadecimal. That they are the original's, and its sound, is tools/check_sound.py's to say.
+when it happens (20,000,000 a second), the event's name and its arguments in hexadecimal. That they are the original's, and its sound, is tools/check_sound.py's to say.
 
 Usage: py tools/sound_events.py [NAME ...] [--jobs N]
 """
@@ -43,7 +42,7 @@ def write_events(name):
     for left in (hashes, out / "events_eeprom.bin"):
         left.unlink(missing_ok=True)
     with log.open(encoding="ascii") as lines:
-        return Counter(line.split()[3] for line in lines), None
+        return Counter(line.split()[1] for line in lines), None
 
 
 def main():

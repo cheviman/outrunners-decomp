@@ -3,7 +3,7 @@
  *    Description: the settings in the EEPROM: loading, checking and saving them, and the EEPROM's serial lines
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -175,11 +175,11 @@ void eeprom_lock(void)
    on. */
 void eeprom_read_one_word(uint8_t command)
 {
-	uint32_t ignored = 0, lines = 0, lines_port = 0;
+	uint32_t eeprom_port = 0, ignored = 0, lines = 0, lines_port = 0;
 
 	command |= 0x80u;
-	eeprom_begin(&lines, &r12, &lines_port);
-	eeprom_read_word(command, r12, lines_port, &ignored, &lines);
+	eeprom_begin(&lines, &eeprom_port, &lines_port);
+	eeprom_read_word(command, eeprom_port, lines_port, &ignored, &lines);
 	interrupts_on();
 }
 
@@ -196,15 +196,15 @@ void reload_settings(uint32_t eeprom_word)
 void eeprom_read_settings(uint32_t eeprom_word)
 {
 	uint8_t command = 0;
-	uint32_t lines = 0, lines_port = 0, word = 0, word_count = 0;
+	uint32_t eeprom_port = 0, lines = 0, lines_port = 0, word = 0, word_count = 0;
 
 	word = 0u;
 	command = 0x80u;
 	word_count = 0x40u;
-	eeprom_begin(&lines, &r12, &lines_port);
+	eeprom_begin(&lines, &eeprom_port, &lines_port);
 	do
 	{
-		eeprom_read_word(command, r12, lines_port, &eeprom_word, &lines);
+		eeprom_read_word(command, eeprom_port, lines_port, &eeprom_word, &lines);
 		command++;
 		eeprom_contents_set_halfword(&game->eeprom, word, eeprom_word);
 		word_count--;
@@ -216,11 +216,11 @@ void eeprom_read_settings(uint32_t eeprom_word)
    and turns the interrupts back on. */
 void eeprom_write_one_word(uint16_t eeprom_word, uint8_t command)
 {
-	uint32_t lines = 0, lines_port = 0;
+	uint32_t eeprom_port = 0, lines = 0, lines_port = 0;
 
 	command |= 0x40u;
-	eeprom_begin(&lines, &r12, &lines_port);
-	eeprom_write_word(eeprom_word, (uint8_t)lines, command, r12, lines_port);
+	eeprom_begin(&lines, &eeprom_port, &lines_port);
+	eeprom_write_word(eeprom_word, (uint8_t)lines, command, eeprom_port, lines_port);
 	interrupts_on();
 }
 

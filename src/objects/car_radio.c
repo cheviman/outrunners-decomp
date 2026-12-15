@@ -3,7 +3,7 @@
  *    Description: the car radio: the songs, the DJ and his messages, the songs' titles
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -506,14 +506,13 @@ uint8_t car_radio_song(uint32_t song_number)
    and keeps the new one in title. */
 void car_radio_show_title(const struct song_title_record *title)
 {
-	uint32_t title_object = 0;
-	struct object *object = NULL;
+	struct object *object = NULL, *title_object = NULL;
 
 	object = host_of(current_object)->car_radio.title;
 	if (object != NULL)
 		object->song_title.time_left = 0;
-	title_object = address_of(start_song_title(title));
-	host_of(current_object)->car_radio.title = pointer_to(title_object);
+	title_object = start_song_title(title);
+	host_of(current_object)->car_radio.title = title_object;
 }
 
 /* Starts an object that shows the song title of record R10 (x, then the text) on the screen and scrolls

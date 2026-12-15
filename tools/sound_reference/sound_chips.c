@@ -10,7 +10,7 @@
  *    license:BSD-3-Clause
  *    Plugs ym3438.c and multipcm.c into the Z80's side of the board (sound_bus.chips). The
  *    chips keep no time: before every write they make the samples that start before it, at the time the
- *    Z80's block makes its accesses (s32_board.sound_cycles, sound_cpu.c), and the timers they ask for run
+ *    Z80's block makes its accesses (sound_time, sound_cpu.c), and the timers they ask for run
  *    out where sound_cpu.c says (sound_chips_timers_due). Sample n of the YM3438 starts at n x 360 board
  *    cycles (144 of its clocks, at 8 MHz), the MultiPCM's at n x 448 (224 of its clocks, at 10 MHz).
  *    tools/core/system32/reference/sound/s32sound.cpp does the same with ymfm's YM3438 and MAME's MultiPCM: the frame's
@@ -19,6 +19,7 @@
 #include "bus.h"
 #include "chips.h"
 #include "sound/output.h"
+#include "sound/schedule.h"
 
 #include "multipcm.h"
 #include "ym3438.h"
@@ -62,7 +63,7 @@ static struct
 
 static uint64_t now(void)
 {
-	return sound.override != NO_TIMER ? sound.override : s32_board.sound_cycles;
+	return sound.override != NO_TIMER ? sound.override : sound_time;
 }
 
 /* board cycles 'clocks' of the YM3438 (which runs on the Z80's clock) take, rounded up */

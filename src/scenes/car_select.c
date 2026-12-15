@@ -3,7 +3,7 @@
  *    Description: the car select: the attendant and the turntable, the cars, the transmission, the flags of the other cabinets' choices, the countdown and the entry traffic
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -96,7 +96,6 @@ void car_select_run(void)
 			second_rowselect[0] = row_number;
 			third_rowselect[0] = row_number;
 			third_rowselect++;
-			r12 = address_of(third_rowselect);
 			fourth_rowselect[0] = row_number;
 			fourth_rowselect++;
 			row_number++;
@@ -282,7 +281,7 @@ void car_select_run(void)
 			if (zero)
 			{
 				car_select_turn_to_choice();
-				r12 = car_select_update_rowscroll();
+				car_select_update_rowscroll();
 				remaining_time = current_object->car_select.time_left;
 				remaining_time = remaining_time / 0x1Eu;
 				remaining_time = binary_to_bcd(remaining_time);
@@ -305,7 +304,7 @@ void car_select_run(void)
 		host_of(object)->transmission_choice.car_select = current_object;
 		current_object->state++;
 		car_select_turn_to_choice();
-		r12 = car_select_update_rowscroll();
+		car_select_update_rowscroll();
 		remaining_time = current_object->car_select.time_left;
 		remaining_time = remaining_time / 0x1Eu;
 		remaining_time = binary_to_bcd(remaining_time);
@@ -320,7 +319,7 @@ void car_select_run(void)
 			if (zero)
 			{
 				car_select_turn_to_choice();
-				r12 = car_select_update_rowscroll();
+				car_select_update_rowscroll();
 				remaining_time = current_object->car_select.time_left;
 				remaining_time = remaining_time / 0x1Eu;
 				remaining_time = binary_to_bcd(remaining_time);
@@ -501,7 +500,7 @@ void car_select_turn_to_choice(void)
 /* Writes the line scroll of the tile layer for the next frames: the top 104 lines all at top_scroll,
    which moves one more each frame, and while rowscroll_copies says, the floor's 120 lines from their
    offsets at 3800 of the screen. */
-uint32_t car_select_update_rowscroll(void)
+void car_select_update_rowscroll(void)
 {
 	uint8_t fraction_shift = 0;
 	uint16_t line_scroll = 0;
@@ -547,11 +546,10 @@ uint32_t car_select_update_rowscroll(void)
 		break;
 	case 3:
 		current_object->car_select.rowscroll_copies--;
-		return address_of(scroll_place);
+		return;
 	case 0:
 		break;
 	}
-	return address_of(scroll_place);
 }
 
 /* Skews the turntable's floor for a step toward the next car (car_select_skew_floor with 6). */
@@ -844,8 +842,8 @@ void turntable_scenery_show(void)
 	uint16_t *saved_place = NULL;
 	const struct turntable_scenery_group *group = NULL;
 	const struct turntable_scenery_item *item_place = NULL;
+	uint16_t *kept_saved_place = NULL;
 	const struct turntable_scenery_item *kept_item_place = NULL;
-	uint32_t kept_saved_place = 0;
 
 	switch (current_object->state)
 	{
@@ -888,14 +886,14 @@ void turntable_scenery_show(void)
 		point_depth = (int32_t)((0u - cosine_table[item_angle]) * ring_radius) >> 14;
 		down = item_place->height;
 		point_depth += 0x140u;
-		kept_saved_place = address_of(saved_place);
+		kept_saved_place = saved_place;
 		current_object->previous_place = LINKED(address_of(screen), saved_place[0]);
 		object_sync_field(current_object, &current_object->previous_place);
 		current_object->flags = (current_object->flags & 0xDFu) | saved_place[1];
 		kept_item_place = item_place + 1;
 		leftover = turntable_draw(across, down, point_depth);
 		item_place = kept_item_place;
-		saved_place = pointer_to(kept_saved_place);
+		saved_place = kept_saved_place;
 		saved_place[0] = (uint16_t)current_object->turntable_scenery.previous_place;
 		leftover = (uint16_t)((leftover & ~0xFFu) | current_object->flags);
 		saved_place++;

@@ -3,7 +3,7 @@
  *    Description: the ranking: the course records, OutRunner of OutRunners, its titles, banners and record lines, and the traffic passing behind them
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -20,20 +20,20 @@ void load_course_records(void)
 	uint32_t courses_left = 0;
 	uint16_t *backup_record = NULL;
 	const struct course_record *course_record = NULL;
-	struct course_record_copy *record_copy = NULL;
-	uint32_t model_place = 0;
+	struct kept_course_record *record_copy = NULL;
+	struct kept_course_record *model_place = NULL;
 
 	courses_left = 0xAu;
 	backup_record = &shared->bookkeeping[bookkeeping_course_records];
 	course_record = default_course_records;
-	record_copy = pointer_to(course_records_ADDRESS);
+	record_copy = &game->course_records[0];
 	for (;;)
 	{
 		if ((int8_t)(uint8_t)backup_record[0] >= 0)
 		{
 			record_copy->model = (uint8_t)backup_record[0];
-			model_place = address_of(record_copy);
-			COURSE_RECORD_COPY(model_place)->model &= 7u;
+			model_place = record_copy;
+			model_place->model &= 7u;
 			record_copy->name[0] = (uint8_t)(backup_record[0] >> 8u);
 			backup_record++;
 			record_copy->name[1] = (uint8_t)backup_record[0];
@@ -320,7 +320,7 @@ void ranking_record_start(void)
 	text_place = current_object;
 	record_offset = current_object->ranking_record.course;
 	record_offset = (uint8_t)(record_offset * 6u);
-	initial_place = pointer_to(course_records_ADDRESS + 0x1u + record_offset);
+	initial_place = &game->course_records[record_offset / 6u].name[0];
 	initial = initial_place[0];
 	initial_place++;
 	if (initial == 0x2Du)
@@ -337,7 +337,7 @@ void ranking_record_start(void)
 		initial = 0x2Eu;
 	text_place->ranking_record.text[2] = initial;
 	text_place->ranking_record.text[3] = 0u;
-	record_time = game->course_record_times[record_offset >> 1];
+	record_time = game->course_records[record_offset / 6u].time;
 	time_to_text(record_time, &text_place->ranking_record.text[4]);
 	characters_left = 0xBu;
 	character_index = 0u;
@@ -399,7 +399,7 @@ void ranking_record_character_update(void)
 		if (colour_delay == 1u)
 		{
 			character_index = current_object->ranking_record_character.course;
-			current_object->palette = ranking_record_character_palettes[game->course_records[(uint8_t)(character_index * 6u)]];
+			current_object->palette = ranking_record_character_palettes[game->course_records[character_index].model];
 			current_object->state++;
 		}
 		break;
@@ -409,7 +409,7 @@ void ranking_record_character_update(void)
 		if (colour_delay == 1u)
 		{
 			character_index = current_object->ranking_record_character.course;
-			current_object->palette = ranking_record_character_palettes[game->course_records[(uint8_t)(character_index * 6u)]];
+			current_object->palette = ranking_record_character_palettes[game->course_records[character_index].model];
 			current_object->state++;
 		}
 		frames_left = current_object->ranking_record_character.frames_left;
@@ -473,7 +473,7 @@ void ranking_record_car_update(void)
 		current_object->ranking_record_car.wait_frames = 0xFu;
 		current_object->draw_mode = 0xAu;
 		course = current_object->ranking_record_car.course;
-		car_model = game->course_records[(uint8_t)(course * 6u)];
+		car_model = game->course_records[course].model;
 		animation = car_model_turn_animations[car_model];
 		current_object->palette = car_model_palettes[car_model];
 		animation_start(animation);

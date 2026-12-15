@@ -1,6 +1,6 @@
 /**
  *    Name:        timed.h
- *    Description: the sound program's C with the original's time and bus in it: what it uses besides sound/support.h
+ *    Description: the sound program's C with the original's time and bus in it: what it uses besides board_support.h
  *    Version:     0.1.0
  *    Created:     12-12-2026
  *    Modified:    12-12-2026
@@ -23,7 +23,7 @@
 #ifndef SOUND_TIMED_H
 #define SOUND_TIMED_H
 
-#include "sound/support.h"
+#include "board_support.h"
 
 #define SOUND_RAM8(address)  (s32_board.shared_ram[(address) & 0x1fff])
 #define SOUND_RAM16(address) (*(uint16_t *)&s32_board.shared_ram[(address) & 0x1fff])

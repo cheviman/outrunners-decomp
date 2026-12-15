@@ -26,6 +26,7 @@
 #include "s32/bus.h"
 #include "s32/machine.h"
 #include "s32/program.h"
+#include "video/layer.h"
 #include "v60/arith.h"
 
 #ifdef __cplusplus
@@ -74,10 +75,6 @@ typedef uint16_t unaligned_uint16;
 typedef int32_t unaligned_int32;
 typedef uint32_t unaligned_uint32;
 #endif
-
-/* A game function the board puts its own in place of (runtime/replaced.txt): tools/decompile.py writes
-   its definition as BOARD_ORIGINAL(name), which keeps the original as original_name */
-#define BOARD_ORIGINAL(name) original_##name
 
 /* a structure pointer that is not in work RAM: 0, no place (NULL, which address_of takes back to 0); in
    the program ROM (a link left at 0 in an object a scenario crafted), the bus reads the ROM there and drops
@@ -157,9 +154,9 @@ static inline uint8_t *board(uint32_t address)
 	case 0x2:
 		return ram(address);
 	case 0x3:
-		return &s32_board.video_ram[address & (S32_VIDEO_RAM_SIZE - 1)];
+		return &video_layer.video_ram[address & (S32_VIDEO_RAM_SIZE - 1)];    /* (the video layer's: video/layer.h) */
 	case 0x4:
-		return &s32_board.sprite_ram[address & (S32_SPRITE_RAM_SIZE - 1)];
+		return &video_layer.sprite_ram[address & (S32_SPRITE_RAM_SIZE - 1)];
 	case 0x7:
 		return &s32_board.shared_ram[address & (S32_SHARED_RAM_SIZE - 1)];
 	default:
@@ -299,7 +296,7 @@ uint32_t device_place_if_any(uint32_t address);
 #define SPRITE_WORD(entry, word) ((entry) * 8u + (word))
 /* the sprite RAM's entries the program names: entries 2 and 3 jump to screen 1's and screen 2's lists; each screen
    has two list buffers, the frames take them in turn, each with its halfway copy 0x300 entries on */
-enum sprite_entry
+enum sprite_entry_number    /* (its numbers; struct sprite_entry, ram.h, is an entry itself) */
 {
 	SPRITE_SCREEN_1_JUMP = 2,
 	SPRITE_SCREEN_2_JUMP = 3,
@@ -310,7 +307,8 @@ enum sprite_entry
 	SPRITE_LIST_2_A = 0x1400,
 	SPRITE_LIST_2_A_HALFWAY = 0x1700,
 	SPRITE_LIST_2_B = 0x1A00,
-	SPRITE_LIST_2_B_HALFWAY = 0x1D00
+	SPRITE_LIST_2_B_HALFWAY = 0x1D00,
+	SPRITE_HALFWAY = 0x300    /* how far on a list's halfway copy is: an entry's copy is this many entries on */
 };
 #define SPRITE_RAM        0x400000u
 #define SPRITE_CONTROL    0x500000u
@@ -421,6 +419,17 @@ typedef struct game_code_entry
 	uint32_t address;
 	void (*function)(void);
 } game_code_entry;
+
+/* The arrays of the board's areas the loader's descriptors (table.c) name by number (enum board_array, ram.h;
+   memory.BOARD_ARRAY_NUMBERS): their first and last values' addresses and the bytes of a value, kept on the board's
+   side (src/projection.c). A descriptor's number is below 0x10000, which no page of the board's memories is */
+typedef struct game_board_array
+{
+	uint32_t first, last;
+	uint32_t step;
+} game_board_array;
+
+extern const game_board_array game_board_arrays[];
 
 extern const game_code_entry game_code[];      /* sorted by address; written by tools/decompile.py */
 extern const size_t game_code_count;

@@ -3,7 +3,7 @@
  *    Description: the text: the fonts, the text layer's strings, numbers in hexadecimal and BCD, text in sprites
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -131,7 +131,7 @@ void print_text_layer_halfwords(const struct text_layer_halfword_record *text_re
 	const unaligned_uint16 *characters = NULL;
 	uint16_t *cell_place = NULL;
 
-	cell_place = ARRAY_LINK(video->text_layer, text_record->cell);
+	cell_place = text_record->cell;
 	attribute = (uint16_t)((uint32_t)text_record->attribute << 8);
 	characters = text_record->characters;
 	character = characters[0];
@@ -291,56 +291,48 @@ uint32_t binary_to_bcd(uint32_t number)
    attribute R5. Used by stage_result_line, stage_indicator_draw and song_title_show (the song title). */
 void draw_text_at(uint32_t place, uint16_t attribute, const uint8_t *text)
 {
-	uint16_t font = 0;
-	uint32_t sprite_size = 0, sprite_words_0 = 0;
-	uint16_t *sprite = NULL, *sprite_copy = NULL;
+	struct sprite_entry *sprite = NULL, *sprite_copy = NULL;
 
-	sprite = host_of(screen)->sprite_list_last + 8;
+	sprite = host_of(screen)->sprite_list_last + 1;
 	if (host_of(screen)->sprite_list_limit <= sprite)
 		return;
-	sprite_copy = sprite + 6144;
-	sprite_words_0 = text_sprite_words_0_1;
+	sprite_copy = sprite + SPRITE_HALFWAY;
 	place = (place << 16) | (place >> 16);
-	sprite_size = text_sprite_size | ((uint32_t)screen->sprite_screen_bit << 16);
-	font = text_sprite_font;
 	attribute |= text_sprite_palette;
-	draw_text_sprites(sprite_words_0, sprite_size, place, font, attribute, sprite, sprite_copy, text);
+	draw_text_sprites(place, attribute, sprite, sprite_copy, text);
 }
 
 /* Draws the text record R19 (x and y, an attribute, a string closed by 0) as one sprite per character
    and returns the address of the record after it. */
 const void *draw_text(const struct sprite_text_record *text_record)
 {
-	uint16_t attribute = 0, font = 0;
-	uint32_t place = 0, sprite_size = 0, sprite_words_0 = 0;
-	uint16_t *sprite = NULL, *sprite_copy = NULL;
+	uint16_t attribute = 0;
+	uint32_t place = 0;
+	struct sprite_entry *sprite = NULL, *sprite_copy = NULL;
 	const uint8_t *text = NULL;
 
 	text = text_record->characters;
-	sprite = host_of(screen)->sprite_list_last + 8;
+	sprite = host_of(screen)->sprite_list_last + 1;
 	if (host_of(screen)->sprite_list_limit <= sprite)
 		return text;
-	sprite_copy = sprite + 6144;
-	sprite_words_0 = text_sprite_words_0_1;
-	sprite_size = text_sprite_size | ((uint32_t)screen->sprite_screen_bit << 16);
+	sprite_copy = sprite + SPRITE_HALFWAY;
 	place = (text_record->x | ((uint32_t)text_record->y << 16u));
 	place = (place << 16) | (place >> 16);
-	font = text_sprite_font;
 	attribute = text_sprite_palette | text_record->attribute;
-	return draw_text_sprites(sprite_words_0, sprite_size, place, font, attribute, sprite, sprite_copy, text);
+	return draw_text_sprites(place, attribute, sprite, sprite_copy, text);
 }
 
-/* Writes a sprite per character of the string at R18 (closed by 0) into the sprite list and its halfway
-   copy alike: words 0-3 from R1 and R2 (an 8x8 piece, with the screen's bit), the place R3 (y, x; x 8
-   more each character), the graphics R4 + 8 * the character, the attribute R5; then links them into
-   depth layer 19E (screen 5678, drawn after nearly all the others) and counts them (sprite_groups).
-   Returns the address after the string. The end of draw_text and draw_text_at. */
-const uint8_t *draw_text_sprites(uint32_t sprite_words_0_1, uint32_t sprite_size, uint32_t place, uint16_t font, uint16_t attribute, uint16_t *sprite, uint16_t *sprite_copy, const uint8_t *text)
+/* Draws a sprite per character of the string at R18 (closed by 0) into the sprite list and its halfway
+   copy alike, as the video layer's text sprites (video_text_sprite: the font's 8x8 piece of the
+   character, the screen's bit), at the place R3 (y, x; x 8 more each character) with the attribute R5;
+   then links them into depth layer 19E (screen 5678, drawn after nearly all the others) and counts them
+   (sprite_groups). Returns the address after the string. The end of draw_text and draw_text_at. */
+const uint8_t *draw_text_sprites(uint32_t place, uint16_t attribute, struct sprite_entry *sprite, struct sprite_entry *sprite_copy, const uint8_t *text)
 {
 	uint16_t character = 0;
 	uint32_t head = 0, x_step = 0;
 	struct screen *text_screen = NULL;
-	uint16_t *first_sprite = NULL;
+	struct sprite_entry *first_sprite = NULL;
 	uint8_t next_character = 0;
 
 	character = text[0];
@@ -348,31 +340,8 @@ const uint8_t *draw_text_sprites(uint32_t sprite_words_0_1, uint32_t sprite_size
 	text++;
 	do
 	{
-		character = (uint16_t)(((uint32_t)character << 3) + font);
-		sprite[0] = (uint16_t)sprite_words_0_1;
-		sprite[1] = (uint16_t)(sprite_words_0_1 >> 16u);
-		sprite_copy[0] = (uint16_t)sprite_words_0_1;
-		sprite_copy[1] = (uint16_t)(sprite_words_0_1 >> 16u);
-		sprite_copy += 2;
-		sprite += 2;
-		sprite[0] = (uint16_t)sprite_size;
-		sprite[1] = (uint16_t)(sprite_size >> 16u);
-		sprite_copy[0] = (uint16_t)sprite_size;
-		sprite_copy[1] = (uint16_t)(sprite_size >> 16u);
-		sprite_copy += 2;
-		sprite += 2;
-		sprite[0] = (uint16_t)place;
-		sprite[1] = (uint16_t)(place >> 16u);
-		sprite_copy[0] = (uint16_t)place;
-		sprite_copy[1] = (uint16_t)(place >> 16u);
-		sprite_copy += 2;
-		sprite += 2;
-		sprite[0] = character;
-		sprite_copy[0] = character;
-		sprite_copy++;
-		sprite++;
-		sprite[0] = attribute;
-		sprite_copy[0] = attribute;
+		video_text_sprite(sprite, (uint16_t)place, (uint16_t)(place >> 16), character, attribute, screen->sprite_screen_bit);
+		video_text_sprite(sprite_copy, (uint16_t)place, (uint16_t)(place >> 16), character, attribute, screen->sprite_screen_bit);
 		sprite_copy++;
 		place += x_step;
 		next_character = text[0];
@@ -384,13 +353,11 @@ const uint8_t *draw_text_sprites(uint32_t sprite_words_0_1, uint32_t sprite_size
 	head = text_screen->depth_layers[414].head;
 	if (head == 0u)
 		host_of(&text_screen->depth_layers[414])->tail = sprite;
-	first_sprite = host_of(screen)->sprite_list_last + 8;
-	sprite[0] = (uint16_t)head;
-	sprite[1] = (uint16_t)(head >> 16u);
-	sprite_copy[0] = (uint16_t)(head + 0x300u);
-	sprite_copy[1] = 0u;
+	first_sprite = host_of(screen)->sprite_list_last + 1;
+	video_sprite_jump(sprite, head);
+	video_sprite_copy_jump(sprite_copy, head);
 	host_of(screen)->sprite_list_last = sprite;
-	text_screen->depth_layers[414].head = (uint16_t)(first_sprite - sprites->words) / 8u | 0x8000u;
+	text_screen->depth_layers[414].head = video_sprite_link(first_sprite);
 	screen->sprite_groups++;
 	return text;
 }

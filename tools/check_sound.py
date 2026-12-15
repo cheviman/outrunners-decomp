@@ -14,7 +14,7 @@ For each scenario of tests/controls, with the reference's hashes in build/scenar
     1. orunners_sound_reference (tools/sound_reference: the chips) at the original's cycles: its sound and its state, every
        frame, are the reference's (sound_hashes.txt);
     2. the same executable at the game's rates (ORUNNERS_SOUND_RATE=fixed) and the game (orunners_game_headless: its
-       sampler): the same samples, the same state and the same events, every one at the same time.
+       sampler): the same samples and the same events, every one at the same time.
 The program's C with its time has to be in build/sound_timed (py tools/decompile_sound.py --timed --out
 build/sound_timed) when the executables are built.
 
@@ -31,6 +31,9 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+sys.path[:0] = [str(Path(__file__).resolve().parent / "core"), str(Path(__file__).resolve().parent)]
+import game_profile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ".exe" if os.name == "nt" else ""
@@ -58,8 +61,8 @@ def run(executable, name, folder, rate=None):
     with log.open(encoding="ascii") as lines:
         for line in lines:
             parts = line.split()
-            if parts[3] not in TIME_EVENTS:
-                events.append((parts[2], *parts[3:]))
+            if parts[1] not in TIME_EVENTS:
+                events.append(parts)
     return lines_of(hashes), lines_of(state), events
 
 
@@ -71,20 +74,28 @@ def difference(one, other, what):
     return None if len(one) == len(other) else f"{len(one)} {what}s / {len(other)}"
 
 
+def state_until(name, one, other):
+    """The two lists of the state's hashes up to the scenario's frame of the board's test, when both run whole."""
+    until = game_profile.BOARD_TEST_FRAMES.get(name)
+    return (one, other) if until is None or len(one) != len(other) else (one[:until], other[:until])
+
+
 def check(name):
     with tempfile.TemporaryDirectory(prefix=f"sound_{name}_") as folder:
         folder = Path(folder)
         try:
             exact, exact_state, _ = run(REFERENCE, name, folder)
             stored = ROOT / "build" / "scenarios" / name
+            # (the state up to the board's test of its chips, game_profile.BOARD_TEST_FRAMES: the game has its own)
             problem = difference(lines_of(stored / "sound_hashes.txt"), exact, "frame") \
-                or difference(lines_of(stored / "hashes.txt"), exact_state, "the game's state, frame")
+                or difference(*state_until(name, lines_of(stored / "hashes.txt"), exact_state), "the game's state, frame")
             if problem:
                 return f"not the reference's at its cycles, {problem}"
             fixed, fixed_state, fixed_events = run(REFERENCE, name, folder, "fixed")
             game, game_state, game_events = run(GAME, name, folder)
         except (RuntimeError, OSError) as error:
             return str(error)
+    fixed = [line[:2] for line in fixed]    # (the program's state is in each one's own layout: the sound alone)
     problem = difference(fixed_events, game_events, "event") or difference(fixed, game, "frame") \
         or difference(fixed_state, game_state, "the game's state, frame")
     return f"the game's is not the chips' at its rates, {problem}" if problem else (len(game), len(game_events))

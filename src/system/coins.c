@@ -3,7 +3,7 @@
  *    Description: the coins and credits, and the bookkeeping
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -261,23 +261,24 @@ uint16_t insert_coin(uint8_t released_switches, uint16_t credits_given, struct s
 	const struct coin_chute_variant *variant = NULL;
 	struct seat_credits *seat_credits = NULL;
 	uint8_t *coin_sounds = NULL;
-	uint32_t switch_bit = 0, owed_pulses = 0;
+	uint8_t *owed_pulses = NULL;
+	uint32_t switch_bit = 0;
 
 	switch_bit = chute_entry->switch_bit;
 	if ((released_switches & shl32(1u, (int)(switch_bit))) == 0u)
 		return credits_given;
-	coin_sounds = pointer_to(chute_entry->coin_sounds);
+	coin_sounds = chute_entry->coin_sounds;
 	variant = &chute_entry->variants[world->chute_entry_offset / 0x14u];
-	seat_credits = pointer_to(variant->credits);
+	seat_credits = variant->credits;
 	device_write8(EVENT_CODE, variant->event_code);
 	owed_pulses = variant->pulses_owed;
-	COIN_METER(owed_pulses - 0x2u)->pulses_owed++;
-	counter = pointer_to(variant->counter);
+	owed_pulses[0]++;
+	counter = variant->counter;
 	bookkeeping_increment16(counter);
 	if (seat_credits->credits >= 9u)
 		return credits_given;
 	coin_sounds[0]++;
-	chute_units = CHUTE_UNIT_SETTINGS(variant->coin_units)[0];
+	chute_units = variant->coin_units[0];
 	units_per_bonus = game->eeprom.settings.bonus_adder;
 	if (units_per_bonus != 0u)
 	{
@@ -337,13 +338,13 @@ void bookkeeping_increment16(uint16_t *counter)
 
 /* Unused: adds one to the 8-bit bookkeeping counter at R7 (and its backup's, 7C on) unless it is at FF,
    with the checksum (bookkeeping_update_checksum). */
-void bookkeeping_increment8(uint32_t counter_address)
+void bookkeeping_increment8(uint16_t *counter)
 {
-	if (BOOKKEEPING_COUNT8(counter_address)->value != 0xFFu)
+	if ((uint8_t)counter[0] != 0xFFu)
 	{
-		BOOKKEEPING_COUNT8(counter_address)->value++;
+		counter[0] = (counter[0] & 0xFF00u) | ((uint8_t)counter[0] + 1u & 0xFFu);
 		bookkeeping_update_checksum(0u);
-		BOOKKEEPING_COUNT8(counter_address)->backup++;
+		counter[62] = (counter[62] & 0xFF00u) | ((uint8_t)counter[62] + 1u & 0xFFu);
 	}
 }
 
@@ -399,23 +400,23 @@ void bookkeeping_add32(uint16_t *counter, uint32_t amount)
 /* Unused: adds R9 to the 8-bit bookkeeping counter at R7 and to its backup's (7C on), with the checksum;
    past FF it stays at FF (and the backup's is left as it was: the code writes R7 twice), as
    bookkeeping_add16 does. */
-void bookkeeping_add8(uint32_t counter, uint8_t amount)
+void bookkeeping_add8(uint16_t *counter, uint8_t amount)
 {
 	uint32_t carry = 0;
 	uint8_t count = 0;
 
-	count = BOOKKEEPING_COUNT8(counter)->value;
+	count = (uint8_t)counter[0];
 	carry = (uint8_t)(count + amount) < count;
-	BOOKKEEPING_COUNT8(counter)->value = count + amount;
+	counter[0] = (counter[0] & 0xFF00u) | (count + amount & 0xFFu);
 	if (carry)
 	{
-		BOOKKEEPING_COUNT8(counter)->value = 0xFFu;
+		counter[0] = (counter[0] & 0xFF00u) | 0xFFu;
 		bookkeeping_update_checksum(0u);
-		BOOKKEEPING_COUNT8(counter)->value = 0xFFu;
+		counter[0] = (counter[0] & 0xFF00u) | 0xFFu;
 		return;
 	}
 	bookkeeping_update_checksum(0u);
-	BOOKKEEPING_COUNT8(counter)->backup += amount;
+	counter[62] = (counter[62] & 0xFF00u) | ((uint8_t)counter[62] + amount & 0xFFu);
 }
 
 /* Sets the 16-bit bookkeeping value at R7 and its backup's (7C on) to R9, with the checksum: the longest
@@ -438,11 +439,11 @@ void bookkeeping_set32(uint16_t *counter, uint32_t amount)
 }
 
 /* Unused: sets the 8-bit bookkeeping value at R7 and its backup's (7C on) to R9, with the checksum. */
-void bookkeeping_set8(uint32_t counter, uint8_t amount)
+void bookkeeping_set8(uint16_t *counter, uint8_t amount)
 {
-	BOOKKEEPING_COUNT8(counter)->value = amount;
+	counter[0] = (counter[0] & 0xFF00u) | (amount & 0xFFu);
 	bookkeeping_update_checksum(0u);
-	BOOKKEEPING_COUNT8(counter)->backup = amount;
+	counter[62] = (counter[62] & 0xFF00u) | (amount & 0xFFu);
 }
 
 /* Clears the credits kept in the bookkeeping (701F74-701F7B) and in its backup (701FF0-701FF7), with the

@@ -101,7 +101,10 @@ extern const size_t game_board_link_table_count;
    A run of records of one kind ends at the first record that does not lie as the descriptor says; that record
    joins the run as a partial one when its first member lies as said (a list's closing marker shorter than a
    record: the traffic lists' 8000 FFFF, the demo captions' 0000FFFF), its members from the first that does not
-   none (0, NULL, NO_FUNCTION) */
+   none (0, NULL, NO_FUNCTION). A jump word of a list of the board's records (ROM_MEMBER_BOARD_JUMP: a sprite list's
+   8003, the chip's 0x8000 or-ed with the number of the record it goes on at, from the array's first) is the pointer
+   to that record of the array whose number 'first' is (or from 'first' to 'last'); the assets do not load where it
+   is no jump to one of them */
 typedef enum
 {
 	ROM_MEMBER_VALUE,
@@ -119,7 +122,8 @@ typedef enum
 	ROM_MEMBER_DEVICE,
 	ROM_MEMBER_BOARD,
 	ROM_MEMBER_BOARD_STEP,
-	ROM_MEMBER_NEXT
+	ROM_MEMBER_NEXT,
+	ROM_MEMBER_BOARD_JUMP
 } rom_member_what;
 
 typedef struct
@@ -252,17 +256,16 @@ const uint8_t *data_if_any(uint32_t address);
    points at (one that walks a list stands past its end before it jumps back: welcome_letter_palette_steps) */
 int program_data_address(const void *pointer, uint32_t *address);
 
-/* The sound program's data at a place of it (512 KB): the piece's bytes there, NULL where no piece is (its code: the C
-   replaces it). s32_board.sound_at */
-const uint8_t *assets_sound_data(uint32_t offset);
+/* A table of the sound's data by its name (assets/sound/data/names.txt), NULL where it has none: sound_source's */
+const void *assets_sound_table(const char *name);
 
-/* A byte of it, a value's low byte first (s32_board.sound_byte_at): on a big-endian processor a value's bytes lie the
-   other way round in its piece */
-const uint8_t *assets_sound_byte(uint32_t offset);
+/* Where the link the sound's data holds at 'place' leads, NULL for none: a place of the data or, in the part of it
+   'part' says, one of that part (a song's record gives its sequence's) */
+const uint8_t *assets_sound_link(const void *place, uint8_t part);
 
-/* Back from assets_sound_data: the place of the data a pointer into one of its pieces, or just past
-   its end, stands for (1), or 0 where it points into none (s32_board.sound_offset_of) */
-int assets_sound_offset(const void *pointer, uint32_t *offset);
+/* Opens the game's sound (sound/output.h) with the assets' data, on the game's time (game_sound.c); the assets have to
+   be loaded */
+void game_sound_open(void);
 
 /* The number of the loaded pieces of the programs' data, and the bytes they hold */
 size_t assets_piece_count(void);
@@ -271,7 +274,7 @@ size_t assets_data_bytes(void);
 /* The board's graphics from the tilesets and the sprite sheets, for the video (s32_video_init_graphics) */
 const s32_graphics *assets_graphics(void);
 
-/* The sound 'number' (0-1FF) with the samples of 'group' (0-7), for the game's sampler (s32_board.sample_at): NULL when
+/* The sound 'number' (0-1FF) with the samples of 'group' (0-7), for the game's sampler (sound_source's): NULL when
    there is none */
 const struct sampler_sample *assets_sample(unsigned number, unsigned group);
 

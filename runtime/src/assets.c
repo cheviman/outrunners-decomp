@@ -1124,29 +1124,47 @@ const uint8_t *data_if_any(uint32_t address)
 	return find(&program, folded(place));
 }
 
-const uint8_t *assets_sound_data(uint32_t offset)
+/* The place of the sound's data a pointer into one of its pieces, or just past its end, stands for: 0 for none */
+static int sound_place_of(const void *pointer, uint32_t *place)
 {
-	return find(&sound, offset);
-}
-
-const uint8_t *assets_sound_byte(uint32_t offset)
-{
-	return chip_byte(&sound, find(&sound, offset));
-}
-
-int assets_sound_offset(const void *pointer, uint32_t *offset)
-{
-	/* (the sound program's pieces are few: each one in turn; just past a piece's end is its, as for the V70's) */
+	/* (the pieces are few: each one in turn) */
 	for (size_t index = 0; index < sound.count; index++)
 	{
 		const uintptr_t into = (uintptr_t)pointer - (uintptr_t)sound.pieces[index].data;
 		if (into <= sound.pieces[index].size)
 		{
-			*offset = sound.pieces[index].address + (uint32_t)into;
+			*place = sound.pieces[index].address + (uint32_t)into;
 			return 1;
 		}
 	}
 	return 0;
+}
+
+const void *assets_sound_table(const char *name)
+{
+	const named_address key = { .name = (char *)name };
+	const named_address *found = bsearch(&key, sound.names, sound.name_count, sizeof(*sound.names), by_name);
+
+	return found ? find(&sound, found->address) : NULL;
+}
+
+const uint8_t *assets_sound_link(const void *place, uint8_t part)
+{
+	enum { FIXED = 0xA000, PARTS_END = 0xC000, PART = 0x2000 };    /* (how the data's files write a link: below FIXED a
+	                                                                  place of the data, then one in a part of it) */
+	const uint8_t *low, *high;
+	uint32_t at, link;
+
+	if (!sound_place_of(place, &at) || !(low = chip_byte(&sound, find(&sound, at)))
+		|| !(high = chip_byte(&sound, find(&sound, at + 1))))
+		return NULL;
+	link = *low | (uint32_t)*high << 8;
+	if (link == 0 || link >= PARTS_END)
+		return NULL;
+	if (link < FIXED)
+		return find(&sound, link);
+	link = (uint32_t)part * PART + link % PART;
+	return link < FIXED ? NULL : find(&sound, link);
 }
 
 /* A run of native records of one kind (game_record_kinds, rom_view): the records of the kind laid one after another
@@ -1205,6 +1223,22 @@ static size_t record_members_at(const rom_record_kind *kind, const piece *holder
 		}
 	}
 	return kind->member_count;
+}
+
+/* A descriptor's page of the board's memories: the page itself, or the page of the array whose number it is
+   (memory.BOARD_ARRAY_NUMBERS: below 0x10000, which no page of the board's memories is) */
+static uint32_t board_page(uint32_t page)
+{
+	return page < 0x10000u ? game_board_arrays[page].first & 0xFFFF0000u : page;
+}
+
+/* A descriptor's array of the board's for a whole address: its first and last values' addresses, halfwords; or the
+   array whose number 'first' is (memory.BOARD_ARRAY_NUMBERS) */
+static game_board_array board_array_of(uint32_t first, uint32_t last)
+{
+	const game_board_array given = { first, last, 2u };
+
+	return first < 0x10000u ? game_board_arrays[first] : given;
 }
 
 /* The 32-bit value of the piece at 'at' (in the host's order already) */
@@ -1528,10 +1562,12 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 		case ROM_MEMBER_BOARD:
 			if (member->width == 4u)
 			{
-				/* (the whole address of a halfword of the board's array, from 'first' to 'last': the pointer to it;
-				   none for 0) */
+				/* (the whole address of a value of the board's array, from 'first' to 'last', or of the array whose
+				   number 'first' is: the pointer to it; none for 0) */
+				const game_board_array array = board_array_of(member->first, member->last);
+
 				number = word_at(holder, at);
-				if (number != 0u && (number < member->first || number > member->last || (number - member->first) % 2u))
+				if (number != 0u && (number < array.first || number > array.last || (number - array.first) % array.step))
 				{
 					snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets' link at %06X is in no array of the board's",
 					         (unsigned)(holder->address + at));
@@ -1553,7 +1589,7 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 				return 0;
 			}
 			pointer = (member->closing ? distance == member->closing : distance == 0) ? NULL
-			          : (const void *)board(member->page | distance);
+			          : (const void *)board(board_page(member->page) | distance);
 			memcpy(into, &pointer, sizeof(pointer));
 			break;
 		case ROM_MEMBER_BOARD_STEP:
@@ -1571,6 +1607,24 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 		case ROM_MEMBER_NEXT:
 			/* (the record after it in its stream: closed_view sets it once the stream is made) */
 			break;
+		case ROM_MEMBER_BOARD_JUMP:
+		{
+			/* (a jump word of a list of the board's records: the pointer to the record it goes on at, the number in
+			   its low 15 bits counted from the array's first) */
+			const game_board_array array = board_array_of(member->first, member->last);
+
+			memcpy(&distance, holder->data + at, sizeof(distance));
+			number = array.first + (uint32_t)(distance & 0x7fffu) * array.step;
+			if (!(distance & 0x8000u) || number > array.last)
+			{
+				snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets' jump at %06X is to no record of the board's",
+				         (unsigned)(holder->address + at));
+				return 0;
+			}
+			pointer = (const void *)board(number);
+			memcpy(into, &pointer, sizeof(pointer));
+			break;
+		}
 		}
 	}
 	return 1;
@@ -1956,7 +2010,7 @@ static int read_board_links(const game_board_link_table *table)
 		uint16_t link;
 
 		memcpy(&link, holder->data + place + index * 2, sizeof(link));
-		cells[index] = (uint16_t *)(void *)board(table->page | link);
+		cells[index] = (uint16_t *)(void *)board(board_page(table->page) | link);
 	}
 	*table->data = (const void *)cells;
 	if (!board_link_arrays && !(board_link_arrays = calloc(game_board_link_table_count, sizeof(*board_link_arrays))))

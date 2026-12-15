@@ -3,7 +3,7 @@
  *    Description: the palettes: the boot's, the stages', the upload queue, the screen fades and the palette fades
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -125,26 +125,26 @@ void upload_palette(const struct palette_block *colour_block)
 		colours_0_place = palette_address;
 		palette_address += 8u;
 		colours_2 = (colours[2] | ((uint32_t)colours[3] << 16u));
-		device_write32_at(colours_0_place, (colours[0] | ((uint32_t)colours[1] << 16u)));
-		device_write32_at(colours_0_place + 4u, colours_2);
+		video_colours(colours_0_place, (colours[0] | ((uint32_t)colours[1] << 16u)));
+		video_colours(colours_0_place + 4u, colours_2);
 		colours += 4;
 		colours_4_place = palette_address;
 		palette_address += 8u;
 		colours_6 = (colours[2] | ((uint32_t)colours[3] << 16u));
-		device_write32_at(colours_4_place, (colours[0] | ((uint32_t)colours[1] << 16u)));
-		device_write32_at(colours_4_place + 4u, colours_6);
+		video_colours(colours_4_place, (colours[0] | ((uint32_t)colours[1] << 16u)));
+		video_colours(colours_4_place + 4u, colours_6);
 		colours += 4;
 		colours_8_place = palette_address;
 		palette_address += 8u;
 		colours_10 = (colours[2] | ((uint32_t)colours[3] << 16u));
-		device_write32_at(colours_8_place, (colours[0] | ((uint32_t)colours[1] << 16u)));
-		device_write32_at(colours_8_place + 4u, colours_10);
+		video_colours(colours_8_place, (colours[0] | ((uint32_t)colours[1] << 16u)));
+		video_colours(colours_8_place + 4u, colours_10);
 		colours += 4;
 		colours_12_place = palette_address;
 		palette_address += 8u;
 		colours_14 = (colours[2] | ((uint32_t)colours[3] << 16u));
-		device_write32_at(colours_12_place, (colours[0] | ((uint32_t)colours[1] << 16u)));
-		device_write32_at(colours_12_place + 4u, colours_14);
+		video_colours(colours_12_place, (colours[0] | ((uint32_t)colours[1] << 16u)));
+		video_colours(colours_12_place + 4u, colours_14);
 		blocks_left--;
 		colours += 4;
 	} while (blocks_left != 0u);
@@ -172,20 +172,20 @@ void upload_palette_list(const struct palette_block_list *colour_list)
 		do
 		{
 			colours_2 = (colour_source[2] | ((uint32_t)colour_source[3] << 16u));
-			device_write32_at(palette_address, (colour_source[0] | ((uint32_t)colour_source[1] << 16u)));
-			device_write32_at(palette_address + 4u, colours_2);
+			video_colours(palette_address, (colour_source[0] | ((uint32_t)colour_source[1] << 16u)));
+			video_colours(palette_address + 4u, colours_2);
 			palette_address += 8u;
 			colours_6 = (colour_source[6] | ((uint32_t)colour_source[7] << 16u));
-			device_write32_at(palette_address, (colour_source[4] | ((uint32_t)colour_source[5] << 16u)));
-			device_write32_at(palette_address + 4u, colours_6);
+			video_colours(palette_address, (colour_source[4] | ((uint32_t)colour_source[5] << 16u)));
+			video_colours(palette_address + 4u, colours_6);
 			palette_address += 8u;
 			colours_10 = (colour_source[10] | ((uint32_t)colour_source[11] << 16u));
-			device_write32_at(palette_address, (colour_source[8] | ((uint32_t)colour_source[9] << 16u)));
-			device_write32_at(palette_address + 4u, colours_10);
+			video_colours(palette_address, (colour_source[8] | ((uint32_t)colour_source[9] << 16u)));
+			video_colours(palette_address + 4u, colours_10);
 			palette_address += 8u;
 			colours_14 = (colour_source[14] | ((uint32_t)colour_source[15] << 16u));
-			device_write32_at(palette_address, (colour_source[12] | ((uint32_t)colour_source[13] << 16u)));
-			device_write32_at(palette_address + 4u, colours_14);
+			video_colours(palette_address, (colour_source[12] | ((uint32_t)colour_source[13] << 16u)));
+			video_colours(palette_address + 4u, colours_14);
 			blocks_left--;
 			palette_address += 8u;
 		} while (blocks_left != 0u);
@@ -463,7 +463,6 @@ void palette_fade_prepare(void)
 	to_colour = to[0];
 	colour_place[0] = from_colour;
 	colour_place++;
-	r12 = address_of(colour_place);
 	difference_place[0] = (from_colour & 0x1Fu) - (to_colour & 0x1Fu);
 	difference_place++;
 	from_colour = from_colour >> 5;

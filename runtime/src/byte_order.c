@@ -38,6 +38,7 @@
 #include <string.h>
 
 #include "s32/byte_order.h"
+#include "video/layer.h"
 #include "s32/machine.h"
 
 #define WIDEST 8       /* the widest value: wider writes are blocks of bytes */
@@ -400,7 +401,7 @@ void s32_order_out(const void *from, uint32_t address, size_t size)
 	size_t memory_size;
 
 	settle();
-	const uint8_t *words = memory ? s32_board.sprite_ram : s32_board.video_ram;
+	const uint8_t *words = memory ? video_layer.sprite_ram : video_layer.video_ram;    /* (the game writes the layer's: video/layer.h) */
 	const uint8_t *bytes = from;
 
 	settle();
@@ -463,7 +464,7 @@ void s32_order_bus_write(uint32_t address, uint16_t mask)
    (init_sprite_lists, right after the memory test) */
 static void forget_out(const void *at, size_t size)
 {
-	uint8_t *const memories[] = { s32_board.video_ram, s32_board.sprite_ram };
+	uint8_t *const memories[] = { video_layer.video_ram, video_layer.sprite_ram };
 
 	for (int memory = 0; memory < 2; memory++)
 	{

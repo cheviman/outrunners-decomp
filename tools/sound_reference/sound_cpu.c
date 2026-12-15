@@ -89,7 +89,7 @@ void z80_block(int cycles, int fetches)
 		sound_tick();
 	}
 	z80.after_ei = false;
-	s32_board.sound_cycles = board_time(z80.clock);
+	sound_time = board_time(z80.clock);
 	z80.clock += (uint64_t)cycles;
 	z80.block_refresh = z80.refresh;
 	z80.refresh += (uint32_t)fetches;
@@ -208,13 +208,80 @@ void sound_invalid_jump(uint32_t address)
 	}
 }
 
+/* ---- the game's requests ---- */
+
+/* The game's C asks for its sounds through sound_screens (sound/requests.h), and this C, as the original,
+   reads them in the RAM it shares, where the V70 writes them: what the game has changed since the last run goes there
+   before one, and what the program has changed comes back after it */
+bool sound_game_requests;
+
+enum { SCREEN_PAGES = 0x700, PAGE = 0x100, MUSIC_FADE = 0x918, SCREEN_PLAYERS = 0x800, FIELDS = 7 };
+static const struct
+{
+	uint8_t at;        /* in the screen's page */
+	uint8_t field;
+} requests[FIELDS] =
+{
+	{ 0x00, offsetof(struct sound_screen, command) }, { 0x08, offsetof(struct sound_screen, second_command) },
+	{ 0x10, offsetof(struct sound_screen, engine_revs) }, { 0x12, offsetof(struct sound_screen, engine_requests) },
+	{ 0x13, offsetof(struct sound_screen, engine_sample) }, { 0x14, offsetof(struct sound_screen, engine_loudness) },
+	{ 0x18, offsetof(struct sound_screen, tyre_noise) },
+};
+static uint8_t passed[2][FIELDS];    /* each one's value after the last run */
+
+static void requests_in(void)
+{
+	for (size_t screen = 0; screen < 2; screen++)
+		for (size_t index = 0; index < FIELDS; index++)
+		{
+			const uint8_t value = ((const uint8_t *)&sound_screens[screen])[requests[index].field];
+			uint8_t *shared = &s32_board.shared_ram[SCREEN_PAGES + screen * PAGE + requests[index].at];
+
+			if (value != passed[screen][index])
+			{
+				*shared = value;
+				s32_order_bytes(shared, 1);
+			}
+			passed[screen][index] = *shared;
+		}
+	for (size_t screen = 0; screen < 2; screen++)
+		if (sound_screens[screen].music_fade)
+		{
+			uint8_t *shared = &s32_board.shared_ram[MUSIC_FADE + screen * SCREEN_PLAYERS];
+
+			*shared = sound_screens[screen].music_fade;
+			s32_order_bytes(shared, 1);
+			sound_screens[screen].music_fade = 0;
+		}
+}
+
+static void requests_out(void)
+{
+	for (size_t screen = 0; screen < 2; screen++)
+		for (size_t index = 0; index < FIELDS; index++)
+		{
+			const uint8_t value = s32_board.shared_ram[SCREEN_PAGES + screen * PAGE + requests[index].at];
+			uint8_t *held = (uint8_t *)&sound_screens[screen] + requests[index].field;
+
+			if (value != passed[screen][index])
+				*held = value;
+			passed[screen][index] = *held;
+		}
+}
+
 /* ---- the board's side ---- */
 
-static void on_time_passes(uint64_t until)
+static void run_until(uint64_t until)
 {
 	if (fixed_rate)
 	{
+		/* (the program's C runs only here and below: before it, the links it keeps as pointers are taken from the
+		   RAM's bytes, which the game may have written; after it, their addresses go into them) */
+		if (!z80.held)
+			sound_unproject();
 		sound_schedule_run(until);
+		if (!z80.held)
+			sound_project();
 		return;
 	}
 	if (z80.held)
@@ -236,6 +303,15 @@ static void on_time_passes(uint64_t until)
 	while (board_time(z80.clock) < until)
 		sound_pass();
 	sound_project();
+}
+
+static void on_time_passes(uint64_t until)
+{
+	if (sound_game_requests)
+		requests_in();
+	run_until(until);
+	if (sound_game_requests)
+		requests_out();
 }
 
 static void on_sound_irq(bool asserted, uint8_t vector)

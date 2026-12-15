@@ -354,10 +354,10 @@ uint32_t address_outside(const void *pointer)
 		return 0;
 	/* (the board's memories first: three ranges, where the projection's pointers into the sprite RAM are by the
 	   hundred each frame; the program's data, a search, are none of them) */
-	if (place - (uintptr_t)s32_board.video_ram < S32_VIDEO_RAM_SIZE)
-		return 0x300000u + (uint32_t)(place - (uintptr_t)s32_board.video_ram);
-	if (place - (uintptr_t)s32_board.sprite_ram < S32_SPRITE_RAM_SIZE)
-		return 0x400000u + (uint32_t)(place - (uintptr_t)s32_board.sprite_ram);
+	if (place - (uintptr_t)video_layer.video_ram < S32_VIDEO_RAM_SIZE)    /* (the video layer's: video/layer.h) */
+		return 0x300000u + (uint32_t)(place - (uintptr_t)video_layer.video_ram);
+	if (place - (uintptr_t)video_layer.sprite_ram < S32_SPRITE_RAM_SIZE)
+		return 0x400000u + (uint32_t)(place - (uintptr_t)video_layer.sprite_ram);
 	if (place - (uintptr_t)s32_board.shared_ram < S32_SHARED_RAM_SIZE)
 		return 0x700000u + (uint32_t)(place - (uintptr_t)s32_board.shared_ram);
 	if (program_data_address(pointer, &data_address))
@@ -460,18 +460,6 @@ void call_function(uint32_t number)
 		exit(3);
 	}
 	game_functions[number]();
-}
-
-/* The MEMORY TEST's ROM part (runtime/replaced.txt): the game's, original_test_mode_memory_test_checksum, sums
-   the program ROM's code chips (from 000000) or its data chips (from 100000) as two 16-bit checks; the
-   decompiled game has no chips to measure (the code is in none of its data), so it hands back the sums the
-   program keeps for them, at 03FFF8 for the code chips and 03FFFC for the data chips, as good chips give */
-void test_mode_memory_test_checksum(uint32_t r10, uint32_t *p_r0, uint32_t *p_r1)
-{
-	const uint32_t sums = r10 < 0x100000u ? 0x03FFF8u : 0x03FFFCu;
-
-	*p_r0 = (*p_r0 & 0xFFFF0000u) | DATA16(sums);
-	*p_r1 = (*p_r1 & 0xFFFF0000u) | DATA16(sums + 2u);
 }
 
 GAME_NORETURN void invalid_jump(uint32_t address)

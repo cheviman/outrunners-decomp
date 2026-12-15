@@ -3,7 +3,7 @@
  *    Description: the road's surface drawn line by line, and its tiles' changes
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    10-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -25,7 +25,7 @@
    race_to_goal.txt, frames 7659-8325). */
 void road_surface_update(void)
 {
-	uint32_t event = 0, fraction_shift = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, ignored_7 = 0, ignored_8 = 0, max_depth = 0, near_scroll = 0, previous_depth = 0, previous_line = 0, previous_x = 0, rounding = 0, stripe_count = 0;
+	uint32_t event = 0, fraction_shift = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, ignored_7 = 0, max_depth = 0, near_scroll = 0, previous_depth = 0, previous_line = 0, previous_x = 0, rounding = 0, stripe_count = 0;
 	struct object *object = NULL;
 	const struct palette_fade_list *road_palette_fades = NULL;
 	uint8_t first_flag = 0, first_tiles_flag = 0, second_tiles_flag = 0;
@@ -39,7 +39,7 @@ void road_surface_update(void)
 		current_object->state++;
 		return;
 	case 1:
-		road_surface_lines(&ignored, &ignored_2, &ignored_3, &r12, &ignored_4, &r14, &ignored_5, &ignored_6, &ignored_7);
+		road_surface_lines(&ignored, &ignored_2, &ignored_3, &ignored_4, &road_projection, &ignored_5, &ignored_6, &ignored_7);
 		current_object->road_surface.points_buffer ^= 0x60u;
 		current_object->state++;
 		if (current_object->road_surface.segment_page_set == 0u)
@@ -50,8 +50,8 @@ void road_surface_update(void)
 		}
 		break;
 	case 2:
-		road_surface_lines(&previous_line, &previous_x, &previous_depth, &ignored_8, &stripe_count, &r14, &fraction_shift, &rounding, &max_depth);
-		road_surface_halfway_lines(previous_line, previous_x, previous_depth, stripe_count, (uint8_t)fraction_shift, rounding, (uint16_t)max_depth, &r12, &r14);
+		road_surface_lines(&previous_line, &previous_x, &previous_depth, &stripe_count, &road_projection, &fraction_shift, &rounding, &max_depth);
+		road_surface_halfway_lines(previous_line, previous_x, previous_depth, stripe_count, road_projection, (uint8_t)fraction_shift, rounding, (uint16_t)max_depth);
 		if (current_object->road_surface.segment_page_set == 0u)
 		{
 			road_palette_fades = host_of(screen)->road_palette_fades;
@@ -60,8 +60,8 @@ void road_surface_update(void)
 		}
 		break;
 	case 3:
-		road_surface_lines(&previous_line, &previous_x, &previous_depth, &ignored_8, &stripe_count, &r14, &fraction_shift, &rounding, &max_depth);
-		road_surface_halfway_lines(previous_line, previous_x, previous_depth, stripe_count, (uint8_t)fraction_shift, rounding, (uint16_t)max_depth, &r12, &r14);
+		road_surface_lines(&previous_line, &previous_x, &previous_depth, &stripe_count, &road_projection, &fraction_shift, &rounding, &max_depth);
+		road_surface_halfway_lines(previous_line, previous_x, previous_depth, stripe_count, road_projection, (uint8_t)fraction_shift, rounding, (uint16_t)max_depth);
 		if (current_object->road_surface.segment_page_set != 0u)
 		{
 			current_object->road_surface.page_set = current_object->road_surface.segment_page_set;
@@ -199,7 +199,7 @@ void road_surface_start(void)
    line up (road_surface_fill_lines); a stretch it passes over is filled after
    (road_surface_fill_skipped_lines); the farthest point's line into screen road_top_line and the bottom
    line's scroll into near_scroll. */
-void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint32_t *p_previous_depth, uint32_t *p_select_place, uint32_t *p_stripe_count, uint32_t *p_stripe, uint32_t *p_fraction_shift, uint32_t *p_rounding, uint32_t *p_max_depth)
+void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint32_t *p_previous_depth, uint32_t *p_stripe_count, uint32_t *p_stripe, uint32_t *p_fraction_shift, uint32_t *p_rounding, uint32_t *p_max_depth)
 {
 	uint32_t previous_line = *p_previous_line;
 	uint32_t previous_x = *p_previous_x;
@@ -208,8 +208,8 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0;
 	uint8_t fraction_shift = 0;
 	uint16_t line_select = 0, max_depth = 0;
-	uint32_t depth_step = 0, ignored = 0, ignored_2 = 0, line = 0, line_count = 0, point_depth = 0, point_line = 0, point_x = 0, rounding = 0, segment = 0, select_place = 0, skip_state = 0, sprite_origin_y = 0, table_offset = 0, x_step = 0;
-	uint16_t *scroll_place = NULL;
+	uint32_t depth_step = 0, ignored = 0, ignored_2 = 0, line = 0, line_count = 0, point_depth = 0, point_line = 0, point_x = 0, rounding = 0, segment = 0, skip_state = 0, sprite_origin_y = 0, table_offset = 0, x_step = 0;
+	uint16_t *scroll_place = NULL, *select_place = NULL;
 	struct projected_segment *view_segment = NULL;
 	uint16_t *point_entry = NULL;
 	uint32_t scroll_bottom = 0;
@@ -222,7 +222,7 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 	table_offset = (table_offset & 0xCu) << 7;
 	scroll_place = host_of(current_object)->road_surface.line_scroll_table + table_offset * 2;
 	scroll_bottom = address_of(scroll_place);
-	select_place = address_of(host_of(current_object)->road_surface.line_select_table) + table_offset * 4u;
+	select_place = host_of(current_object)->road_surface.line_select_table + table_offset * 2;
 	segment = host_of(screen)->race_copy->state.window_segment;
 	stripe &= ~0xFFFFu;
 	fraction_shift = 0xF4u;
@@ -285,7 +285,7 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 				}
 				if (line_count != 1u)
 				{
-					road_surface_fill_lines(line, point_line, point_x, point_depth, scroll_place, (uint16_t)stripe, fraction_shift, rounding, max_depth, &previous_line, &previous_x, &previous_depth, &ignored, &ignored_2, &scroll_place, &select_place, &zero);
+					road_surface_fill_lines(line, point_line, point_x, point_depth, scroll_place, select_place, (uint16_t)stripe, fraction_shift, rounding, max_depth, &previous_line, &previous_x, &previous_depth, &ignored, &ignored_2, &scroll_place, &select_place, &zero);
 					if (zero == 0u)
 					{
 						for (;;)
@@ -330,7 +330,7 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 					{
 						current_object->road_surface.skipped_x = previous_x;
 						current_object->road_surface.skipped_depth = previous_depth;
-						road_surface_fill_lines(line, point_line, point_x, point_depth, scroll_place, (uint16_t)stripe, fraction_shift, rounding, max_depth, &previous_line, &previous_x, &previous_depth, &x_step, &depth_step, &scroll_place, &select_place, &zero);
+						road_surface_fill_lines(line, point_line, point_x, point_depth, scroll_place, select_place, (uint16_t)stripe, fraction_shift, rounding, max_depth, &previous_line, &previous_x, &previous_depth, &x_step, &depth_step, &scroll_place, &select_place, &zero);
 						current_object->road_surface.skipped_x_step = x_step;
 						current_object->road_surface.skipped_depth_step = depth_step;
 						skip_state = 0u;
@@ -358,10 +358,10 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 				{
 					line_count = (line_count - 1u) * 2u;
 					scroll_place = scroll_place - line_count / 2u;
-					select_place -= line_count;
+					select_place = select_place - line_count / 2u;
 					current_object->road_surface.skipped_line = point_line;
 					host_of(current_object)->road_surface.skipped_scroll_place = scroll_place;
-					current_object->road_surface.skipped_select_place = select_place;
+					host_of(current_object)->road_surface.skipped_select_place = select_place;
 					current_object->road_surface.skipped_stripe = stripe;
 					skip_state = 0xFFFFFFFFu;
 				}
@@ -371,8 +371,8 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 			line_select = (uint16_t)point_depth;
 			if ((int16_t)max_depth < (int16_t)line_select)
 				line_select = (uint16_t)max_depth;
-			select_place -= 2u;
-			LINE_TABLE_VALUES(select_place)[0] = line_select + stripe;
+			select_place--;
+			select_place[0] = line_select + stripe;
 			line = point_line;
 			if (line == 0u)
 			{
@@ -408,31 +408,30 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 		line = pairs_left;
 		if (carry)
 		{
-			select_place -= 2u;
-			LINE_TABLE_VALUES(select_place)[0] = 0u;
+			select_place--;
+			select_place[0] = 0u;
 			if (zero)
 				break;
 		}
 		line++;
 		for (;;)
 		{
-			select_place -= 4u;
+			select_place -= 2;
 			line--;
-			if (((line != 0u) & ((LINE_TABLE_VALUES(select_place)[0] | LINE_TABLE_VALUES(select_place)[1]) != 0u)) == 0u)
+			if (((line != 0u) & ((select_place[0] | select_place[1]) != 0u)) == 0u)
 				break;
-			LINE_TABLE_VALUES(select_place)[0] = 0u;
-			LINE_TABLE_VALUES(select_place)[1] = 0u;
+			select_place[0] = 0u;
+			select_place[1] = 0u;
 		}
 		break;
 	}
 	screen->road_top_line = point_line;
 	point_entry[0] = 0xFFFFu;
-	road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &previous_x, &previous_depth, &select_place, &stripe);
+	road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &previous_x, &previous_depth, &stripe);
 	current_object->road_surface.near_scroll = LINE_TABLE_VALUES(scroll_bottom - 0x2u)[0];
 	*p_previous_line = previous_line;
 	*p_previous_x = previous_x;
 	*p_previous_depth = previous_depth;
-	*p_select_place = select_place;
 	*p_stripe_count = segment;
 	*p_stripe = stripe;
 	*p_fraction_shift = fraction_shift;
@@ -443,12 +442,12 @@ void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint3
 /* Works out the road of the frame in between: the same lines from the average of this frame's points and
    the last frame's (the two halves of the points buffer, matched by segment), into the next tables;
    flips points_buffer. */
-void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uint32_t previous_depth, uint32_t stripe_count, uint8_t fraction_shift, uint32_t rounding, uint16_t max_depth, uint32_t *p_select_place, uint32_t *p_stripe)
+void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uint32_t previous_depth, uint32_t stripe_count, uint32_t stripe, uint8_t fraction_shift, uint32_t rounding, uint16_t max_depth)
 {
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0;
 	uint16_t line_select = 0, segment = 0;
-	uint32_t depth_step = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, last_frame_half = 0, line = 0, line_count = 0, point_depth = 0, point_line = 0, point_x = 0, points_half = 0, select_place = 0, skip_state = 0, table_offset = 0, x_step = 0;
-	uint16_t *scroll_place = NULL;
+	uint32_t depth_step = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, last_frame_half = 0, line = 0, line_count = 0, point_depth = 0, point_line = 0, point_x = 0, points_half = 0, skip_state = 0, table_offset = 0, x_step = 0;
+	uint16_t *scroll_place = NULL, *select_place = NULL;
 	uint16_t *last_frame_points = NULL, *points = NULL;
 	uint16_t last_frame_segment = 0, last_depth = 0, last_x = 0, last_line = 0;
 	uint32_t line_reached = 0, line_reached_first = 0, pairs_left = 0;
@@ -457,8 +456,8 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 	table_offset = (uint8_t)(table_offset + 4u);
 	table_offset = (table_offset & 0xCu) << 7;
 	scroll_place = host_of(current_object)->road_surface.line_scroll_table + table_offset * 2;
-	select_place = address_of(host_of(current_object)->road_surface.line_select_table) + table_offset * 4u;
-	*p_stripe &= ~0xFFFFu;
+	select_place = host_of(current_object)->road_surface.line_select_table + table_offset * 2;
+	stripe &= ~0xFFFFu;
 	skip_state = 1u;
 	line = 0xE0u;
 	points_half = current_object->road_surface.points_buffer;
@@ -498,7 +497,7 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 	if ((negative ^ overflow) | zero)
 	{
 		stripe_count += 2u;
-		*p_stripe |= 0x100u;
+		stripe |= 0x100u;
 	}
 	while ((int16_t)(points[0] | last_frame_points[0]) >= 0)
 	{
@@ -522,11 +521,10 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 			{
 				if (line_count != 1u)
 				{
-					road_surface_fill_lines(line, point_line, point_x, point_depth, scroll_place, (uint16_t)*p_stripe, fraction_shift, rounding, max_depth, &previous_line, &previous_x, &previous_depth, &ignored, &ignored_2, &scroll_place, &select_place, &zero);
+					road_surface_fill_lines(line, point_line, point_x, point_depth, scroll_place, select_place, (uint16_t)stripe, fraction_shift, rounding, max_depth, &previous_line, &previous_x, &previous_depth, &ignored, &ignored_2, &scroll_place, &select_place, &zero);
 					if (zero == 0u)
 					{
-						*p_select_place = select_place;
-						road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, p_select_place, p_stripe);
+						road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, &ignored_5);
 						return;
 					}
 				}
@@ -535,13 +533,12 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 				line_select = (uint16_t)point_depth;
 				if ((int16_t)max_depth < (int16_t)line_select)
 					line_select = (uint16_t)max_depth;
-				select_place -= 2u;
-				LINE_TABLE_VALUES(select_place)[0] = line_select + *p_stripe;
+				select_place--;
+				select_place[0] = line_select + stripe;
 				line = point_line;
 				if (line == 0u)
 				{
-					*p_select_place = select_place;
-					road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, p_select_place, p_stripe);
+					road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, &ignored_5);
 					return;
 				}
 			}
@@ -561,13 +558,12 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 						line_select = (uint16_t)point_depth;
 						if ((int16_t)max_depth < (int16_t)line_select)
 							line_select = (uint16_t)max_depth;
-						select_place -= 2u;
-						LINE_TABLE_VALUES(select_place)[0] = line_select + *p_stripe;
+						select_place--;
+						select_place[0] = line_select + stripe;
 						line = point_line;
 						if (line == 0u)
 						{
-							*p_select_place = select_place;
-							road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, p_select_place, p_stripe);
+							road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, &ignored_5);
 							return;
 						}
 					}
@@ -575,14 +571,13 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 					{
 						current_object->road_surface.skipped_x = previous_x;
 						current_object->road_surface.skipped_depth = previous_depth;
-						road_surface_fill_lines(line, point_line, point_x, point_depth, scroll_place, (uint16_t)*p_stripe, fraction_shift, rounding, max_depth, &previous_line, &previous_x, &previous_depth, &x_step, &depth_step, &scroll_place, &select_place, &zero);
+						road_surface_fill_lines(line, point_line, point_x, point_depth, scroll_place, select_place, (uint16_t)stripe, fraction_shift, rounding, max_depth, &previous_line, &previous_x, &previous_depth, &x_step, &depth_step, &scroll_place, &select_place, &zero);
 						current_object->road_surface.skipped_x_step = x_step;
 						current_object->road_surface.skipped_depth_step = depth_step;
 						skip_state = 0u;
 						if (zero == 0u)
 						{
-							*p_select_place = select_place;
-							road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, p_select_place, p_stripe);
+							road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, &ignored_5);
 							return;
 						}
 						scroll_place--;
@@ -590,13 +585,12 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 						line_select = (uint16_t)point_depth;
 						if ((int16_t)max_depth < (int16_t)line_select)
 							line_select = (uint16_t)max_depth;
-						select_place -= 2u;
-						LINE_TABLE_VALUES(select_place)[0] = line_select + *p_stripe;
+						select_place--;
+						select_place[0] = line_select + stripe;
 						line = point_line;
 						if (line == 0u)
 						{
-							*p_select_place = select_place;
-							road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, p_select_place, p_stripe);
+							road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, &ignored_5);
 							return;
 						}
 					}
@@ -605,24 +599,23 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 				{
 					line_count = (line_count - 1u) * 2u;
 					scroll_place = scroll_place - line_count / 2u;
-					select_place -= line_count;
+					select_place = select_place - line_count / 2u;
 					current_object->road_surface.skipped_line = point_line;
 					host_of(current_object)->road_surface.skipped_scroll_place = scroll_place;
-					current_object->road_surface.skipped_select_place = select_place;
-					current_object->road_surface.skipped_stripe = *p_stripe;
+					host_of(current_object)->road_surface.skipped_select_place = select_place;
+					current_object->road_surface.skipped_stripe = stripe;
 					skip_state = 0xFFFFFFFFu;
 					scroll_place--;
 					scroll_place[0] = point_x;
 					line_select = (uint16_t)point_depth;
 					if ((int16_t)max_depth < (int16_t)line_select)
 						line_select = (uint16_t)max_depth;
-					select_place -= 2u;
-					LINE_TABLE_VALUES(select_place)[0] = line_select + *p_stripe;
+					select_place--;
+					select_place[0] = line_select + stripe;
 					line = point_line;
 					if (line == 0u)
 					{
-						*p_select_place = select_place;
-						road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, p_select_place, p_stripe);
+						road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, &ignored_5);
 						return;
 					}
 				}
@@ -640,7 +633,7 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 		if (stripe_count != 0u)
 			continue;
 		stripe_count = 2u;
-		*p_stripe = *p_stripe ^ 0x100u;
+		stripe = stripe ^ 0x100u;
 	}
 	pairs_left = shift_by(line, max_depth, 32);
 	carry = v60_shl_cy(line, max_depth, 32);
@@ -651,48 +644,44 @@ void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uin
 		line++;
 		for (;;)
 		{
-			select_place -= 4u;
+			select_place -= 2;
 			line--;
-			if (((line != 0u) & ((LINE_TABLE_VALUES(select_place)[0] | LINE_TABLE_VALUES(select_place)[1]) != 0u)) == 0u)
+			if (((line != 0u) & ((select_place[0] | select_place[1]) != 0u)) == 0u)
 				break;
-			LINE_TABLE_VALUES(select_place)[0] = 0u;
-			LINE_TABLE_VALUES(select_place)[1] = 0u;
+			select_place[0] = 0u;
+			select_place[1] = 0u;
 		}
-		*p_select_place = select_place;
-		road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, p_select_place, p_stripe);
+		road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, &ignored_5);
 		return;
 	}
-	select_place -= 2u;
-	LINE_TABLE_VALUES(select_place)[0] = 0u;
+	select_place--;
+	select_place[0] = 0u;
 	if (zero)
 	{
-		*p_select_place = select_place;
-		road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, p_select_place, p_stripe);
+		road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, &ignored_5);
 		return;
 	}
 	line++;
 	for (;;)
 	{
-		select_place -= 4u;
+		select_place -= 2;
 		line--;
-		if (((line != 0u) & ((LINE_TABLE_VALUES(select_place)[0] | LINE_TABLE_VALUES(select_place)[1]) != 0u)) == 0u)
+		if (((line != 0u) & ((select_place[0] | select_place[1]) != 0u)) == 0u)
 			break;
-		LINE_TABLE_VALUES(select_place)[0] = 0u;
-		LINE_TABLE_VALUES(select_place)[1] = 0u;
+		select_place[0] = 0u;
+		select_place[1] = 0u;
 	}
-	*p_select_place = select_place;
-	road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, p_select_place, p_stripe);
+	road_surface_fill_skipped_lines(fraction_shift, rounding, max_depth, &ignored_3, &ignored_4, &ignored_5);
 }
 
 /* Fills the road's lines between two of its points, from the lower one up: the line scroll steps evenly
    from one point's x to the other's and the line select from one's depth to the other's (at most R18),
    plus R14 (100 on alternate pairs of segments); returns the two steps. */
-void road_surface_fill_lines(uint32_t line, uint32_t point_line, uint32_t point_x, uint32_t point_depth, uint16_t *line_scroll_place, uint16_t stripe, uint8_t fraction_shift, uint32_t rounding, uint16_t max_depth, uint32_t *p_previous_line, uint32_t *p_previous_x, uint32_t *p_previous_depth, uint32_t *p_x_step, uint32_t *p_depth_step, uint16_t **p_line_scroll_place, uint32_t *p_select_place, uint32_t *p_zero)
+void road_surface_fill_lines(uint32_t line, uint32_t point_line, uint32_t point_x, uint32_t point_depth, uint16_t *line_scroll_place, uint16_t *select_place, uint16_t stripe, uint8_t fraction_shift, uint32_t rounding, uint16_t max_depth, uint32_t *p_previous_line, uint32_t *p_previous_x, uint32_t *p_previous_depth, uint32_t *p_x_step, uint32_t *p_depth_step, uint16_t **p_line_scroll_place, uint16_t **p_next_select_place, uint32_t *p_zero)
 {
 	uint32_t previous_line = *p_previous_line;
 	uint32_t previous_x = *p_previous_x;
 	uint32_t previous_depth = *p_previous_depth;
-	uint32_t select_place = *p_select_place;
 	uint32_t zero = *p_zero;
 	uint16_t line_select = 0;
 	uint32_t depth_step = 0, line_count = 0, lines_done = 0, x_step = 0;
@@ -723,8 +712,8 @@ void road_surface_fill_lines(uint32_t line, uint32_t point_line, uint32_t point_
 			line_select = (uint16_t)shift_signed_by(previous_depth, (uint8_t)fraction_shift, 32);
 			if ((int16_t)max_depth < (int16_t)line_select)
 				line_select = (uint16_t)max_depth;
-			select_place -= 2u;
-			LINE_TABLE_VALUES(select_place)[0] = line_select + stripe;
+			select_place--;
+			select_place[0] = line_select + stripe;
 			line_count--;
 		} while (line_count != 0u);
 		zero = 1u == 0u;
@@ -749,8 +738,8 @@ void road_surface_fill_lines(uint32_t line, uint32_t point_line, uint32_t point_
 			line_select = (uint16_t)shift_signed_by(previous_depth, (uint8_t)fraction_shift, 32);
 			if ((int16_t)max_depth < (int16_t)line_select)
 				line_select = (uint16_t)max_depth;
-			select_place -= 2u;
-			LINE_TABLE_VALUES(select_place)[0] = line_select + stripe;
+			select_place--;
+			select_place[0] = line_select + stripe;
 			line_count--;
 		} while (line_count != 0u);
 		zero = 0u == 0u;
@@ -761,18 +750,18 @@ void road_surface_fill_lines(uint32_t line, uint32_t point_line, uint32_t point_
 	*p_x_step = x_step;
 	*p_depth_step = depth_step;
 	*p_line_scroll_place = line_scroll_place;
-	*p_select_place = select_place;
+	*p_next_select_place = select_place;
 	*p_zero = zero;
 }
 
 /* Fills the stretch of lines road_surface_lines passed over (from line skipped_line, at the table places
    it kept) by going on from the kept point with the kept steps down to line DF; nothing when there is
    none. */
-void road_surface_fill_skipped_lines(uint8_t fraction_shift, uint32_t rounding, uint16_t max_depth, uint32_t *p_previous_x, uint32_t *p_previous_depth, uint32_t *p_select_place, uint32_t *p_stripe)
+void road_surface_fill_skipped_lines(uint8_t fraction_shift, uint32_t rounding, uint16_t max_depth, uint32_t *p_previous_x, uint32_t *p_previous_depth, uint32_t *p_stripe)
 {
 	uint16_t line_select = 0;
 	uint32_t line_count = 0, skipped_depth_step = 0, skipped_line = 0, x_step = 0;
-	uint16_t *scroll_place = NULL;
+	uint16_t *scroll_place = NULL, *select_place = NULL;
 
 	skipped_line = current_object->road_surface.skipped_line;
 	if (skipped_line == 0u)
@@ -782,7 +771,7 @@ void road_surface_fill_skipped_lines(uint8_t fraction_shift, uint32_t rounding, 
 	x_step = current_object->road_surface.skipped_x_step;
 	skipped_depth_step = current_object->road_surface.skipped_depth_step;
 	scroll_place = host_of(current_object)->road_surface.skipped_scroll_place;
-	*p_select_place = current_object->road_surface.skipped_select_place;
+	select_place = host_of(current_object)->road_surface.skipped_select_place;
 	*p_stripe = current_object->road_surface.skipped_stripe;
 	line_count = 0xDFu - skipped_line;
 	if (0xDFu == skipped_line)
@@ -801,8 +790,8 @@ void road_surface_fill_skipped_lines(uint8_t fraction_shift, uint32_t rounding, 
 			line_select = (uint16_t)max_depth;
 			x_step = 0u;
 		}
-		LINE_TABLE_VALUES(*p_select_place)[0] = line_select + *p_stripe;
-		*p_select_place += 2u;
+		select_place[0] = line_select + *p_stripe;
+		select_place++;
 		line_count--;
 	} while (line_count != 0u);
 }
@@ -831,7 +820,7 @@ void road_surface_start_tiles_change(void)
    the table. */
 void road_tiles_change_update(void)
 {
-	uint32_t byte_count = 0, halfword_count = 0, page_count = 0, page_set = 0, row_bytes = 0, row_count = 0, source_end = 0, source_page = 0, step = 0, target_end = 0;
+	uint32_t byte_count = 0, halfword_count = 0, page_count = 0, page_set = 0, row_bytes = 0, row_count = 0, source_end = 0, step = 0, target_end = 0;
 	uint8_t *table_place = NULL;
 	const uint8_t *data = NULL, *page_numbers = NULL, *source_page_numbers = NULL, *table_bytes = NULL, *table_source = NULL, *target_page_numbers = NULL;
 	uint32_t *source_slot = NULL, *target_slot = NULL;
@@ -859,7 +848,6 @@ void road_tiles_change_update(void)
 			source_page_numbers++;
 			source_slot++;
 		} while (page_count != 0u);
-		r12 = address_of(source_page_numbers);
 		current_object->road_tiles_change.step = 0u;
 		current_object->road_tiles_change.pages_left = 4u;
 		current_object->state++;
@@ -887,7 +875,6 @@ void road_tiles_change_update(void)
 			} while (row_bytes != 0u);
 			row_count--;
 		} while (row_count != 0u);
-		r12 = address_of(table_bytes);
 		source_slot = &current_object->road_tiles_change.source_pages[0];
 		page_numbers = data + current_object->road_tiles_change.page_set * 4u;
 		page_count = 4u;
@@ -908,9 +895,7 @@ void road_tiles_change_update(void)
 		page_count = 4u;
 		do
 		{
-			source_page = source_slot[0];
-			r12 = source_page;
-			move_string(source_page, halfword_count, target_slot[0], halfword_count, 2u, 0u, 0u, 0u, &target_end, &source_end);
+			move_string(source_slot[0], halfword_count, target_slot[0], halfword_count, 2u, 0u, 0u, 0u, &target_end, &source_end);
 			source_slot[0] = source_end;
 			target_slot[0] = target_end;
 			page_count--;
@@ -953,7 +938,6 @@ void road_tiles_change_update(void)
 			source_page_numbers++;
 			source_slot++;
 		} while (page_count != 0u);
-		r12 = address_of(source_page_numbers);
 		current_object->road_tiles_change.step = 0u;
 		current_object->road_tiles_change.pages_left = 4u;
 		current_object->state++;
@@ -981,7 +965,6 @@ void road_tiles_change_update(void)
 			} while (row_bytes != 0u);
 			row_count--;
 		} while (row_count != 0u);
-		r12 = address_of(table_bytes);
 		source_slot = &current_object->road_tiles_change.source_pages[0];
 		page_numbers = data - 12 + current_object->road_tiles_change.page_set * 4u;
 		page_count = 4u;
@@ -1002,9 +985,7 @@ void road_tiles_change_update(void)
 		page_count = 4u;
 		do
 		{
-			source_page = source_slot[0];
-			r12 = source_page;
-			move_string(source_page, halfword_count, target_slot[0], halfword_count, 2u, 0u, 0u, 0u, &target_end, &source_end);
+			move_string(source_slot[0], halfword_count, target_slot[0], halfword_count, 2u, 0u, 0u, 0u, &target_end, &source_end);
 			source_slot[0] = source_end;
 			target_slot[0] = target_end;
 			page_count--;

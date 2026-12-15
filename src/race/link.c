@@ -3,7 +3,7 @@
  *    Description: the link between the cabinets: the ISDN connection, the network check at boot, the race's entries and progress, the course records, the records sent and received
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -201,7 +201,6 @@ void network_check_again(void)
 		return;
 	}
 	device_write16(LINK_BOARD_ON, 0u);
-	r12 = DEVICE_PLACE(LINK_MEMORY, 0u);
 	delay = BOARD_OFF_LOOPS;
 	do
 	{
@@ -239,11 +238,8 @@ void network_check(void)
 {
 	uint32_t left_caller = 0;
 	const struct text_layer_record *text = NULL, *text_record = NULL;
-	uint8_t board_status = 0;
-	uint32_t board_flags_greeted = 0, board_flags_role = 0, board_flags_status = 0;
 
 	device_write16(LINK_BOARD_ON, 0u);
-	r12 = DEVICE_PLACE(LINK_MEMORY, 0u);
 	game->machine_count = 0u;
 	world->player_count = 0u;
 	world->link_off = 0u;
@@ -289,8 +285,7 @@ void network_check(void)
 	left_caller = network_check_greeting(left_caller);
 	if (left_caller != 0u)
 		return;
-	board_flags_greeted = device_read32(LINK_BOARD_FLAGS);
-	device_write32(LINK_BOARD_FLAGS, board_flags_greeted | 1u);
+	device_write32(LINK_BOARD_FLAGS, device_read32(LINK_BOARD_FLAGS) | 1u);
 	wait_for_frame();
 	left_caller = 0u;
 	left_caller = network_check_wait_board(left_caller);
@@ -307,8 +302,7 @@ void network_check(void)
 		return;
 	}
 	link->bytes[LINK_MASTER] = game->eeprom.settings.link_master;
-	board_flags_role = device_read32(LINK_BOARD_FLAGS);
-	device_write32(LINK_BOARD_FLAGS, board_flags_role & ~1u);
+	device_write32(LINK_BOARD_FLAGS, device_read32(LINK_BOARD_FLAGS) & ~1u);
 	wait_for_frame();
 	left_caller = 0u;
 	left_caller = network_check_wait_board(left_caller);
@@ -318,8 +312,7 @@ void network_check(void)
 	left_caller = network_check_five_ics(left_caller);
 	if (left_caller != 0u)
 		return;
-	board_flags_status = device_read32(LINK_BOARD_FLAGS);
-	device_write32(LINK_BOARD_FLAGS, board_flags_status | 1u);
+	device_write32(LINK_BOARD_FLAGS, device_read32(LINK_BOARD_FLAGS) | 1u);
 	do
 	{
 		wait_for_frame();
@@ -330,8 +323,7 @@ void network_check(void)
 		}
 		text_record = check_network_status_text;
 		network_check_blink_text(text_record);
-		board_status = device_read8(LINK_BOARD_FLAGS);
-	} while ((int8_t)board_status >= 0);
+	} while ((int8_t)device_read8(LINK_BOARD_FLAGS) >= 0);
 	network_check_clear_status_line();
 	link->bytes[0x710] = link->bytes[LINK_MACHINE_NUMBER];
 	link->bytes[LINK_RECORDS_SENT] = 0xFFu;
@@ -795,11 +787,16 @@ void network_check_delay(void)
    at 800010); otherwise the screens off, CONNECTION ERROR and network_check_error. */
 uint32_t network_check_greeting(uint32_t left_caller)
 {
-	uint32_t answer_letters = 0;
+	uint32_t answer_letters = 0, greeting_letters = 0;
 	const struct text_layer_record *error_texts = NULL;
 
-	answer_letters = ((((uint32_t)link->bytes[LINK_MESSAGE_KIND] << 8) | link->bytes[9]) << 8) | link->bytes[0xA];
-	if ((((((uint32_t)link->bytes[LINK_MACHINE_COUNT] << 8) | link->bytes[LINK_MACHINE_NUMBER]) << 8) | link->bytes[LINK_MASTER]) != 0x563730u || answer_letters != 0x5A3830u)
+	greeting_letters = link->bytes[LINK_MACHINE_COUNT];
+	greeting_letters = (greeting_letters << 8) | link->bytes[LINK_MACHINE_NUMBER];
+	greeting_letters = (greeting_letters << 8) | link->bytes[LINK_MASTER];
+	answer_letters = link->bytes[LINK_MESSAGE_KIND];
+	answer_letters = (answer_letters << 8) | link->bytes[9];
+	answer_letters = (answer_letters << 8) | link->bytes[0xA];
+	if (greeting_letters != 0x563730u || answer_letters != 0x5A3830u)
 	{
 		device_write8(IO_1_CNT, 4u);
 		device_write8(IO_2_CNT, 0x80u);
@@ -1040,7 +1037,7 @@ void link_take_master_settings(void)
 	do
 	{
 		car_number_slot[0] = record_car_number->car_number;
-		record_car_number = pointer_to(LINKED(address_of(&record_car_number->car_number), (uint16_t)(address_of(&record_car_number->car_number) + record_size)) - 2u);
+		record_car_number++;
 		car_number_slot++;
 		players_left--;
 	} while (players_left != 0u);
@@ -1087,14 +1084,14 @@ void link_take_master_settings(void)
    the close clears them (and entry_accepted); the screen's own player accepted: its entry_request
    cleared, entry_accepted, the first entrant into host_player and is_host when that is itself; the host
    keeps racer_count and race_order in its record from the entrants. */
-uint32_t race_entries_update(uint32_t entry_place)
+void race_entries_update(void)
 {
 	uint32_t zero = 0;
 	uint8_t entrant = 0, entrants = 0, entry_serial = 0;
 	uint16_t next_entry_frames = 0, record_size = 0;
 	uint32_t entrant_count = 0, entry_frames = 0, machines = 0, player = 0, players_left = 0;
-	struct race *other_race = NULL, *race = NULL, *race_2 = NULL, *request = NULL;
-	struct screen *entrant_list = NULL;
+	struct race *other_race = NULL, *race = NULL, *race_2 = NULL, *race_3 = NULL, *request = NULL;
+	struct screen *entrant_list = NULL, *entry_screen = NULL;
 	uint8_t game_over = 0;
 	uint16_t old_entry_frames = 0;
 	uint32_t entrants_2 = 0;
@@ -1107,7 +1104,7 @@ uint32_t race_entries_update(uint32_t entry_place)
 		record_size = 0x80u;
 		entry_serial = race->entry_serial;
 		other_race = race_2;
-		entry_place = address_of(&screen->accepted_players[0]);
+		entry_screen = screen;
 		entry_frames = race->entry_frames;
 		do
 		{
@@ -1126,16 +1123,16 @@ uint32_t race_entries_update(uint32_t entry_place)
 				player = 0u;
 				for (;;)
 				{
-					if (screen->accepted_players[(int32_t)player] != 0u || request->entry_request == 0u)
+					if (entry_screen->accepted_players[(int32_t)player] != 0u || request->entry_request == 0u)
 					{
 						player = (uint8_t)(player + 1u);
-						request = pointer_to(LINKED(address_of(&request->entry_request), (uint16_t)(address_of(&request->entry_request) + record_size)) - 0x19u);
+						request++;
 						players_left--;
 						if (players_left == 0u)
 							break;
 						continue;
 					}
-					screen->accepted_players[(int32_t)player] = 0xFFu;
+					entry_screen->accepted_players[(int32_t)player] = 0xFFu;
 					race->entrant = player;
 					race->entry_serial++;
 					entry_frames = next_entry_frames;
@@ -1157,16 +1154,16 @@ uint32_t race_entries_update(uint32_t entry_place)
 					player = 0u;
 					for (;;)
 					{
-						if (screen->accepted_players[(int32_t)player] != 0u || request->entry_request == 0u)
+						if (entry_screen->accepted_players[(int32_t)player] != 0u || request->entry_request == 0u)
 						{
 							player = (uint8_t)(player + 1u);
-							request = pointer_to(LINKED(address_of(&request->entry_request), (uint16_t)(address_of(&request->entry_request) + record_size)) - 0x19u);
+							request++;
 							players_left--;
 							if (players_left == 0u)
 								break;
 							continue;
 						}
-						screen->accepted_players[(int32_t)player] = 0xFFu;
+						entry_screen->accepted_players[(int32_t)player] = 0xFFu;
 						race->entrant = player;
 						race->entry_serial++;
 						entry_frames = next_entry_frames;
@@ -1180,17 +1177,15 @@ uint32_t race_entries_update(uint32_t entry_place)
 				{
 					race->entry_serial++;
 					race->entrant = 0xFFu;
-					screen->accepted_players[0] = 0u;
-					screen->accepted_players[1] = 0u;
-					screen->accepted_players[2] = 0u;
-					screen->accepted_players[3] = 0u;
-					entry_place += 4u;
-					screen->accepted_players[4] = 0u;
-					screen->accepted_players[5] = 0u;
-					screen->accepted_players[6] = 0u;
-					screen->accepted_players[7] = 0u;
+					entry_screen->accepted_players[0] = 0u;
+					entry_screen->accepted_players[1] = 0u;
+					entry_screen->accepted_players[2] = 0u;
+					entry_screen->accepted_players[3] = 0u;
+					entry_screen->accepted_players[4] = 0u;
+					entry_screen->accepted_players[5] = 0u;
+					entry_screen->accepted_players[6] = 0u;
+					entry_screen->accepted_players[7] = 0u;
 					link->bytes[LINK_ENTRIES_CLOSED] = 1u;
-					entry_place += 4u;
 				}
 			}
 		}
@@ -1231,14 +1226,14 @@ uint32_t race_entries_update(uint32_t entry_place)
 		}
 	}
 	if (race_2->entry_serial == race->entry_serial_seen)
-		return entry_place;
+		return;
 	race->entry_serial_seen = race_2->entry_serial;
 	entrant = race_2->entrant;
 	if ((int8_t)entrant < 0)
 	{
 		screen->entrant_count = 0u;
 		screen->entry_accepted = 0u;
-		return entry_place;
+		return;
 	}
 	entrant_list = screen;
 	entrant_count = entrant_list->entrant_count;
@@ -1256,21 +1251,18 @@ uint32_t race_entries_update(uint32_t entry_place)
 	}
 	if (screen->entry_accepted != 0u && screen->is_host != 0u)
 	{
-		entry_place = address_of(&race->racer_count);
-		race->racer_count = entrant_list->entrant_count;
-		entry_place++;
+		race_3 = race;
+		race_3->racer_count = entrant_list->entrant_count;
 		entrants_2 = (entrant_list->entrants[4] | ((uint32_t)entrant_list->entrants[5] << 8u) | ((uint32_t)entrant_list->entrants[6] << 16u) | ((uint32_t)entrant_list->entrants[7] << 24u));
-		race->race_order[0] = entrant_list->entrants[0];
-		race->race_order[1] = entrant_list->entrants[1];
-		race->race_order[2] = entrant_list->entrants[2];
-		race->race_order[3] = entrant_list->entrants[3];
-		race->race_order[4] = (uint8_t)entrants_2;
-		race->race_order[5] = (uint8_t)(entrants_2 >> 8u);
-		race->race_order[6] = (uint8_t)(entrants_2 >> 16u);
-		race->race_order[7] = (uint8_t)(entrants_2 >> 24u);
-		entry_place += 8u;
+		race_3->race_order[0] = entrant_list->entrants[0];
+		race_3->race_order[1] = entrant_list->entrants[1];
+		race_3->race_order[2] = entrant_list->entrants[2];
+		race_3->race_order[3] = entrant_list->entrants[3];
+		race_3->race_order[4] = (uint8_t)entrants_2;
+		race_3->race_order[5] = (uint8_t)(entrants_2 >> 8u);
+		race_3->race_order[6] = (uint8_t)(entrants_2 >> 16u);
+		race_3->race_order[7] = (uint8_t)(entrants_2 >> 24u);
 	}
-	return entry_place;
 }
 
 /* The race's progress, each frame of a race (screen in_game). The host (is_host) runs it in its record:
@@ -1288,7 +1280,7 @@ uint32_t race_entries_update(uint32_t entry_place)
    player and by order (checkpoint_orders, checkpoint_order, checkpoint_times_by_player,
    checkpoint_times); the first car past a fork decides the route: forks_decided + 1, its branch in
    route_branches and the stage it leads to in route_stages. */
-void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
+void race_progress_update(void)
 {
 	uint8_t branch = 0, host_pass_count = 0, pass_branch = 0, pass_count = 0, place = 0, player = 0;
 	uint16_t order = 0, pass_time = 0;
@@ -1301,152 +1293,150 @@ void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy)
 
 	race = host_of(screen)->race;
 	race_2 = host_of(screen)->host_record;
-	if (screen->in_game != 0u)
+	if (screen->in_game == 0u)
+		return;
+	if (screen->is_host != 0u)
 	{
-		if (screen->is_host != 0u)
+		host_order = race_2;
+		host_racer_count = host_order->racer_count;
+		host_pass_count = race->state.pass_count;
+		order_entry = &host_order->race_order[0];
+		racers_left = host_racer_count;
+		do
 		{
-			host_order = race_2;
-			host_racer_count = host_order->racer_count;
-			host_pass_count = race->state.pass_count;
+			checked_race = &game->race_copies[order_entry[0]];
+			racers_left--;
+			order_entry++;
+		} while ((racers_left != 0u) & (checked_race->state.pass_seen == host_pass_count));
+		if (checked_race->state.pass_seen == host_pass_count)
+		{
 			order_entry = &host_order->race_order[0];
+			counted_stages = screen;
 			racers_left = host_racer_count;
 			do
 			{
-				checked_race = &game->race_copies[order_entry[0]];
+				racer = order_entry[0];
+				passing_race = &game->race_copies[racer];
 				racers_left--;
 				order_entry++;
-			} while ((racers_left != 0u) & (checked_race->state.pass_seen == host_pass_count));
-			if (checked_race->state.pass_seen == host_pass_count)
+			} while ((racers_left != 0u) & (counted_stages->progress.counted_stages[(int32_t)racer] == passing_race->state.stage_count));
+			if (counted_stages->progress.counted_stages[(int32_t)racer] != passing_race->state.stage_count)
 			{
-				order_entry = &host_order->race_order[0];
-				counted_stages = screen;
-				racers_left = host_racer_count;
-				do
+				checkpoint = passing_race->state.stage_count;
+				counted_stages->progress.counted_stages[(int32_t)racer] = checkpoint;
+				race->state.pass_player = racer;
+				checkpoint = (uint8_t)(checkpoint - 1u);
+				race->state.pass_checkpoint = checkpoint;
+				order = screen->progress.counted_passes[(int32_t)checkpoint];
+				screen->progress.counted_passes[(int32_t)checkpoint]++;
+				race->state.pass_order = (uint8_t)order;
+				branch = (uint8_t)((uint16_t)passing_race->state.road_x >> 15);
+				race->state.pass_branch = branch;
+				race->state.pass_time = race->state.race_time / 0xAu + order;
+				race->state.pass_count++;
+				if (order == 0u && checkpoint != 5u)
 				{
-					racer = order_entry[0];
-					passing_race = &game->race_copies[racer];
-					racers_left--;
-					order_entry++;
-				} while ((racers_left != 0u) & (counted_stages->progress.counted_stages[(int32_t)racer] == passing_race->state.stage_count));
-				if (counted_stages->progress.counted_stages[(int32_t)racer] != passing_race->state.stage_count)
-				{
-					checkpoint = passing_race->state.stage_count;
-					counted_stages->progress.counted_stages[(int32_t)racer] = checkpoint;
-					race->state.pass_player = racer;
-					checkpoint = (uint8_t)(checkpoint - 1u);
-					race->state.pass_checkpoint = checkpoint;
-					order = screen->progress.counted_passes[(int32_t)checkpoint];
-					screen->progress.counted_passes[(int32_t)checkpoint]++;
-					race->state.pass_order = (uint8_t)order;
-					branch = (uint8_t)((uint16_t)passing_race->state.road_x >> 15);
-					race->state.pass_branch = branch;
-					race->state.pass_time = race->state.race_time / 0xAu + order;
-					race->state.pass_count++;
-					if (order == 0u && checkpoint != 5u)
-					{
-						fork_index = passing_race->state.stage;
-						fork_index = (uint8_t)(fork_index * 2u);
-						fork_index = (uint8_t)(fork_index + branch);
-						race->state.time_left += (int8_t)(stage_start_times[fork_next_stages[fork_index]] + game->race_copies[0].master_time_difficulty[(int32_t)checkpoint]) * 0x1Eu;
-					}
+					fork_index = passing_race->state.stage;
+					fork_index = (uint8_t)(fork_index * 2u);
+					fork_index = (uint8_t)(fork_index + branch);
+					race->state.time_left += (int8_t)(stage_start_times[fork_next_stages[fork_index]] + game->race_copies[0].master_time_difficulty[(int32_t)checkpoint]) * 0x1Eu;
 				}
 			}
+		}
+		if (screen->race_started != 0u)
+		{
+			race->state.race_time += 0x22u;
+			if (race->state.time_left != 0u)
+				race->state.time_left--;
+		}
+		sort_place = &race->racer_count;
+		racer_count = sort_place[0];
+		racer_total = racer_count;
+		comparisons_left = (uint8_t)(racer_total - 1u);
+		sort_place++;
+		if ((int8_t)racer_total > 1)
+		{
+			ahead_player = sort_place[0];
+			ahead_race = &game->race_copies[ahead_player];
+			sort_place++;
 			if (screen->race_started != 0u)
 			{
-				race->state.race_time += 0x22u;
-				if (race->state.time_left != 0u)
-					race->state.time_left--;
-			}
-			sort_place = &race->racer_count;
-			racer_count = sort_place[0];
-			racer_total = racer_count;
-			comparisons_left = (uint8_t)(racer_total - 1u);
-			sort_place++;
-			if ((int8_t)racer_total > 1)
-			{
-				ahead_player = sort_place[0];
-				ahead_race = &game->race_copies[ahead_player];
-				sort_place++;
-				if (screen->race_started != 0u)
+				do
 				{
-					do
+					next_player = sort_place[0];
+					race_3 = &game->race_copies[next_player];
+					sort_place++;
+					if (ahead_race->state.finished != 0u)
 					{
-						next_player = sort_place[0];
-						race_3 = &game->race_copies[next_player];
-						sort_place++;
-						if (ahead_race->state.finished != 0u)
-						{
-							if (race_3->state.finished == 0u || ahead_race->finish_time <= race_3->finish_time)
-							{
-								swapped_player = next_player;
-								next_player = ahead_player;
-								ahead_player = swapped_player;
-								ahead_race = race_3;
-							}
-						}
-						else if ((race_3->state.segment_fraction | ((uint32_t)race_3->state.segment << 16u)) <= (ahead_race->state.segment_fraction | ((uint32_t)ahead_race->state.segment << 16u)))
+						if (race_3->state.finished == 0u || ahead_race->finish_time <= race_3->finish_time)
 						{
 							swapped_player = next_player;
 							next_player = ahead_player;
 							ahead_player = swapped_player;
 							ahead_race = race_3;
 						}
-						sort_place[-2] = next_player;
-						comparisons_left--;
-					} while (comparisons_left != 0u);
-					sort_place[-1] = ahead_player;
-				}
-			}
-		}
-		order_place = &race_2->racer_count;
-		racers_left = order_place[0];
-		place = 0u;
-		order_place++;
-		racer = order_place[0];
-		player = screen->player;
-		*p_racer_copy = address_of(&game->race_copies[racer]);
-		screen->progress.leader_window_segment = game->race_copies[racer].state.window_segment;
-		screen->progress.leader_stage = game->race_copies[racer].state.stage;
-		order_place++;
-		do
-		{
-			screen->places[(int32_t)racer] = place;
-			if (racer == player)
-				screen->place = place;
-			racer = order_place[0];
-			place++;
-			racers_left--;
-			order_place++;
-		} while (racers_left != 0u);
-		if (screen->progress.pass_seen != race_2->state.pass_count)
-		{
-			pass_count = race_2->state.pass_count;
-			screen->progress.pass_seen = pass_count;
-			race->state.pass_seen = pass_count;
-			pass_player = race_2->state.pass_player;
-			pass_checkpoint = race_2->state.pass_checkpoint;
-			pass_order = race_2->state.pass_order;
-			pass_branch = race_2->state.pass_branch;
-			pass_time = race_2->state.pass_time;
-			checkpoint_offset = pass_checkpoint * 2u;
-			screen->progress.checkpoints_passed[(int32_t)pass_player]++;
-			screen->progress.checkpoint_passes[(int32_t)pass_checkpoint]++;
-			screen->progress.checkpoint_orders[(int32_t)(checkpoint_offset * 4u + pass_player)] = pass_order;
-			screen->progress.checkpoint_order[(int32_t)(checkpoint_offset * 4u + pass_order)] = pass_player;
-			checkpoint_offset = checkpoint_offset * 2u;
-			screen->progress.checkpoint_times_by_player[(int32_t)(checkpoint_offset * 2u + pass_player)] = pass_time;
-			screen->progress.checkpoint_times[(int32_t)(checkpoint_offset * 2u + pass_order)] = pass_time;
-			if (pass_order == 0u && pass_checkpoint != 5u)
-			{
-				screen->progress.forks_decided++;
-				screen->progress.route_branches[(int32_t)pass_checkpoint] = pass_branch;
-				fork_index = game->race_copies[pass_player].state.stage;
-				fork_index = (uint8_t)(fork_index * 2u);
-				screen->progress.route_stages[(int32_t)pass_checkpoint] = fork_next_stages[(uint8_t)(fork_index + pass_branch)];
+					}
+					else if ((race_3->state.segment_fraction | ((uint32_t)race_3->state.segment << 16u)) <= (ahead_race->state.segment_fraction | ((uint32_t)ahead_race->state.segment << 16u)))
+					{
+						swapped_player = next_player;
+						next_player = ahead_player;
+						ahead_player = swapped_player;
+						ahead_race = race_3;
+					}
+					sort_place[-2] = next_player;
+					comparisons_left--;
+				} while (comparisons_left != 0u);
+				sort_place[-1] = ahead_player;
 			}
 		}
 	}
-	*p_host_record = address_of(race_2);
+	order_place = &race_2->racer_count;
+	racers_left = order_place[0];
+	place = 0u;
+	order_place++;
+	racer = order_place[0];
+	player = screen->player;
+	race_3 = &game->race_copies[racer];
+	screen->progress.leader_window_segment = race_3->state.window_segment;
+	screen->progress.leader_stage = race_3->state.stage;
+	order_place++;
+	do
+	{
+		screen->places[(int32_t)racer] = place;
+		if (racer == player)
+			screen->place = place;
+		racer = order_place[0];
+		place++;
+		racers_left--;
+		order_place++;
+	} while (racers_left != 0u);
+	if (screen->progress.pass_seen != race_2->state.pass_count)
+	{
+		pass_count = race_2->state.pass_count;
+		screen->progress.pass_seen = pass_count;
+		race->state.pass_seen = pass_count;
+		pass_player = race_2->state.pass_player;
+		pass_checkpoint = race_2->state.pass_checkpoint;
+		pass_order = race_2->state.pass_order;
+		pass_branch = race_2->state.pass_branch;
+		pass_time = race_2->state.pass_time;
+		checkpoint_offset = pass_checkpoint * 2u;
+		screen->progress.checkpoints_passed[(int32_t)pass_player]++;
+		screen->progress.checkpoint_passes[(int32_t)pass_checkpoint]++;
+		screen->progress.checkpoint_orders[(int32_t)(checkpoint_offset * 4u + pass_player)] = pass_order;
+		screen->progress.checkpoint_order[(int32_t)(checkpoint_offset * 4u + pass_order)] = pass_player;
+		checkpoint_offset = checkpoint_offset * 2u;
+		screen->progress.checkpoint_times_by_player[(int32_t)(checkpoint_offset * 2u + pass_player)] = pass_time;
+		screen->progress.checkpoint_times[(int32_t)(checkpoint_offset * 2u + pass_order)] = pass_time;
+		if (pass_order == 0u && pass_checkpoint != 5u)
+		{
+			screen->progress.forks_decided++;
+			screen->progress.route_branches[(int32_t)pass_checkpoint] = pass_branch;
+			fork_index = game->race_copies[pass_player].state.stage;
+			fork_index = (uint8_t)(fork_index * 2u);
+			screen->progress.route_stages[(int32_t)pass_checkpoint] = fork_next_stages[(uint8_t)(fork_index + pass_branch)];
+		}
+	}
 }
 
 /* Game step 7, an idle seat while another one's game takes entries (race_entries_update sends it here),
@@ -1571,15 +1561,16 @@ uint32_t players_not_ready(void)
    record (course_records, 6 bytes a course: model, the three letters of the name, the time) replaces it
    with its record_model and record_name (the first letter) and record_name_rest (the other two), also in
    the two copies in the backup (701F32 with its checksum, 011418, and 701FAE). */
-struct course_record_entry *course_records_update(struct course_record_entry *record_entry)
+void course_records_update(void)
 {
 	uint16_t finish_time = 0;
 	uint32_t ignored = 0, players_left = 0, record_offset = 0;
 	uint16_t *backup_record = NULL;
+	struct kept_course_record *record_entry = NULL;
 	struct race *race = NULL;
 	uint8_t *seen_serials = NULL;
 	uint8_t seen_serial = 0;
-	uint32_t backup_record_0_long = 0, backup_record_0_long_2 = 0;
+	uint32_t name_1_halfword = 0, backup_record_0_long = 0, backup_record_0_long_2 = 0;
 
 	seen_serials = &screen->name_entries_seen;
 	players_left = world->player_count;
@@ -1595,21 +1586,23 @@ struct course_record_entry *course_records_update(struct course_record_entry *re
 			finish_time = race->finish_time;
 			record_offset = race->record_course;
 			record_offset = (uint8_t)(record_offset * 6u);
-			record_entry = pointer_to(course_records_ADDRESS + record_offset);
+			record_entry = &game->course_records[record_offset / 6u];
 			if (finish_time <= record_entry->time)
 			{
 				record_entry->time = finish_time;
 				record_entry->model = race->record_model;
-				record_entry->name = race->record_name;
-				record_entry->name_rest = race->record_name_rest;
+				record_entry->name[0] = race->record_name;
+				name_1_halfword = race->record_name_rest;
+				record_entry->name[1] = (uint8_t)name_1_halfword;
+				record_entry->name[2] = (uint8_t)(name_1_halfword >> 8u);
 				backup_record = &shared->bookkeeping[bookkeeping_course_records + record_offset / 2u];
-				backup_record_0_long = (record_entry->model | ((uint32_t)record_entry->name << 8u) | ((uint32_t)record_entry->name_rest << 16u));
+				backup_record_0_long = (record_entry->model | ((uint32_t)record_entry->name[0] << 8u) | ((uint32_t)record_entry->name[1] << 16u) | ((uint32_t)record_entry->name[2] << 24u));
 				backup_record[0] = (uint16_t)backup_record_0_long;
 				backup_record[1] = (uint16_t)(backup_record_0_long >> 16u);
 				backup_record[2] = record_entry->time;
 				bookkeeping_update_checksum((uint16_t)ignored);
 				backup_record = &shared->bookkeeping[bookkeeping_backup_course_records + record_offset / 2u];
-				backup_record_0_long_2 = (record_entry->model | ((uint32_t)record_entry->name << 8u) | ((uint32_t)record_entry->name_rest << 16u));
+				backup_record_0_long_2 = (record_entry->model | ((uint32_t)record_entry->name[0] << 8u) | ((uint32_t)record_entry->name[1] << 16u) | ((uint32_t)record_entry->name[2] << 24u));
 				backup_record[0] = (uint16_t)backup_record_0_long_2;
 				backup_record[1] = (uint16_t)(backup_record_0_long_2 >> 16u);
 				backup_record[2] = record_entry->time;
@@ -1617,7 +1610,6 @@ struct course_record_entry *course_records_update(struct course_record_entry *re
 		}
 		players_left--;
 	} while (players_left != 0u);
-	return record_entry;
 }
 
 /* Takes the race records of all the players into 20FC00 (80 bytes each, by player), each frame: alone

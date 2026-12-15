@@ -12,10 +12,10 @@
  *    frame in a race, and what counts them (the tyres' noise) needs that rate: here it is fixed.
  */
 #include "sound/schedule.h"
+#include "sound/output.h"
 #include "sound/support.h"
-#include "sound.h"
 
-/* In the board's time, 20,000,000 a second */
+/* (of SOUND_TIME_RATE a second) */
 #define TICK_PERIOD 5760u    /* 3472 ticks a second */
 #define PASS_PERIOD 7625u    /* 2623 passes */
 
@@ -23,10 +23,8 @@
 void sound_reset(void);
 void sound_tick(void);
 void sound_pass(void);
-/* the links into its RAM the program's C keeps as pointers (src/sound/host.c): their
-   addresses into the RAM's bytes, and back */
-void sound_project(void);
-void sound_unproject(void);
+
+uint64_t sound_time;
 
 static struct
 {
@@ -53,30 +51,24 @@ void sound_schedule_run(uint64_t until)
 			schedule.time = until;
 		return;
 	}
-	/* the program's C runs only here: before it, the links it keeps as pointers are taken from the RAM's bytes,
-	   which the game may have written (the memory test's patterns, put back); after it, their addresses go into
-	   them, so that the game and the state's hash read the original's bytes */
-	sound_unproject();
 	if (!schedule.running)
 	{
 		schedule.running = true;
 		schedule.random = 1;
 		schedule.next_tick = schedule.time + TICK_PERIOD;
 		schedule.next_pass = schedule.time + PASS_PERIOD;
-		s32_board.sound_cycles = schedule.time;
+		sound_time = schedule.time;
 		sound_reset();
 	}
 	while (schedule.next_tick < until || schedule.next_pass < until)
 	{
 		const bool tick = schedule.next_tick <= schedule.next_pass;
 
-		s32_board.sound_cycles = tick ? schedule.next_tick : schedule.next_pass;
+		sound_time = tick ? schedule.next_tick : schedule.next_pass;
 		if (tick)
 			schedule.next_tick += TICK_PERIOD;
 		else
 			schedule.next_pass += PASS_PERIOD;
-		if (sound->sound_hold)    /* (the game stops it: nothing until it lets go) */
-			continue;
 		if (tick)
 			sound_tick();
 		else
@@ -84,7 +76,6 @@ void sound_schedule_run(uint64_t until)
 	}
 	if (schedule.time < until)
 		schedule.time = until;
-	sound_project();
 }
 
 uint8_t sound_random(void)

@@ -86,6 +86,7 @@ add_library(s32runtime STATIC
 	runtime/src/memory_census.c
 	runtime/src/tasks.c
 	runtime/src/video.c
+	runtime/src/video_layer.c
 )
 if(ORUNNERS_BYTE_ORDER_CHECK)
 	target_sources(s32runtime PRIVATE runtime/src/byte_order.c)
@@ -134,10 +135,9 @@ list(FILTER ORUNNERS_DECOMPILED EXCLUDE REGEX "/sound/[^/]*\\.c$")    # (the sou
 file(GLOB ORUNNERS_SOUND_DECOMPILED CONFIGURE_DEPENDS ${ORUNNERS_DECOMPILED_DIR}/sound/*.c)
 if(ORUNNERS_SOUND_DECOMPILED)
 	add_library(orunners_sound STATIC runtime/src/sound_program.c runtime/src/sound_schedule.c
-		runtime/src/sound_data.c runtime/src/sound_layer.c runtime/src/sampler.c ${ORUNNERS_SOUND_DECOMPILED})
+		runtime/src/sound_requests.c runtime/src/sound_layer.c runtime/src/sampler.c ${ORUNNERS_SOUND_DECOMPILED})
 	set_source_files_properties(${ORUNNERS_SOUND_DECOMPILED} PROPERTIES COMPILE_OPTIONS "${ORUNNERS_BYTE_ORDER_FLAGS}")
 	target_include_directories(orunners_sound PUBLIC runtime/include PRIVATE ${ORUNNERS_DECOMPILED_DIR}/sound)
-	target_link_libraries(orunners_sound PUBLIC s32runtime)
 	if(MSVC)
 		target_compile_options(orunners_sound PRIVATE /bigobj)
 	else()
@@ -149,8 +149,8 @@ endif()
 
 if(ORUNNERS_DECOMPILED AND ORUNNERS_SOUND_DECOMPILED)
 	add_library(orunners_game STATIC runtime/src/game.c runtime/src/assets.c runtime/src/assets_media.c
-		runtime/src/assets_midi.c runtime/src/json.c runtime/src/png.c runtime/src/inflate.c ${ORUNNERS_DECOMPILED})
-	set_source_files_properties(${ORUNNERS_DECOMPILED} PROPERTIES COMPILE_OPTIONS "${ORUNNERS_BYTE_ORDER_FLAGS}")
+		runtime/src/assets_midi.c runtime/src/game_sound.c runtime/src/game_tests.c runtime/src/video_devices.c runtime/src/json.c runtime/src/png.c runtime/src/inflate.c ${ORUNNERS_DECOMPILED})
+	set_source_files_properties(${ORUNNERS_DECOMPILED} runtime/src/game_tests.c PROPERTIES COMPILE_OPTIONS "${ORUNNERS_BYTE_ORDER_FLAGS}")
 	target_include_directories(orunners_game PUBLIC runtime/include ${ORUNNERS_DECOMPILED_DIR})
 	target_link_libraries(orunners_game PUBLIC s32runtime)
 	if(MSVC)
@@ -223,7 +223,8 @@ set(ORUNNERS_TIMED_SOUND_DIR ${CMAKE_SOURCE_DIR}/build/sound_timed CACHE PATH "T
 file(GLOB ORUNNERS_TIMED_SOUND CONFIGURE_DEPENDS ${ORUNNERS_TIMED_SOUND_DIR}/*.c)
 if(ORUNNERS_TIMED_SOUND)
 	add_library(orunners_sound_timed STATIC ${ORUNNERS_SOUND_BOARD}/sound_cpu.c ${ORUNNERS_SOUND_BOARD}/sound_chips.c
-		${ORUNNERS_SOUND_BOARD}/chip_layer.c ${ORUNNERS_SOUND_BOARD}/ym3438.c runtime/src/sound_schedule.c runtime/src/sound_data.c ${ORUNNERS_TIMED_SOUND})
+		${ORUNNERS_SOUND_BOARD}/chip_layer.c ${ORUNNERS_SOUND_BOARD}/ym3438.c runtime/src/sound_schedule.c runtime/src/sound_requests.c
+		${ORUNNERS_SOUND_BOARD}/board_data.c ${ORUNNERS_TIMED_SOUND})
 	set_source_files_properties(${ORUNNERS_TIMED_SOUND} PROPERTIES COMPILE_OPTIONS "${ORUNNERS_BYTE_ORDER_FLAGS}")
 	target_include_directories(orunners_sound_timed PUBLIC runtime/include ${ORUNNERS_SOUND_BOARD}
 		PRIVATE ${ORUNNERS_TIMED_SOUND_DIR})

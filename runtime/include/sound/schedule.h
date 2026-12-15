@@ -14,9 +14,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* The program's ticks and passes before 'until', each at its time (s32_board.sound_cycles); it starts (sound_reset) the
+/* The program's ticks and passes before 'until', each at its time (sound_time); it starts (sound_reset) the
    first time after it was held */
 void sound_schedule_run(uint64_t until);
+
+/* When what the program does now happens */
+extern uint64_t sound_time;
 
 /* The game holds the program, or lets it start again from its beginning */
 void sound_schedule_hold(bool held);

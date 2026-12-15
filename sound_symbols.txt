@@ -144,10 +144,10 @@ comment retune_synth_voice Retunes a synthesizer voice after a pitch bend: synth
 comment stop_synth_voice Frees a synthesizer voice (flags and midi_channel 0) and stops its note: the sustain pedal's release of a synthesizer note it held.
 
 145A  func  apply_synth_music_volume
-comment apply_synth_music_volume CC 10 for a sounding synthesizer voice (part in iy): note_level = 7F - its level x the part's effective_volume / 2, the attenuation it gives synth_level. It reads the patch number from the instrument's byte 1, where every synthesizer instrument has 7F (the note on reads byte 2), so the levels come from past the 32 patches of synth_patches.
+comment apply_synth_music_volume CC 10 for a sounding synthesizer voice of the music part: note_level = 7F - its level x the part's effective_volume / 2, the attenuation it gives synth_level. It reads the patch number from the instrument's byte 1, where every synthesizer instrument has 7F (the note on reads byte 2), so the levels come from past the 32 patches of synth_patches.
 
 14A8  func  apply_synth_channel_volume
-comment apply_synth_channel_volume As apply_synth_music_volume for CC 7 (part in ix), with the same patch number mistake.
+comment apply_synth_channel_volume As apply_synth_music_volume for CC 7 and the channel's part, with the same patch number mistake.
 
 14F6  func  load_fm_patch
 comment load_fm_patch Writes the 21 registers of synth_patches[sample_or_patch] (fm_patch_registers plus the channel within the part) on part I; hands back the channel in channel_in_part, fm_level_registers in register_list and the patch's 4 operator levels in patch_data.
@@ -229,7 +229,7 @@ comment next_sequence_byte Moves the sequence position on by one; past the end o
 
 comment sound_reset The program's start: its state cleared, then sound_init.
 comment sound_tick The program's tick, 3472 a second (runtime/src/sound_schedule.c): sequence_tick, drum_timeout_tick and engine_sweep_tick.
-comment sound_pass One pass of the main loop (none while sound_hold is set): stop_flagged_voices, one message of each screen's MIDI queue (handle_midi_message_screen_1 and _screen_2), both engines, both tyre noises and poll_sound_commands.
+comment sound_pass One pass of the main loop: stop_flagged_voices, one message of each screen's MIDI queue (handle_midi_message_screen_1 and _screen_2), both engines, both tyre noises and poll_sound_commands.
 
 # ======== code labels (the handlers inside the functions; the listing and the C's labels) ========
 
@@ -845,6 +845,9 @@ array   sequence_player  E900  16
 struct  screen_page      100
 array   screen_page      E700  2
 struct  tyre_noise       4  rom
+struct  instrument       1  rom    # an instrument (instruments' links lead to it): its flags (bit 1 a synthesizer one), then its key splits
+struct  key_split        4  rom    # an instrument's key split, walked while the note is above its top; a synthesizer one's first gives the patch (sample's byte), apply_synth_*_volume read its top as the patch
+struct  drum_note        3  rom    # a drum kit's note, by MIDI note from 0 (drum_kits' links lead to the kit's first): pitch, velocity then timeout, sample (FF no sound)
 
 field  midi_part  00  flags             u8
 field  midi_part  01  midi_channel      u8
@@ -894,6 +897,15 @@ field  screen_page  1D  tyre_noise_off     u8
 field  screen_page  40  tick_countdown     u8
 field  screen_page  58  midi_write         u8
 field  screen_page  59  midi_count         u8
+field  instrument  00  flags            u8
+field  instrument  01  splits           key_split[]
+field  key_split  00  top               u8
+field  key_split  01  sample            u8
+field  key_split  02  tune              u8
+field  key_split  03  octave            u8
+field  drum_note  00  pitch               u8
+field  drum_note  01  timeout             u8
+field  drum_note  02  sample              u8
 field  tyre_noise  00  sample              u8
 field  tyre_noise  01  pitch               u8
 field  tyre_noise  02  level               u8
@@ -1136,7 +1148,7 @@ local  play_midi_message_screen_1    0417,0443  c  velocity_then_timeout        
 local  play_midi_message_screen_1    0417  bc  velocity_copy        # BC: the velocity read_midi_byte_screen_1 leaves (in C), which take_voice_screen_1 takes
 local  play_midi_message_screen_1    0422  de  velocity_index                             # DE = velocity: velocity_levels' index
 local  play_midi_message_screen_1    0429,0431  a  part_program                           # the part's program, then program + 10 (F0 on: drum_kits' index)
-local  play_midi_message_screen_1    0433,0436,043C,0441  hl  kit_note                    # drum_kits[program - F0] + note * 3: the note's 3 bytes
+local  play_midi_message_screen_1    0433,0436,043C,0441  hl  kit_note                    # drum_kits[program - F0] + note: the note's record
 local  play_midi_message_screen_1    0439  de  note_index                                 # DE = the note number: 3 bytes each in the drum kit
 local  play_midi_message_screen_1    0445  a  sample                                      # drum kit byte 2 (FF: the note has no sample)
 local  play_midi_message_screen_1    0456  a  drum_note                                   # the note number on channel 15: 2A and 2C (closed and pedal hi-hat) cut the open hi-hat
@@ -1216,7 +1228,8 @@ local  set_voice_modulation_screen_1 1434  a  count_as_channel                  
 local  set_voice_modulation_screen_1 143C  c  synth_count_low                                # C: B4 + the channel within the part, the YM3438 L/R and modulation register
 local  stop_flagged_voices           0A43,0A5D,0A69,0A6E,0A92,0A97  hl  voice_field       # a field of the voice being looked at (9 bytes a voice)
 local  stop_flagged_voices           0A46,0A94,0A85  de  voice_size
-local  stop_flagged_voices           0A49,0A93,0A98,0A88,0A90  b  voices_left             # B: the 24 MultiPCM voices (DJNZ at 0A98)
+local  stop_flagged_voices           0A49,0A93,0A98  b  voices_left                       # B: the 24 MultiPCM voices (DJNZ at 0A98)
+local  stop_flagged_voices           0A88,0A90  b  orders_left                            # B again: the 24 voices whose allocation_order goes down past the stopped one's (DJNZ at 0A90)
 local  stop_flagged_voices           0A62  a  stop_value                               # 0: register 4 (key on) off; also clears the voice's midi_channel
 local  stop_flagged_voices           0A6A  b  midi_channel                                # B: the stopped voice's midi_channel
 local  stop_flagged_voices           0A70  c  voice_flags                                 # C: the voice's flags before they were cleared (POP AF)
@@ -1420,18 +1433,18 @@ local  fade_player_volume            433A,433F,4348,4361,4364,4368,436C  hl  pla
 
 # ======== stack slots ========
 local take_voice_screen_1 0004D0 s2 pushed_voice      # PUSH HL: the free voice, popped into the new voice field
-local take_voice_screen_1 0004EA s20002 pushed_oldest  # PUSH HL: the oldest voice at its allocation_order, popped and moved back to its start (the slot's second web)
+local take_voice_screen_1 0004EA s20002 oldest_voice   # PUSH HL: the oldest voice at its allocation_order, popped and moved back to its start (the slot's second web)
 local take_voice_screen_1 00058F s40002 bent_pitch               # the bend table's entry plus the tune
 local play_midi_message_screen_1 0008E3 s2 pushed_voice_field       # PUSH HL: the voice field, popped back 9 on
 local play_midi_message_screen_1 000869 s4 pushed_music_voice       # PUSH HL: the voice at its MIDI channel, popped back 6 on: the next voice
 local take_voice_screen_2 000D0B s2 pushed_voice
-local take_voice_screen_2 000D25 s20002 pushed_oldest
+local take_voice_screen_2 000D25 s20002 oldest_voice
 local take_voice_screen_2 000DCA s40002 bent_pitch
 local play_midi_message_screen_2 00111F s2 pushed_voice_field
 local play_midi_message_screen_2 0010A5 s4 pushed_music_voice
 local init_parts 00031E s2 pushed_sound_set                      # PUSH HL: the sound set, popped for screen 2's parts
 local stop_flagged_voices 000A51 s4 pushed_voice                    # PUSH HL: the voice, popped back for the voice after it
-local stop_flagged_voices 000A53 s5 saved_flags                     # the voice's flags, popped into voice_flags
+local stop_flagged_voices 000A53 s5 stopped_flags                   # the voice's flags before they are cleared (PUSH AF), popped into voice_flags
 local start_synth_note 0012E6 s2 channel_pitch_bend                    # the channel's pitch bend (pitch_bends)
 local playlist_command 003FE7 s6 pushed_player                      # PUSH IX: the player, popped into HL to be cleared
 local step_player 004058 s2 player_start                            # PUSH HL: the player, from its page's start (ld l,0), popped into IX
@@ -1459,12 +1472,10 @@ elements channel_controls u8 ram
 # ======== tables of links and what they lead to (step 6, t6: game_profile.SOUND_LINK_TABLES) ========
 # a table of links' line counts its links (ADDRESS table NAME[COUNT] KIND): the runtime makes the array of pointers of
 # as many (runtime/src/sound_cpu.c make_link_tables), from the assets' sections (assets/sound/data/*.txt)
-elements instrument_links u16 instrument_bytes    # instruments (1BC2, 128 programs): by program, its record (read_table_word at play_midi_message_screen_1 0441, start_synth_note's load_fm_patch...)
-elements instrument_bytes u8            # an instrument: flags (bit 1 an FM one: then byte 1 the levels' patch, 7F, and byte 2 the patch), else from byte 1 its key splits of 4 bytes (top note, sample, tune, octave), walked while the note is above the top
+elements instrument_links u16 instrument    # instruments (1BC2, 128 programs): by program, its record (read_table_word at play_midi_message_screen_1 0441, start_synth_note's load_fm_patch...)
 elements bend_range_links u16 bend_steps    # bend_range_tables (2546, 12 ranges): by the part's bend_range, its steps
 elements bend_steps u8                  # a bend range's steps, by the pitch bend's high bits: how many pitch steps it bends
-elements drum_kit_links u16 drum_kit_bytes    # drum_kits (2DA5, 16 kits; the last ones lead into code, which no program reads): by kit (program F0-FF), its notes
-elements drum_kit_bytes u8              # a drum kit: 3 bytes a MIDI note (pitch, velocity then timeout, sample; FF no sound)
+elements drum_kit_links u16 drum_note    # drum_kits (2DA5, 16 kits; the last ones lead into code, which no program reads): by kit (program F0-FF), its notes
 elements sound_set_links u16 sound_set_bytes    # part_templates (1847, 15 sound sets; sets 9, 11 and 13-14 the same records as others): by set (init_parts' 0, CC 20's value), its bytes
 elements sound_set_bytes u8             # a sound set: the 8 music parts (50 bytes, midi_part 0-7 or 13-20), the bank byte (PCM_BANKS' window of the screen), and in set 0 the 5 parts of MIDI channels A-E (32 bytes)
 elements synth_patch_links u16 synth_patch_bytes    # synth_patches (2A5E, 32 patches): by patch number, its bytes (load_fm_patch 14FF, load_fm_patch_part2 151E: the instrument's byte 2); read past them as far as the 8-bit index reaches (game_profile.SOUND_LINK_REACH): apply_synth_music_volume 1484 and apply_synth_channel_volume 14D2 read entry 7F (the instrument's byte 1, 7F in every FM instrument), the word at 2B5C inside patch 7's bytes, F80D: sequence player 15's bytes 0D on in the RAM it shares, whose bytes 22-25 are then read as the 4 levels

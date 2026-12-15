@@ -12,6 +12,7 @@
  *    interrupt fall between them as they did). Nothing but this file knows which voice of which chip an event is
  */
 #include "sound/layer.h"
+#include "sound/schedule.h"
 #include "timed.h"
 #include "sound.h"    /* (multiply_bytes: the program's, for its time) */
 
@@ -63,15 +64,12 @@ static const uint8_t engine_voices[2] = { 0x1D, 0x1E };
 static const uint8_t tyre_voices[2] = { 0x1B, 0x1C };
 static const uint8_t pans[2] = { 0x70, 0x90 };
 
-/* The events log: with ORUNNERS_SOUND_EVENTS=FILE in the environment, a line for each event: the tick it is in (0
-   before the first), the board's cycles since that tick, the frame, the event's name and its arguments. It is what a
-   port's own layer gets, in its order */
+/* The events log: with ORUNNERS_SOUND_EVENTS=FILE in the environment, a line for each event: its time, its name
+   and its arguments. It is what a port's own layer gets, in its order */
 static struct
 {
 	FILE *file;
 	bool opened;
-	unsigned long tick;
-	uint64_t tick_time;
 } events_log;
 
 static void log_event(const char *name, const unsigned *values, size_t count)
@@ -89,9 +87,7 @@ static void log_event(const char *name, const unsigned *values, size_t count)
 	}
 	if (!events_log.file)
 		return;
-	fprintf(events_log.file, "%lu %llu %llu %s", events_log.tick,
-	        (unsigned long long)(s32_board.sound_cycles - events_log.tick_time), (unsigned long long)s32_board.frame,
-	        name);
+	fprintf(events_log.file, "%llu %s", (unsigned long long)sound_time, name);
 	for (size_t index = 1; index < count; index++)
 		fprintf(events_log.file, " %X", values[index]);
 	fputc('\n', events_log.file);
@@ -390,8 +386,6 @@ void sound_tick_start(void)
 
 void sound_tick_taken(void)
 {
-	events_log.tick++;
-	events_log.tick_time = s32_board.sound_cycles;
 	port_out(IRQ_ACKNOWLEDGE, 0);
 	port_out(FM_ADDRESS, FM_TIMERS);
 	port_out(FM_DATA, TIMER_A_ON);

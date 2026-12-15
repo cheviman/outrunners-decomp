@@ -44,6 +44,7 @@
 #endif
 #ifdef ORUNNERS_SOUND_REFERENCE
 #include "bus.h"
+#include "chips.h"
 #include "game/data.h"
 #include "game/extract.h"
 #endif
@@ -256,12 +257,16 @@ static void on_frame_done(void)
 		fprintf(video_hashes, "%" PRIu64 " %016" PRIx64 "\n", program_frames() - 1, s32_video_frame_hash());
 	if (sound_hashes)
 	{
-		/* the sound board up to the frame's end, then the samples that start before it */
+		/* the sound up to the frame's end, then the samples that start before it */
 		if (s32_board.time_passes)
 			s32_board.time_passes(s32_board.cycles);
 		sound_end_frame(s32_board.cycles);
+#ifdef ORUNNERS_SOUND_REFERENCE
 		fprintf(sound_hashes, "%" PRIu64 " %016" PRIx64 " %016" PRIx64 "\n", program_frames() - 1,
 			sound_frame_hash(), sound_state_hash());
+#else
+		fprintf(sound_hashes, "%" PRIu64 " %016" PRIx64 "\n", program_frames() - 1, sound_frame_hash());
+#endif
 	}
 	for (int index = 0; index < video_dump_count && video_dir; index++)
 		if (video_dumps[index] == program_frames() - 1)
@@ -451,13 +456,13 @@ int main(int argc, char **argv)
 #endif
 		s32_board.sound_rom = game_sound;
 		sound_bus.pcm_rom = game_pcm;
-#else
-		s32_board.sound_at = assets_sound_data;
-		s32_board.sound_byte_at = assets_sound_byte;
-		s32_board.sound_offset_of = assets_sound_offset;
-		s32_board.sample_at = assets_sample;
+#ifndef ORUNNERS_SCAFFOLD
+		sound_game_requests = true;
 #endif
 		sound_attach();
+#else
+		game_sound_open();
+#endif
 		sound_hashes = fopen(sound_hashes_path, "w");
 	}
 	program_reset();

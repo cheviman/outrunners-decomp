@@ -3,7 +3,7 @@
  *    Description: the prompts for coins and the ignition key, and the credits shown
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -344,12 +344,12 @@ void credit_display_update(void)
 	while ((int8_t)units >= 0xA)
 	{
 		units -= 0xAu;
-		tens = (uint8_t)(tens + 1u);
+		tens++;
 	}
-	if ((uint8_t)tens != 0u)
+	if (tens != 0u)
 	{
 		current_object->credit_display.digit_kind = 0u;
-		current_object->credit_display.digit = credit_digit_characters[(uint8_t)tens];
+		current_object->credit_display.digit = credit_digit_characters[tens];
 		current_object->x = 0xACu;
 		credit_display_digit();
 	}

@@ -1,7 +1,6 @@
 /**
- *    Name:        sound_data.c
- *    Description: the sound program's memory and its data: the assets' pieces (or, for the comparison with the
- *                 reference, the ROM's)
+ *    Name:        board_data.c
+ *    Description: the memory and the data of the sound program's C with the original's time: the RAM it shares, the ROM
  *    Version:     0.1.0
  *    Created:     12-12-2026
  *    Modified:    12-12-2026
@@ -9,8 +8,8 @@
  *
  *    license:BSD-3-Clause
  */
-#include "sound/output.h"
-#include "sound/support.h"
+#include "board_support.h"
+#include "chips.h"
 #include "s32/byte_order.h"
 
 #include <stdio.h>
@@ -21,34 +20,12 @@ struct sound *sound = (struct sound *)s32_board.shared_ram;
 
 const uint8_t *s32_sound_data_at(uint32_t offset)
 {
-	const uint8_t *found;
-
-	offset %= S32_SOUND_ROM_SIZE;
-	if (s32_board.sound_rom)
-		return &s32_board.sound_rom[offset];
-	if (!(found = s32_board.sound_at(offset)))
-	{
-		fprintf(stderr, "Sound program data read at %05X, where no asset has data\n", offset);
-		exit(3);
-	}
-	return found;
+	return &s32_board.sound_rom[offset % S32_SOUND_ROM_SIZE];
 }
 
-/* A value's low byte first (sound_byte_at), where the C's own reads of its tables take the data in the host's order
-   (s32_sound_data_at) */
 uint8_t s32_sound_byte(uint32_t offset)
 {
-	const uint8_t *found;
-
-	offset %= S32_SOUND_ROM_SIZE;
-	if (s32_board.sound_rom || !s32_board.sound_byte_at)
-		return *s32_sound_data_at(offset);
-	if (!(found = s32_board.sound_byte_at(offset)))
-	{
-		fprintf(stderr, "Sound program data read at %05X, where no asset has data\n", offset);
-		exit(3);
-	}
-	return *found;
+	return *s32_sound_data_at(offset);
 }
 
 const void *s32_sound_data_in(uint16_t address, uint8_t page)
@@ -60,24 +37,20 @@ const void *s32_sound_data_in(uint16_t address, uint8_t page)
 
 	if (address >= 0xa000 && offset < 0xa000)
 		return NULL;
-	if (s32_board.sound_rom)
-		return &s32_board.sound_rom[offset];
-	return s32_board.sound_at(offset);
+	return &s32_board.sound_rom[offset];
 }
 
 /* The place of the data a pointer into it stands for */
 static uint32_t sound_data_offset(const void *pointer)
 {
-	uint32_t offset;
+	const uintptr_t offset = (uintptr_t)pointer - (uintptr_t)s32_board.sound_rom;
 
-	if (s32_board.sound_rom && (uintptr_t)pointer - (uintptr_t)s32_board.sound_rom <= S32_SOUND_ROM_SIZE)
-		offset = (uint32_t)((uintptr_t)pointer - (uintptr_t)s32_board.sound_rom);
-	else if (s32_board.sound_rom || !s32_board.sound_offset_of || !s32_board.sound_offset_of(pointer, &offset))
+	if (offset > S32_SOUND_ROM_SIZE)
 	{
 		fprintf(stderr, "A pointer of the sound program points into none of its memories\n");
 		exit(3);
 	}
-	return offset;
+	return (uint32_t)offset;
 }
 
 uint16_t s32_sound_data_word(const void *place)
@@ -132,7 +105,7 @@ static void make_link_tables(void)
 			const uint16_t word = data_word(sound_tables[table].address + (uint32_t)link * 2);
 			links[at + link] = word >= 0xe000u ? &s32_board.shared_ram[word & 0x1fff]
 				: word == 0 || word >= 0xa000u ? NULL
-				: s32_board.sound_rom ? s32_sound_data_at(word) : s32_board.sound_at(word);
+				: s32_sound_data_at(word);
 		}
 		*sound_link_tables[index] = &links[at];
 		at += sound_link_table_counts[index];

@@ -17,6 +17,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* The sound board in place of the game's own sound: hooked to s32_board's time, its rates the original's or, with
+   ORUNNERS_SOUND_RATE=fixed in the environment, the game's; sound_bus.pcm_rom and s32_board.sound_rom have to be set.
+   Set when the game's C is what asks for the sounds, and not a V70's */
+void sound_attach(void);
+extern bool sound_game_requests;
+
+/* A hash (FNV-1a) of the program's state: the RAM it shares with the game, but the original's stack */
+uint64_t sound_state_hash(void);
+
 /* The decompiled sound program on the board's time (sound_cpu.c) */
 void sound_cpu_attach(bool at_fixed_rate);
 

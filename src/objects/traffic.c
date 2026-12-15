@@ -3,7 +3,7 @@
  *    Description: the traffic: its cars, convoys, people and their hits
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -150,7 +150,7 @@ void traffic_car_start_convoy(void)
 		leader = object;
 		screen->traffic_count++;
 	}
-	r12 = 0u;
+	record = NULL;
 	host_of(current_object)->traffic.record = followers[0];
 	current_object->handler = FUNCTION_traffic_car_update;
 	traffic_car_update();
@@ -462,7 +462,7 @@ void traffic_figure_start_team(void)
 		leader = object;
 		screen->traffic_count++;
 	}
-	r12 = 0u;
+	record = NULL;
 	host_of(current_object)->traffic.record = followers[0];
 	current_object->handler = FUNCTION_traffic_figure_update;
 	traffic_figure_update();

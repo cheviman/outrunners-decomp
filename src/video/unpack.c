@@ -3,7 +3,7 @@
  *    Description: unpacking the tile pages and the lists of packed blocks, a step each frame
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -297,7 +297,6 @@ void unpack_list(const struct packed_block_entry *block_list)
 		destination = block_list->destination;
 		next_entry = block_list + 1;
 		source = source_2;
-		r12 = address_of(next_entry);
 		unpack(source, destination);
 		block_list = next_entry;
 	} while ((int32_t)block_list->end >= 0);
@@ -306,7 +305,7 @@ void unpack_list(const struct packed_block_entry *block_list)
 /* Unpacks a list of tilemap pages into video RAM at once (unpack): each 32-bit entry a page number in
    its top byte (the page at 300000 + 400 * page) and the address of its packed data below, closed by a
    negative entry; the list format of queue_tile_pages. */
-uint32_t unpack_tile_pages(const uint32_t *page_list, uint32_t list_next)
+void unpack_tile_pages(const uint32_t *page_list)
 {
 	uint32_t destination = 0, entry_word = 0, page_bits = 0, source = 0;
 	const uint32_t *next_entry = NULL;
@@ -319,11 +318,9 @@ uint32_t unpack_tile_pages(const uint32_t *page_list, uint32_t list_next)
 		destination = 0x300000u + (byte_swap32(page_bits) << 8) * 4u;
 		next_entry = page_list + 1;
 		source = entry_word ^ page_bits;
-		list_next = address_of(next_entry);
 		unpack(rom_pointer(source), destination);
 		page_list = next_entry;
 	}
-	return list_next;
 }
 
 /* Unused: queues the entries of an unpack_list list (the packed data's address, where to unpack it;

@@ -3,7 +3,7 @@
  *    Description: the screen's car each frame: its place, the view, the rivals' warning, the crash physics
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -110,7 +110,7 @@ void player_car_update(void)
 			player_car_set_horizon();
 			player_car_extend_course();
 			host_of(screen)->shown_view = &screen->views[0];
-			player_car_project_road(&r12, &r14);
+			road_projection = player_car_project_road();
 			player_car_load_crash_physics();
 			if (screen->is_host == 0u)
 			{
@@ -291,7 +291,7 @@ void player_car_update(void)
 					player_car_set_horizon();
 					player_car_publish();
 					player_car_extend_course();
-					player_car_project_road(&r12, &r14);
+					road_projection = player_car_project_road();
 					player_car_engine_sound();
 					animation_advance();
 					return;
@@ -313,7 +313,7 @@ void player_car_update(void)
 					player_car_set_horizon();
 					player_car_publish();
 					player_car_extend_course();
-					player_car_project_road(&r12, &r14);
+					road_projection = player_car_project_road();
 					player_car_engine_sound();
 					animation_advance();
 					return;
@@ -327,7 +327,7 @@ void player_car_update(void)
 				player_car_set_horizon();
 				player_car_publish();
 				player_car_extend_course();
-				player_car_project_road(&r12, &r14);
+				road_projection = player_car_project_road();
 				player_car_engine_sound();
 				animation_advance();
 				return;
@@ -342,7 +342,7 @@ void player_car_update(void)
 				player_car_set_horizon();
 				player_car_publish();
 				player_car_extend_course();
-				player_car_project_road(&r12, &r14);
+				road_projection = player_car_project_road();
 				player_car_engine_sound();
 				animation_advance();
 				return;
@@ -491,7 +491,7 @@ void player_car_move(void)
 	player_car_set_horizon();
 	player_car_publish();
 	player_car_extend_course();
-	player_car_project_road(&r12, &r14);
+	road_projection = player_car_project_road();
 	player_car_engine_sound();
 	player_car_animate();
 }
@@ -655,7 +655,7 @@ void player_car_check_place(void)
    position, animation, palette, frame, wheel effects, speed, sideways speed, flags, segments, place
    across the road and bounce into its race record (race published set), from which race_car draws it on
    both screens. Not in ISDN mode (isdn_mode), which reads them back instead. */
-struct view *player_car_publish(void)
+void player_car_publish(void)
 {
 	uint32_t view_ring_slot = 0, view_slot = 0;
 	struct race *race = NULL, *race_copy = NULL;
@@ -718,7 +718,6 @@ struct view *player_car_publish(void)
 		race->state.bounce_height = (uint16_t)current_object->player_car.bounce_height;
 		race->state.published = 0xFFu;
 	}
-	return view;
 }
 
 /* Clears what the screen's car hands on to the race record (player_car_publish's), for the ranking
@@ -729,7 +728,7 @@ struct view *player_car_publish(void)
    window_offset, segment_remaining, the horizon (screen horizon_line), and the halfword at C8 of
    current_object (player_car_publish's bounce_height) with race bounce_height; from the ranking
    current_object is what run_objects left in it, not the car. */
-struct view *clear_published_car(void)
+void clear_published_car(void)
 {
 	uint32_t view_ring_slot = 0;
 	struct race *race = NULL;
@@ -778,7 +777,6 @@ struct view *clear_published_car(void)
 	view->horizon_line = 0u;
 	current_object->player_car.bounce_height &= 0xFFFF0000u;
 	race->state.bounce_height = 0;
-	return view;
 }
 
 /* Works out the horizon's line on the screen (screen horizon_line) from the view's tilt: the nod (car

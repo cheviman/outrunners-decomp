@@ -3,7 +3,7 @@
  *    Description: the test mode: its menu and pages (memory, volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    12-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -41,12 +41,12 @@ void test_mode_start(void)
 	game->screen_2.demo_flags &= ~0x100u;
 	game->screen_1.flags &= ~1u;
 	game->screen_2.flags &= ~1u;
-	device_write32(MIXER_1_OFFSET_0_RED, 0u);
-	device_write32(MIXER_1_OFFSET_0_BLUE, 0u);
-	device_write32(MIXER_1_OFFSET_1_GREEN, 0u);
-	device_write32(MIXER_2_OFFSET_0_RED, 0u);
-	device_write32(MIXER_2_OFFSET_0_BLUE, 0u);
-	device_write32(MIXER_2_OFFSET_1_GREEN, 0u);
+	video_mixer_pair(MIXER_1_OFFSET_0_RED, 0u);
+	video_mixer_pair(MIXER_1_OFFSET_0_BLUE, 0u);
+	video_mixer_pair(MIXER_1_OFFSET_1_GREEN, 0u);
+	video_mixer_pair(MIXER_2_OFFSET_0_RED, 0u);
+	video_mixer_pair(MIXER_2_OFFSET_0_BLUE, 0u);
+	video_mixer_pair(MIXER_2_OFFSET_1_GREEN, 0u);
 	device_write8(IO_1_CNT, 6u);
 	device_write8(IO_2_CNT, 0x86u);
 	test_mode_set_up_colours();
@@ -57,10 +57,10 @@ void test_mode_start(void)
 	sound = 0x1Fu;
 	test_mode_queue_sound(sound);
 	test_mode_queue_sound_screen_2(sound);
-	shared->screen_sound_pages[0].engine_revs = 0u;
-	shared->screen_sound_pages[0].engine_requests |= 0x20u;
-	shared->screen_sound_pages[1].engine_revs = 0u;
-	shared->screen_sound_pages[1].engine_requests |= 0x20u;
+	sound_screens[0].engine_revs = 0u;
+	sound_screens[0].engine_requests |= 0x20u;
+	sound_screens[1].engine_revs = 0u;
+	sound_screens[1].engine_requests |= 0x20u;
 	world->wheel_motor[0] = 0u;
 	world->wheel_motor[1] = 0u;
 	game->checkpoint_lamps[0].state = 0u;
@@ -259,256 +259,6 @@ void test_mode_menu_toggle_continue(void)
 	world->test_mode_routine = FUNCTION_test_mode_menu;
 }
 
-/* The MEMORY TEST, all at once with the interrupts off and the sound program held in its wait loop
-   (sound RAM 1FFF = 1): each chip's result shows TEST while it is tested, then GOOD or BAD
-   (memory_test_results, test_mode_memory_test_draw). The program ROM's two halves by
-   test_mode_memory_test_checksum against the sums at 03FFF8-03FFFF (IC37, IC40: 000000-03FFF7; IC36,
-   IC39: 100000-1FEFFF); the video RAM (IC60, IC58, IC57, IC54) and the sprite RAM (IC61, IC67, IC68,
-   IC70) by 4-bit lanes (test_mode_memory_test_nibbles); the palette RAMs' four 16 KB blocks by byte
-   (IC1, IC3, IC2, IC4, IC120, IC121, IC122, IC123; test_mode_memory_test_halfwords); the work RAM
-   (IC115-IC118, test_mode_memory_test_words) and the sound RAM (IC21, test_mode_memory_test_bytes) each
-   saved in the sprite RAM and put back. The tilemaps, sprite lists and palettes it overwrites are set up
-   again (init_video, init_sprite_lists, test_mode_set_up_colours). IC70 always shows GOOD: the test of
-   its lane has no branch to BAD. Ends with the blinking PUSH TEST BUTTON TO EXIT
-   (test_mode_show_exit_prompt) and test_mode_memory_test_run. */
-void test_mode_memory_test(void)
-{
-	uint8_t blank_result = 0, chip_result = 0;
-	uint16_t cell_value = 0, failures_2 = 0;
-	uint32_t failures = 0, memory_start = 0, odd_check = 0, rom_check = 0;
-	uint8_t *chip_result_place = NULL;
-	uint8_t video_lane_0_failures = 0, video_lane_1_failures = 0, sprite_lane_0_failures = 0, sprite_lane_1_failures = 0;
-	uint16_t low_rom_check = 0, high_rom_check = 0, video_lane_2_failures = 0, sprite_lane_2_failures = 0, sprite_lane_3_failures = 0, work_byte_1_failures = 0;
-	uint32_t work_byte_2_failures = 0, work_byte_3_failures = 0;
-
-	interrupts_off();
-	cell_value = test_mode_clear_text();
-	shared->sound_program_hold = 1u;
-	chip_result_place = &game->memory_test_results[0];
-	blank_result = 0u;
-	memset(game->memory_test_results, blank_result, sizeof game->memory_test_results);
-	game->memory_test_results[0] = 1u;
-	game->memory_test_results[1] = 1u;
-	test_mode_memory_test_draw(cell_value);
-	memory_start = 0u;
-	rom_check = LOW_ROM_TESTED_BYTES;
-	test_mode_memory_test_checksum(memory_start, &rom_check, &odd_check);
-	low_rom_check = rom_check;
-	rom_check = (rom_check & ~0xFFu) | 2u;
-	if (ic37_checksum != low_rom_check)
-		rom_check = (rom_check & ~0xFFu) | 3u;
-	chip_result_place[0] = rom_check;
-	rom_check = (rom_check & ~0xFFu) | 2u;
-	chip_result_place++;
-	if (ic40_checksum != odd_check)
-		rom_check = (rom_check & ~0xFFu) | 3u;
-	chip_result_place[0] = rom_check;
-	chip_result_place++;
-	chip_result_place[0] = 1u;
-	chip_result_place[1] = 1u;
-	test_mode_memory_test_draw(rom_check);
-	memory_start = 0x100000u;
-	rom_check = HIGH_ROM_TESTED_BYTES;
-	test_mode_memory_test_checksum(memory_start, &rom_check, &odd_check);
-	high_rom_check = rom_check;
-	rom_check = (rom_check & ~0xFFu) | 2u;
-	if (ic36_checksum != high_rom_check)
-		rom_check = (rom_check & ~0xFFu) | 3u;
-	chip_result_place[0] = rom_check;
-	rom_check = (rom_check & ~0xFFu) | 2u;
-	chip_result_place++;
-	if (ic39_checksum != odd_check)
-		rom_check = (rom_check & ~0xFFu) | 3u;
-	chip_result_place[0] = rom_check;
-	chip_result_place++;
-	chip_result_place[0] = 1u;
-	chip_result_place[1] = 1u;
-	chip_result_place[2] = 1u;
-	chip_result_place[3] = 1u;
-	test_mode_memory_test_draw(rom_check);
-	memory_start = 0x300000u;
-	failures = 0x20000u;
-	failures = test_mode_memory_test_nibbles(failures, memory_start);
-	video_lane_0_failures = failures & 0xFu;
-	chip_result = 2u;
-	if (video_lane_0_failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	video_lane_1_failures = failures & 0xF0u;
-	chip_result = 2u;
-	chip_result_place++;
-	if (video_lane_1_failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	video_lane_2_failures = failures & 0xF00u;
-	chip_result = 2u;
-	chip_result_place++;
-	if (video_lane_2_failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	chip_result = 2u;
-	chip_result_place++;
-	if ((failures & ~0xFFFu) != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	chip_result_place++;
-	cell_value = init_video();
-	chip_result_place[0] = 1u;
-	chip_result_place[1] = 1u;
-	chip_result_place[2] = 1u;
-	chip_result_place[3] = 1u;
-	test_mode_memory_test_draw(cell_value);
-	memory_start = 0x400000u;
-	failures = 0x20000u;
-	failures = test_mode_memory_test_nibbles(failures, memory_start);
-	sprite_lane_0_failures = failures & 0xFu;
-	chip_result = 2u;
-	if (sprite_lane_0_failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	sprite_lane_1_failures = failures & 0xF0u;
-	chip_result = 2u;
-	chip_result_place++;
-	if (sprite_lane_1_failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	sprite_lane_2_failures = failures & 0xF00u;
-	chip_result = 2u;
-	chip_result_place++;
-	if (sprite_lane_2_failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	sprite_lane_3_failures = failures & ~0xFFFu;
-	failures_2 = sprite_lane_3_failures;
-	chip_result = 2u;
-	chip_result_place++;
-	chip_result_place[0] = chip_result;
-	chip_result_place++;
-	init_sprite_lists();
-	chip_result_place[0] = 1u;
-	chip_result_place[1] = 1u;
-	test_mode_memory_test_draw(failures_2);
-	memory_start = DEVICE_PLACE(PALETTE_1, 0u);
-	failures = 0x4000u;
-	failures = test_mode_memory_test_halfwords(failures, memory_start);
-	chip_result = 2u;
-	if ((uint8_t)failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	chip_result = 2u;
-	chip_result_place++;
-	if ((failures & ~0xFFu) != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	chip_result_place++;
-	cell_value = test_mode_set_up_colours();
-	chip_result_place[0] = 1u;
-	chip_result_place[1] = 1u;
-	test_mode_memory_test_draw(cell_value);
-	memory_start = DEVICE_PLACE(PALETTE_1, 0x4000u);
-	failures = 0x4000u;
-	failures = test_mode_memory_test_halfwords(failures, memory_start);
-	chip_result = 2u;
-	if ((uint8_t)failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	chip_result = 2u;
-	chip_result_place++;
-	if ((failures & ~0xFFu) != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	chip_result_place++;
-	cell_value = test_mode_set_up_colours();
-	chip_result_place[0] = 1u;
-	chip_result_place[1] = 1u;
-	test_mode_memory_test_draw(cell_value);
-	memory_start = DEVICE_PLACE(PALETTE_2, 0u);
-	failures = 0x4000u;
-	failures = test_mode_memory_test_halfwords(failures, memory_start);
-	chip_result = 2u;
-	if ((uint8_t)failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	chip_result = 2u;
-	chip_result_place++;
-	if ((failures & ~0xFFu) != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	chip_result_place++;
-	cell_value = test_mode_set_up_colours();
-	chip_result_place[0] = 1u;
-	chip_result_place[1] = 1u;
-	test_mode_memory_test_draw(cell_value);
-	memory_start = DEVICE_PLACE(PALETTE_2, 0x4000u);
-	failures = 0x4000u;
-	failures = test_mode_memory_test_halfwords(failures, memory_start);
-	chip_result = 2u;
-	if ((uint8_t)failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	chip_result = 2u;
-	chip_result_place++;
-	if ((failures & ~0xFFu) != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	chip_result_place++;
-	cell_value = test_mode_set_up_colours();
-	chip_result_place[0] = 1u;
-	chip_result_place[1] = 1u;
-	chip_result_place[2] = 1u;
-	chip_result_place[3] = 1u;
-	test_mode_memory_test_draw(cell_value);
-	move_halfwords(address_of(&sprites->words[SPRITE_WORD(0, 0)]), WORK_RAM, 0x10000u);
-	memory_start = 0x200000u;
-	failures = 0x20000u;
-	failures = test_mode_memory_test_words(failures, memory_start);
-	move_halfwords(WORK_RAM, address_of(&sprites->words[SPRITE_WORD(0, 0)]), 0x10000u);
-	chip_result = 2u;
-	if ((uint8_t)failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	work_byte_1_failures = failures & 0xFF00u;
-	chip_result = 2u;
-	chip_result_place++;
-	if (work_byte_1_failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	work_byte_2_failures = failures & 0xFF0000u;
-	chip_result = 2u;
-	chip_result_place++;
-	if (work_byte_2_failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	work_byte_3_failures = failures & ~0xFFFFFFu;
-	failures_2 = (uint16_t)work_byte_3_failures;
-	chip_result = 2u;
-	chip_result_place++;
-	if (work_byte_3_failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	chip_result_place++;
-	init_sprite_lists();
-	chip_result_place[0] = 1u;
-	test_mode_memory_test_draw(failures_2);
-	move_halfwords(address_of(&sprites->words[SPRITE_WORD(0, 0)]), SOUND_RAM, 0x1000u);
-	memory_start = 0x700000u;
-	failures = 0x1FFFu;
-	failures = test_mode_memory_test_bytes(failures, memory_start);
-	move_halfwords(SOUND_RAM, address_of(&sprites->words[SPRITE_WORD(0, 0)]), 0x1000u);
-	chip_result = 2u;
-	if ((uint8_t)failures != 0u)
-		chip_result = 3u;
-	chip_result_place[0] = chip_result;
-	init_sprite_lists();
-	failures = test_mode_memory_test_draw(failures);
-	shared->sound_program_hold = 0u;
-	interrupts_on();
-	test_mode_show_exit_prompt();
-	world->test_mode_routine = FUNCTION_test_mode_memory_test_run;
-	current.chip_result = chip_result_place + 1;
-	test_mode_memory_test_run((uint16_t)failures);
-}
-
 /* The memory test's results, each frame: TEST goes back to the menu; PUSH TEST BUTTON TO EXIT blinks
    (test_mode_blink_prompt). */
 void test_mode_memory_test_run(uint16_t character)
@@ -521,7 +271,7 @@ void test_mode_memory_test_run(uint16_t character)
 /* Draws the memory test's page (MEMORY TEST, 837-8890 <ROM> and its four chips, 837-8676 <RAM> and its
    21, NOW TESTING) and each chip's result from memory_test_results beside its name: ---- (not yet),
    TEST, GOOD or BAD. */
-uint16_t test_mode_memory_test_draw(uint32_t cell_value)
+uint16_t test_mode_memory_test_draw(uint16_t cell_value)
 {
 	uint16_t cell_contents = 0;
 	uint32_t results_left = 0;
@@ -534,7 +284,7 @@ uint16_t test_mode_memory_test_draw(uint32_t cell_value)
 	uint8_t colour = 0, character = 0, character_1 = 0, character_2 = 0;
 
 	text = memory_test_page_text;
-	test_mode_draw_texts((uint16_t)cell_value, text);
+	test_mode_draw_texts(cell_value, text);
 	result_place = &game->memory_test_results[0];
 	result_cells = memory_test_result_cells;
 	text_place = &video->text_layer[TEXT_CELL(0, 0)];
@@ -565,499 +315,6 @@ uint16_t test_mode_memory_test_draw(uint32_t cell_value)
 		result_place++;
 	} while (results_left != 0u);
 	return cell_contents;
-}
-
-/* Sums a stretch of the program ROM as two 16-bit checks, one of the even halfwords (the chip of the low
-   half of each 32-bit word: IC37 or IC36) and one of the odd (IC40 or IC39): each halfword is xored in,
-   the sum shifted right by one and xored with 8810 when a 1 falls out (a CRC); both start at 1. */
-void BOARD_ORIGINAL(test_mode_memory_test_checksum)(uint32_t memory_start, uint32_t *p_byte_count, uint32_t *p_odd_check)
-{
-	uint32_t byte_count = *p_byte_count;
-	uint32_t carry = 0;
-	uint8_t shift = 0;
-	uint16_t even_sum = 0, odd_sum = 0, polynomial = 0;
-	uint32_t pairs_left = 0;
-
-	pairs_left = byte_count >> 2;
-	even_sum = 1u;
-	odd_sum = 1u;
-	shift = 0xFFu;
-	polynomial = 0x8810u;
-	do
-	{
-		even_sum ^= PROGRAM_HALFWORDS(memory_start)[0];
-		carry = v60_shl_cy(even_sum, shift, 16);
-		even_sum = shift_by(even_sum, shift, 16);
-		memory_start += 2u;
-		if (carry)
-			even_sum ^= polynomial;
-		odd_sum ^= PROGRAM_HALFWORDS(memory_start)[0];
-		carry = v60_shl_cy(odd_sum, shift, 16);
-		odd_sum = shift_by(odd_sum, shift, 16);
-		memory_start += 2u;
-		if (carry)
-			odd_sum ^= polynomial;
-		pairs_left--;
-	} while (pairs_left != 0u);
-	*p_byte_count = (*p_byte_count & 0xFFFF0000u) | even_sum;
-	*p_odd_check = (*p_odd_check & 0xFFFF0000u) | odd_sum;
-}
-
-/* Tests RAM 32 bits at a time (the work RAM, in place: it takes its return address off the stack into a
-   register and jumps back through it, so that it needs no stack in the RAM it overwrites): 8 passes,
-   each writing a walking pattern (01010101 the first pass, one bit further each pass, turned by a few
-   bits from word to word by the word's address) and reading it back; returns the bits found wrong (each
-   mismatch's expected ^ read, xored together), a byte per chip; NOW TESTING blinks once a pass
-   (test_mode_memory_test_blink). */
-uint32_t test_mode_memory_test_words(uint32_t byte_count, uint32_t memory_start)
-{
-	world_ram_begin();
-	uint32_t carry = 0;
-	uint8_t rotation = 0;
-	uint32_t address_bits = 0, expected = 0, failures = 0, pattern = 0, word_count = 0, words_left = 0;
-	uint32_t *checked_address = NULL, *tested_address = NULL;
-	uint32_t low_17_bits = 0, low_14_bits = 0, low_11_bits = 0, low_8_bits = 0, found = 0, read_low_17_bits = 0, read_low_14_bits = 0, read_low_11_bits = 0, read_low_8_bits = 0;
-
-	word_count = byte_count >> 2;
-	pattern = 0x1010101u;
-	failures = 0u;
-	do
-	{
-		tested_address = pointer_to(memory_start);
-		expected = pattern;
-		words_left = word_count;
-		do
-		{
-			tested_address[0] = expected;
-			tested_address++;
-			rotation = 6u;
-			low_17_bits = address_of(tested_address) << 15;
-			address_bits = low_17_bits;
-			if (low_17_bits != 0u)
-			{
-				rotation--;
-				low_14_bits = address_bits << 3;
-				address_bits = low_14_bits;
-				if (low_14_bits != 0u)
-				{
-					rotation--;
-					low_11_bits = address_bits << 3;
-					address_bits = low_11_bits;
-					if (low_11_bits != 0u)
-					{
-						rotation--;
-						low_8_bits = address_bits << 3;
-						address_bits = low_8_bits;
-						if (low_8_bits != 0u)
-						{
-							rotation--;
-							if (address_bits << 3 != 0u)
-								rotation--;
-						}
-					}
-				}
-			}
-			expected = rotate_by(expected, rotation, 32);
-			words_left--;
-		} while (words_left != 0u);
-		checked_address = pointer_to(memory_start);
-		expected = pattern;
-		words_left = word_count;
-		do
-		{
-			found = checked_address[0];
-			checked_address++;
-			if (found != expected)
-				failures = failures ^ expected ^ checked_address[-1];
-			rotation = 6u;
-			read_low_17_bits = address_of(checked_address) << 15;
-			address_bits = read_low_17_bits;
-			if (read_low_17_bits != 0u)
-			{
-				rotation--;
-				read_low_14_bits = address_bits << 3;
-				address_bits = read_low_14_bits;
-				if (read_low_14_bits != 0u)
-				{
-					rotation--;
-					read_low_11_bits = address_bits << 3;
-					address_bits = read_low_11_bits;
-					if (read_low_11_bits != 0u)
-					{
-						rotation--;
-						read_low_8_bits = address_bits << 3;
-						address_bits = read_low_8_bits;
-						if (read_low_8_bits != 0u)
-						{
-							rotation--;
-							if (address_bits << 3 != 0u)
-								rotation--;
-						}
-					}
-				}
-			}
-			expected = rotate_by(expected, rotation, 32);
-			words_left--;
-		} while (words_left != 0u);
-		test_mode_memory_test_blink();
-		carry = v60_rot_cy(pattern, 1u, 32);
-		pattern = (pattern << 1) | (pattern >> 31);
-	} while (carry == 0u);
-	world_ram_end();
-	return failures;
-}
-
-/* test_mode_memory_test_words 16 bits at a time (the palette RAMs: a chip for each byte), with the
-   pattern 0101; returns the bits found wrong. */
-uint16_t test_mode_memory_test_halfwords(uint32_t size, uint32_t memory_start)
-{
-	uint32_t carry = 0;
-	uint8_t rotation = 0;
-	uint16_t address_bits = 0, expected = 0, failures = 0, pattern = 0;
-	uint32_t checked_address = 0, halfword_count = 0, halfwords_left = 0, tested_address = 0;
-	uint16_t low_13_bits = 0, low_10_bits = 0, low_7_bits = 0, found = 0, read_low_13_bits = 0, read_low_10_bits = 0, read_low_7_bits = 0;
-
-	halfword_count = size >> 1;
-	pattern = 0x101u;
-	failures = 0u;
-	do
-	{
-		tested_address = memory_start;
-		expected = (uint16_t)pattern;
-		halfwords_left = halfword_count;
-		do
-		{
-			device_write16_at(tested_address, expected);
-			tested_address += 2u;
-			address_bits = (uint16_t)tested_address;
-			rotation = 6u;
-			if ((uint16_t)address_bits != 0u)
-			{
-				rotation--;
-				low_13_bits = (uint32_t)address_bits << 3;
-				address_bits = low_13_bits;
-				if (low_13_bits != 0u)
-				{
-					rotation--;
-					low_10_bits = (uint32_t)address_bits << 3;
-					address_bits = low_10_bits;
-					if (low_10_bits != 0u)
-					{
-						rotation--;
-						low_7_bits = (uint32_t)address_bits << 3;
-						address_bits = low_7_bits;
-						if (low_7_bits != 0u)
-						{
-							rotation--;
-							if ((uint16_t)((uint32_t)address_bits << 3) != 0u)
-								rotation--;
-						}
-					}
-				}
-			}
-			expected = rotate_by(expected, rotation, 16);
-			halfwords_left--;
-		} while (halfwords_left != 0u);
-		checked_address = memory_start;
-		expected = (uint16_t)pattern;
-		halfwords_left = halfword_count;
-		do
-		{
-			found = device_read16_at(checked_address);
-			checked_address += 2u;
-			if (found != expected)
-				failures = failures ^ expected ^ device_read16_at(checked_address - 2u);
-			address_bits = (uint16_t)checked_address;
-			rotation = 6u;
-			if ((uint16_t)address_bits != 0u)
-			{
-				rotation--;
-				read_low_13_bits = (uint32_t)address_bits << 3;
-				address_bits = read_low_13_bits;
-				if (read_low_13_bits != 0u)
-				{
-					rotation--;
-					read_low_10_bits = (uint32_t)address_bits << 3;
-					address_bits = read_low_10_bits;
-					if (read_low_10_bits != 0u)
-					{
-						rotation--;
-						read_low_7_bits = (uint32_t)address_bits << 3;
-						address_bits = read_low_7_bits;
-						if (read_low_7_bits != 0u)
-						{
-							rotation--;
-							if ((uint16_t)((uint32_t)address_bits << 3) != 0u)
-								rotation--;
-						}
-					}
-				}
-			}
-			expected = rotate_by(expected, rotation, 16);
-			halfwords_left--;
-		} while (halfwords_left != 0u);
-		test_mode_memory_test_blink();
-		carry = v60_rot_cy(pattern, 1u, 16);
-		pattern = (uint16_t)(((uint32_t)pattern << 1) | (pattern >> 15));
-	} while (carry == 0u);
-	return failures;
-}
-
-/* test_mode_memory_test_words a byte at a time (the sound RAM, all but its last byte, which holds the
-   sound program), with the pattern 01; returns the bits found wrong. */
-uint16_t test_mode_memory_test_bytes(uint32_t size_then_wrong_bits, uint32_t ram_start)
-{
-	uint32_t carry = 0;
-	uint8_t pass_pattern = 0, pattern = 0, turn = 0;
-	uint16_t address_bits = 0;
-	uint32_t byte_count = 0, bytes_left = 0, tested_address = 0;
-	uint8_t read_byte = 0;
-	uint16_t address_low_15 = 0, address_low_12 = 0, address_low_9 = 0, address_low = 0, checked_address_low_15 = 0, checked_address_low_12 = 0, checked_address_low_9 = 0, checked_address_low = 0;
-
-	byte_count = size_then_wrong_bits;
-	pass_pattern = 1u;
-	size_then_wrong_bits &= ~0xFFu;
-	do
-	{
-		tested_address = ram_start;
-		pattern = (uint8_t)pass_pattern;
-		bytes_left = byte_count;
-		do
-		{
-			TESTED_SOUND_RAM_BYTES(tested_address)[0] = pattern;
-			tested_address++;
-			turn = 6u;
-			address_low_15 = tested_address * 2u;
-			address_bits = address_low_15;
-			if (address_low_15 != 0u)
-			{
-				turn--;
-				address_low_12 = (uint32_t)address_bits << 3;
-				address_bits = address_low_12;
-				if (address_low_12 != 0u)
-				{
-					turn--;
-					address_low_9 = (uint32_t)address_bits << 3;
-					address_bits = address_low_9;
-					if (address_low_9 != 0u)
-					{
-						turn--;
-						address_low = (uint32_t)address_bits << 3;
-						address_bits = address_low;
-						if (address_low != 0u)
-						{
-							turn--;
-							if ((uint16_t)((uint32_t)address_bits << 3) != 0u)
-								turn--;
-						}
-					}
-				}
-			}
-			pattern = rotate_by(pattern, turn, 8);
-			bytes_left--;
-		} while (bytes_left != 0u);
-		tested_address = ram_start;
-		pattern = (uint8_t)pass_pattern;
-		bytes_left = byte_count;
-		do
-		{
-			read_byte = TESTED_SOUND_RAM_BYTES(tested_address)[0];
-			tested_address++;
-			if (read_byte != pattern)
-			{
-				size_then_wrong_bits = size_then_wrong_bits ^ pattern;
-				size_then_wrong_bits = size_then_wrong_bits ^ TESTED_SOUND_RAM_BYTES(tested_address - 0x1u)[0];
-			}
-			turn = 6u;
-			checked_address_low_15 = tested_address * 2u;
-			address_bits = checked_address_low_15;
-			if (checked_address_low_15 != 0u)
-			{
-				turn--;
-				checked_address_low_12 = (uint32_t)address_bits << 3;
-				address_bits = checked_address_low_12;
-				if (checked_address_low_12 != 0u)
-				{
-					turn--;
-					checked_address_low_9 = (uint32_t)address_bits << 3;
-					address_bits = checked_address_low_9;
-					if (checked_address_low_9 != 0u)
-					{
-						turn--;
-						checked_address_low = (uint32_t)address_bits << 3;
-						address_bits = checked_address_low;
-						if (checked_address_low != 0u)
-						{
-							turn--;
-							if ((uint16_t)((uint32_t)address_bits << 3) != 0u)
-								turn--;
-						}
-					}
-				}
-			}
-			pattern = rotate_by(pattern, turn, 8);
-			bytes_left--;
-		} while (bytes_left != 0u);
-		test_mode_memory_test_blink();
-		carry = v60_rot_cy(pass_pattern, 1u, 8);
-		pass_pattern = (uint8_t)(((uint32_t)pass_pattern << 1) | (pass_pattern >> 7));
-	} while (carry == 0u);
-	return size_then_wrong_bits;
-}
-
-/* test_mode_memory_test_words for RAM of 4-bit chips, 16 bits at a time (the video RAM and the sprite
-   RAM): 4 passes with the pattern 1111 (a bit per chip); returns the bits found wrong, a nibble per
-   chip. */
-uint16_t test_mode_memory_test_nibbles(uint32_t size, uint32_t ram_start)
-{
-	uint32_t carry = 0;
-	uint8_t turn = 0;
-	uint16_t pass_pattern = 0, pattern = 0, wrong_bits = 0;
-	uint32_t address_bits = 0, checked_address = 0, halfword_count = 0, halfwords_left = 0, tested_address = 0;
-	uint16_t read_halfword = 0;
-	uint32_t address_low_17 = 0, address_low_15 = 0, address_low_13 = 0, address_low_11 = 0, address_low_9 = 0, address_low_7 = 0, address_low = 0, checked_address_low_17 = 0, checked_address_low_15 = 0, checked_address_low_13 = 0, checked_address_low_11 = 0, checked_address_low_9 = 0, checked_address_low_7 = 0, checked_address_low = 0;
-
-	halfword_count = size >> 1;
-	pass_pattern = 0x1111u;
-	wrong_bits = 0u;
-	do
-	{
-		tested_address = ram_start;
-		pattern = (uint16_t)pass_pattern;
-		halfwords_left = halfword_count;
-		do
-		{
-			TESTED_BOARD_RAM_HALFWORDS(tested_address)[0] = pattern;
-			tested_address += 2u;
-			turn = 9u;
-			address_low_17 = tested_address << 15;
-			address_bits = address_low_17;
-			if (address_low_17 != 0u)
-			{
-				turn--;
-				address_low_15 = address_bits * 2u * 2u;
-				address_bits = address_low_15;
-				if (address_low_15 != 0u)
-				{
-					turn--;
-					address_low_13 = address_bits * 2u * 2u;
-					address_bits = address_low_13;
-					if (address_low_13 != 0u)
-					{
-						turn--;
-						address_low_11 = address_bits * 2u * 2u;
-						address_bits = address_low_11;
-						if (address_low_11 != 0u)
-						{
-							turn--;
-							address_low_9 = address_bits * 2u * 2u;
-							address_bits = address_low_9;
-							if (address_low_9 != 0u)
-							{
-								turn--;
-								address_low_7 = address_bits * 2u * 2u;
-								address_bits = address_low_7;
-								if (address_low_7 != 0u)
-								{
-									turn--;
-									address_low = address_bits * 2u * 2u;
-									address_bits = address_low;
-									if (address_low != 0u)
-									{
-										turn--;
-										if (address_bits * 2u * 2u != 0u)
-											turn--;
-									}
-								}
-							}
-						}
-					}
-				}
-			}
-			pattern = rotate_by(pattern, turn, 16);
-			halfwords_left--;
-		} while (halfwords_left != 0u);
-		checked_address = ram_start;
-		pattern = (uint16_t)pass_pattern;
-		halfwords_left = halfword_count;
-		do
-		{
-			read_halfword = TESTED_BOARD_RAM_HALFWORDS(checked_address)[0];
-			checked_address += 2u;
-			if (read_halfword != pattern)
-				wrong_bits = wrong_bits ^ pattern ^ TESTED_BOARD_RAM_HALFWORDS(checked_address - 0x2u)[0];
-			turn = 9u;
-			checked_address_low_17 = checked_address << 15;
-			address_bits = checked_address_low_17;
-			if (checked_address_low_17 != 0u)
-			{
-				turn--;
-				checked_address_low_15 = address_bits * 2u * 2u;
-				address_bits = checked_address_low_15;
-				if (checked_address_low_15 != 0u)
-				{
-					turn--;
-					checked_address_low_13 = address_bits * 2u * 2u;
-					address_bits = checked_address_low_13;
-					if (checked_address_low_13 != 0u)
-					{
-						turn--;
-						checked_address_low_11 = address_bits * 2u * 2u;
-						address_bits = checked_address_low_11;
-						if (checked_address_low_11 != 0u)
-						{
-							turn--;
-							checked_address_low_9 = address_bits * 2u * 2u;
-							address_bits = checked_address_low_9;
-							if (checked_address_low_9 != 0u)
-							{
-								turn--;
-								checked_address_low_7 = address_bits * 2u * 2u;
-								address_bits = checked_address_low_7;
-								if (checked_address_low_7 != 0u)
-								{
-									turn--;
-									checked_address_low = address_bits * 2u * 2u;
-									address_bits = checked_address_low;
-									if (checked_address_low != 0u)
-									{
-										turn--;
-										if (address_bits * 2u * 2u != 0u)
-											turn--;
-									}
-								}
-							}
-						}
-					}
-				}
-			}
-			pattern = rotate_by(pattern, turn, 16);
-			halfwords_left--;
-		} while (halfwords_left != 0u);
-		test_mode_memory_test_blink();
-		carry = v60_rot_cy(pass_pattern, 1u, 16);
-		pass_pattern = (uint16_t)(((uint32_t)pass_pattern << 1) | (pass_pattern >> 15));
-	} while (carry == 0u);
-	return wrong_bits;
-}
-
-/* Shows or hides NOW TESTING (each of its cells xored with its character in palette 66): the RAM tests
-   call it after each pass. */
-void test_mode_memory_test_blink(void)
-{
-	uint32_t character = 0;
-	const uint8_t *now_testing = NULL;
-	uint16_t *next_cell = NULL;
-
-	next_cell = &video->text_layer[TEXT_CELL(14, 25)];
-	now_testing = memory_test_now_testing_text;
-	do
-	{
-		character = 0x6600u | now_testing[0];
-		next_cell[0] ^= character;
-		now_testing++;
-		next_cell++;
-	} while (now_testing[0] != 0u);
 }
 
 /* Starts the VOLUME ADJUSTMENT, the calibration of the wheels' and pedals' potentiometers: draws ADJUST
@@ -1132,7 +389,7 @@ void test_mode_volume_adjustment_select(uint16_t character)
 		test_mode_draw_texts(drawn_character, text);
 		test_mode_show_exit_prompt();
 		range = &game->eeprom.settings.volume_ranges[0];
-		analog_input = &game->test_mode_analog_inputs;
+		analog_input = &game->test_mode_analog_inputs[0];
 		controls_left = 6u;
 		do
 		{
@@ -1171,7 +428,7 @@ void test_mode_volume_adjustment_adjust(void)
 	uint8_t *analog_input = NULL;
 	struct volume_range *range = NULL;
 
-	analog_input = &game->test_mode_analog_inputs;
+	analog_input = &game->test_mode_analog_inputs[0];
 	range = &game->eeprom.settings.volume_ranges[0];
 	controls_left = 6u;
 	do
@@ -1261,7 +518,7 @@ uint16_t test_mode_volume_adjustment_draw(uint16_t character)
 		controls_left--;
 	} while (controls_left != 0u);
 	bar_cells = volume_adjustment_bar_cells;
-	analog_input = &game->test_mode_analog_inputs;
+	analog_input = &game->test_mode_analog_inputs[0];
 	controls_left = 6u;
 	do
 	{
@@ -1294,32 +551,32 @@ void test_mode_input_test(void)
 /* The input test, each frame: the inputs (test_mode_input_test_draw); TEST goes on to
    test_mode_input_test_release, so that the press shows as TEST On before the page ends; PUSH TEST
    BUTTON TO EXIT blinks (test_mode_blink_prompt). */
-void test_mode_input_test_run(uint32_t character)
+void test_mode_input_test_run(uint16_t character)
 {
-	test_mode_input_test_draw(&character, &r14);
+	character = test_mode_input_test_draw(character);
 	if ((world->test_mode_buttons_pressed & 2u) == 0u)
 	{
-		test_mode_blink_prompt((uint16_t)character);
+		test_mode_blink_prompt(character);
 		return;
 	}
 	world->test_mode_routine = FUNCTION_test_mode_input_test_release;
-	test_mode_blink_prompt((uint16_t)character);
+	test_mode_blink_prompt(character);
 }
 
 /* The input test once TEST is pressed: the inputs each frame until TEST is let go, then back to the
    menu. */
 void test_mode_input_test_release(void)
 {
-	uint32_t test_switches = 0;
+	uint16_t test_switches = 0;
 
-	test_mode_input_test_draw(&test_switches, &r14);
+	test_switches = test_mode_input_test_draw(0u);
 	if ((world->test_mode_buttons_released & 2u) == 0u)
 	{
-		test_mode_blink_prompt((uint16_t)test_switches);
+		test_mode_blink_prompt(test_switches);
 		return;
 	}
 	world->test_mode_routine = FUNCTION_test_mode_menu;
-	test_mode_blink_prompt((uint16_t)test_switches);
+	test_mode_blink_prompt(test_switches);
 }
 
 /* Draws the inputs of both monitors (cabinets): the wheel, accelerator and brake as the game sees them
@@ -1327,26 +584,25 @@ void test_mode_input_test_release(void)
    mark on a bar of 16 cells and a hexadecimal number; SHIFT UP, SHIFT DOWN, START, DJ/MUSIC, <<, >>,
    COIN and SERVICE On or Off, read from each I/O chip's ports (active low); TEST On when either
    monitor's is pressed. */
-void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_bar_cells)
+uint16_t test_mode_input_test_draw(uint16_t character)
 {
-	uint16_t character = (uint16_t)*p_character;
 	uint32_t carry = 0;
 	uint8_t colour = 0, test_switches_b = 0;
 	uint16_t range_high = 0, range_low = 0, test_switches = 0;
 	uint32_t bit = 0, controls_left = 0, digit_count = 0, port_a = 0, port_b = 0, position = 0;
 	uint8_t *analog_input = NULL;
-	const uint8_t *item = NULL;
-	uint16_t *const *bar_cells = NULL;
+	const struct input_test_switch *input_switch = NULL;
+	uint16_t *const *bar_cells = NULL, *const *number_cell = NULL, *const *service_test_cell = NULL;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 	struct volume_range *range = NULL;
-	uint32_t cell_0_long = 0, cell_0_long_2 = 0, cell_0_long_3 = 0, cell_0_long_4 = 0, array_link_long = 0;
+	uint32_t cell_0_long = 0, cell_0_long_2 = 0, cell_0_long_3 = 0, cell_0_long_4 = 0, service_test_cell_1_0_long = 0;
 
 	text = input_test_bars_text;
 	test_mode_draw_texts(character, text);
 	cell = &video->text_layer[TEXT_CELL(0, 0)];
-	item = input_test_items;
-	analog_input = &game->test_mode_analog_inputs;
+	number_cell = input_test_number_cells;
+	analog_input = &game->test_mode_analog_inputs[0];
 	range = &game->eeprom.settings.volume_ranges[0];
 	bar_cells = input_test_bar_cells;
 	controls_left = 6u;
@@ -1371,34 +627,32 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_bar_cells
 		cell[(uint8_t)position >> 4] = 0x6403u;
 		colour = 0x64u;
 		digit_count = 2u;
-		cell = ARRAY_LINK(video->text_layer, (item[0] | ((uint32_t)item[1] << 8u)));
+		cell = number_cell[0];
 		bar_cells++;
-		item += 2;
+		number_cell++;
 		cell = test_mode_draw_hex_number(position, colour, digit_count, cell);
 		controls_left--;
 	} while (controls_left != 0u);
+	input_switch = input_test_switches;
 	port_a = register_place(IO_1_PORT_A);
 	port_b = register_place(IO_2_PORT_A);
 	do
 	{
-		port_a = DEVICE_PLACE(IO_CHIP_1, item[0]);
-		item++;
-		bit = item[0];
+		port_a = DEVICE_PLACE(IO_CHIP_1, input_switch->port);
+		bit = input_switch->bit;
 		carry = (device_read32_at(port_a) & shl32(1u, (int)(bit))) != 0u;
-		item++;
-		cell = ARRAY_LINK(video->text_layer, (item[0] | ((uint32_t)item[1] << 8u)));
+		cell = input_switch->cell_a;
 		cell_0_long = input_test_on_off_cells[carry];
 		cell[0] = (uint16_t)cell_0_long;
 		cell[1] = (uint16_t)(cell_0_long >> 16u);
 		port_b = DEVICE_PLACE(IO_CHIP_2, (uint8_t)port_a);
 		carry = (device_read32_at(port_b) & shl32(1u, (int)(bit))) != 0u;
-		item += 2;
-		cell = ARRAY_LINK(video->text_layer, (item[0] | ((uint32_t)item[1] << 8u)));
+		cell = input_switch->cell_b;
 		cell_0_long_2 = input_test_on_off_cells[carry];
 		cell[0] = (uint16_t)cell_0_long_2;
 		cell[1] = (uint16_t)(cell_0_long_2 >> 16u);
-		item += 2;
-	} while ((int16_t)(item[0] | ((uint32_t)item[1] << 8u)) >= 0);
+		input_switch++;
+	} while ((int16_t)(input_switch->port | ((uint32_t)input_switch->bit << 8)) >= 0);
 	port_a = register_place(IO_1_PORT_E);
 	port_b = DEVICE_PLACE(IO_CHIP_2, (uint8_t)port_a);
 	test_switches = device_read8_at(port_a);
@@ -1406,24 +660,23 @@ void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_bar_cells
 	test_switches = test_switches & (device_read8_at(port_a) >> 4);
 	test_switches_b = device_read8_at(port_b) & (device_read8_at(DEVICE_PLACE(IO_CHIP_2, (uint8_t)port_a)) >> 4);
 	carry = (test_switches & 1u) != 0u;
-	item += 2;
-	cell = ARRAY_LINK(video->text_layer, (item[0] | ((uint32_t)item[1] << 8u)));
+	service_test_cell = input_test_service_test_cells;
+	cell = service_test_cell[0];
 	cell_0_long_3 = input_test_on_off_cells[carry];
 	cell[0] = (uint16_t)cell_0_long_3;
 	cell[1] = (uint16_t)(cell_0_long_3 >> 16u);
 	carry = (test_switches_b & 1u) != 0u;
-	item += 2;
-	cell = ARRAY_LINK(video->text_layer, (item[0] | ((uint32_t)item[1] << 8u)));
+	service_test_cell++;
+	cell = service_test_cell[0];
 	cell_0_long_4 = input_test_on_off_cells[carry];
 	cell[0] = (uint16_t)cell_0_long_4;
 	cell[1] = (uint16_t)(cell_0_long_4 >> 16u);
 	test_switches = test_switches & test_switches_b;
 	carry = (test_switches & 2u) != 0u;
-	array_link_long = input_test_on_off_cells[carry];
-	ARRAY_LINK(video->text_layer, (item[2] | ((uint32_t)item[3] << 8u)))[0] = (uint16_t)array_link_long;
-	ARRAY_LINK(video->text_layer, (item[2] | ((uint32_t)item[3] << 8u)))[1] = (uint16_t)(array_link_long >> 16u);
-	*p_character = test_switches;
-	*p_last_bar_cells = address_of(bar_cells);
+	service_test_cell_1_0_long = input_test_on_off_cells[carry];
+	service_test_cell[1][0] = (uint16_t)service_test_cell_1_0_long;
+	service_test_cell[1][1] = (uint16_t)(service_test_cell_1_0_long >> 16u);
+	return test_switches;
 }
 
 /* Starts the OUTPUT TEST: the ten outputs of the two monitors (cabinets) with their state
@@ -1798,8 +1051,8 @@ void test_mode_crt_test(void)
 	const struct test_mode_text_line *text = NULL;
 
 	character = test_mode_clear_text();
-	device_write16(BACKGROUND_COLOUR_1, 0u);
-	device_write16(BACKGROUND_COLOUR_2, 0u);
+	video_background(BACKGROUND_COLOUR_1, 0u);
+	video_background(BACKGROUND_COLOUR_2, 0u);
 	text = crt_test_first_page_text;
 	test_mode_draw_texts(character, text);
 	character = test_mode_crt_test_draw_bars(character);
@@ -1839,8 +1092,8 @@ void test_mode_crt_test_grid_run(uint16_t character)
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
 		character = test_mode_clear_text();
-		device_write16(BACKGROUND_COLOUR_1, 0x733u);
-		device_write16(BACKGROUND_COLOUR_2, 0x733u);
+		video_background(BACKGROUND_COLOUR_1, 0x733u);
+		video_background(BACKGROUND_COLOUR_2, 0x733u);
 		world->test_mode_routine = FUNCTION_test_mode_menu;
 	}
 	test_mode_blink_prompt(character);
@@ -2088,7 +1341,7 @@ uint16_t test_mode_game_assignments_draw(void)
 	grey = 0x60u;
 	test_mode_colour_line(grey, cell);
 	row_cell = &video->text_layer[TEXT_CELL(28, 10)];
-	difficulty_seconds = pointer_to(address_of(&current_object->y));
+	difficulty_seconds = (uint8_t *)&current.settings->settings.time_difficulty[0];
 	stages_left = 6u;
 	do
 	{
@@ -2194,14 +1447,14 @@ void test_mode_game_assignments_exit(void)
 	current.settings = &game->eeprom;
 	do
 	{
-		current_object = pointer_to(IN_PAGE(address_of(current_object), setting_places[0]));
+		current.setting = (uint8_t *)&game->eeprom + setting_places[0];
 		setting_places++;
-		if ((uint8_t)address_of(current_object) == 0u)
+		if (current.setting == (uint8_t *)&game->eeprom)
 		{
 			world->test_mode_routine = FUNCTION_test_mode_menu;
 			return;
 		}
-	} while (BACKED_UP_SETTING(address_of(current_object))->backup == BACKED_UP_SETTING(address_of(current_object))->value);
+	} while (current.setting[60] == current.setting[0]);
 	world->test_mode_flags |= 2u;
 	world->test_mode_routine = FUNCTION_test_mode_menu;
 }
@@ -2687,14 +1940,14 @@ void test_mode_coin_assignments_exit(void)
 	setting_places = coin_assignments_setting_places;
 	do
 	{
-		current_object = pointer_to(IN_PAGE(address_of(current_object), setting_places[0]));
+		current.setting = (uint8_t *)&game->eeprom + setting_places[0];
 		setting_places++;
-		if ((uint8_t)address_of(current_object) == 0u)
+		if (current.setting == (uint8_t *)&game->eeprom)
 		{
 			world->test_mode_routine = FUNCTION_test_mode_menu;
 			return;
 		}
-	} while (BACKED_UP_SETTING(address_of(current_object))->backup == BACKED_UP_SETTING(address_of(current_object))->value);
+	} while (current.setting[60] == current.setting[0]);
 	world->test_mode_flags |= 2u;
 	bookkeeping_clear_credits();
 	world->test_mode_routine = FUNCTION_test_mode_menu;
@@ -2895,14 +2148,14 @@ void test_mode_network_assignments_exit(void)
 	setting_places = network_assignments_setting_places;
 	do
 	{
-		current_object = pointer_to(IN_PAGE(address_of(current_object), setting_places[0]));
+		current.setting = (uint8_t *)&game->eeprom + setting_places[0];
 		setting_places++;
-		if ((uint8_t)address_of(current_object) == 0u)
+		if (current.setting == (uint8_t *)&game->eeprom)
 		{
 			world->test_mode_routine = FUNCTION_test_mode_menu;
 			return;
 		}
-	} while (BACKED_UP_SETTING(address_of(current_object))->backup == BACKED_UP_SETTING(address_of(current_object))->value);
+	} while (current.setting[60] == current.setting[0]);
 	world->test_mode_flags |= 2u;
 	world->test_mode_routine = FUNCTION_test_mode_menu;
 }
@@ -3415,14 +2668,14 @@ uint16_t test_mode_set_up_colours(void)
 	uint16_t *tile_place = NULL;
 
 	background_colour = 0x733u;
-	set_halfwords_at(DEVICE_PLACE(PALETTE_1, 0x8000u), 0x4000u, background_colour);
-	set_halfwords_at(DEVICE_PLACE(PALETTE_2, 0x8000u), 0x4000u, background_colour);
+	video_colour_fill(DEVICE_PLACE(PALETTE_1, 0x8000u), 0x4000u, background_colour);
+	video_colour_fill(DEVICE_PLACE(PALETTE_2, 0x8000u), 0x4000u, background_colour);
 	halfword_count = test_mode_palettes_1_bytes;
 	halfword_count = halfword_count >> 1;
-	copy_table_at(DEVICE_PLACE(PALETTE_1, 0x9E00u), test_mode_palettes_1, halfword_count);
+	video_colour_copy(DEVICE_PLACE(PALETTE_1, 0x9E00u), test_mode_palettes_1, halfword_count);
 	halfword_count = test_mode_palettes_2_bytes;
 	halfword_count = halfword_count >> 1;
-	palette_place = copy_table_at(DEVICE_PLACE(PALETTE_2, 0x9E00u), test_mode_palettes_2, halfword_count);
+	palette_place = video_colour_copy(DEVICE_PLACE(PALETTE_2, 0x9E00u), test_mode_palettes_2, halfword_count);
 	level = 0u;
 	levels_left = 0x20u;
 	palette_place = (palette_place & ~0x8000u) + 2u;
@@ -3431,23 +2684,23 @@ uint16_t test_mode_set_up_colours(void)
 		screen_2_colour = palette_place;
 		screen_1_colour = PLACE_IN(PALETTE_1, screen_2_colour);
 		level_colour = (uint16_t)level;
-		device_write16_at(screen_1_colour, level_colour);
-		device_write16_at(screen_2_colour, level_colour);
+		video_colour(screen_1_colour, level_colour);
+		video_colour(screen_2_colour, level_colour);
 		white = (uint16_t)level_colour;
 		level_colour = (uint16_t)((uint32_t)level_colour << 5);
 		screen_1_colour += 2u;
-		device_write16_at(screen_1_colour, level_colour);
+		video_colour(screen_1_colour, level_colour);
 		screen_2_colour += 2u;
-		device_write16_at(screen_2_colour, level_colour);
+		video_colour(screen_2_colour, level_colour);
 		white += level_colour;
 		level_colour = (uint16_t)((uint32_t)level_colour << 5);
 		screen_1_colour += 2u;
-		device_write16_at(screen_1_colour, level_colour);
+		video_colour(screen_1_colour, level_colour);
 		screen_2_colour += 2u;
-		device_write16_at(screen_2_colour, level_colour);
+		video_colour(screen_2_colour, level_colour);
 		white += level_colour;
-		device_write16_at(screen_1_colour + 2u, white);
-		device_write16_at(screen_2_colour + 2u, white);
+		video_colour(screen_1_colour + 2u, white);
+		video_colour(screen_2_colour + 2u, white);
 		level++;
 		levels_left--;
 		palette_place += 0x20u;
@@ -3739,7 +2992,7 @@ void test_mode_read_controls(void)
 	world->test_mode_routine = (world->test_mode_routine & 0xFFFFFF00u) | ((test_mode_flags_long >> 24u) & 0xFFu);
 	bank_then_count = carry;
 	converter_input = register_place(ANALOG_INPUTS) + bank_then_count * 4u;
-	analog_input = pointer_to(test_mode_analog_inputs_ADDRESS + bank_then_count * 4u);
+	analog_input = &game->test_mode_analog_inputs[bank_then_count * 4u];
 	bank_then_count = (uint8_t)(0u - bank_then_count);
 	bank_then_count = (uint8_t)(bank_then_count + 2u);
 	bank_then_count = (uint8_t)(bank_then_count * 2u);
@@ -3779,9 +3032,9 @@ void test_mode_send_sound(void)
 	inverted_request = ~world->test_mode_sound_queue[read_index];
 	inverted_command = (uint8_t)inverted_request;
 	if ((int16_t)inverted_request >= 0)
-		shared->screen_sound_pages[1].command = ~inverted_command;
+		sound_screens[1].command = ~inverted_command;
 	else
-		shared->screen_sound_pages[0].command = ~inverted_command;
+		sound_screens[0].command = ~inverted_command;
 	world->test_mode_sound_queue_read = (read_index + 1u) & 0xFu;
 }
 

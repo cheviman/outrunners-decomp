@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    12-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -11,6 +11,8 @@
  */
 #ifndef ORUNNERS_RAM_H
 #define ORUNNERS_RAM_H
+
+#include "sound/requests.h"
 
 /* the game's variables in work RAM, by their addresses (the fields of struct game, at the end);
    SCREEN_1 and SCREEN_2 are the blocks of the two screens, which the code reaches through screen
@@ -22,10 +24,6 @@
 #define RACE_COPY_1 0x20FC00u
 #define RACE_COPY_2 0x20FC80u
 #define SCREEN_2 0x218000u
-#define analog_raw_ADDRESS 0x20E110u
-#define analog_inputs_ADDRESS 0x20E116u
-#define course_records_ADDRESS 0x20E300u
-#define test_mode_analog_inputs_ADDRESS 0x20E710u
 
 /* work RAM as one family of functions uses it (their scratch variables) */
 
@@ -38,20 +36,12 @@ extern const void *boot_interrupt_control_bytes_data;
 #define boot_interrupt_control_bytes ((const uint8_t *)boot_interrupt_control_bytes_data)
 extern const void *seat_credits_addresses_data;
 #define seat_credits_addresses ((struct seat_credits *const *)seat_credits_addresses_data)
-extern const void *game_mode_jumps_data;
-#define game_mode_jumps ((const uint32_t *)game_mode_jumps_data)
 extern const void *analog_calibration_addresses_data;
 #define analog_calibration_addresses ((uint8_t *const *)analog_calibration_addresses_data)
 extern const void *analog_input_counts_data;
 #define analog_input_counts ((const uint8_t *)analog_input_counts_data)
-extern const void *second_task_start_frame_data;
-#define second_task_start_frame ((const uint32_t *)second_task_start_frame_data)
 extern const void *first_attract_car_lists_data;
 #define first_attract_car_lists ((const uint8_t *const *)first_attract_car_lists_data)
-extern const void *isdn_connection_step_jumps_data;
-#define isdn_connection_step_jumps ((const uint32_t *)isdn_connection_step_jumps_data)
-extern const void *isdn_status_state_jumps_data;
-#define isdn_status_state_jumps ((const uint32_t *)isdn_status_state_jumps_data)
 extern const void *isdn_connecting_texts_data;
 #define isdn_connecting_texts ((const struct text_layer_record *const *)isdn_connecting_texts_data)
 extern const void *isdn_failed_text_data;
@@ -64,28 +54,6 @@ extern const void *isdn_other_side_text_data;
 #define isdn_other_side_text (*(const struct text_layer_record *const *)isdn_other_side_text_data)
 extern const void *isdn_total_text_data;
 #define isdn_total_text (*(const struct text_layer_record *const *)isdn_total_text_data)
-extern const void *title_step_jumps_data;
-#define title_step_jumps ((const uint32_t *)title_step_jumps_data)
-extern const void *car_presentation_step_jumps_data;
-#define car_presentation_step_jumps ((const uint32_t *)car_presentation_step_jumps_data)
-extern const void *demo_race_step_jumps_data;
-#define demo_race_step_jumps ((const uint32_t *)demo_race_step_jumps_data)
-extern const void *car_presentation_state_jumps_data;
-#define car_presentation_state_jumps ((const uint32_t *)car_presentation_state_jumps_data)
-extern const void *unused_attract_car_name_sounds_data;
-#define unused_attract_car_name_sounds (*(const uint8_t *)unused_attract_car_name_sounds_data)
-extern const void *unused_attract_car_animations_2_data;
-#define unused_attract_car_animations_2 (*(const uint16_t *)unused_attract_car_animations_2_data)
-extern const void *unused_attract_car_palettes_2_data;
-#define unused_attract_car_palettes_2 (*(const uint16_t *)unused_attract_car_palettes_2_data)
-extern const void *unused_attract_car_animations_1_data;
-#define unused_attract_car_animations_1 (*(const uint16_t *)unused_attract_car_animations_1_data)
-extern const void *unused_attract_car_palettes_1_data;
-#define unused_attract_car_palettes_1 (*(const uint16_t *)unused_attract_car_palettes_1_data)
-extern const void *unused_attract_car_caption_palettes_data;
-#define unused_attract_car_caption_palettes (*(const uint16_t *)unused_attract_car_caption_palettes_data)
-extern const void *car_name_letter_state_jumps_data;
-#define car_name_letter_state_jumps ((const uint32_t *)car_name_letter_state_jumps_data)
 extern const void *attract_car_picture_animations_data;
 #define attract_car_picture_animations ((const uint16_t *)attract_car_picture_animations_data)
 extern const void *attract_car_scene_palettes_data;
@@ -94,42 +62,6 @@ extern const void *car_presentation_palette_cycle_data;
 #define car_presentation_palette_cycle ((const struct palette_block_list *const *)car_presentation_palette_cycle_data)
 extern const void *attract_car_names_data;
 #define attract_car_names ((const uint8_t *const *)attract_car_names_data)
-extern const void *ranking_step_jumps_data;
-#define ranking_step_jumps ((const uint32_t *)ranking_step_jumps_data)
-extern const void *name_entry_state_jumps_data;
-#define name_entry_state_jumps ((const uint32_t *)name_entry_state_jumps_data)
-extern const void *name_entry_gas_step_jumps_data;
-#define name_entry_gas_step_jumps ((const uint32_t *)name_entry_gas_step_jumps_data)
-extern const void *name_entry_place_jumps_data;
-#define name_entry_place_jumps ((const uint32_t *)name_entry_place_jumps_data)
-extern const void *name_entry_letter_state_jumps_data;
-#define name_entry_letter_state_jumps ((const uint32_t *)name_entry_letter_state_jumps_data)
-extern const void *name_entry_lcd_state_jumps_data;
-#define name_entry_lcd_state_jumps ((const uint32_t *)name_entry_lcd_state_jumps_data)
-extern const void *name_entry_car_state_jumps_data;
-#define name_entry_car_state_jumps ((const uint32_t *)name_entry_car_state_jumps_data)
-extern const void *name_entry_drivers_state_jumps_data;
-#define name_entry_drivers_state_jumps ((const uint32_t *)name_entry_drivers_state_jumps_data)
-extern const void *name_entry_course_name_state_jumps_data;
-#define name_entry_course_name_state_jumps ((const uint32_t *)name_entry_course_name_state_jumps_data)
-extern const void *ranking_state_jumps_data;
-#define ranking_state_jumps ((const uint32_t *)ranking_state_jumps_data)
-extern const void *ranking_background_state_jumps_data;
-#define ranking_background_state_jumps ((const uint32_t *)ranking_background_state_jumps_data)
-extern const void *ranking_title_left_state_jumps_data;
-#define ranking_title_left_state_jumps ((const uint32_t *)ranking_title_left_state_jumps_data)
-extern const void *ranking_title_right_state_jumps_data;
-#define ranking_title_right_state_jumps ((const uint32_t *)ranking_title_right_state_jumps_data)
-extern const void *ranking_course_banner_state_jumps_data;
-#define ranking_course_banner_state_jumps ((const uint32_t *)ranking_course_banner_state_jumps_data)
-extern const void *ranking_record_character_state_jumps_data;
-#define ranking_record_character_state_jumps ((const uint32_t *)ranking_record_character_state_jumps_data)
-extern const void *ranking_record_car_state_jumps_data;
-#define ranking_record_car_state_jumps ((const uint32_t *)ranking_record_car_state_jumps_data)
-extern const void *passing_traffic_state_jumps_data;
-#define passing_traffic_state_jumps ((const uint32_t *)passing_traffic_state_jumps_data)
-extern const void *passing_car_state_jumps_data;
-#define passing_car_state_jumps ((const uint32_t *)passing_car_state_jumps_data)
 extern const void *ranking_background_tile_banks_data;
 #define ranking_background_tile_banks ((const uint8_t *)ranking_background_tile_banks_data)
 extern const void *ranking_mixer_addresses_data;
@@ -170,48 +102,22 @@ extern const void *certificate_course_animations_data;
 #define certificate_course_animations ((const uint16_t *)certificate_course_animations_data)
 extern const void *certificate_course_palettes_data;
 #define certificate_course_palettes ((const uint16_t *)certificate_course_palettes_data)
-extern const void *game_step_jumps_data;
-#define game_step_jumps ((const uint32_t *)game_step_jumps_data)
 extern const void *game_start_c00074_bytes_data;
 #define game_start_c00074_bytes ((const uint8_t *)game_start_c00074_bytes_data)
 extern const void *game_end_c00074_bytes_data;
 #define game_end_c00074_bytes ((const uint8_t *)game_end_c00074_bytes_data)
 extern const void *game_end_c00074_next_bytes_data;
 #define game_end_c00074_next_bytes ((const uint8_t *)game_end_c00074_next_bytes_data)
-extern const void *route_map_state_jumps_data;
-#define route_map_state_jumps ((const uint32_t *)route_map_state_jumps_data)
-extern const void *route_map_car_state_jumps_data;
-#define route_map_car_state_jumps ((const uint32_t *)route_map_car_state_jumps_data)
-extern const void *route_map_sign_state_jumps_data;
-#define route_map_sign_state_jumps ((const uint32_t *)route_map_sign_state_jumps_data)
 extern const void *route_map_sign_animations_data;
 #define route_map_sign_animations ((const uint16_t *)route_map_sign_animations_data)
 extern const void *route_map_sign_palettes_data;
 #define route_map_sign_palettes ((const uint16_t *)route_map_sign_palettes_data)
 extern const void *route_map_goal_xs_data;
 #define route_map_goal_xs ((const int16_t *)route_map_goal_xs_data)
-extern const void *route_map_landmark_state_jumps_data;
-#define route_map_landmark_state_jumps ((const uint32_t *)route_map_landmark_state_jumps_data)
-extern const void *route_map_leg_state_jumps_data;
-#define route_map_leg_state_jumps ((const uint32_t *)route_map_leg_state_jumps_data)
-extern const void *route_map_leg_jumps_data;
-#define route_map_leg_jumps ((const uint32_t *)route_map_leg_jumps_data)
-extern const void *route_map_leg_car_state_jumps_data;
-#define route_map_leg_car_state_jumps ((const uint32_t *)route_map_leg_car_state_jumps_data)
-extern const void *route_map_leg_car_leg_jumps_data;
-#define route_map_leg_car_leg_jumps ((const uint32_t *)route_map_leg_car_leg_jumps_data)
-extern const void *route_map_checkpoint_state_jumps_data;
-#define route_map_checkpoint_state_jumps ((const uint32_t *)route_map_checkpoint_state_jumps_data)
 extern const void *route_map_finish_x_offsets_data;
 #define route_map_finish_x_offsets ((const uint16_t *)route_map_finish_x_offsets_data)
 extern const void *route_map_finish_y_offsets_data;
 #define route_map_finish_y_offsets ((const uint16_t *)route_map_finish_y_offsets_data)
-extern const void *route_map_direction_sign_state_jumps_data;
-#define route_map_direction_sign_state_jumps ((const uint32_t *)route_map_direction_sign_state_jumps_data)
-extern const void *route_map_wait_banner_state_jumps_data;
-#define route_map_wait_banner_state_jumps ((const uint32_t *)route_map_wait_banner_state_jumps_data)
-extern const void *game_over_banner_state_jumps_data;
-#define game_over_banner_state_jumps ((const uint32_t *)game_over_banner_state_jumps_data)
 extern const void *route_map_close_up_pages_data;
 #define route_map_close_up_pages ((const uint32_t *)route_map_close_up_pages_data)
 extern const void *route_map_routes_pages_data;
@@ -238,54 +144,14 @@ extern const void *route_map_first_fork_leg_animations_data;
 #define route_map_first_fork_leg_animations ((const uint16_t *)route_map_first_fork_leg_animations_data)
 extern const void *route_map_fork_leg_animations_data;
 #define route_map_fork_leg_animations ((const uint16_t *)route_map_fork_leg_animations_data)
-extern const void *car_select_state_jumps_data;
-#define car_select_state_jumps ((const uint32_t *)car_select_state_jumps_data)
-extern const void *car_select_choice_turn_jumps_data;
-#define car_select_choice_turn_jumps ((const uint32_t *)car_select_choice_turn_jumps_data)
-extern const void *car_select_rowscroll_copies_jumps_data;
-#define car_select_rowscroll_copies_jumps ((const uint32_t *)car_select_rowscroll_copies_jumps_data)
-extern const void *car_attendant_state_jumps_data;
-#define car_attendant_state_jumps ((const uint32_t *)car_attendant_state_jumps_data)
-extern const void *turntable_car_state_jumps_data;
-#define turntable_car_state_jumps ((const uint32_t *)turntable_car_state_jumps_data)
-extern const void *turntable_scenery_state_jumps_data;
-#define turntable_scenery_state_jumps ((const uint32_t *)turntable_scenery_state_jumps_data)
-extern const void *welcome_letter_state_jumps_data;
-#define welcome_letter_state_jumps ((const uint32_t *)welcome_letter_state_jumps_data)
-extern const void *select_car_heading_state_jumps_data;
-#define select_car_heading_state_jumps ((const uint32_t *)select_car_heading_state_jumps_data)
-extern const void *select_instruction_state_jumps_data;
-#define select_instruction_state_jumps ((const uint32_t *)select_instruction_state_jumps_data)
-extern const void *transmission_choice_state_jumps_data;
-#define transmission_choice_state_jumps ((const uint32_t *)transmission_choice_state_jumps_data)
-extern const void *automatic_panel_state_jumps_data;
-#define automatic_panel_state_jumps ((const uint32_t *)automatic_panel_state_jumps_data)
-extern const void *manual_panel_state_jumps_data;
-#define manual_panel_state_jumps ((const uint32_t *)manual_panel_state_jumps_data)
-extern const void *car_caption_state_jumps_data;
-#define car_caption_state_jumps ((const uint32_t *)car_caption_state_jumps_data)
-extern const void *car_gears_caption_state_jumps_data;
-#define car_gears_caption_state_jumps ((const uint32_t *)car_gears_caption_state_jumps_data)
-extern const void *waiting_banner_state_jumps_data;
-#define waiting_banner_state_jumps ((const uint32_t *)waiting_banner_state_jumps_data)
-extern const void *car_select_entries_state_jumps_data;
-#define car_select_entries_state_jumps ((const uint32_t *)car_select_entries_state_jumps_data)
-extern const void *car_select_gas_down_jumps_data;
-#define car_select_gas_down_jumps ((const uint32_t *)car_select_gas_down_jumps_data)
 extern const void *entry_countdown_lcd_texts_data;
 #define entry_countdown_lcd_texts ((const uint8_t *const *)entry_countdown_lcd_texts_data)
-extern const void *entry_traffic_state_jumps_data;
-#define entry_traffic_state_jumps ((const uint32_t *)entry_traffic_state_jumps_data)
-extern const void *entry_traffic_car_state_jumps_data;
-#define entry_traffic_car_state_jumps ((const uint32_t *)entry_traffic_car_state_jumps_data)
 extern const void *car_pass_sounds_data;
 #define car_pass_sounds ((const uint8_t *)car_pass_sounds_data)
 extern const void *car_select_default_cars_data;
 #define car_select_default_cars ((const uint8_t *)car_select_default_cars_data)
 extern const void *turntable_car_frames_data;
 #define turntable_car_frames ((const uint8_t *)turntable_car_frames_data)
-extern const void *turntable_scenery_items_data;
-#define turntable_scenery_items (*(const uint16_t *)turntable_scenery_items_data)
 extern const void *car_select_turn_delays_data;
 #define car_select_turn_delays ((const uint8_t *)car_select_turn_delays_data)
 extern const void *car_select_wheel_transmissions_data;
@@ -308,22 +174,6 @@ extern const void *car_select_entries_flag_blink_data;
 #define car_select_entries_flag_blink ((const uint8_t *)car_select_entries_flag_blink_data)
 extern const void *entry_lcd_text_data;
 #define entry_lcd_text ((const uint8_t *)entry_lcd_text_data)
-extern const void *unused_numbers_006EC8_data;
-#define unused_numbers_006EC8 (*(const uint32_t *)unused_numbers_006EC8_data)
-extern const void *player_car_state_jumps_data;
-#define player_car_state_jumps ((const uint32_t *)player_car_state_jumps_data)
-extern const void *player_car_time_up_step_jumps_data;
-#define player_car_time_up_step_jumps ((const uint32_t *)player_car_time_up_step_jumps_data)
-extern const void *player_car_goal_step_jumps_data;
-#define player_car_goal_step_jumps ((const uint32_t *)player_car_goal_step_jumps_data)
-extern const void *player_car_rival_step_jumps_data;
-#define player_car_rival_step_jumps ((const uint32_t *)player_car_rival_step_jumps_data)
-extern const void *rival_warning_state_jumps_data;
-#define rival_warning_state_jumps ((const uint32_t *)rival_warning_state_jumps_data)
-extern const void *rival_alarm_state_jumps_data;
-#define rival_alarm_state_jumps ((const uint32_t *)rival_alarm_state_jumps_data)
-extern const void *player_car_hit_kind_jumps_data;
-#define player_car_hit_kind_jumps ((const uint32_t *)player_car_hit_kind_jumps_data)
 extern const void *crash_place_offsets_data;
 #define crash_place_offsets ((const uint16_t *)crash_place_offsets_data)
 extern const void *car_weights_data;
@@ -374,8 +224,6 @@ extern const void *race_car_passenger_frame_counts_data;
 #define race_car_passenger_frame_counts ((const uint8_t *)race_car_passenger_frame_counts_data)
 extern const void *race_car_body_wheel_kinds_data;
 #define race_car_body_wheel_kinds ((const uint8_t *)race_car_body_wheel_kinds_data)
-extern const void *unused_car_animations_data;
-#define unused_car_animations (*(const uint16_t *)unused_car_animations_data)
 extern const void *race_car_spray_palettes_data;
 #define race_car_spray_palettes ((const uint16_t *)race_car_spray_palettes_data)
 extern const void *race_car_spray_2_animations_data;
@@ -392,12 +240,6 @@ extern const void *race_car_blink_starts_data;
 #define race_car_blink_starts ((const uint8_t *)race_car_blink_starts_data)
 extern const void *race_car_tag_blink_data;
 #define race_car_tag_blink ((const uint8_t *)race_car_tag_blink_data)
-extern const void *unused_numbers_009FE4_data;
-#define unused_numbers_009FE4 (*(const uint32_t *)unused_numbers_009FE4_data)
-extern const void *player_car_heading_quadrant_jumps_data;
-#define player_car_heading_quadrant_jumps ((const uint32_t *)player_car_heading_quadrant_jumps_data)
-extern const void *player_car_view_yaw_quadrant_jumps_data;
-#define player_car_view_yaw_quadrant_jumps ((const uint32_t *)player_car_view_yaw_quadrant_jumps_data)
 extern const void *car_skid_noises_data;
 #define car_skid_noises ((const uint8_t *)car_skid_noises_data)
 extern const void *gas_pedal_curve_data;
@@ -414,40 +256,6 @@ extern const void *car_model_off_road_noises_data;
 #define car_model_off_road_noises ((const uint8_t *)car_model_off_road_noises_data)
 extern const void *car_model_off_road_shakes_data;
 #define car_model_off_road_shakes ((const uint8_t *)car_model_off_road_shakes_data)
-extern const void *wheel_effect_1_jumps_data;
-#define wheel_effect_1_jumps ((const uint32_t *)wheel_effect_1_jumps_data)
-extern const void *wheel_effect_2_jumps_data;
-#define wheel_effect_2_jumps ((const uint32_t *)wheel_effect_2_jumps_data)
-extern const void *rev_meter_state_jumps_data;
-#define rev_meter_state_jumps ((const uint32_t *)rev_meter_state_jumps_data)
-extern const void *speedometer_state_jumps_data;
-#define speedometer_state_jumps ((const uint32_t *)speedometer_state_jumps_data)
-extern const void *speed_unit_state_jumps_data;
-#define speed_unit_state_jumps ((const uint32_t *)speed_unit_state_jumps_data)
-extern const void *gear_indicator_state_jumps_data;
-#define gear_indicator_state_jumps ((const uint32_t *)gear_indicator_state_jumps_data)
-extern const void *shift_up_hint_state_jumps_data;
-#define shift_up_hint_state_jumps ((const uint32_t *)shift_up_hint_state_jumps_data)
-extern const void *place_count_state_jumps_data;
-#define place_count_state_jumps ((const uint32_t *)place_count_state_jumps_data)
-extern const void *place_number_state_jumps_data;
-#define place_number_state_jumps ((const uint32_t *)place_number_state_jumps_data)
-extern const void *lap_timer_state_jumps_data;
-#define lap_timer_state_jumps ((const uint32_t *)lap_timer_state_jumps_data)
-extern const void *start_message_state_jumps_data;
-#define start_message_state_jumps ((const uint32_t *)start_message_state_jumps_data)
-extern const void *time_left_display_state_jumps_data;
-#define time_left_display_state_jumps ((const uint32_t *)time_left_display_state_jumps_data)
-extern const void *stage_entry_state_jumps_data;
-#define stage_entry_state_jumps ((const uint32_t *)stage_entry_state_jumps_data)
-extern const void *goal_state_jumps_data;
-#define goal_state_jumps ((const uint32_t *)goal_state_jumps_data)
-extern const void *branch_arrow_state_jumps_data;
-#define branch_arrow_state_jumps ((const uint32_t *)branch_arrow_state_jumps_data)
-extern const void *checkpoint_board_state_jumps_data;
-#define checkpoint_board_state_jumps ((const uint32_t *)checkpoint_board_state_jumps_data)
-extern const void *checkpoint_board_row_state_jumps_data;
-#define checkpoint_board_row_state_jumps ((const uint32_t *)checkpoint_board_row_state_jumps_data)
 extern const void *checkpoint_board_car_sprites_data;
 #define checkpoint_board_car_sprites ((const uint32_t *)checkpoint_board_car_sprites_data)
 extern const void *checkpoint_board_number_animations_data;
@@ -460,8 +268,6 @@ extern const void *stage_level_texts_data;
 #define stage_level_texts ((const struct sprite_text_record *const *)stage_level_texts_data)
 extern const void *lap_timer_checkpoint_states_data;
 #define lap_timer_checkpoint_states ((const uint8_t *)lap_timer_checkpoint_states_data)
-extern const void *entry_invitation_step_jumps_data;
-#define entry_invitation_step_jumps ((const uint32_t *)entry_invitation_step_jumps_data)
 extern const void *check_dualport_ram_characters_data;
 #define check_dualport_ram_characters ((const uint8_t *)check_dualport_ram_characters_data)
 extern const void *link_board_ic_texts_data;
@@ -472,28 +278,14 @@ extern const void *fork_next_stages_data;
 #define fork_next_stages ((const uint8_t *)fork_next_stages_data)
 extern const void *entry_frames_by_machines_data;
 #define entry_frames_by_machines ((const uint16_t *)entry_frames_by_machines_data)
-extern const void *draw_object_mode_jumps_data;
-#define draw_object_mode_jumps ((const uint32_t *)draw_object_mode_jumps_data)
 extern const void *sprite_flip_x_signs_data;
 #define sprite_flip_x_signs ((const uint32_t *)sprite_flip_x_signs_data)
 extern const void *sprite_flip_y_signs_data;
 #define sprite_flip_y_signs ((const uint32_t *)sprite_flip_y_signs_data)
-extern const void *animation_order_jumps_data;
-#define animation_order_jumps ((const uint32_t *)animation_order_jumps_data)
-extern const void *smoothed_flip_x_signs_data;
-#define smoothed_flip_x_signs (*(const uint32_t *)smoothed_flip_x_signs_data)
 extern const void *smoothed_flip_signs_data;
 #define smoothed_flip_signs ((const uint32_t *)smoothed_flip_signs_data)
-extern const void *course_command_jumps_data;
-#define course_command_jumps ((const uint32_t *)course_command_jumps_data)
-extern const void *unused_segment_steps_data;
-#define unused_segment_steps (*(const int8_t *)unused_segment_steps_data)
-extern const void *unused_segment_shifts_data;
-#define unused_segment_shifts (*(const int8_t *)unused_segment_shifts_data)
 extern const void *segment_projection_pattern_data;
 #define segment_projection_pattern ((const uint8_t *)segment_projection_pattern_data)
-extern const void *unused_numbers_01060C_data;
-#define unused_numbers_01060C (*(const uint32_t *)unused_numbers_01060C_data)
 extern const void *mixer_register_defaults_data;
 #define mixer_register_defaults ((const uint16_t *)mixer_register_defaults_data)
 extern const void *sprite_control_mode_data;
@@ -506,16 +298,10 @@ extern const void *video_control_default_data;
 #define video_control_default (*(const uint16_t *)video_control_default_data)
 extern const void *video_register_defaults_data;
 #define video_register_defaults ((const uint16_t *)video_register_defaults_data)
-extern const void *model_view_pitch_bases_data;
-#define model_view_pitch_bases ((const uint16_t *)model_view_pitch_bases_data)
 extern const void *sprite_ram_start_entries_data;
 #define sprite_ram_start_entries ((const uint16_t *)sprite_ram_start_entries_data)
 extern const void *last_colour_tables_data;
 #define last_colour_tables ((const uint16_t *)last_colour_tables_data)
-extern const void *screen_fade_kind_jumps_data;
-#define screen_fade_kind_jumps ((const uint32_t *)screen_fade_kind_jumps_data)
-extern const void *music_fade_addresses_data;
-#define music_fade_addresses ((const uint32_t *)music_fade_addresses_data)
 extern const void *car_model_engine_samples_data;
 #define car_model_engine_samples ((const uint8_t *)car_model_engine_samples_data)
 extern const void *demo_sounds_data;
@@ -526,82 +312,12 @@ extern const void *octant_base_angles_data;
 #define octant_base_angles ((const uint16_t *)octant_base_angles_data)
 extern const void *octant_angle_factors_data;
 #define octant_angle_factors ((const uint16_t *)octant_angle_factors_data)
-extern const void *road_object_stream_state_jumps_data;
-#define road_object_stream_state_jumps ((const uint32_t *)road_object_stream_state_jumps_data)
-extern const void *road_object_stream_command_jumps_data;
-#define road_object_stream_command_jumps ((const uint32_t *)road_object_stream_command_jumps_data)
-extern const void *crest_clip_state_jumps_data;
-#define crest_clip_state_jumps ((const uint32_t *)crest_clip_state_jumps_data)
-extern const void *scenery_state_jumps_data;
-#define scenery_state_jumps ((const uint32_t *)scenery_state_jumps_data)
-extern const void *flashing_scenery_state_jumps_data;
-#define flashing_scenery_state_jumps ((const uint32_t *)flashing_scenery_state_jumps_data)
-extern const void *scenery_pair_state_jumps_data;
-#define scenery_pair_state_jumps ((const uint32_t *)scenery_pair_state_jumps_data)
-extern const void *unused_0129D0_state_jumps_data;
-#define unused_0129D0_state_jumps (*(const uint32_t *)unused_0129D0_state_jumps_data)
-extern const void *overhead_scenery_state_jumps_data;
-#define overhead_scenery_state_jumps ((const uint32_t *)overhead_scenery_state_jumps_data)
-extern const void *aurora_state_jumps_data;
-#define aurora_state_jumps ((const uint32_t *)aurora_state_jumps_data)
-extern const void *fork_sign_state_jumps_data;
-#define fork_sign_state_jumps ((const uint32_t *)fork_sign_state_jumps_data)
-extern const void *animated_scenery_state_jumps_data;
-#define animated_scenery_state_jumps ((const uint32_t *)animated_scenery_state_jumps_data)
-extern const void *animated_scenery_pair_state_jumps_data;
-#define animated_scenery_pair_state_jumps ((const uint32_t *)animated_scenery_pair_state_jumps_data)
-extern const void *road_crosser_state_jumps_data;
-#define road_crosser_state_jumps ((const uint32_t *)road_crosser_state_jumps_data)
-extern const void *kangaroo_state_jumps_data;
-#define kangaroo_state_jumps ((const uint32_t *)kangaroo_state_jumps_data)
-extern const void *moving_scenery_state_jumps_data;
-#define moving_scenery_state_jumps ((const uint32_t *)moving_scenery_state_jumps_data)
-extern const void *swooping_helicopter_state_jumps_data;
-#define swooping_helicopter_state_jumps ((const uint32_t *)swooping_helicopter_state_jumps_data)
-extern const void *start_gate_state_jumps_data;
-#define start_gate_state_jumps ((const uint32_t *)start_gate_state_jumps_data)
 extern const void *start_gate_light_palettes_data;
 #define start_gate_light_palettes ((const uint16_t *)start_gate_light_palettes_data)
-extern const void *start_flagman_state_jumps_data;
-#define start_flagman_state_jumps ((const uint32_t *)start_flagman_state_jumps_data)
-extern const void *flagman_state_jumps_data;
-#define flagman_state_jumps ((const uint32_t *)flagman_state_jumps_data)
-extern const void *start_balloon_state_jumps_data;
-#define start_balloon_state_jumps ((const uint32_t *)start_balloon_state_jumps_data)
-extern const void *ambient_sound_state_jumps_data;
-#define ambient_sound_state_jumps ((const uint32_t *)ambient_sound_state_jumps_data)
-extern const void *west_east_panel_state_jumps_data;
-#define west_east_panel_state_jumps ((const uint32_t *)west_east_panel_state_jumps_data)
-extern const void *santa_sleigh_state_jumps_data;
-#define santa_sleigh_state_jumps ((const uint32_t *)santa_sleigh_state_jumps_data)
-extern const void *goal_parade_rightward_state_jumps_data;
-#define goal_parade_rightward_state_jumps ((const uint32_t *)goal_parade_rightward_state_jumps_data)
-extern const void *sounding_scenery_state_jumps_data;
-#define sounding_scenery_state_jumps ((const uint32_t *)sounding_scenery_state_jumps_data)
-extern const void *goal_parade_leftward_state_jumps_data;
-#define goal_parade_leftward_state_jumps ((const uint32_t *)goal_parade_leftward_state_jumps_data)
-extern const void *goal_parade_dragon_state_jumps_data;
-#define goal_parade_dragon_state_jumps ((const uint32_t *)goal_parade_dragon_state_jumps_data)
-extern const void *traffic_spawner_state_jumps_data;
-#define traffic_spawner_state_jumps ((const uint32_t *)traffic_spawner_state_jumps_data)
-extern const void *traffic_car_state_jumps_data;
-#define traffic_car_state_jumps ((const uint32_t *)traffic_car_state_jumps_data)
-extern const void *traffic_stopping_car_state_jumps_data;
-#define traffic_stopping_car_state_jumps ((const uint32_t *)traffic_stopping_car_state_jumps_data)
-extern const void *traffic_figure_state_jumps_data;
-#define traffic_figure_state_jumps ((const uint32_t *)traffic_figure_state_jumps_data)
 extern const void *traffic_shake_frame_offsets_data;
 #define traffic_shake_frame_offsets ((const uint8_t *)traffic_shake_frame_offsets_data)
-extern const void *course_length_command_jumps_data;
-#define course_length_command_jumps ((const uint32_t *)course_length_command_jumps_data)
-extern const void *fork_branch_state_jumps_data;
-#define fork_branch_state_jumps ((const uint32_t *)fork_branch_state_jumps_data)
 extern const void *fork_branch_stage_palettes_data;
 #define fork_branch_stage_palettes ((const uint16_t *)fork_branch_stage_palettes_data)
-extern const void *race_car_occupant_state_jumps_data;
-#define race_car_occupant_state_jumps ((const uint32_t *)race_car_occupant_state_jumps_data)
-extern const void *rider_gesture_state_jumps_data;
-#define rider_gesture_state_jumps ((const uint32_t *)rider_gesture_state_jumps_data)
 extern const void *rider_gesture_x_offsets_data;
 #define rider_gesture_x_offsets ((const uint16_t *)rider_gesture_x_offsets_data)
 extern const void *rider_gesture_y_offsets_data;
@@ -616,46 +332,18 @@ extern const void *race_car_rider_palettes_data;
 #define race_car_rider_palettes ((const uint16_t *)race_car_rider_palettes_data)
 extern const void *rider_gesture_animations_data;
 #define rider_gesture_animations ((const uint16_t *)rider_gesture_animations_data)
-extern const void *race_opening_state_jumps_data;
-#define race_opening_state_jumps ((const uint32_t *)race_opening_state_jumps_data)
-extern const void *race_opening_sound_step_jumps_data;
-#define race_opening_sound_step_jumps ((const uint32_t *)race_opening_sound_step_jumps_data)
-extern const void *race_opening_camera_step_jumps_data;
-#define race_opening_camera_step_jumps ((const uint32_t *)race_opening_camera_step_jumps_data)
-extern const void *stage_end_sounds_state_jumps_data;
-#define stage_end_sounds_state_jumps ((const uint32_t *)stage_end_sounds_state_jumps_data)
-extern const void *fork_camera_state_jumps_data;
-#define fork_camera_state_jumps ((const uint32_t *)fork_camera_state_jumps_data)
 extern const void *fork_camera_lift_steps_data;
 #define fork_camera_lift_steps ((const uint16_t *)fork_camera_lift_steps_data)
 extern const void *fork_camera_tilt_steps_data;
 #define fork_camera_tilt_steps ((const uint16_t *)fork_camera_tilt_steps_data)
-extern const void *race_car_ending_state_jumps_data;
-#define race_car_ending_state_jumps ((const uint32_t *)race_car_ending_state_jumps_data)
-extern const void *goal_actor_command_jumps_data;
-#define goal_actor_command_jumps ((const uint32_t *)goal_actor_command_jumps_data)
 extern const void *goal_actor_place_waits_data;
 #define goal_actor_place_waits ((const uint8_t *)goal_actor_place_waits_data)
 extern const void *ending_actor_lists_data;
 #define ending_actor_lists ((const struct object_start_list *const *)ending_actor_lists_data)
 extern const void *unfinished_ending_actor_count_data;
 #define unfinished_ending_actor_count (*(const uint32_t *)unfinished_ending_actor_count_data)
-extern const void *ending_actors_data;
-#define ending_actors (*(const uint32_t *)ending_actors_data)
-extern const void *goal_actor_scripts_data;
-#define goal_actor_scripts (*(const uint16_t *)goal_actor_scripts_data)
-extern const void *road_surface_state_jumps_data;
-#define road_surface_state_jumps ((const uint32_t *)road_surface_state_jumps_data)
-extern const void *road_surface_event_jumps_data;
-#define road_surface_event_jumps ((const uint32_t *)road_surface_event_jumps_data)
 extern const void *road_surface_page_words_data;
 #define road_surface_page_words ((const uint8_t *)road_surface_page_words_data)
-extern const void *road_tiles_change_state_jumps_data;
-#define road_tiles_change_state_jumps ((const uint32_t *)road_tiles_change_state_jumps_data)
-extern const void *race_background_state_jumps_data;
-#define race_background_state_jumps ((const uint32_t *)race_background_state_jumps_data)
-extern const void *race_background_change_step_jumps_data;
-#define race_background_change_step_jumps ((const uint32_t *)race_background_change_step_jumps_data)
 extern const void *background_lower_animation_tile_pages_data;
 #define background_lower_animation_tile_pages ((const uint32_t *const *)background_lower_animation_tile_pages_data)
 extern const void *background_lower_animation_page_pairs_data;
@@ -672,46 +360,12 @@ extern const void *background_tile_banks_data;
 #define background_tile_banks ((const uint8_t *)background_tile_banks_data)
 extern const void *stage_tile_banks_data;
 #define stage_tile_banks ((const uint8_t *)stage_tile_banks_data)
-extern const void *palette_cycle_state_jumps_data;
-#define palette_cycle_state_jumps ((const uint32_t *)palette_cycle_state_jumps_data)
-extern const void *palette_cycle_running_jumps_data;
-#define palette_cycle_running_jumps ((const uint32_t *)palette_cycle_running_jumps_data)
-extern const void *sunset_fade_state_jumps_data;
-#define sunset_fade_state_jumps ((const uint32_t *)sunset_fade_state_jumps_data)
-extern const void *backdrop_far_state_jumps_data;
-#define backdrop_far_state_jumps ((const uint32_t *)backdrop_far_state_jumps_data)
-extern const void *backdrop_near_state_jumps_data;
-#define backdrop_near_state_jumps ((const uint32_t *)backdrop_near_state_jumps_data)
-extern const void *backdrop_landmark_state_jumps_data;
-#define backdrop_landmark_state_jumps ((const uint32_t *)backdrop_landmark_state_jumps_data)
-extern const void *backdrop_flashing_state_jumps_data;
-#define backdrop_flashing_state_jumps ((const uint32_t *)backdrop_flashing_state_jumps_data)
-extern const void *backdrop_translucent_state_jumps_data;
-#define backdrop_translucent_state_jumps ((const uint32_t *)backdrop_translucent_state_jumps_data)
 extern const void *stage_background_object_lists_data;
 #define stage_background_object_lists ((const struct object_start_list *const *)stage_background_object_lists_data)
-extern const void *lcd_scroll_step_jumps_data;
-#define lcd_scroll_step_jumps ((const uint32_t *)lcd_scroll_step_jumps_data)
 extern const void *dj_face_characters_data;
 #define dj_face_characters ((const uint16_t *)dj_face_characters_data)
 extern const void *lcd_restart_nibbles_data;
 #define lcd_restart_nibbles ((const uint8_t *)lcd_restart_nibbles_data)
-extern const void *lcd_race_info_state_jumps_data;
-#define lcd_race_info_state_jumps ((const uint32_t *)lcd_race_info_state_jumps_data)
-extern const void *lcd_race_info_page_jumps_data;
-#define lcd_race_info_page_jumps ((const uint32_t *)lcd_race_info_page_jumps_data)
-extern const void *lcd_race_info_time_step_jumps_data;
-#define lcd_race_info_time_step_jumps ((const uint32_t *)lcd_race_info_time_step_jumps_data)
-extern const void *lcd_race_info_order_step_jumps_data;
-#define lcd_race_info_order_step_jumps ((const uint32_t *)lcd_race_info_order_step_jumps_data)
-extern const void *lcd_race_info_speed_step_jumps_data;
-#define lcd_race_info_speed_step_jumps ((const uint32_t *)lcd_race_info_speed_step_jumps_data)
-extern const void *lcd_race_info_maximum_step_jumps_data;
-#define lcd_race_info_maximum_step_jumps ((const uint32_t *)lcd_race_info_maximum_step_jumps_data)
-extern const void *lcd_race_info_average_step_jumps_data;
-#define lcd_race_info_average_step_jumps ((const uint32_t *)lcd_race_info_average_step_jumps_data)
-extern const void *lcd_race_info_finish_state_jumps_data;
-#define lcd_race_info_finish_state_jumps ((const uint32_t *)lcd_race_info_finish_state_jumps_data)
 extern const void *lcd_countdown_bars_data;
 #define lcd_countdown_bars ((const uint8_t *const *)lcd_countdown_bars_data)
 extern const void *lcd_time_label_data;
@@ -726,12 +380,6 @@ extern const void *lcd_average_label_data;
 #define lcd_average_label ((const uint8_t *)lcd_average_label_data)
 extern const void *lcd_finish_label_data;
 #define lcd_finish_label ((const uint8_t *)lcd_finish_label_data)
-extern const void *car_radio_state_jumps_data;
-#define car_radio_state_jumps ((const uint32_t *)car_radio_state_jumps_data)
-extern const void *car_radio_talk_step_jumps_data;
-#define car_radio_talk_step_jumps ((const uint32_t *)car_radio_talk_step_jumps_data)
-extern const void *song_title_state_jumps_data;
-#define song_title_state_jumps ((const uint32_t *)song_title_state_jumps_data)
 extern const void *car_model_songs_data;
 #define car_model_songs ((const uint8_t *)car_model_songs_data)
 extern const void *route_stage_radio_sounds_data;
@@ -742,14 +390,6 @@ extern const void *stage_level_radio_messages_data;
 #define stage_level_radio_messages ((const uint8_t *)stage_level_radio_messages_data)
 extern const void *dj_remark_lists_data;
 #define dj_remark_lists ((const uint32_t *const *)dj_remark_lists_data)
-extern const void *title_screen_state_jumps_data;
-#define title_screen_state_jumps ((const uint32_t *)title_screen_state_jumps_data)
-extern const void *title_car_state_jumps_data;
-#define title_car_state_jumps ((const uint32_t *)title_car_state_jumps_data)
-extern const void *title_car_driver_state_jumps_data;
-#define title_car_driver_state_jumps ((const uint32_t *)title_car_driver_state_jumps_data)
-extern const void *title_car_passenger_state_jumps_data;
-#define title_car_passenger_state_jumps ((const uint32_t *)title_car_passenger_state_jumps_data)
 extern const void *title_driver_animations_data;
 #define title_driver_animations ((const uint16_t *)title_driver_animations_data)
 extern const void *title_passenger_animations_data;
@@ -768,32 +408,6 @@ extern const void *title_passenger_x_offsets_data;
 #define title_passenger_x_offsets ((const uint16_t *)title_passenger_x_offsets_data)
 extern const void *title_passenger_y_offsets_data;
 #define title_passenger_y_offsets ((const uint16_t *)title_passenger_y_offsets_data)
-extern const void *title_palm_tree_state_jumps_data;
-#define title_palm_tree_state_jumps ((const uint32_t *)title_palm_tree_state_jumps_data)
-extern const void *title_logo_state_jumps_data;
-#define title_logo_state_jumps ((const uint32_t *)title_logo_state_jumps_data)
-extern const void *title_logo_copy_state_jumps_data;
-#define title_logo_copy_state_jumps ((const uint32_t *)title_logo_copy_state_jumps_data)
-extern const void *title_logo_car_state_jumps_data;
-#define title_logo_car_state_jumps ((const uint32_t *)title_logo_car_state_jumps_data)
-extern const void *title_logo_stripe_state_jumps_data;
-#define title_logo_stripe_state_jumps ((const uint32_t *)title_logo_stripe_state_jumps_data)
-extern const void *title_board_palms_state_jumps_data;
-#define title_board_palms_state_jumps ((const uint32_t *)title_board_palms_state_jumps_data)
-extern const void *title_seagull_state_jumps_data;
-#define title_seagull_state_jumps ((const uint32_t *)title_seagull_state_jumps_data)
-extern const void *title_picture_state_jumps_data;
-#define title_picture_state_jumps ((const uint32_t *)title_picture_state_jumps_data)
-extern const void *coin_prompt_state_jumps_data;
-#define coin_prompt_state_jumps ((const uint32_t *)coin_prompt_state_jumps_data)
-extern const void *coin_prompt_screen_jumps_data;
-#define coin_prompt_screen_jumps ((const uint32_t *)coin_prompt_screen_jumps_data)
-extern const void *coin_prompt_car_state_jumps_data;
-#define coin_prompt_car_state_jumps ((const uint32_t *)coin_prompt_car_state_jumps_data)
-extern const void *coin_prompt_message_state_jumps_data;
-#define coin_prompt_message_state_jumps ((const uint32_t *)coin_prompt_message_state_jumps_data)
-extern const void *ignition_key_prompt_state_jumps_data;
-#define ignition_key_prompt_state_jumps ((const uint32_t *)ignition_key_prompt_state_jumps_data)
 extern const void *coin_prompt_car_animations_data;
 #define coin_prompt_car_animations ((const uint16_t *)coin_prompt_car_animations_data)
 extern const void *coin_prompt_car_palettes_data;
@@ -804,10 +418,6 @@ extern const void *coin_prompt_message_palettes_data;
 #define coin_prompt_message_palettes ((const uint16_t *)coin_prompt_message_palettes_data)
 extern const void *coin_prompt_lcd_texts_data;
 #define coin_prompt_lcd_texts ((const uint8_t *const *)coin_prompt_lcd_texts_data)
-extern const void *credit_display_state_jumps_data;
-#define credit_display_state_jumps ((const uint32_t *)credit_display_state_jumps_data)
-extern const void *credit_display_screen_jumps_data;
-#define credit_display_screen_jumps ((const uint32_t *)credit_display_screen_jumps_data)
 extern const void *credit_digit_characters_data;
 #define credit_digit_characters ((const uint8_t *)credit_digit_characters_data)
 extern const void *credit_display_animations_data;
@@ -820,14 +430,6 @@ extern const void *title_car_animations_data;
 #define title_car_animations ((const uint16_t *)title_car_animations_data)
 extern const void *title_logo_car_palettes_data;
 #define title_logo_car_palettes ((const uint16_t *)title_logo_car_palettes_data)
-extern const void *demo_captions_state_jumps_data;
-#define demo_captions_state_jumps ((const uint32_t *)demo_captions_state_jumps_data)
-extern const void *demo_caption_state_jumps_data;
-#define demo_caption_state_jumps ((const uint32_t *)demo_caption_state_jumps_data)
-extern const void *kanji_text_viewer_state_jumps_data;
-#define kanji_text_viewer_state_jumps ((const uint32_t *)kanji_text_viewer_state_jumps_data)
-extern const void *unused_kanji_text_viewer_words_data;
-#define unused_kanji_text_viewer_words (*(const uint16_t *)unused_kanji_text_viewer_words_data)
 extern const void *kanji_texts_data;
 #define kanji_texts ((const int16_t *const *)kanji_texts_data)
 extern const void *test_mode_lcd_text_data;
@@ -842,8 +444,6 @@ extern const void *test_mode_menu_headings_data;
 #define test_mode_menu_headings ((const struct test_mode_text_line *const *)test_mode_menu_headings_data)
 extern const void *test_mode_menu_cursor_cells_data;
 #define test_mode_menu_cursor_cells ((uint16_t *const *)test_mode_menu_cursor_cells_data)
-extern const void *memory_test_now_testing_text_data;
-#define memory_test_now_testing_text ((const uint8_t *)memory_test_now_testing_text_data)
 extern const void *volume_adjustment_cursor_cells_data;
 #define volume_adjustment_cursor_cells ((uint16_t *const *)volume_adjustment_cursor_cells_data)
 extern const void *volume_adjustment_cancel_cell_data;
@@ -854,20 +454,14 @@ extern const void *output_test_cursor_cells_data;
 #define output_test_cursor_cells ((uint16_t *const *)output_test_cursor_cells_data)
 extern const void *output_test_exit_cell_data;
 #define output_test_exit_cell (*(uint16_t *const *)output_test_exit_cell_data)
-extern const void *test_mode_output_test_item_jumps_data;
-#define test_mode_output_test_item_jumps ((const uint32_t *)test_mode_output_test_item_jumps_data)
 extern const void *output_test_on_off_cells_data;
 #define output_test_on_off_cells ((const uint32_t *)output_test_on_off_cells_data)
-extern const void *test_mode_sound_test_item_jumps_data;
-#define test_mode_sound_test_item_jumps ((const uint32_t *)test_mode_sound_test_item_jumps_data)
 extern const void *sound_test_cursor_cells_data;
 #define sound_test_cursor_cells ((uint16_t *const *)sound_test_cursor_cells_data)
 extern const void *sound_test_exit_cell_data;
 #define sound_test_exit_cell (*(uint16_t *const *)sound_test_exit_cell_data)
 extern const void *sound_test_codes_data;
 #define sound_test_codes ((const uint8_t *)sound_test_codes_data)
-extern const void *test_mode_game_assignments_item_jumps_data;
-#define test_mode_game_assignments_item_jumps ((const uint32_t *)test_mode_game_assignments_item_jumps_data)
 extern const void *game_assignments_cursor_cells_data;
 #define game_assignments_cursor_cells ((uint16_t *const *)game_assignments_cursor_cells_data)
 extern const void *game_assignments_exit_cell_data;
@@ -878,10 +472,6 @@ extern const void *advertise_sound_texts_data;
 #define advertise_sound_texts ((const struct test_mode_text_line *const *)advertise_sound_texts_data)
 extern const void *game_assignments_setting_places_data;
 #define game_assignments_setting_places ((const uint8_t *)game_assignments_setting_places_data)
-extern const void *test_mode_coin_assignments_item_jumps_data;
-#define test_mode_coin_assignments_item_jumps ((const uint32_t *)test_mode_coin_assignments_item_jumps_data)
-extern const void *test_mode_coin_assignments_manual_item_jumps_data;
-#define test_mode_coin_assignments_manual_item_jumps ((const uint32_t *)test_mode_coin_assignments_manual_item_jumps_data)
 extern const void *coin_assignments_cursor_cells_data;
 #define coin_assignments_cursor_cells ((uint16_t *const *)coin_assignments_cursor_cells_data)
 extern const void *coin_manual_cursor_cells_data;
@@ -892,8 +482,6 @@ extern const void *coin_setting_descriptions_data;
 #define coin_setting_descriptions ((const uint8_t *const *)coin_setting_descriptions_data)
 extern const void *coin_assignments_setting_places_data;
 #define coin_assignments_setting_places ((const uint8_t *)coin_assignments_setting_places_data)
-extern const void *test_mode_network_assignments_item_jumps_data;
-#define test_mode_network_assignments_item_jumps ((const uint32_t *)test_mode_network_assignments_item_jumps_data)
 extern const void *network_assignments_cursor_cells_data;
 #define network_assignments_cursor_cells ((uint16_t *const *)network_assignments_cursor_cells_data)
 extern const void *network_assignments_exit_cell_data;
@@ -948,20 +536,8 @@ extern const void *vblank_timer_period_data;
 #define vblank_timer_period (*(const uint16_t *)vblank_timer_period_data)
 extern const void *lcd_timer_period_data;
 #define lcd_timer_period (*(const uint16_t *)lcd_timer_period_data)
-extern const void *link_message_kind_jumps_data;
-#define link_message_kind_jumps ((const uint32_t *)link_message_kind_jumps_data)
-extern const void *vblank_seat_inputs_jumps_data;
-#define vblank_seat_inputs_jumps ((const uint32_t *)vblank_seat_inputs_jumps_data)
 extern const void *screen_vblank_counters_data;
 #define screen_vblank_counters ((uint8_t *const *)screen_vblank_counters_data)
-extern const void *ic37_checksum_data;
-#define ic37_checksum (*(const uint16_t *)ic37_checksum_data)
-extern const void *ic40_checksum_data;
-#define ic40_checksum (*(const uint16_t *)ic40_checksum_data)
-extern const void *ic36_checksum_data;
-#define ic36_checksum (*(const uint16_t *)ic36_checksum_data)
-extern const void *ic39_checksum_data;
-#define ic39_checksum (*(const uint16_t *)ic39_checksum_data)
 extern const void *sine_table_data;
 #define sine_table ((const int16_t *)sine_table_data)
 extern const void *cosine_table_data;
@@ -984,8 +560,6 @@ extern const void *no_background_tile_pages_data;
 #define no_background_tile_pages (*(const uint32_t *)no_background_tile_pages_data)
 extern const void *background_tile_page_lists_data;
 #define background_tile_page_lists ((const uint32_t *const *)background_tile_page_lists_data)
-extern const void *background_packed_tile_pages_data;
-#define background_packed_tile_pages (*(const uint8_t *)background_packed_tile_pages_data)
 extern const void *solid_colour_blocks_data;
 #define solid_colour_blocks ((const uint16_t *)solid_colour_blocks_data)
 extern const void *text_sprite_words_0_1_data;
@@ -3044,7 +2618,7 @@ struct race_progress
 struct car_hit_box
 {
 	uint16_t player;
-	uint32_t record;
+	uint32_t racer_record;
 	uint16_t first_segment;
 	uint16_t last_segment;
 	uint16_t along_start;
@@ -3793,17 +3367,6 @@ struct checkpoint_board_place
 	uint16_t y;
 };
 
-struct sprite_list_switch
-{
-	uint32_t list;
-	uint16_t end_word;
-	uint16_t entry_2_jump;
-	uint16_t entry_3_jump;
-	uint16_t next_buffers;
-	uint32_t next_list;
-	uint32_t next_limit;
-};
-
 struct hidden_layer_pair
 {
 	uint8_t first_layer;
@@ -3951,22 +3514,6 @@ struct privilege_mode_setting
 	uint8_t isdn;
 };
 
-struct screen_sound_page
-{
-	uint8_t command;
-	uint8_t pad_01[0x7];
-	uint8_t second_command;
-	uint8_t pad_09[0x7];
-	uint8_t engine_revs;
-	uint8_t pad_11[0x1];
-	uint8_t engine_requests;
-	uint8_t engine_sample;
-	uint8_t engine_loudness;
-	uint8_t pad_15[0x3];
-	uint8_t tyre_noise;
-	uint8_t pad_19[0xE7];
-};
-
 struct seat_credits
 {
 	uint8_t credits;
@@ -3982,30 +3529,6 @@ struct coin_meter
 	uint8_t frames_on;
 	uint8_t frames_off;
 	uint8_t pulses_owed;
-};
-
-struct coin_chute_variant
-{
-	uint32_t credits;
-	uint32_t pulses_owed;
-	uint32_t counter;
-	uint32_t coin_units;
-	uint8_t event_code;
-	uint8_t pad_11[0x3];
-};
-
-struct coin_chute
-{
-	uint32_t switch_bit;
-	uint32_t coin_sounds;
-	struct coin_chute_variant variants[0x2];
-};
-
-struct text_layer_halfword_record
-{
-	uint16_t cell;
-	uint8_t attribute;
-	uint16_t characters[];
 };
 
 struct sprite_text_record
@@ -4074,29 +3597,19 @@ struct tilemap_banks
 	uint8_t second_tile_bank;
 };
 
-struct bookkeeping_count8
+struct sprite_entry
 {
-	uint8_t value;
-	uint8_t pad_01[0x7B];
-	uint8_t backup;
+	uint16_t command;
+	uint16_t source_size;
+	uint16_t height;
+	uint16_t width;
+	uint16_t y;
+	uint16_t x;
+	uint16_t image;
+	uint16_t palette;
 };
 
-struct backed_up_setting
-{
-	uint8_t value;
-	uint8_t pad_01[0x3B];
-	uint8_t backup;
-};
-
-struct course_record_entry
-{
-	uint8_t model;
-	uint8_t name;
-	uint16_t name_rest;
-	uint16_t time;
-};
-
-struct course_record_copy
+struct kept_course_record
 {
 	uint8_t model;
 	uint8_t name[0x3];
@@ -4251,6 +3764,17 @@ struct sprite_animation
 	uint8_t frame_time;
 	const struct sprite_frame *const *frames;
 	const int32_t *frame_orders;
+};
+
+struct sprite_list_switch
+{
+	struct sprite_entry *list;
+	struct sprite_entry *end_entry;
+	struct sprite_entry *entry_2_target;
+	struct sprite_entry *entry_3_target;
+	uint16_t next_buffers;
+	struct sprite_entry *next_list;
+	struct sprite_entry *next_limit;
 };
 
 struct course_entry
@@ -4409,6 +3933,14 @@ struct demo_caption_cue
 	uint32_t routine;
 };
 
+struct input_test_switch
+{
+	uint8_t port;
+	uint8_t bit;
+	uint16_t *cell_a;
+	uint16_t *cell_b;
+};
+
 struct output_test_output
 {
 	uint16_t *cell;
@@ -4420,6 +3952,22 @@ struct time_digit_step
 {
 	uint32_t divisor;
 	uint32_t cell_step;
+};
+
+struct coin_chute_variant
+{
+	struct seat_credits *credits;
+	uint8_t *pulses_owed;
+	uint16_t *counter;
+	uint8_t *coin_units;
+	uint8_t event_code;
+};
+
+struct coin_chute
+{
+	uint32_t switch_bit;
+	uint8_t *coin_sounds;
+	struct coin_chute_variant variants[0x2];
 };
 
 struct packed_block_entry
@@ -4435,6 +3983,15 @@ struct text_layer_record
 	uint16_t *cell;
 	uint8_t attribute;
 	uint8_t characters[];
+};
+#pragma pack(pop)
+
+#pragma pack(push, 1)
+struct text_layer_halfword_record
+{
+	uint16_t *cell;
+	uint8_t attribute;
+	uint16_t characters[];
 };
 #pragma pack(pop)
 
@@ -4483,6 +4040,7 @@ enum rom_record_kind
 	ROM_RECORD_car_handling,
 	ROM_RECORD_stage_roadside_surfaces,
 	ROM_RECORD_sprite_animation,
+	ROM_RECORD_sprite_list_switch,
 	ROM_RECORD_course_entry,
 	ROM_RECORD_screen_hardware,
 	ROM_RECORD_screen_view_default,
@@ -4497,10 +4055,14 @@ enum rom_record_kind
 	ROM_RECORD_song_title_record,
 	ROM_RECORD_title_screen_layer_setup,
 	ROM_RECORD_demo_caption_cue,
+	ROM_RECORD_input_test_switch,
 	ROM_RECORD_output_test_output,
 	ROM_RECORD_time_digit_step,
+	ROM_RECORD_coin_chute_variant,
+	ROM_RECORD_coin_chute,
 	ROM_RECORD_packed_block_entry,
 	ROM_RECORD_text_layer_record,
+	ROM_RECORD_text_layer_halfword_record,
 	ROM_RECORD_remark_routines,
 	ROM_RECORD_object_list_pair,
 	ROM_RECORD_object_start_list,
@@ -4570,7 +4132,6 @@ _Static_assert(sizeof(struct sprite_frame) == 0x2, "struct sprite_frame has the 
 _Static_assert(sizeof(struct sprite_piece) == 0x8, "struct sprite_piece has the size of the program ROM's records");
 _Static_assert(sizeof(struct sprite_size_step) == 0xC, "struct sprite_size_step has the size of the program ROM's records");
 _Static_assert(sizeof(struct checkpoint_board_place) == 0x4, "struct checkpoint_board_place has the size of the program ROM's records");
-_Static_assert(sizeof(struct sprite_list_switch) == 0x14, "struct sprite_list_switch has the size of the program ROM's records");
 _Static_assert(sizeof(struct item_hit_box) == 0x8, "struct item_hit_box has the size of the program ROM's records");
 _Static_assert(sizeof(struct hidden_layer_pair) == 0x2, "struct hidden_layer_pair has the size of the program ROM's records");
 _Static_assert(sizeof(struct screen_fade_start) == 0x4, "struct screen_fade_start has the size of the program ROM's records");
@@ -4592,19 +4153,14 @@ _Static_assert(sizeof(struct picture_record) == 0x10, "struct picture_record has
 _Static_assert(sizeof(struct memory_test_result_text) == 0x6, "struct memory_test_result_text has the size of the program ROM's records");
 _Static_assert(sizeof(struct coin_setting_record) == 0x4, "struct coin_setting_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct privilege_mode_setting) == 0x2, "struct privilege_mode_setting has the size of the program ROM's records");
-_Static_assert(sizeof(struct screen_sound_page) == 0x100, "struct screen_sound_page has the size of the board's memory");
 _Static_assert(sizeof(struct palette_upload) == 0x4, "struct palette_upload has the size of the game's blocks");
 _Static_assert(sizeof(struct road_segment) == 0x20, "struct road_segment has the size of the game's blocks");
 _Static_assert(sizeof(struct view) == 0x20, "struct view has the size of the game's blocks");
 _Static_assert(sizeof(struct projected_segment) == 0x10, "struct projected_segment has the size of the game's blocks");
 _Static_assert(sizeof(struct seat_credits) == 0x8, "struct seat_credits has the size of the game's blocks");
 _Static_assert(sizeof(struct coin_meter) == 0x3, "struct coin_meter has the size of the game's blocks");
-_Static_assert(sizeof(struct coin_chute) == 0x30, "struct coin_chute has the size of the program ROM's records");
-_Static_assert(offsetof(struct coin_chute, variants) == 0x8, "variants at its place in struct coin_chute");
-_Static_assert(sizeof(struct coin_chute_variant) == 0x14, "struct coin_chute_variant has the size of the program ROM's records");
 _Static_assert(sizeof(struct seat_inputs) == 0x4, "struct seat_inputs has the size of the game's blocks");
 _Static_assert(sizeof(struct unpack_request) == 0x8, "struct unpack_request has the size of the game's blocks");
-_Static_assert(sizeof(struct text_layer_halfword_record) == 0x3, "struct text_layer_halfword_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct sprite_text_record) == 0x6, "struct sprite_text_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct palette_block) == 0x4, "struct palette_block has the size of the program ROM's records");
 _Static_assert(sizeof(struct palette_block_list) == 0x4, "struct palette_block_list has the size of the program ROM's records");
@@ -4621,14 +4177,12 @@ _Static_assert(sizeof(struct tilemap_pages) == 0xC, "struct tilemap_pages has th
 _Static_assert(sizeof(struct tilemap_banks) == 0x3, "struct tilemap_banks has the size of the game's blocks");
 _Static_assert(sizeof(struct race_car_rider) == 0x10, "struct race_car_rider has the size of the game's blocks");
 _Static_assert(sizeof(struct race_car_spray) == 0x10, "struct race_car_spray has the size of the game's blocks");
-_Static_assert(sizeof(struct bookkeeping_count8) == 0x7D, "struct bookkeeping_count8 has the size of the board's memory");
+_Static_assert(sizeof(struct sprite_entry) == 0x10, "struct sprite_entry has the size of the board's memory");
 _Static_assert(sizeof(struct time_text) == 0xE, "struct time_text has the size of the game's blocks");
 _Static_assert(sizeof(struct name_text) == 0xA, "struct name_text has the size of the game's blocks");
 _Static_assert(sizeof(struct row_time) == 0x8, "struct row_time has the size of the game's blocks");
 _Static_assert(sizeof(struct time_digit) == 0x8, "struct time_digit has the size of the game's blocks");
-_Static_assert(sizeof(struct backed_up_setting) == 0x3D, "struct backed_up_setting has the size of the game's blocks");
-_Static_assert(sizeof(struct course_record_entry) == 0x6, "struct course_record_entry has the size of the game's blocks");
-_Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_copy has the size of the game's blocks");
+_Static_assert(sizeof(struct kept_course_record) == 0x6, "struct kept_course_record has the size of the game's blocks");
 
 #define OBJECT(address) ((struct object *)ram(address))
 #define CAR(address) ((struct car *)ram(address))
@@ -4680,7 +4234,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define SPRITE_PALETTE_POINTER(address) ((const uint32_t *)data_at(address))
 #define CAR_GEAR_RATIOS(address) ((const uint8_t *)data_at(address))
 #define CHECKPOINT_BOARD_PLACE(address) ((const struct checkpoint_board_place *)data_at(address))
-#define SPRITE_LIST_SWITCH(address) ((const struct sprite_list_switch *)data_at(address))
 #define SPRITE_LIST_SWITCH_POINTER(address) ((const uint32_t *)data_at(address))
 #define ITEM_HIT_BOX(address) ((const struct item_hit_box *)data_at(address))
 #define COURSE_POINTER(address) ((const uint32_t *)data_at(address))
@@ -4697,7 +4250,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define SCREEN_FADE_START(address) ((const struct screen_fade_start *)data_at(address))
 #define TEXT_FONT_ROWS(address) ((const uint8_t *)data_at(address))
 #define TEXT_CHARACTERS(address) ((const uint8_t *)data_at(address))
-#define INPUT_TEST_BYTES(address) ((const uint8_t *)data_at(address))
 #define TEST_MODE_TEXT_CHARACTERS(address) ((const uint8_t *)data_at(address))
 #define STORED_DURATION(address) ((struct stored_duration *)ram(address))
 #define FIRST_ATTRACT_CARS(address) ((const uint8_t *)data_at(address))
@@ -4733,7 +4285,6 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define TEST_MODE_SETTING_PLACES(address) ((const uint8_t *)data_at(address))
 #define COIN_SETTING_RECORD(address) ((const struct coin_setting_record *)data_at(address))
 #define PRIVILEGE_MODE_SETTING(address) ((const struct privilege_mode_setting *)data_at(address))
-#define SCREEN_SOUND_PAGE(address) ((struct screen_sound_page *)board(address))
 #define PALETTE_UPLOAD(address) ((struct palette_upload *)ram(address))
 #define CHECKED_BYTES(address) ((const uint8_t *)data_at(address))
 #define BOARD_CAR_IMAGES(address) ((uint32_t *)ram(address))
@@ -4742,15 +4293,12 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define PROJECTED_SEGMENT(address) ((struct projected_segment *)ram(address))
 #define SEAT_CREDITS(address) ((struct seat_credits *)ram(address))
 #define COIN_METER(address) ((struct coin_meter *)ram(address))
-#define COIN_CHUTE(address) ((const struct coin_chute *)data_at(address))
-#define COIN_CHUTE_VARIANT(address) ((const struct coin_chute_variant *)data_at(address))
 #define SEAT_INPUTS(address) ((struct seat_inputs *)ram(address))
 #define LINK_BYTES(address) ((uint8_t *)board_byte(address))
 #define UNPACK_REQUEST(address) ((struct unpack_request *)ram(address))
 #define PACKED_BYTES(address) ((const uint8_t *)data_at(address))
 #define TILE_PAGE_ENTRIES(address) ((const uint32_t *)data_at(address))
 #define TEXT_HALFWORD_CHARACTERS(address) ((const unaligned_uint16 *)data_at(address))
-#define TEXT_LAYER_HALFWORD_RECORD(address) ((const struct text_layer_halfword_record *)data_at(address))
 #define SPRITE_TEXT_RECORD(address) ((const struct sprite_text_record *)data_at(address))
 #define PALETTE_BLOCK(address) ((const struct palette_block *)data_at(address))
 #define PALETTE_BLOCK_LIST(address) ((const struct palette_block_list *)data_at(address))
@@ -4766,6 +4314,7 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define CAR_PART_PLACE(address) ((const struct car_part_place *)data_at(address))
 #define CHECKPOINT_PASSES(address) ((uint8_t *)ram(address))
 #define OBJECT_WORDS(address) ((uint32_t *)ram(address))
+#define LIST_ENTRIES(address) ((uint16_t *)ram(address))
 #define OBJECT_SLOT_FLAGS(address) ((uint8_t *)ram(address))
 #define PLAYER_CAR_NUMBERS(address) ((uint8_t *)ram(address))
 #define SEEN_RECORD_SERIALS(address) ((uint8_t *)ram(address))
@@ -4815,19 +4364,19 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define SPRAY_ANIMATION_NUMBERS(address) ((const uint16_t *)data_at(address))
 #define WHEEL_EFFECT_VALUES(address) ((uint8_t *)ram(address))
 #define SPRITE_WORDS(address) ((uint16_t *)board(address))
+#define SPRITE_ENTRY(address) ((struct sprite_entry *)board(address))
 #define PREVIOUS_SPRITE_WORDS(address) ((uint16_t *)board(address))
 #define RACE_ORDER_PLAYERS(address) ((uint8_t *)ram(address))
 #define OBJECT_TEXT_CHARACTERS(address) ((uint8_t *)ram(address))
 #define CHECKPOINT_COUNTS(address) ((uint8_t *)ram(address))
 #define TORQUE_CURVE_FORCES(address) ((uint16_t *)ram(address))
-#define BOOKKEEPING_COUNT8(address) ((struct bookkeeping_count8 *)board(address))
 #define BOOKKEEPING_HALFWORDS(address) ((uint16_t *)board(address))
 #define BOOKKEEPING_WORDS(address) ((const uint16_t *)data_at(address))
 #define SEAT_SOUND_COUNTS(address) ((uint8_t *)ram(address))
 #define CHUTE_UNIT_SETTINGS(address) ((uint8_t *)ram(address))
+#define METER_PULSES(address) ((uint8_t *)ram(address))
 #define ANALOG_VALUES(address) ((uint8_t *)ram(address))
 #define ANALOG_CALIBRATION_BYTES(address) ((uint8_t *)ram(address))
-#define MUSIC_FADE_DELAYS(address) ((uint8_t *)board_byte(address))
 #define LCD_CHARACTERS(address) ((uint8_t *)ram(address))
 #define SETTINGS_WORDS(address) ((uint16_t *)ram(address))
 #define TIME_TEXT(address) ((struct time_text *)ram(address))
@@ -4839,9 +4388,8 @@ _Static_assert(sizeof(struct course_record_copy) == 0x6, "struct course_record_c
 #define COPIED_WORDS(address) ((uint32_t *)ram(address))
 #define TESTED_SOUND_RAM_BYTES(address) ((uint8_t *)board_byte(address))
 #define TIME_DIFFICULTY_SECONDS(address) ((uint8_t *)ram(address))
-#define BACKED_UP_SETTING(address) ((struct backed_up_setting *)ram(address))
-#define COURSE_RECORD_ENTRY(address) ((struct course_record_entry *)ram(address))
-#define COURSE_RECORD_COPY(address) ((struct course_record_copy *)ram(address))
+#define SETTING_BYTES(address) ((uint8_t *)ram(address))
+#define KEPT_COURSE_RECORD(address) ((struct kept_course_record *)ram(address))
 #define VIDEO_RAM_WORDS(address) ((uint16_t *)board(address))
 
 /* the program ROM's tables of records, by name: name[i].field */
@@ -5087,8 +4635,12 @@ extern const void *input_test_page_text_data;
 #define input_test_page_text ((const struct test_mode_text_line *)(input_test_page_text_data))
 extern const void *input_test_bars_text_data;
 #define input_test_bars_text ((const struct test_mode_text_line *)(input_test_bars_text_data))
-extern const void *input_test_items_data;
-#define input_test_items ((const uint8_t *)(input_test_items_data))
+extern const void *input_test_number_cells_data;
+#define input_test_number_cells ((uint16_t *const *)input_test_number_cells_data)
+extern const void *input_test_switches_data;
+#define input_test_switches ((const struct input_test_switch *)(input_test_switches_data))
+extern const void *input_test_service_test_cells_data;
+#define input_test_service_test_cells ((uint16_t *const *)input_test_service_test_cells_data)
 extern const void *input_test_bar_cells_data;
 #define input_test_bar_cells ((uint16_t *const *)input_test_bar_cells_data)
 extern const void *output_test_page_text_data;
@@ -5250,14 +4802,8 @@ struct game
 	uint8_t switches_released;
 	uint8_t second_io_chip_port_f;
 	uint8_t pad_20E105[0xB];
-	uint8_t analog_raw;
-	uint8_t pad_20E111[0x5];
-	uint8_t analog_inputs;
-	uint8_t analog_gas_1;
-	uint8_t analog_brake_1;
-	uint8_t analog_wheel_2;
-	uint8_t analog_gas_2;
-	uint8_t analog_brake_2;
+	uint8_t analog_raw[0x6];
+	uint8_t analog_inputs[0x6];
 	uint8_t pad_20E11C[0x4];
 	uint8_t seat_1_player;
 	struct seat_inputs seat_1_inputs;
@@ -5268,15 +4814,7 @@ struct game
 	uint16_t scroll_targets[0x10];
 	uint8_t tile_banks[0x4];
 	uint8_t pad_20E2B4[0x4C];
-	union
-	{
-		uint8_t course_records[0x3C];
-		struct
-		{
-			uint8_t pad_to_course_record_times[0x4];
-			uint16_t course_record_times[0x1C];
-		};
-	};
+	struct kept_course_record course_records[10];
 	uint8_t pad_20E33C[0x84];
 	uint8_t lcd_send_buffer_1[0x10];
 	uint8_t lcd_send_buffer_2[0x10];
@@ -5302,8 +4840,7 @@ struct game
 	uint8_t test_mode_buttons_previous;
 	uint8_t test_mode_buttons_pressed;
 	uint8_t test_mode_buttons_released;
-	uint8_t test_mode_analog_inputs;
-	uint8_t pad_20E711[0x5];
+	uint8_t test_mode_analog_inputs[0x6];
 	uint8_t memory_test_results[0x19];
 	int8_t test_mode_blink_timer;
 	uint8_t sound_test_number_a;
@@ -5346,6 +4883,7 @@ _Static_assert(offsetof(struct game, leader_lamps) == 0xE0C8, "leader_lamps at i
 _Static_assert(offsetof(struct game, seat_credits) == 0xE0A0, "seat_credits at its place in the work RAM");
 _Static_assert(offsetof(struct game, seat_1_inputs) == 0xE121, "seat_1_inputs at its place in the work RAM");
 _Static_assert(offsetof(struct game, seat_2_inputs) == 0xE126, "seat_2_inputs at its place in the work RAM");
+_Static_assert(offsetof(struct game, course_records) == 0xE300, "course_records at its place in the work RAM");
 extern struct game *game;
 
 /* the struct object_area below a struct screen of the state's, 0x8000 bytes below it */
@@ -5418,26 +4956,26 @@ enum shared_ram_bookkeeping {
 struct shared_ram
 {
 	uint8_t pad_700000[0x700];
-	struct screen_sound_page screen_sound_pages[2];
+	uint8_t pad_screen_sound_pages[0x200];
 	uint8_t pad_700900[0x1600];
 	uint16_t bookkeeping[0x7D];
 	uint8_t pad_701FFA[0x5];
-	uint8_t sound_program_hold;
+	uint8_t pad_sound_program_hold;
 };
 #pragma pack(pop)
 _Static_assert(sizeof(struct shared_ram) == 0x2000, "struct shared_ram is the board's memory");
-_Static_assert(offsetof(struct shared_ram, screen_sound_pages) == 0x700, "screen_sound_pages at its place in the board's memory");
+_Static_assert(offsetof(struct shared_ram, pad_screen_sound_pages) == 0x700, "screen_sound_pages at its place in the board's memory");
 _Static_assert(offsetof(struct shared_ram, bookkeeping) == 0x1F00, "bookkeeping at its place in the board's memory");
 extern struct shared_ram *shared;
 
 #pragma pack(push, 1)
 struct sprite_ram
 {
-	uint16_t words[0x10000];
+	struct sprite_entry entries[8192];
 };
 #pragma pack(pop)
 _Static_assert(sizeof(struct sprite_ram) == 0x20000, "struct sprite_ram is the board's memory");
-_Static_assert(offsetof(struct sprite_ram, words) == 0x0, "words at its place in the board's memory");
+_Static_assert(offsetof(struct sprite_ram, entries) == 0x0, "entries at its place in the board's memory");
 extern struct sprite_ram *sprites;
 
 enum video_ram_registers {
@@ -5820,6 +5358,7 @@ union object_host
 		uint16_t *line_select_table;
 		const void *unused_18[0x5];
 		uint16_t *skipped_scroll_place;
+		uint16_t *skipped_select_place;
 	} road_surface;
 	struct
 	{
@@ -6086,11 +5625,18 @@ union object_host
 	};
 };
 
+/* a struct car_hit_box's fields that hold an address in the program ROM, as the pointers the C keeps
+   (memory.ROM_FIELDS): host_of(car_hit_box) is the car_hit_box's, and the projection puts the addresses into its bytes */
+struct car_hit_box_host
+{
+	struct race *racer_record;
+};
+
 /* a struct depth_list's fields that hold an address in the program ROM, as the pointers the C keeps
    (memory.ROM_FIELDS): host_of(depth_list) is the depth_list's, and the projection puts the addresses into its bytes */
 struct depth_list_host
 {
-	uint16_t *tail;
+	struct sprite_entry *tail;
 };
 
 /* a struct object_list's fields that hold an address in the program ROM, as the pointers the C keeps
@@ -6120,7 +5666,9 @@ struct car_host
 struct object_area_host
 {
 	struct object_list *frame_list;
+	struct object **list_first;
 	struct object_list *next_frame_list;
+	struct object **list_end;
 	struct object_list_host object_lists[0x2];
 };
 
@@ -6143,8 +5691,8 @@ struct screen_host
 	struct race *ahead_record;
 	struct race *behind_record;
 	struct sprite_place *next_sprite_place;
-	uint16_t *sprite_list_last;
-	uint16_t *sprite_list_limit;
+	struct sprite_entry *sprite_list_last;
+	struct sprite_entry *sprite_list_limit;
 	struct view *shown_view;
 	const struct palette_fade_list *road_palette_fades;
 	struct race *host_record;
@@ -6155,6 +5703,8 @@ struct screen_host
 	const uint8_t *lcd_scroll;
 	uint8_t *traffic_racer_list;
 	struct depth_list_host depth_layers[0x200];
+	struct car_hit_box_host car_hit_boxes[0x8];
+	struct car_hit_box_host player_car_hit_box;
 };
 
 /* a struct unpack_request's fields that hold an address in the program ROM, as the pointers the C keeps
@@ -6252,6 +5802,7 @@ void host_set_previous_place(struct object *object, const void *previous_place);
 void host_set_sunset_fade_fade_list(struct object *object, const struct palette_fade_list *fade_list);
 struct race_car_rider_host *race_car_rider_host(const struct race_car_rider *race_car_rider);
 struct race_car_spray_host *race_car_spray_host(const struct race_car_spray *race_car_spray);
+struct car_hit_box_host *car_hit_box_host(const struct car_hit_box *car_hit_box);
 struct depth_list_host *depth_list_host(const struct depth_list *depth_list);
 struct object_list_host *object_list_host(const struct object_list *object_list);
 void object_list_sync(const struct object_list *object_list);
@@ -6265,7 +5816,7 @@ struct screen_host *screen_host(const struct screen *screen);
 void screen_sync(const struct screen *screen);
 struct unpack_request_host *unpack_request_host(const struct unpack_request *unpack_request);
 void host_set_unpack_request(struct unpack_request *unpack_request, const uint8_t *link);
-#define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host, struct race_car_rider *: race_car_rider_host, const struct race_car_rider *: race_car_rider_host, struct race_car_spray *: race_car_spray_host, const struct race_car_spray *: race_car_spray_host, struct depth_list *: depth_list_host, const struct depth_list *: depth_list_host, struct object_list *: object_list_host, const struct object_list *: object_list_host, struct car *: car_host, const struct car *: car_host, struct object_area *: object_area_host, const struct object_area *: object_area_host, struct palette_upload *: palette_upload_host, const struct palette_upload *: palette_upload_host, struct screen *: screen_host, const struct screen *: screen_host, struct unpack_request *: unpack_request_host, const struct unpack_request *: unpack_request_host)(record)
+#define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host, struct race_car_rider *: race_car_rider_host, const struct race_car_rider *: race_car_rider_host, struct race_car_spray *: race_car_spray_host, const struct race_car_spray *: race_car_spray_host, struct car_hit_box *: car_hit_box_host, const struct car_hit_box *: car_hit_box_host, struct depth_list *: depth_list_host, const struct depth_list *: depth_list_host, struct object_list *: object_list_host, const struct object_list *: object_list_host, struct car *: car_host, const struct car *: car_host, struct object_area *: object_area_host, const struct object_area *: object_area_host, struct palette_upload *: palette_upload_host, const struct palette_upload *: palette_upload_host, struct screen *: screen_host, const struct screen *: screen_host, struct unpack_request *: unpack_request_host, const struct unpack_request *: unpack_request_host)(record)
 void host_sync_at(uint32_t address);
 
 uint16_t eeprom_contents_halfword(const struct eeprom_contents *record, uint32_t number);
@@ -6274,5 +5825,16 @@ uint8_t eeprom_contents_byte(const struct eeprom_contents *record, const void *p
 uint16_t crc16_eeprom_contents(const struct eeprom_contents *record, const void *data, uint32_t byte_count);
 
 void race_from_bytes(struct race *record, const uint8_t *bytes);
+
+/* the arrays of the board's areas table.c's descriptors name by number (memory.BOARD_ARRAY_NUMBERS): their
+   addresses are projection.c's, game_board_arrays */
+enum board_array
+{
+	BOARD_ARRAY_NONE,
+	BOARD_ARRAY_bookkeeping,
+	BOARD_ARRAY_entries,
+	BOARD_ARRAY_line_tables,
+	BOARD_ARRAY_text_layer,
+};
 
 #endif

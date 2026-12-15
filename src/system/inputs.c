@@ -3,7 +3,7 @@
  *    Description: the controls: the switches and the analog inputs (wheel, pedals), each seat's inputs and the screens' new presses
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -47,8 +47,8 @@ void read_switches_and_analog(void)
 	screen_turn = screen->index;
 	screen_turn = screen_turn & 1u;
 	converter = register_place(ANALOG_INPUTS) + screen_turn * 4u;
-	raw_place = pointer_to(analog_raw_ADDRESS + screen_turn * 4u);
-	scaled_place = pointer_to(analog_inputs_ADDRESS + screen_turn * 4u);
+	raw_place = &game->analog_raw[screen_turn * 4u];
+	scaled_place = &game->analog_inputs[screen_turn * 4u];
 	inputs_left = analog_input_counts[screen_turn];
 	calibration = analog_calibration_addresses[screen_turn];
 	do
@@ -97,7 +97,7 @@ void read_switches_and_analog(void)
 void pack_seat_inputs(void)
 {
 	uint8_t other_seat_buttons = 0, port_a_on = 0, seat_buttons = 0;
-	uint32_t analog_place = 0;
+	uint8_t *analog_place = NULL;
 	uint8_t *link_place = NULL;
 	struct screen *link_screen = NULL;
 	uint8_t chip_1_port_e = 0, chip_1_port_a = 0, chip_2_port_e = 0, chip_2_port_a = 0;
@@ -110,40 +110,39 @@ void pack_seat_inputs(void)
 	chip_2_port_a = device_read8(IO_2_PORT_A);
 	port_a_on = (uint8_t)~chip_2_port_a;
 	other_seat_buttons = ((~chip_2_port_e * 2u * 2u) & 0x40u) | ((((uint32_t)port_a_on << 4) | (port_a_on >> 4)) & 0x3Fu);
-	analog_place = analog_inputs_ADDRESS;
+	analog_place = &game->analog_inputs[0];
 	if (game->eeprom.settings.isdn_mode != 0u)
 	{
 		link_place = &link->bytes[0x10];
 		link_screen = &game->screen_1;
-		link_send_seat_inputs(seat_buttons, link_screen, link_place, &analog_place, &link_place);
+		link_send_seat_inputs(seat_buttons, link_screen, analog_place, link_place, &analog_place, &link_place);
 		link_screen = &game->screen_2;
 		seat_buttons = (uint8_t)other_seat_buttons;
-		link_send_seat_inputs(seat_buttons, link_screen, link_place, &analog_place, &link_place);
+		link_send_seat_inputs(seat_buttons, link_screen, analog_place, link_place, &analog_place, &link_place);
 		return;
 	}
 	world->seat_1_player = game->screen_1.player + 1u;
 	game->seat_1_inputs.buttons = seat_buttons;
-	game->seat_1_inputs.wheel = ~game->analog_inputs;
+	game->seat_1_inputs.wheel = ~analog_place[0];
 	analog_place++;
-	game->seat_1_inputs.gas = game->analog_gas_1;
+	game->seat_1_inputs.gas = analog_place[0];
 	analog_place++;
-	game->seat_1_inputs.brake = game->analog_brake_1;
+	game->seat_1_inputs.brake = analog_place[0];
 	world->seat_2_player = game->screen_2.player + 1u;
 	game->seat_2_inputs.buttons = other_seat_buttons;
 	analog_place++;
-	game->seat_2_inputs.wheel = ~game->analog_wheel_2;
+	game->seat_2_inputs.wheel = ~analog_place[0];
 	analog_place++;
-	game->seat_2_inputs.gas = game->analog_gas_2;
-	game->seat_2_inputs.brake = game->analog_brake_2;
+	game->seat_2_inputs.gas = analog_place[0];
+	game->seat_2_inputs.brake = analog_place[1];
 }
 
 /* Never runs in the scenarios (ISDN only): writes a seat's five bytes as halfwords on the link board at
    R11 (800020 on): 0, the buttons (R0), the wheel (inverted), gas and brake from analog_inputs at R10;
    or, when its screen has a link_event (R2: screen + 40), the event and the four bytes after it, which
    it then clears (without moving R10 on, so the next seat would read this one's analog inputs). */
-void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uint8_t *link_place, uint32_t *p_analog_place, uint8_t **p_link_place)
+void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uint8_t *analog_place, uint8_t *link_place, uint8_t **p_analog_place, uint8_t **p_link_place)
 {
-	uint32_t analog_place = *p_analog_place;
 	uint8_t wheel_input = 0, gas_input = 0, brake_input = 0;
 
 	if (link_screen->link_event != 0u)
@@ -169,15 +168,15 @@ void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uin
 		link_place[0] = 0u;
 		link_place++;
 		link_place[0] = seat_buttons;
-		wheel_input = ANALOG_VALUES(analog_place)[0];
+		wheel_input = analog_place[0];
 		analog_place++;
 		link_place++;
 		link_place[0] = (uint8_t)~wheel_input;
-		gas_input = ANALOG_VALUES(analog_place)[0];
+		gas_input = analog_place[0];
 		analog_place++;
 		link_place++;
 		link_place[0] = gas_input;
-		brake_input = ANALOG_VALUES(analog_place)[0];
+		brake_input = analog_place[0];
 		analog_place++;
 		link_place++;
 		link_place[0] = brake_input;

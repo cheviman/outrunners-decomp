@@ -184,17 +184,6 @@ typedef struct s32_machine
 
 	const uint8_t *sound_rom;                       /* 512 KB, owned by the caller; set after s32_init:
 	                                                   the comparison's (tools/sound_reference) */
-	const uint8_t *(*sound_at)(uint32_t offset);    /* without sound_rom: the sound program's data at a place
-	                                                   of it, NULL where it has none (the game's assets:
-	                                                   assets_sound_data) */
-	const uint8_t *(*sound_byte_at)(uint32_t offset);    /* a byte of it, a value's low byte first
-	                                                   (assets_sound_byte); none, sound_at's */
-	int (*sound_offset_of)(const void *pointer, uint32_t *offset);    /* back from sound_at's: the place of
-	                                                   the data a pointer into it stands for, 0 where it is in
-	                                                   none (assets_sound_offset) */
-	const struct sampler_sample *(*sample_at)(unsigned number, unsigned set);    /* a sample by its number in a set
-	                                                   (the game's: assets_sample) */
-	uint64_t sound_cycles;                          /* when the sound program's events happen (board cycles) */
 
 	uint32_t random_state;
 	uint32_t sound_requests;                        /* the game's calls to the sound program */

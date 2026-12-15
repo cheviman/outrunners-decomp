@@ -3,7 +3,7 @@
  *    Description: the objects: the object loop, starting and freeing objects and their lists, the random numbers
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    10-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -25,8 +25,8 @@ void clear_objects(void)
 	object_area_of(screen)->spare_object.flags_upper = 0u;
 	object_area_of(screen)->spare_object.handler = 0u;
 	host_of(object_area_of(screen))->frame_list = &object_area_of(screen)->object_lists[0];
-	object_area_of(screen)->list_first = address_of(&object_area_of(screen)->object_lists[0].objects[0]);
-	object_area_of(screen)->list_end = address_of(&object_area_of(screen)->object_lists[0].objects[0]);
+	host_of(object_area_of(screen))->list_first = &host_of(&object_area_of(screen)->object_lists[0])->objects[0];
+	host_of(object_area_of(screen))->list_end = &host_of(&object_area_of(screen)->object_lists[0])->objects[0];
 	host_of(object_area_of(screen))->next_frame_list = &object_area_of(screen)->object_lists[1];
 	halfword_count = (uint8_t)object_area_of(screen)->object_lists[0].count;
 	halfword_count = (uint16_t)(halfword_count + 1u);
@@ -78,8 +78,8 @@ void run_objects(void)
 	host_of(object_area_of(screen))->frame_list = &object_area_of(screen)->object_lists[(host_of(object_area_of(screen))->frame_list - object_area_of(screen)->object_lists) ^ 1];
 	host_of(object_area_of(screen))->next_frame_list = &object_area_of(screen)->object_lists[(host_of(object_area_of(screen))->next_frame_list - object_area_of(screen)->object_lists) ^ 1];
 	count = host_of(object_area_of(screen))->frame_list->count;
-	object_area_of(screen)->list_first = address_of(host_of(object_area_of(screen))->frame_list) + 2u;
-	object_area_of(screen)->list_end = object_area_of(screen)->list_first + count * 2u;
+	host_of(object_area_of(screen))->list_first = &host_of(host_of(object_area_of(screen))->frame_list)->objects[0];
+	host_of(object_area_of(screen))->list_end = host_of(object_area_of(screen))->list_first + count;
 }
 
 /* Takes the first free object slot of the screen (FF into its byte at screen - 7FF0), clears its 100

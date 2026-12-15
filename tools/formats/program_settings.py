@@ -25,9 +25,6 @@ The formats (one dictionary for every module of tools/formats, so their names st
 - program_sprite_entries: sprite RAM entries, 8 halfwords each (init_sprite_lists).
 - program_coin_chutes: insert_coin's chute entries (coin_chute and its two coin_chute_variant, alone and
   shared), a line each.
-- program_input_test_items: test_mode_input_test_draw's items: 'number' the cell of each analog input's
-  number, 'switch' an input switch (its port, its bit, the cells of its state on monitor A and B), 'end'
-  (FFFF), 'test' the cells of TEST's.
 - program_text_cells: text layer cells (the low half of their address, 31F000 + (row * 64 + column) * 2).
 - program_setting_places: the settings a page's EXIT checks for changes: the low byte of each one's address
   in settings_magic's page (20E600), closed by 0.
@@ -314,44 +311,6 @@ def text_cells_to_text(data):
     return out.text()
 
 
-INPUT_NUMBERS = 6       # test_mode_input_test_draw's analog inputs
-
-
-def input_test_items_to_text(data):
-    out = typed.Writer()
-    out.comment("test_mode_input_test_draw's items: 'number' the cell of each analog input's number; 'switch' PORT BIT")
-    out.comment("CELL_A CELL_B, an input (the I/O port's offset, its bit in decimal, its On/Off cells on monitor A and")
-    out.comment("B); 'end'")
-    out.comment("(FFFF); then 'test' the cells of TEST's state")
-    # (b16: the code walks the items a byte at a time, the cells as their two bytes)
-    out.record("number", 2, [typed.column("cell", "b16")])
-    out.record("switch", 6, [typed.column("port", "u8"), typed.column("bit", "u8"), typed.column("cell_a", "b16"),
-                             typed.column("cell_b", "b16")])
-    out.record("end", 2, [typed.column("end", "b16", fixed=0xFFFF)])
-    out.record("test", 2, [typed.column("cell", "b16")])
-    at = 0
-    for _ in range(INPUT_NUMBERS):
-        if at + 2 > len(data):
-            break
-        cell = struct.unpack_from("<H", data, at)[0]
-        out.row(["number", f"0x{cell:04X}"], _cell_comment(cell))
-        at += 2
-    while at + 2 <= len(data) and struct.unpack_from("<H", data, at)[0] != 0xFFFF and at + 6 <= len(data):
-        port, bit, cell_a, cell_b = struct.unpack_from("<BBHH", data, at)
-        out.row(["switch", f"0x{port:02X}", str(bit), f"0x{cell_a:04X}",
-                 f"0x{cell_b:04X}"], _cell_comment(cell_a))
-        at += 6
-    if data[at:at + 2] == b"\xff\xff":
-        out.row(["end"])
-        at += 2
-        while at + 2 <= len(data) and struct.unpack_from("<H", data, at)[0] >= TEXT_LAYER_CELL:
-            cell = struct.unpack_from("<H", data, at)[0]
-            out.row(["test", f"0x{cell:04X}"], _cell_comment(cell))
-            at += 2
-    out.raw(data[at:])
-    return out.text()
-
-
 SETTINGS_PAGE = 0x20E600
 
 
@@ -466,7 +425,6 @@ FORMATS = {
     "program_sprite_control": (".txt", sprite_control_to_text, typed.from_text),
     "program_coin_chutes": (".txt", coin_chutes_to_text, typed.from_text),
     "program_text_cells": (".txt", text_cells_to_text, typed.from_text),
-    "program_input_test_items": (".txt", input_test_items_to_text, typed.from_text),
     "program_setting_places": (".txt", setting_places_to_text, typed.from_text),
     "program_time_digit_steps": (".txt", time_digit_steps_to_text, typed.from_text),
     "program_signature": (".txt", signature_to_text, typed.from_text),

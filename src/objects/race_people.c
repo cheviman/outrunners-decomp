@@ -3,7 +3,7 @@
  *    Description: the race's people and moments: the cars' occupants and their gestures, the opening, the stage end, the camera at the forks, the goal's actors
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -537,10 +537,11 @@ void goal_actor_car_start(void)
 void goal_actor_driver_start(void)
 {
 	struct object *scene = NULL;
+	struct race_car_rider *rider = NULL;
 
 	scene = host_of(current_object)->goal_actor.scene;
-	r12 = address_of(scene) + 0x90u;
-	goal_actor_rider_place(scene);
+	rider = &scene->race_car.riders[0];
+	goal_actor_rider_place(scene, rider);
 }
 
 /* The passenger in the goal scene: goal_actor_rider_place with the scene object's second rider record
@@ -548,10 +549,11 @@ void goal_actor_driver_start(void)
 void goal_actor_passenger_start(void)
 {
 	struct object *scene = NULL;
+	struct race_car_rider *rider = NULL;
 
 	scene = host_of(current_object)->goal_actor.scene;
-	r12 = address_of(scene) + 0xA0u;
-	goal_actor_rider_place(scene);
+	rider = &scene->race_car.riders[1];
+	goal_actor_rider_place(scene, rider);
 }
 
 /* Places a rider in the scene's car: from the car's current frame (the car's animation and frame from
@@ -559,7 +561,7 @@ void goal_actor_passenger_start(void)
    mirrored set) and the seat's offset; from the rider record (R12: a table of offsets by view, the
    animation of the first view, the palette, the frame) the rider's animation, palette and frame; scaled
    by the scene object's scale onto its place, in its layer; then goal_actor_start. */
-void goal_actor_rider_place(struct object *scene)
+void goal_actor_rider_place(struct object *scene, struct race_car_rider *rider)
 {
 	uint32_t carry = 0;
 	uint32_t animation = 0, view = 0, width_scale = 0, x_offset = 0, y = 0;
@@ -567,7 +569,7 @@ void goal_actor_rider_place(struct object *scene)
 	struct race *race = NULL;
 	const struct sprite_piece *piece = NULL;
 
-	current_object->palette = RACE_CAR_RIDER(r12)->palette;
+	current_object->palette = rider->palette;
 	current_object->depth_layer = scene->depth_layer;
 	race = host_of(screen)->race_copy;
 	piece = sprite_animations[race->state.animation]->frames[race->state.frame]->pieces;
@@ -578,13 +580,13 @@ void goal_actor_rider_place(struct object *scene)
 	view = (uint16_t)(view + (uint16_t)(piece->sprite - scene->race_car.first_body_piece) / 3u);
 	y = (uint16_t)piece->y_offset;
 	x_offset = (uint16_t)piece->x_offset;
-	view_offsets = host_of(RACE_CAR_RIDER(r12))->seat_places + (view << 2);
+	view_offsets = host_of(rider)->seat_places + (view << 2);
 	x_offset = (uint16_t)(x_offset + view_offsets->x);
 	y = (uint16_t)(y + view_offsets->y);
-	animation = RACE_CAR_RIDER(r12)->animation + view;
+	animation = rider->animation + view;
 	current_object->animation = animation;
 	animation_start(animation);
-	current_object->frame = RACE_CAR_RIDER(r12)->frame;
+	current_object->frame = rider->frame;
 	width_scale = scene->width_scale;
 	current_object->width_scale = width_scale;
 	current_object->height_scale = width_scale;

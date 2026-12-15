@@ -3,7 +3,7 @@
  *    Description: the name entry after a record: the certificate, the letters' drum, the LCD, the car, the drivers and the course's name
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -26,7 +26,7 @@ uint32_t course_record_beaten(void)
 		course_number = (uint8_t)(course_number - 0x15u);
 		screen->record_course = course_number;
 		player = screen->player;
-		if (screen->places[(int32_t)player] == 0u && screen->progress.checkpoint_times_by_player[(int32_t)(player + 0x28u)] < game->course_record_times[course_number * 3u])
+		if (screen->places[(int32_t)player] == 0u && screen->progress.checkpoint_times_by_player[(int32_t)(player + 0x28u)] < game->course_records[course_number].time)
 		{
 			zero = 1u == 0u;
 			return zero;

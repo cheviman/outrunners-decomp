@@ -60,6 +60,9 @@ comment reset The V70's reset vector, at the top of the program's address space:
 # so is R12's low half written apart from its high half (memory.SCRATCH_LOW_PARTS: credit_display_update's tens);
 # the global is what carries a value from one function to another the C does not pass it to. R26, R27 and R28
 # are not: every function sets them before it reads them (tools/game_profile.py)
+# R14 carries one value from one object handler to the next (memory.SCRATCH_CARRIERS): what player_car_project_road
+# hands back last (its matrix_yz), which road_surface_update hands to road_surface_lines where it starts
+register R14  road_projection    # player_car_project_road's last result, for road_surface_update
 register R20  current_object     # the object the object loop (011CC0) runs: set before it calls the handler at field 4
 register R23  player_car         # the screen's car: the object at 1000[R25] (209000 or 219000)
 register R25  screen             # the block of the screen the task runs: 208000 for screen 1 (the second task), 218000 for screen 2 (the boot task)
@@ -124,9 +127,9 @@ field object_list_block 00 low u32
 field object_list_block 00 count u16   # the list's count of objects, read before it is cleared
 field object_list_block 04 high u32
 field object_area 00 frame_list u32 object_list            # this frame's list, which run_objects walks
-field object_area 04 list_first u32 object_list      # its first object's place (nothing reads it)
+field object_area 04 list_first u32 list_entries      # its first object's place (nothing reads it)
 field object_area 08 next_frame_list u32 object_list       # the next frame's list, where run_objects puts the live ones
-field object_area 0C list_end u32 object_list        # past this frame's list's last object (nothing reads it)
+field object_area 0C list_end u32 list_entries        # past this frame's list's last object (nothing reads it)
 # The structures inside a screen's block and an objects' area (member lines): the hit boxes of the race's cars
 # (up to eight, after hit_box_count) and the one of the screen's car from its own fields (player_car_build_hit_boxes
 # 012255-0122A9: 0x12 bytes each from 514; the last at 5AE, written from its record at 5B0 on), the screen's ring of eight views
@@ -1591,10 +1594,10 @@ elements sprite_palette_pointer u32 sprite_palette_words
 # the race cars' sprites (race_car_draw 009967 "add.w #2, R11", race_car_put_frame 009CAB and race_car_put_flat_sprite
 # 009D60 "add.w #2, R12": past the frame's piece count, its first piece; race_car_put_sprite 009CC4 and
 # race_car_put_flat_sprite 009D71 "movea.w 122B74(R14), R14": the piece's size step)
-param race_car_draw_behind R10 sprite_entry sprite_words
+param race_car_draw_behind R10 sprite_entry sprite_entry
 param race_car_draw_behind R19 race
 param race_car_draw_link R9 depth_layer
-param race_car_draw_link R10 sprite_entry sprite_words
+param race_car_draw_link R10 sprite_entry sprite_entry
 local race_car_draw 009967 r11 piece sprite_piece
 local race_car_put_frame 009CAB r12 piece sprite_piece
 local race_car_put_flat_sprite 009D60 r12 piece sprite_piece
@@ -1722,9 +1725,9 @@ local road_row_pair_draw 00FA03 R13 size_steps sprite_size_step
 # What finish_sprite_list switches to, by screen and buffer (sprite_list_switches: 00F3A8 "mov.w F508[PC](R9), R19")
 struct sprite_list_switch 14 rom
 field sprite_list_switch 00 list u32              # the list just finished: its start entry
-field sprite_list_switch 04 end_word u16          # the word that ends its chain (8003, 8004: a jump to entry 3, or the end)
-field sprite_list_switch 06 entry_2_jump u16      # -> sprite RAM 400020
-field sprite_list_switch 08 entry_3_jump u16      # -> sprite RAM 400030
+field sprite_list_switch 04 end_entry u16         # the entry its chain jumps to at its end (the program's 8003, 8004: entry 3, screen 2's list, or 4, the end; the loader's pointer)
+field sprite_list_switch 06 entry_2_target u16    # the list sprite RAM entry 2 (400020) jumps to (the program's jump word; the loader's pointer)
+field sprite_list_switch 08 entry_3_target u16    # the list sprite RAM entry 3 (400030) jumps to (the program's jump word; the loader's pointer)
 field sprite_list_switch 0A next_buffers u16      # -> sprite_list_buffers
 field sprite_list_switch 0C next_list u32         # -> screen sprite_list_last (40A000, 404000, ...)
 field sprite_list_switch 10 next_limit u32        # -> screen sprite_list_limit
@@ -1823,7 +1826,6 @@ local step_screen_fade 0116A8,0116B1,0116BA,0116C3,0116CC,0116D5 R19 fade_start 
 elements text_font_rows u8                        # a character's 8 rows of 8 one-bit pixels
 local load_shadowed_text_font 0117FE R19 font_rows text_font_rows
 elements text_characters u8                       # a text's characters, closed by 0
-elements input_test_bytes u8                     # input_test_items as test_mode_input_test_draw walks them: the numbers' cells (halfwords), then each switch's port and bit (bytes) and its two cells (halfwords)
 struct test_mode_text_line 2 rom   # a line of a test mode text, as test_mode_draw_texts walks it: its first cell, then its characters and colour changes, closed by 0; the next line follows, a cell of 0 ends the text
 field test_mode_text_line 00 cell u16           # the line's first cell in video RAM, less 310000 (0: the text's end)
 field test_mode_text_line 02 characters u8[]   # closed by 0
@@ -3090,7 +3092,7 @@ scoped object road_surface 68 skipped_depth u32
 scoped object road_surface 6C skipped_x_step u32
 scoped object road_surface 70 skipped_depth_step u32
 scoped object road_surface 74 skipped_scroll_place u32 line_table_values
-scoped object road_surface 78 skipped_select_place u32
+scoped object road_surface 78 skipped_select_place u32 line_table_values
 scoped object road_surface 7C skipped_stripe u32
 scoped object road_surface 80 event_delay u8
 scoped object road_tiles_change 09 table_half u8
@@ -3286,16 +3288,10 @@ field race_state 2F published u8
 20E101  var  previous_switches u8
 20E102  var  switches_pressed u8
 20E103  var  switches_released u8
-20E110  var  analog_raw u8
-20E116  var  analog_inputs u8
-20E117  var  analog_gas_1 u8
-20E118  var  analog_brake_1 u8
-20E119  var  analog_wheel_2 u8
-20E11A  var  analog_gas_2 u8
-20E11B  var  analog_brake_2 u8
+20E110  var  analog_raw[6] u8                # as analog_inputs, before the calibration
+20E116  var  analog_inputs[6] u8             # seat 1's wheel, gas and brake, then seat 2's (pack_seat_inputs, a byte each)
 20E120  var  seat_1_player u8
 20E125  var  seat_2_player u8
-20E304  var  course_record_times[28] u16
 
 # ======== the race's logic, the link between cabinets, the draw modes and the LCD (naming batch H) ========
 00AB24  func  distance_offset_from_x
@@ -3516,7 +3512,6 @@ field race_state 3C race_time u32
 20E043  var  link_failed u8
 20E046  var  link_wait_frames u16
 20E048  var  network_check_blink_counter u16
-20E300  var  course_records[60] u8
 20E3C0  var  lcd_send_buffer_1[16] u8
 20E3D0  var  lcd_send_buffer_2[16] u8
 20E3F0  var  lcd_restart_frames u16
@@ -3584,7 +3579,7 @@ comment finish_sprite_list Finishes the screen's sprite list in the vertical bla
 comment init_sprite_chip Sets up the sprite chip at boot: its control registers 500000-50000C from 010B0A-010B0F (rendering every frame), the buffer's flip bits inverted when the screen is flipped (flip_screen), then init_sprite_lists.
 comment init_sprite_lists Sets up the sprite lists: sprite RAM entries 0-4 (0 clips to the whole screen, 1 sets the offset sprites can add, x A0 y DE (sprite_origin_x, sprite_origin_y), and jumps to 2; 2 and 3, the jumps to screen 1's and screen 2's lists, and 4 an end), an end at the start of the eight list buffers (404000, 40A000, 414000, 41A000 and their halfway copies 3000 on), each screen's list at its first buffer (sprite_list_last 404000 and 414000, sprite_list_buffers 0), its ring of sprite places at 20C000 and 21C000 (next_sprite_place), sprite_groups 0, and sprite_lists_set_up = 1 (nothing reads it).
 comment clear_sprite_group_count Sets the count of sprite groups drawn this frame (sprite_groups) to 0: unless something is drawn after it, the vertical blank (finish_sprite_list) ends the screen's list at its start, without sprites. Used as the game modes start.
-comment draw_text_sprites Writes a sprite per character of the string at R18 (closed by 0) into the sprite list and its halfway copy alike: words 0-3 from R1 and R2 (an 8x8 piece, with the screen's bit), the place R3 (y, x; x 8 more each character), the graphics R4 + 8 * the character, the attribute R5; then links them into depth layer 19E (screen 5678, drawn after nearly all the others) and counts them (sprite_groups). Returns the address after the string. The end of draw_text and draw_text_at.
+comment draw_text_sprites Draws a sprite per character of the string at R18 (closed by 0) into the sprite list and its halfway copy alike, as the video layer's text sprites (video_text_sprite: the font's 8x8 piece of the character, the screen's bit), at the place R3 (y, x; x 8 more each character) with the attribute R5; then links them into depth layer 19E (screen 5678, drawn after nearly all the others) and counts them (sprite_groups). Returns the address after the string. The end of draw_text and draw_text_at.
 comment load_sprite_ram_tables Copies data into sprite RAM outside the lists at boot: 1E0 bytes from 12297C to 410000, 2400 bytes from 107020 to 401000, and twelve tables of sixteen halfwords from 010C44 to 403400 (laid out as the indirect colour tables sprites can take from sprite RAM).
 comment note_road_crest Notes a crest of the road while player_car_project_road projects it, for crest_clip_update: when it is the first, or higher on the screen (R27) than the last one noted, crest_count goes up, its depth layer R28 goes into crest_layers (at the old count, with 3 in the next place) and its height into crest_heights (at the new count; entry 0 is the bottom of the screen).
 comment init_screen Sets up the constants of the screen's block at boot: index (0 for the block at 208000, 1 at 218000) and by it (screen_hardware_records) sprite_screen_bit, palette_ram, mixer and io_chip; eye_distance, draw_distance (the second of the draw distances at 010BE2), sprite_origin_x, sprite_origin_y and view_pitch_base from 010BCC (010BC8 holds the draw distances' address); and stage_lengths: for each of the 31 roads of stage_courses (the courses player_car_start_course starts by screen first_stage) the sum of its runs' lengths up to its fork or its goal (-2, -6), and branch_road_length (14A) after them.
@@ -3636,8 +3631,8 @@ field screen 16 sprite_origin_y u16
 field screen 1A sprite_screen_bit u16
 field screen B0 sprite_groups u16
 field screen B4 next_sprite_place u32 sprite_place
-field screen C0 sprite_list_last u32 sprite_words
-field screen C4 sprite_list_limit u32 sprite_words
+field screen C0 sprite_list_last u32 sprite_entry
+field screen C4 sprite_list_limit u32 sprite_entry
 field screen 150 fade_level u8
 field screen 151 fade_step s8
 field screen 152 fade_end u8
@@ -3794,7 +3789,7 @@ comment test_mode_coin_assignments_next_setting COIN/CREDIT SETTING: the next of
 20E70D  var  test_mode_buttons_previous u8
 20E70E  var  test_mode_buttons_pressed u8
 20E70F  var  test_mode_buttons_released u8
-20E710  var  test_mode_analog_inputs u8
+20E710  var  test_mode_analog_inputs[6] u8   # seat A's wheel, gas, brake, seat B's wheel, gas, brake (test_mode_read_controls: the first four one frame, the last two from the bank's place 4 the next)
 20E716  var  memory_test_results[25] u8
 20E72F  var  test_mode_blink_timer s8
 20E730  var  sound_test_number_a u8
@@ -4063,7 +4058,20 @@ handback kanji_text_viewer_draw_quarter R13 next_rows kanji_character_rows   # t
 elements test_mode_cells u16
 01CD96  table  memory_test_result_cells[25]  test_mode_cells   # test_mode_memory_test_draw: the cell of each chip's result, the program ROM's 4, then the RAM's 21
 01D030  table  volume_adjustment_bar_cells  test_mode_cells
-01D380  table  input_test_items  input_test_bytes                # test_mode_input_test_draw 01D160 (R11): six numbers' cells, then the switches (port, bit, cell A, cell B; FFFF ends them), then TEST's three cells: one pointer over two layouts, left untyped
+# The input test's cells and switches, back to back from 01D380, which test_mode_input_test_draw walks with one
+# register (R11 from 01D160, memory.TABLE_WALK_SPLITS): the six controls' numbers' cells ("mov.h [R11+], R10"
+# 01D1BA), the switches up to FF FF (01D1D2-01D203: "mov.b [R11+], R12" the port, "movz.bw [R11+], R0" the bit,
+# two "mov.h [R11+], R10" the cells; "test.h [R11]" the next one's port and bit as a halfword, FFFF ending them),
+# then past FF FF ("inc.w R11" twice, 01D205) SERVICE's cells on monitors A and B and TEST's (01D238, 01D24B,
+# 01D261)
+struct input_test_switch 6 rom   # an input of the input test: its port in each I/O chip, its bit there, its On/Off cells on monitor A and B; a port and bit of FF FF close the list
+field input_test_switch 00 port u8     # the port's offset in the I/O chip (C00000 + it on monitor A, C80000 + it on B)
+field input_test_switch 01 bit u8      # the input's bit in the port (active low)
+field input_test_switch 02 cell_a u16  # its On/Off cells on monitor A's half of the text layer, less 310000
+field input_test_switch 04 cell_b u16  # on monitor B's
+01D380  table  input_test_number_cells  test_mode_cells        # the cells of the controls' numbers: monitor A's wheel, accelerator and brake, then monitor B's
+01D38C  table  input_test_switches  input_test_switch          # SHIFT UP, SHIFT DOWN, START, DJ/MUSIC, <<, >>, COIN, then FF FF
+01D3B8  table  input_test_service_test_cells  test_mode_cells  # SERVICE's cells on monitor A and B, then TEST's (either monitor's); a 0 after them, which nothing reads
 01D3D8  table  input_test_bar_cells  test_mode_cells
 local test_mode_memory_test_draw 01C948 r11 result_cells test_mode_cells
 local test_mode_memory_test_draw 01C96B r11 result_cells
@@ -4534,10 +4542,10 @@ local traffic_car_start 013900 R10 record traffic_record   # 013900 "mov.w 18[R2
 local traffic_figure_update 013BB8 R10 record traffic_record   # 013BB8 "mov.w 18[R20], R10" in state 0: the traffic_record (a team leader's moved past its list, 013B98)
 local traffic_car_start_convoy 01389E R10 line traffic_line_record   # 01389E "mov.w 18[R20], R10": the leader's record
 local traffic_car_start_convoy 0138A2 R10 followers traffic_line_followers   # 0138A2 "mov.w [R10+], R0": past the spacing, the followers' records
-local traffic_car_start_convoy 0138D9 R12 record
+local traffic_car_start_convoy 0138D9 R12 record traffic_record
 local traffic_figure_start_team 013B56 R10 line traffic_line_record   # 013B56 "mov.w 18[R20], R10": the leader's record
 local traffic_figure_start_team 013B5A R10 followers traffic_line_followers   # 013B5A "mov.w [R10+], R0": past the spacing, the records of what it pulls
-local traffic_figure_start_team 013B91 R12 record
+local traffic_figure_start_team 013B91 R12 record traffic_record
 local traffic_spawner_update 0137CC,0137F1 R10 entry traffic_spawn_entry   # 0137CC "mov.w 18[R20], R10": the list's next entry; 0137F1 "mov.w 2E1F0(R0), R10": the first of the leader's new stage
 local traffic_spawner_update 013852 R10 racer_list   # 013852 "mov.w F80[R25], R10": screen traffic_racer_list (work RAM: the racers' count, then their numbers)
 local game_mode_play 00313A R21 car object.player_car
@@ -4673,13 +4681,14 @@ local pack_seat_inputs 000B3F t1 chip_2_port_a
 local pack_seat_inputs 000B1D,000B3F R2 port_a_on
 local pack_seat_inputs 000B35,000BB9 R0 seat_buttons
 local pack_seat_inputs 000B57 R1 other_seat_buttons
-local pack_seat_inputs 000B5A,000B79,000B7D,000B81,000B94,000BAF,000BB9 R10 analog_place
+local pack_seat_inputs 000B5A,000B79,000B7D,000B81,000B94,000BAF,000BB9 R10 analog_place analog_values
 local pack_seat_inputs 000BA1,000BAF,000BB9 R11 link_place link_bytes
 local pack_seat_inputs 000BA8,000BB2 R2 link_screen   # screen 1's, then screen 2's (R2 = their link_event, screen + 40)
 param link_send_seat_inputs R0 seat_buttons
 param link_send_seat_inputs R2 link_screen   # the seat's screen (R2 = its link_event, screen + 40)
 param link_send_seat_inputs R10 analog_place analog_values
 param link_send_seat_inputs R11 link_place link_bytes
+handback link_send_seat_inputs R10 analog_place analog_values   # past the seat's values: the next seat's
 handback link_send_seat_inputs R11 link_place link_bytes   # past the seat's bytes: the next seat's place
 local link_send_seat_inputs 000BC7 t1 wheel_input
 local link_send_seat_inputs 000BCD t1 gas_input
@@ -4765,7 +4774,7 @@ local car_name_letter_update 0019EC R9 animation
 local load_course_records 001D84,001DA7,001DC7 R0 courses_left
 local load_course_records 001D87 R10 backup_record bookkeeping_halfwords   # the first course's (701F32): the reads after it are by its offset
 local load_course_records 001DA4,001DAC,001DB4,001DB8,001DBC,001DC0 R10 backup_record
-local load_course_records 001DB0 t1 model_place
+local load_course_records 001DB0 t1 model_place kept_course_record
 local game_mode_ranking 001E29 R19 colour_block
 local game_mode_ranking 001E3B R10 handler_list
 local course_record_beaten 001E8F R0 course_number
@@ -5375,9 +5384,13 @@ local race_cars_start 0095C0 R2 model   # the racer's car model (its race record
 local race_car_draw 0098BD R0 body_attributes
 local race_car_draw 0099F9,009A0A,009A11 R0 hard_acceleration_frame
 local race_car_draw 00976D R1 far_segment
-local race_car_draw 009750,0098BD,0099B4,0099D4,0099F0,0099F6,009A29,009A2C,009A91,009AA7,009B21 R10 sprite_entry sprite_words
-local race_car_draw_behind 009BBA,009BD9 R10 sprite_entry sprite_words
+local race_car_draw 009750,0098BD,0099B4,0099D4,0099F0,0099F6,009A29,009A2C,009A91,009AA7,009B21 R10 sprite_entry sprite_entry
+local race_car_draw_behind 009BBA,009BD9 R10 sprite_entry sprite_entry
 local race_car_draw 0099A9,0099C9 R11 rider_places
+local race_cars_start 0096B8 R12 car object.race_car   # "mov.h R21, R12": the car just made (memory.PAGE_KEPT_WRITES)
+local race_car_draw 0099A5,0099B1,0099C5,0099D1 R12 rider_animation   # each rider's first view's, and the view
+local race_car_draw 009A19 R12 smoke_animation   # the acceleration smoke's animation
+local race_car_draw 009A29 R12 smoke_piece sprite_piece   # its piece, which race_car_put_frame hands back
 local race_car_draw 0097B4 R12 relative_x    # in R12 and R14, which the whole program shares: locals of their own (memory.SCRATCH_OWN_WEBS)
 local race_car_draw 0097B8 R13 relative_y
 local race_car_draw 0097BC R14 relative_z
@@ -5405,12 +5418,17 @@ local race_car_draw 009839,009870,009B1C,009B3C R8 scale
 local race_car_draw_behind 009BA6,009BAA,009BC9 R8 scale
 local race_car_draw 009831,009B37 R9 depth_layer
 local race_car_draw_behind 009B6C R9 depth_layer
-local race_car_draw 00991C t1 swapped_rider
-local race_car_draw 0099E9 t1 swapped_spray
+local race_car_draw 00991C t1 swapped_rider race_car_rider
+local race_car_draw 0099E9 t1 swapped_spray race_car_spray
 local race_car_draw_behind 009B55 R11 own_race
 param race_car_draw_behind R12 last_piece
 param race_car_draw_behind R14 last_size_step
-local race_car_draw_behind 009BAE,009BBA R12 animation   # the car's animation, which race_car_put_frame draws from
+local race_car_draw_behind 009BAE R12 animation   # the car's animation, which race_car_put_frame draws from
+local race_car_draw_behind 009BBA R12 behind_piece sprite_piece   # what race_car_put_frame hands back: past the frame's last piece
+local race_car_draw_behind 009BD9 R12 tag_piece sprite_piece
+local race_car_draw 00989F R12 car_animation   # the car's animation (race state), for race_car_put_frame
+local race_car_draw 0098BD R12 body_piece sprite_piece   # what race_car_put_frame hands back: past the frame's last piece
+local race_car_draw 009B21 R12 crash_text_piece sprite_piece
 local race_car_draw_behind 009BB6,009BBA R14 frame
 local race_car_draw 009A07,009A29 R14 frame   # the acceleration smoke's frame for race_car_put_frame, which hands back its last size step
 local race_car_draw 00999A,0099B7 R12 gestures_shown   # each rider's: the car's gestures shown, against the rider's mask
@@ -5420,7 +5438,7 @@ param race_car_draw_spray R5 x_offset
 param race_car_draw_spray R6 y_offset
 param race_car_draw_spray R7 wheel_effect_sides
 param race_car_draw_spray R8 scale
-param race_car_draw_spray R10 sprite_entry sprite_words
+param race_car_draw_spray R10 sprite_entry sprite_entry
 param race_car_draw_spray R15 screen_x
 param race_car_draw_spray R16 screen_y
 local race_car_draw_spray 009C2F,009C40 R0 kind
@@ -5432,31 +5450,39 @@ param race_car_draw_part R4 view_offset
 param race_car_draw_part R5 x_offset
 param race_car_draw_part R6 y_offset
 param race_car_draw_part R8 scale
-param race_car_draw_part R10 sprite_entry sprite_words
+param race_car_draw_part R10 sprite_entry sprite_entry
 param race_car_draw_part R11 places car_part_place
+param race_car_draw_part R12 animation   # the rider's, at the view, then its piece
 param race_car_draw_part R13 palette
+param race_car_draw_part R14 frame   # the rider's frame (race_car_put_frame)
+local race_car_draw 0099C2 R14 rider_frame   # the second rider's frame, for race_car_draw_part
+local race_car_draw 009B0B,009B10 R14 crash_text_frame   # half the crash text's rise: its frame for race_car_put_frame
+local race_car_draw_spray 009C4A R14 part_frame   # the spray's frame, for race_car_draw_part
+local race_entries_update 00DA17 R14 entry_screen   # the screen whose accepted players the entries set
 param race_car_draw_part R15 screen_x
 param race_car_draw_part R16 screen_y
 local race_car_draw_part 009C71,009C84,009C8E,009C98 R17 sprite_x
 local race_car_draw_part 009C74,009C87,009C9B R18 sprite_y
 param race_car_put_frame R0 attributes
 param race_car_put_frame R8 scale
-param race_car_put_frame R10 sprite_entry sprite_words
+param race_car_put_frame R10 sprite_entry sprite_entry
 param race_car_put_frame R13 palette
 param race_car_put_frame R17 sprite_x
 param race_car_put_frame R18 sprite_y
 local race_car_put_frame 009CAE R0 piece_attributes
 local race_car_put_frame 009CAE R13 palette_words sprite_palette_words   # sprite_palettes[palette], then what race_car_put_sprite leaves: the next word
 # R13 comes in as the palette's number and goes out as the palette's words, what race_car_put_sprite leaves in it
-# (handback: the number by value, the words a result of its own). R12 and R14 come in as the animation and the frame
-# and go out as the first piece's address and the size step's, numbers through their pointers as the next handler may
-# read them in the registers (scratch context registers), so they keep the one in/out parameter each
-param race_car_put_frame R12 last_piece
-param race_car_put_frame R14 last_size_step
+# (handback: the number by value, the words a result of its own). R12 and R14 come in as the animation and the frame;
+# R12 goes out as the address of the piece after its last (what race_car_put_sprite leaves), a result of its own
+# (handback: the animation by value, the piece a pointer); what R14 leaves (the size step's) nothing reads: R14 is
+# a register like the rest (step 9, r9)
+param race_car_put_frame R12 animation
+handback race_car_put_frame R12 last_piece sprite_piece
+param race_car_put_frame R14 frame
 handback race_car_put_frame R13 palette_words sprite_palette_words
 param race_car_put_sprite R0 attributes
 param race_car_put_sprite R8 scale
-param race_car_put_sprite R10 sprite_entry sprite_words
+param race_car_put_sprite R10 sprite_entry sprite_entry
 # R12 comes in as the piece to put and goes out as the next piece's address, one variable walked (a handback named as
 # its param: the pointer inside the function, the number through its pointer outside, as R12 is a scratch context
 # register the callers hold as a number); R13 comes in as the palette's words and goes out moved on by one (typed)
@@ -5468,21 +5494,21 @@ param race_car_put_sprite R17 sprite_x
 param race_car_put_sprite R18 sprite_y
 local race_car_put_sprite 009CB6 R0 piece_attributes
 local race_car_put_sprite 009CCC R1 sprite_source_size
-local race_car_put_sprite 009CD7 R1 sprite_rom_offset
-local race_car_put_sprite 009CE9 R2 height_and_bits
-local race_car_put_sprite 009D06 R2 width_and_bits
+local race_car_put_sprite 009CD7 R1 sprite_image
+local race_car_put_sprite 009CE9 R2 sprite_height
+local race_car_put_sprite 009D06 R2 sprite_width
 local race_car_put_sprite 009D1C R2 piece_y
 local race_car_put_sprite 009D31 R2 piece_x
 local race_car_put_sprite 009D44 R2 palette_word
 param race_car_put_sprite R14 last_size_step
-param race_car_put_flat_sprite R10 sprite_entry sprite_words
+param race_car_put_flat_sprite R10 sprite_entry sprite_entry
 param race_car_put_flat_sprite R13 palette_word
 param race_car_put_flat_sprite R17 sprite_x
 param race_car_put_flat_sprite R18 sprite_y
 local race_car_put_flat_sprite 009D79 R1 sprite_source_size
-local race_car_put_flat_sprite 009D84 R1 sprite_rom_offset
-local race_car_put_flat_sprite 009D8A R2 height_and_bits
-local race_car_put_flat_sprite 009D9B R2 width_and_bits
+local race_car_put_flat_sprite 009D84 R1 sprite_image
+local race_car_put_flat_sprite 009D8A R2 sprite_height
+local race_car_put_flat_sprite 009D9B R2 sprite_width
 param race_car_put_flat_sprite R12 last_piece   # the animation in, the address of the piece's y_offset out (a scratch context register: a number in and out)
 param race_car_put_flat_sprite R14 last_size_step
 local player_car_load_gears 00A01C R1 model_transmission
@@ -5639,7 +5665,7 @@ local checkpoint_board_draw_row 00CE34,00CE3D R5 text_attribute
 local checkpoint_board_draw_row 00CDAC,00CDF3,00CE74 R9 animation
 param checkpoint_board_leader_time R0 time
 param checkpoint_board_leader_time R1 player
-local checkpoint_board_leader_time 00CE9C R10 time_text
+local checkpoint_board_leader_time 00CE9C R10 time_text object_text_characters
 param time_to_text_thousandths R0 time
 param time_to_text_thousandths R10 text object_text_characters
 param time_to_text R0 time
@@ -5699,6 +5725,7 @@ local network_check_wait_board 00D604 t1 board_flags
 local network_check_wait_isdn 00D629 t1 board_machines
 local network_check_wait_isdn 00D64F t2 frames_left
 local network_check_delay 00D658,00D65F R0 delay
+local network_check_greeting 00D66C,00D66F,00D672,00D675,00D678,00D67B R1 greeting_letters
 local network_check_greeting 00D67E R0 board_answer
 local network_check_greeting 00D686,00D689,00D68C,00D68F,00D692,00D695 R2 answer_letters   # the board's answer at 800010, a letter a halfword: Z80 (5A3830)
 local network_check_greeting 00D78E R19 error_texts
@@ -5863,13 +5890,13 @@ param draw_object R0 leftover_then_layer              # what the handler had in 
 # EB44[PC](R0), R0", and what came in in the C: memory.JUMP_INDEXES. turntable_scenery_show never finds the
 # list full: what can be drawn before it in a frame of the car select is far less than its 639 entries)
 local draw_object 00EAEA R26 draw_mode                # in R0 in the original
-local draw_object 00EAF3 R10 sprite_entry sprite_words   # "movea.b 10[C0[R25]], R10": the entry past sprite_list_last; the draw mode hands back the one past its sprites
+local draw_object 00EAF3 R10 sprite_entry sprite_entry   # "movea.b 10[C0[R25]], R10": the entry past sprite_list_last; the draw mode hands back the one past its sprites
 local draw_object 00EB07 R11 depth_list depth_list               # screen + 5000 + depth_layer * 4: the layer's list (its newest group, its oldest)
 local draw_object 00EB1C R2 layer_head                # "movz.hw [R11], R2": the jump to the layer's newest group (0: none)
-param draw_object_entry R10 sprite_entry sprite_words
-param draw_object_command R10 sprite_entry sprite_words
+param draw_object_entry R10 sprite_entry sprite_entry
+param draw_object_command R10 sprite_entry sprite_entry
 param draw_object_between_segments R0 leftover
-param draw_object_between_segments R10 sprite_entry sprite_words
+param draw_object_between_segments R10 sprite_entry sprite_entry
 local draw_object_between_segments 00EB7B,00EB83,00EB96 R0 projected_offset   # segments from the window, * 10: the segment's record in the projected list, then the next one's
 local draw_object_between_segments 00EBB7,00EBFA R0 x
 local draw_object_between_segments 00EBBB,00EC07 R1 y
@@ -5881,7 +5908,7 @@ local draw_object_between_segments 00EBD9,00EC01 R5 next_y
 local draw_object_between_segments 00EBEE R6 near_weight      # 80 - position_fraction: the near segment's share (80ths)
 local draw_object_between_segments 00EB7B t3 segment          # "sub.h 46[20[R25]], R0": the object's segment (position)
 param draw_object_from_road_edge R0 leftover
-param draw_object_from_road_edge R10 sprite_entry sprite_words
+param draw_object_from_road_edge R10 sprite_entry sprite_entry
 local draw_object_from_road_edge 00EC22,00EC2A,00EC3D R0 projected_offset
 local draw_object_from_road_edge 00EC79,00ECA4 R0 x                # the offset across (x_offset + the half width * side), then x
 local draw_object_from_road_edge 00EC1F,00EC50 R1 ring_offset      # position * 20: its segment's record in the ring at screen + 2000 (& FFF)
@@ -5892,7 +5919,7 @@ local draw_object_from_road_edge 00EC48 R3 next_scale
 local draw_object_from_road_edge 00EC72 R4 near_weight
 local draw_object_from_road_edge 00EC22 t3 segment
 param draw_object_from_road_edge_unshifted R0 leftover
-param draw_object_from_road_edge_unshifted R10 sprite_entry sprite_words
+param draw_object_from_road_edge_unshifted R10 sprite_entry sprite_entry
 local draw_object_from_road_edge_unshifted 00ECD4,00ECDC,00ECEF R0 projected_offset
 local draw_object_from_road_edge_unshifted 00ED2B,00ED56 R0 x
 local draw_object_from_road_edge_unshifted 00ECD1,00ED02 R1 ring_offset
@@ -5903,7 +5930,7 @@ local draw_object_from_road_edge_unshifted 00ECFA R3 next_scale
 local draw_object_from_road_edge_unshifted 00ED24 R4 near_weight
 local draw_object_from_road_edge_unshifted 00ECD4 t3 segment
 param draw_object_from_road_edge_doubled R0 leftover
-param draw_object_from_road_edge_doubled R10 sprite_entry sprite_words
+param draw_object_from_road_edge_doubled R10 sprite_entry sprite_entry
 local draw_object_from_road_edge_doubled 00ED89,00ED91,00EDA4 R0 projected_offset
 local draw_object_from_road_edge_doubled 00EDE0,00EE0B R0 x
 local draw_object_from_road_edge_doubled 00ED86,00EDB7 R1 ring_offset
@@ -5914,7 +5941,7 @@ local draw_object_from_road_edge_doubled 00EDAF R3 next_scale
 local draw_object_from_road_edge_doubled 00EDD9 R4 near_weight
 local draw_object_from_road_edge_doubled 00ED89 t3 segment
 param draw_object_at_car_window_segment R0 leftover
-param draw_object_at_car_window_segment R10 sprite_entry sprite_words
+param draw_object_at_car_window_segment R10 sprite_entry sprite_entry
 local draw_object_at_car_window_segment 00EE3B,00EE42 R0 projected_offset
 local draw_object_at_car_window_segment 00EE63,00EE6B R0 x
 local draw_object_at_car_window_segment 00EE6F R1 y
@@ -5922,7 +5949,7 @@ local draw_object_at_car_window_segment 00EE47 R11 projected_segment projected_s
 local draw_object_at_car_window_segment 00EE4D R2 scale
 local draw_object_at_car_window_segment 00EE3B t2 segment
 param draw_object_at_segment R0 leftover
-param draw_object_at_segment R10 sprite_entry sprite_words
+param draw_object_at_segment R10 sprite_entry sprite_entry
 local draw_object_at_segment 00EE79,00EE81 R0 projected_offset
 local draw_object_at_segment 00EEA2,00EEAA R0 x
 local draw_object_at_segment 00EEAE R1 y
@@ -5930,7 +5957,7 @@ local draw_object_at_segment 00EE86 R11 projected_segment projected_segment
 local draw_object_at_segment 00EE8C,00EEB9 R2 scale
 local draw_object_at_segment 00EE79 t3 segment
 param draw_object_at_car_window_segment_on_road R0 leftover
-param draw_object_at_car_window_segment_on_road R10 sprite_entry sprite_words
+param draw_object_at_car_window_segment_on_road R10 sprite_entry sprite_entry
 local draw_object_at_car_window_segment_on_road 00EEC3,00EECA R0 projected_offset
 local draw_object_at_car_window_segment_on_road 00EEE4,00EEE8 R0 x
 local draw_object_at_car_window_segment_on_road 00EEEC R1 y
@@ -5939,29 +5966,29 @@ local draw_object_at_car_window_segment_on_road 00EED5 R2 scale
 local draw_object_at_car_window_segment_on_road 00EEC3 t2 segment
 param draw_object_at_segment_scale R0 x
 param draw_object_at_segment_scale R1 y
-param draw_object_at_segment_scale R10 sprite_entry sprite_words
+param draw_object_at_segment_scale R10 sprite_entry sprite_entry
 param draw_object_at_segment_scale R11 projected_segment projected_segment
 local draw_object_at_segment_scale 00EEF0 R2 scale
 param draw_object_at_shifted_scale R0 x
 param draw_object_at_shifted_scale R1 y
 param draw_object_at_shifted_scale R2 scale
-param draw_object_at_shifted_scale R10 sprite_entry sprite_words
+param draw_object_at_shifted_scale R10 sprite_entry sprite_entry
 param draw_object_at_shifted_scale R11 projected_segment projected_segment
 param draw_object_at_scale R0 x
 param draw_object_at_scale R1 y
 param draw_object_at_scale R2 scale
-param draw_object_at_scale R10 sprite_entry sprite_words
+param draw_object_at_scale R10 sprite_entry sprite_entry
 param draw_object_at_scale R11 projected_segment projected_segment
 local draw_object_at_scale 00EF27 R3 width_scale      # "mov.w R2, R3": the same scale for the width
 param draw_object_on_screen R0 leftover
-param draw_object_on_screen R10 sprite_entry sprite_words
+param draw_object_on_screen R10 sprite_entry sprite_entry
 local draw_object_on_screen 00EF3A R0 x
 local draw_object_on_screen 00EF3E R1 y
 param put_object_sprites R0 x                         # the frame's place (from the sprite origin); hands back the last piece's attributes
 param put_object_sprites R1 y
 param put_object_sprites R2 height_scale
 param put_object_sprites R3 width_scale
-param put_object_sprites R10 sprite_entry sprite_words
+param put_object_sprites R10 sprite_entry sprite_entry
 local put_object_sprites 00EF4A R8 frame_x
 local put_object_sprites 00EF4D R9 frame_y
 local put_object_sprites 00EF50 R16 frame_height_scale
@@ -5979,28 +6006,29 @@ local put_object_sprites 00EFD0 R2 sprite_height      # word 2
 local put_object_sprites 00EFE5 R3 sprite_width       # word 3
 local put_object_sprites 00EFF3 R4 sprite_y           # word 4
 local put_object_sprites 00F000 R5 sprite_x           # word 5
-local put_object_sprites 00EFBB R6 sprite_rom_offset  # word 6
+local put_object_sprites 00EFBB R6 sprite_image  # word 6
 local put_object_sprites 00EFBE R7 sprite_palette_word  # word 7
 param put_object_sprites R12 last_frame
 param put_object_sprites R14 last_size_step
 param draw_object_one_piece R0 leftover
-param draw_object_one_piece R10 sprite_entry sprite_words
+param draw_object_one_piece R10 sprite_entry sprite_entry
 local draw_object_one_piece 00F0A7,00F0AA R2 sprite_height
 local draw_object_one_piece 00F0AD,00F0B3 R3 sprite_width
 local draw_object_one_piece 00F0BA R4 sprite_y
 local draw_object_one_piece 00F0C0 R5 sprite_x
+local draw_object_one_piece 00F0A1 R6 sprite_image   # the piece's image record, for video_sprite (it held the image's ROM offset)
 local draw_object_one_piece 00F08F R26 size_step_offset
 param draw_object_one_piece R12 last_piece
 param draw_object_one_piece R14 last_size_step
 param draw_object_smoothed R0 leftover
-param draw_object_smoothed R10 sprite_entry sprite_words
+param draw_object_smoothed R10 sprite_entry sprite_entry
 local draw_object_smoothed 00F171 R0 x
 local draw_object_smoothed 00F178 R1 y
 local draw_object_smoothed 00F1A1,00F1B3 R4 halfway_x          # the halfway copy's: this frame's, or halfway from the last frame's (its sprite place, R28)
 local draw_object_smoothed 00F18F,00F1A5,00F1B6 R5 halfway_y
 local draw_object_smoothed 00F18C,00F1A9,00F1B9 R6 halfway_width_scale
 local draw_object_smoothed 00F189,00F1AD,00F1BC R7 halfway_height_scale
-local draw_object_smoothed 00F21F R11 copy_entry sprite_words  # sprite_entry + 3000: the entry in the list's halfway copy
+local draw_object_smoothed 00F21F R11 copy_entry sprite_entry  # sprite_entry + 3000: the entry in the list's halfway copy
 local draw_object_smoothed 00F1F5 R13 palette_words
 local draw_object_smoothed 00F243 R15 sprite_source_size
 local draw_object_smoothed 00F24F R15 piece_height
@@ -6012,12 +6040,13 @@ local draw_object_smoothed 00F214 R18 offset_sign      # smoothed_flip_signs: -1
 local draw_object_smoothed 00F200 R19 flip_bits
 local draw_object_smoothed 00F205 R26 flip_index
 local draw_object_smoothed 00F234 R26 size_step_offset
-local draw_object_smoothed 00F24C R26 sprite_rom_offset
+local draw_object_smoothed 00F24C R26 sprite_image
 local draw_object_smoothed 00F26D R9 piece_height_bits
 local draw_object_smoothed 00F29A R9 piece_width_bits
+local draw_object_smoothed 00F2FF R27 piece_palette   # the piece's palette word (R27 held its attributes before: two variables, for video_sprite)
 # finish_sprite_list: the depth lists chained into the screen's sprite list
 local finish_sprite_list 00F396 R9 switch_index       # (screen index * 2 + buffer) * 2 + list: by it sprite_list_switches
-local finish_sprite_list 00F3B0 R10 chain_tail sprite_words   # the list's start entry, then each layer's oldest group: where the next jump goes
+local finish_sprite_list 00F3B0 R10 chain_tail sprite_entry   # the list's start entry, then each layer's oldest group: where the next jump goes
 local finish_sprite_list 00F3BA R11 depth_list depth_list
 local finish_sprite_list 00F3BF R1 layer_octets       # 34: the 416 layers, eight a pass
 local finish_sprite_list 00F3C4 R0 empty_head
@@ -6037,15 +6066,20 @@ local finish_sprite_list 00F49A t2 new_head_8
 # They set R7 (00F798, 00FAC7; R15 too) for each item of another size step than the one before,
 # and start with size step FF (00F6C4, 00FA12 "not.b #0, 43[R20]"), which the lists of size steps never hold
 # (road_row_size_step_lists: 0 to 4). So nothing reads what their callers have there: the hit checks' distance
-# and animation_advance's routine (nor, the same way, R15: the hit checks' place in the car's box)
+# and animation_advance's routine (nor, the same way, R15: the hit checks' place in the car's box; nor R14, the
+# step's height they load with R7: what the handler before left, step 9)
 unread road_row_draw R7
 unread road_row_pair_draw R7
-local road_row_draw 00F798,00F7AB R7 rom_offset_and_palette   # sprite words 6 and 7 of the item's size
+unread road_row_draw R14
+unread road_row_pair_draw R14
+local road_row_draw 00F79B R14 step_height   # the item's size step's height, loaded with its other words
+local road_row_pair_draw 00FACA R14 step_height
+local road_row_draw 00F798,00F7AB R7 sprite_image   # the item's size step: the image video_sprite draws (the code keeps sprite words 6 and 7 here, its place and the palette)
 local road_row_draw 00F5C8,00F5FC R0 item_position    # first_position, moved up into the view
-local road_row_draw 00F6A7,00F6AA,00F6AF,00F795 R0 attributes_and_size   # sprite words 0 and 1
+local road_row_draw 00F6A7,00F6AA,00F6AF,00F795 R0 attributes   # sprite word 0 (the code keeps word 1, the image's size, in the high half: the image record's for video_sprite)
 local road_row_draw 00F5CC,00F606,00F611,00F614,00F617,00F619 R1 item_count   # end_position (at most view_end), then the items to it
-local road_row_draw 00F6B2,00F79E R1 sprite_then_height_bits   # the first piece's sprite (its size steps), then the height bits of its size step: one variable (the loop reads it before it loads the size step, as far as the code shows)
-local road_row_draw 00F5D0,00F7A7 R2 window_then_width_bits    # race_copy window_segment, then the width bits of the size step (with sprite_screen_bit)
+local road_row_draw 00F6B2,00F79E R1 piece_sprite   # the first piece's sprite (its size steps); the code keeps the height bits of the size step here after it, the image record's for video_sprite
+local road_row_draw 00F5D0,00F7A7 R2 window_then_screen_bit    # race_copy window_segment, then sprite_screen_bit (the code ors the width bits of the size step in, the image record's for video_sprite)
 local road_row_draw 00F5E0 R3 view_end
 local road_row_draw 00F639 R3 positions_moved         # last frame's first_position - this frame's
 local road_row_draw 00F6C9,00F736,00F760,00F7BF,00F7E6 R3 size   # the segment's scale, shifted (scale_shift, the size table's shift), then the sprite's height
@@ -6058,23 +6092,26 @@ local road_row_draw 00F6F9,00F706 R6 x
 local road_row_draw 00F89E R6 layer_head
 local road_row_draw 00F676 R8 ring_step               # spacing * 20: from an item's segment record to the next one's
 local road_row_draw 00F673 R9 projected_step          # spacing * 10
-local road_row_draw 00F6BD R10 sprite_entry sprite_words
-local road_row_draw 00F6A3 R16 palette_word           # in the high half
+local road_row_draw 00F6BD R10 sprite_entry sprite_entry
+local road_row_draw 00F6A3 R16 palette           # (the code keeps it in the high half)
 local road_row_draw 00F679 R17 items_left
 local road_row_draw 00F65B,00F8C2,00F8C8 R18 ring_segment road_segment
 local road_row_draw 00F667,00F8C5 R19 projected_segment projected_segment
 local road_row_draw 00F62A R21 places_mask            # EFFF: the ring of sprite places wraps
-local road_row_draw 00F81A,00F835,00F852,00F869 R26 previous_word   # the item's sprite place of the frame before
+local road_row_draw 00F81A R26 previous_height   # the item's sprite place of the frame before: its height (a variable each: video_sprite reads them at the arm's end)
+local road_row_draw 00F835 R26 previous_width
+local road_row_draw 00F852 R26 previous_y
+local road_row_draw 00F869 R26 previous_x
 local road_row_draw 00F8E6 R26 blank_place
 local road_row_draw 00F619 t3 items_in_view
 local road_row_draw 00F639 t2 previous_first_position
-local road_row_pair_draw 00FAC7,00FADA R7 rom_offset_and_palette
+local road_row_pair_draw 00FAC7,00FADA R7 sprite_image
 local road_row_pair_draw 00F911 R30 mirror_bits       # 43: the attribute bits toggled for the mirrored sprite
 local road_row_pair_draw 00F916,00F94A R0 item_position
-local road_row_pair_draw 00F9F5,00F9F8,00F9FD,00FAC4,00FB00,00FB0C R0 attributes_and_size
+local road_row_pair_draw 00F9F5,00F9F8,00F9FD,00FAC4,00FB00,00FB0C R0 attributes
 local road_row_pair_draw 00F91A,00F954,00F95F,00F962,00F965,00F967 R1 item_count
-local road_row_pair_draw 00FA00,00FACD R1 sprite_then_height_bits
-local road_row_pair_draw 00F91E,00FAD6 R2 window_then_width_bits
+local road_row_pair_draw 00FA00,00FACD R1 piece_sprite
+local road_row_pair_draw 00F91E,00FAD6 R2 window_then_screen_bit
 local road_row_pair_draw 00F92E R3 view_end
 local road_row_pair_draw 00F987 R3 positions_moved
 local road_row_pair_draw 00FA17,00FA65,00FA8F,00FAEE,00FB24,00FB95 R3 size
@@ -6088,14 +6125,18 @@ local road_row_pair_draw 00FA56 R11 x   # the other item's x, pair_x's high half
 local road_row_pair_draw 00FC4D R6 layer_head
 local road_row_pair_draw 00F9C4 R8 ring_step
 local road_row_pair_draw 00F9C1 R9 projected_step
-local road_row_pair_draw 00FA0B R10 sprite_entry sprite_words
-local road_row_pair_draw 00F9F1 R16 palette_word
+local road_row_pair_draw 00FA0B R10 sprite_entry sprite_entry
+local road_row_pair_draw 00F9F1 R16 palette
 local road_row_pair_draw 00F9C7 R17 items_left
 local road_row_pair_draw 00F9A9,00FC73,00FC79 R18 ring_segment road_segment
 local road_row_pair_draw 00F9B5,00FC76 R19 projected_segment projected_segment
 local road_row_pair_draw 00F978 R21 places_mask
 local road_row_pair_draw 00FA4F R26 offset_x          # from the road's centre
-local road_row_pair_draw 00FB85,00FB92,00FBA9,00FBB8,00FBCF,00FBDA,00FBEF,00FC0B R26 halfway_word   # the sprite place of the frame before, then halfway to this frame's
+local road_row_pair_draw 00FB85,00FB92 R26 halfway_height   # the sprite place of the frame before, then halfway to this frame's (a variable each: video_sprite reads them at the arm's end)
+local road_row_pair_draw 00FBA9,00FBB8 R26 halfway_width
+local road_row_pair_draw 00FBCF,00FBDA R26 halfway_y
+local road_row_pair_draw 00FBEF R26 previous_mirror_x
+local road_row_pair_draw 00FC0B R26 previous_x
 local road_row_pair_draw 00FC97 R26 blank_place
 local road_row_pair_draw 00F967 t3 items_in_view
 local road_row_pair_draw 00F987 t2 previous_first_position
@@ -6429,7 +6470,7 @@ local insert_coin 011295,0112A0 R3 bonus_units
 local insert_coin 0112B2,0112C2,0112CC R3 credit_units
 local insert_coin 011273 R7 counter
 local insert_coin 011252 t2 switch_bit
-local insert_coin 011270 t1 owed_pulses
+local insert_coin 011270 t1 owed_pulses meter_pulses
 param bookkeeping_increment16 R7 counter bookkeeping_halfwords                  # (insert_coin and game_mode_play pass it)
 param bookkeeping_add16 R7 counter bookkeeping_halfwords
 param bookkeeping_add16 R9 amount
@@ -6437,14 +6478,14 @@ local bookkeeping_add16 011324 t3 count
 param bookkeeping_add32 R7 counter bookkeeping_halfwords
 param bookkeeping_add32 R9 amount
 local bookkeeping_add32 011341 t3 count
-param bookkeeping_add8 R7 counter bookkeeping_count8
+param bookkeeping_add8 R7 counter bookkeeping_halfwords      # an 8-bit count: its halfword's low byte (its backup's 7C on)
 param bookkeeping_add8 R9 amount
 local bookkeeping_add8 011362 t3 count
 param bookkeeping_set16 R7 counter bookkeeping_halfwords
 param bookkeeping_set16 R9 amount
 param bookkeeping_set32 R7 counter bookkeeping_halfwords
 param bookkeeping_set32 R9 amount
-param bookkeeping_set8 R7 counter bookkeeping_count8
+param bookkeeping_set8 R7 counter bookkeeping_halfwords      # an 8-bit value: its halfword's low byte (its backup's 7C on)
 param bookkeeping_set8 R9 amount
 local bookkeeping_check 0113CE,0113DD,0113E3,011401,01140A R0 checksum
 local bookkeeping_check 0113C7,0113D6 R2 block
@@ -6561,27 +6602,18 @@ local binary_to_bcd 011975,01198A,011998 R3 digits_left
 param draw_text_at R3 place                                # x in its low half, y in its high half
 param draw_text_at R5 attribute
 param draw_text_at R18 text
-local draw_text_at 011A15 R1 sprite_words_0_1
-local draw_text_at 011A27 R2 sprite_size
-local draw_text_at 011A2A R4 font
 local draw_text_at 0119FA R10 sprite
 local draw_text_at 011A09 R11 sprite_copy
 param draw_text R19 text_record sprite_text_record
-local draw_text 011A51 R1 sprite_words_0_1
-local draw_text 011A5F R2 sprite_size
 local draw_text 011A62,011A65 R3 place
-local draw_text 011A69 R4 font
 local draw_text 011A6F R5 attribute
 local draw_text 011A36 R10 sprite
 local draw_text 011A45 R11 sprite_copy
 local draw_text 011A32,011A6F R18 text
-param draw_text_sprites R1 sprite_words_0_1
-param draw_text_sprites R2 sprite_size
 param draw_text_sprites R3 place
-param draw_text_sprites R4 font
 param draw_text_sprites R5 attribute
-param draw_text_sprites R10 sprite sprite_words
-param draw_text_sprites R11 sprite_copy sprite_words   # the sprite list's halfway copy (+ 3000)
+param draw_text_sprites R10 sprite sprite_entry
+param draw_text_sprites R11 sprite_copy sprite_entry   # the sprite list's halfway copy (+ 3000)
 param draw_text_sprites R18 text
 local draw_text_sprites 011A72,011A7F,011AA3 R0 character
 local draw_text_sprites 011A75 R6 x_step
@@ -6660,6 +6692,7 @@ local player_car_build_hit_boxes 01228D R2 model
 param player_car_write_hit_box R1 segment
 param player_car_write_hit_box R2 model
 param player_car_write_hit_box R11 hit_box car_hit_box+2
+param player_car_write_hit_box R12 racer_copy race            # the car's race_copy record (car_hit_box racer_record)
 param player_car_write_hit_box R15 segment_fraction
 param player_car_write_hit_box R17 road_x
 local player_car_write_hit_box 0122BC,0122CA,0122D0 R19 box_size
@@ -6831,7 +6864,7 @@ local fork_branch_draw 013EEB R21 depth_layer
 local fork_branch_draw 013ED2 R13 height_word              # fork_branch_sprite's (L5's names)
 local fork_branch_draw 013ED2 R15 offset_palette
 local fork_branch_draw 013E7B,013E86,013F6F,013FE0,013FEE R18 rows_to_fill
-local fork_branch_draw 013F62,013F96,013F99,013FBC,013FBF,013FD6,013FD9,013FF6,013FF9,01400D,014010,014013,014016 R10 sprite sprite_words
+local fork_branch_draw 013F62 R10 sprite sprite_entry   # (set here; it then walks its entry field by field)
 local fork_branch_draw 013F7A R6 row_span
 local fork_branch_draw 013F7D,013FDC R7 rows_done
 local fork_branch_draw 013F6C,013FDE R8 rows_left
@@ -6980,8 +7013,8 @@ local road_tiles_change_update 0171F8,017220,01729C,0172B2,0172CD,0172E4,01731F,
 local road_tiles_change_update 017273,0172F4,01730C,01739A,01741A,017432 R10 table_source   # the data list's bytes for the road's page table
 local road_tiles_change_update 0171FC,01722F,0172D1,0172E7,017323,017356,0173F8,01740E R11 target_slot tile_page_places   # the object's list of target pages (field 28)
 local road_tiles_change_update 017280,017292,017300,017310,0173A7,0173B9,017426,017436 R11 table_place road_page_table_bytes   # the road's page table (its field 18), every other byte from table_half
-local road_tiles_change_update 017209,01721A,017330,017341 R26 source_page_numbers road_tiles_change_bytes   # the data list's pages by the road's page set (R12's walk: memory.SCRATCH_WALKS)
-local road_tiles_change_update 017288,01728E,0173AF,0173B5 R26 table_bytes road_tiles_change_bytes   # its bytes for the road's page table, a row again and again
+local road_tiles_change_update 017209,01721A,017330,017341 R12 source_page_numbers road_tiles_change_bytes   # the data list's pages by the road's page set (R12's walk: memory.SCRATCH_WALKS)
+local road_tiles_change_update 017288,01728E,0173AF,0173B5 R12 table_bytes road_tiles_change_bytes   # its bytes for the road's page table, a row again and again
 local road_tiles_change_update 0172A4,0172AC,0173CB,0173D3 R11 page_numbers   # the data list's pages by the road's page set
 local road_tiles_change_update 017212,017229,017339,017350 R13 target_page_numbers   # the data list's target pages by screen (+ 18)
 local road_tiles_change_update 01728B,017294,0173B2,0173BB R8 row_bytes
@@ -7183,7 +7216,7 @@ local car_radio_song 0192EB R0 song_sound   # the entry's top byte
 local car_radio_song 0192E5 R10 song_entry   # radio_songs's entry: the title's address, the song's sound on top
 local car_radio_song 0192EE R10 title
 param car_radio_show_title R10 title song_title_record
-local car_radio_show_title 019302 R21 title_object
+local car_radio_show_title 019302 R21 title_object object
 local song_title_show 01939C R0 next_speed
 local song_title_show 01936E,019376,019394,01939E,0193BA,0193BE,0193D3,0193D7 R3 position   # slide in the low half, y in the high, then plus x: where draw_text_at writes
 local song_title_show 0193DB,0193DF,0193E5 R5 colour_step
@@ -7506,7 +7539,7 @@ local test_mode_input_test 01D114 R10 text
 local test_mode_input_test_release 01D13B,entry R0 test_switches
 param test_mode_input_test_draw R0 character
 local test_mode_input_test_draw 01D177,01D182,01D18D,01D190,01D199,01D19C,01D19F R0 position   # the control's position, clamped to its range (volume_ranges) and scaled to 0-FF
-local test_mode_input_test_draw 01D1D5 R0 bit                  # the switch's bit in its port (input_test_items)
+local test_mode_input_test_draw 01D1D5 R0 bit                  # the switch's bit in its port (input_test_switches)
 local test_mode_input_test_draw 01D20F,01D222,01D255 R0 test_switches   # monitor A's SERVICE (bit 0) and TEST (bit 1), ports E and F (active low); then both monitors' (what the function hands back)
 local test_mode_input_test_draw 01D22C R1 test_switches_b
 local test_mode_input_test_draw 01D1B3 R1 colour
@@ -7515,7 +7548,9 @@ local test_mode_input_test_draw 01D17A,01D196 R2 range_low      # the range's lo
 local test_mode_input_test_draw 01D1B7 R2 digit_count
 local test_mode_input_test_draw 01D151 R10 text
 local test_mode_input_test_draw 01D159,01D1A2,01D1BA,01D1BD,01D1E1,01D1F7,01D238,01D24B R10 cell text_layer_cells
-local test_mode_input_test_draw 01D160,01D1BA,01D1D2,01D1D5,01D1E1,01D1F7,01D207,01D238 R11 item input_test_bytes
+local test_mode_input_test_draw 01D160,01D1BA R11 number_cell test_mode_cells
+local test_mode_input_test_draw 01D1C4,01D1D2,01D1D5,01D1E1,01D1F7 R11 input_switch input_test_switch
+local test_mode_input_test_draw 01D207,01D238 R11 service_test_cell test_mode_cells
 local test_mode_input_test_draw 01D16A R13 range volume_range
 local test_mode_input_test_draw 01D17A,01D185 R13 range
 local test_mode_input_test_draw 01D1CB,01D1EB,01D20C R13 port_b io     # the same port of monitor B's I/O chip (C80000 on) as R12 of monitor A's
@@ -7871,7 +7906,7 @@ param wheel_effect_1_surface_1_outer R13 surface
 param wheel_effect_2_surface_1_inner R13 surface
 param wheel_effect_2_surface_1_outer R13 surface
 param animation_start R9 animation               # the animation's number: sprite_animations[animation]
-param bookkeeping_increment8 R7 counter_address bookkeeping_count8  # the counter's byte (its backup's 7C on)
+param bookkeeping_increment8 R7 counter bookkeeping_halfwords  # an 8-bit count: its halfword's low byte (its backup's 7C on)
 param print_text_layer_list R19 text_record text_layer_record # print_text_layer's: the list's next string, then past it
 param free_object_slot R21 object                # the object whose slot (bits 8-15 of its address) is freed
 param set_tyre_noise_on_road R0 tyre_noise       # set_tyre_noise's
@@ -8025,7 +8060,7 @@ field coin_chute 04 coin_sounds u32 seat_sound_counts       # the address of the
 member coin_chute 08 variants coin_chute_variant[2]
 struct coin_chute_variant 14 rom   # the rest of a coin chute's entry, twice from its 8: the chute alone (chute_entry_offset 0) and the chutes shared (14); insert_coin goes on with the one chute_entry_offset picks
 field coin_chute_variant 00 credits u32 seat_credits   # the seat's credits (seat_credits[0].credits, seat_credits[1].credits)
-field coin_chute_variant 04 pulses_owed u32 coin_meter+2   # its coin meter's pulses owed (20E082, 20E085, 20E088, 20E08B; the second chute's meter counts the first's when shared)
+field coin_chute_variant 04 pulses_owed u32 meter_pulses   # its coin meter's pulses owed (20E082, 20E085, 20E088, 20E08B: coin_meter pulses_owed; the second chute's meter counts the first's when shared)
 field coin_chute_variant 08 counter u32 bookkeeping_halfwords   # the address of the bookkeeping's coin count for the chute (701F06-701F0C, bookkeeping_increment16)
 field coin_chute_variant 0C coin_units u32 chute_unit_settings    # the address of the chute's coin units: first_chute_multiplier (20E611) or second_chute_multiplier (20E612)
 field coin_chute_variant 10 event_code u8   # the byte insert_coin writes to C00074: 11 a first chute's coin, 10 a second's
@@ -8192,7 +8227,7 @@ D0000A  io  IRQ_TIMER_1  u16           # timer 1's count, which starts it (the l
 # ======== records reached through pointers (batch M3) ========
 struct depth_list 4        # a depth layer's list of sprite groups (screen depth_lists: screen + 5000 + 4 * layer, 416 layers; the object's depth_layer, the segment's projected_segment depth_layer): draw_object and the road rows link each group in at its head, finish_sprite_list chains the layers into the sprite list and empties them
 field depth_list 00 head u16             # a jump to the layer's newest group (8000 | its first entry's number), which jumps on to the one drawn before it; 0: the layer is empty (draw_object 00EB1C "movz.hw [R11], R2", 00EB3A "mov.h R12, [R11]"; finish_sprite_list 00F3D6 "xch.h R2, [R11]")
-field depth_list 02 tail u16 sprite_words             # the low half of the address of the oldest group's last entry, where finish_sprite_list writes the jump on to the next layer (draw_object 00EB11 "mov.h R10, 2[R11]" into an empty layer; finish_sprite_list 00F3E4 "mov.h 2[R11], R10")
+field depth_list 02 tail u16 sprite_entry             # the low half of the address of the oldest group's last entry, where finish_sprite_list writes the jump on to the next layer (draw_object 00EB11 "mov.h R10, 2[R11]" into an empty layer; finish_sprite_list 00F3E4 "mov.h 2[R11], R10")
 # A list of the DJ's remarks (dj_remark_lists): the routines car_radio_update runs one at a time through
 # routine_list_jump (019286 "mov.w [R10+], R0"), closed by 0 (019289 "test.w [R10]")
 elements remark_routines u32 code   # the routines' numbers, as the loader makes them from the addresses (memory.ROM_LINK_RECORDS)
@@ -8261,7 +8296,7 @@ D80000 io RANDOM_NUMBER u8         # the board's random numbers (bar_picture_bar
 # (012270 "mov.w R11, 500[R25]"), which road_row_hit_check, player_car_check_car_hits and traffic_hit_check read
 struct car_hit_box 12
 field car_hit_box 00 player u16            # the car's player (012275)
-field car_hit_box 02 record u32 race       # its race_copy record, 20FC00 + 80 * player (0122AD "mov.w R12, [R11+]")
+field car_hit_box 02 racer_record u32 race # its race_copy record, 20FC00 + 80 * player (0122AD "mov.w R12, [R11+]")
 field car_hit_box 06 first_segment u16     # the record's segment (0122B0 "mov.h R1, [R11+]")
 field car_hit_box 08 last_segment u16      # 4 segments on (0122B3-0122B6)
 field car_hit_box 0A along_start u16       # the record's segment_fraction plus the model's box (car_hit_box_sizes, 0122CA-0122D3)
@@ -8305,32 +8340,30 @@ param road_row_hit_check R27 hit_kind                    # into the car's object
 local car_select_entries_run 005F85 R27 lcd_text_end lcd_characters   # where the string move left off in the LCD's text
 local race_car_draw 0098FB,00991C R27 first_rider race_car_rider
 local race_car_draw 009900,00991C R28 second_rider race_car_rider
-local race_car_draw 0099D7,0099E9,0099F3 R27 spray
-local race_car_draw 0099DC,0099E9 R28 other_spray
+local race_car_draw 0099D7,0099E9,0099F3 R27 spray race_car_spray
+local race_car_draw 0099DC,0099E9 R28 other_spray race_car_spray
 local network_check_toggle_memory_text 00D732,00D741 R27 next_cell text_layer_cells
 local draw_object_smoothed 00F160,00F1C3,00F1C6,00F1C9,00F1CF R27 sprite_place
 local draw_object_smoothed 00F15C R28 previous_place sprite_place   # the object's sprite place of the frame before, read a halfword at a time (00F189 "movz.hw [R28+], R7")
 local draw_object_smoothed 00F189,00F18C R28 previous_place
 local draw_object_smoothed 00F21C,00F308 R28 pieces_left   # the frame's pieces still to draw (its piece_count on)
-local draw_object_smoothed 00F227,00F2FF R27 entry_word     # the halfword that goes into the sprite entry and its copy: the piece's attributes, then the palette
+local draw_object_smoothed 00F227 R27 entry_word     # the halfword that goes into the sprite entry and its copy: the piece's attributes (its palette is piece_palette)
 param draw_object_smoothed R12 last_frame
 param draw_object_smoothed R14 last_size_step
 local road_row_draw 00F625,00F8CD,00F8D7 R27 sprite_place
 local road_row_draw 00F61E,00F635,00F644,00F647,00F8D2,00F8DA R28 previous_sprites previous_sprite_words   # where the sprite places of the frame before are in the work RAM, or the bytes into blank_sprite_places, from 0, when nothing was drawn then (memory.TABLE_PLACES); the C keeps the index of a halfword in previous_base, the table or the ring's halfwords (memory.ROW_PLACES)
 local road_row_draw 00F7DD r33 previous_words blank_place_words   # the item's place of the frame before, or the blank one
 param road_row_draw R12 last_piece
-param road_row_draw R14 step_height
 local road_row_pair_draw 00F973,00FC7E,00FC88 R27 sprite_place
 local road_row_pair_draw 00F96C,00F983,00F992,00F995,00FC83,00FC8B R28 previous_sprites previous_sprite_words   # where the sprite places of the frame before are in the work RAM, or the bytes into blank_sprite_places, from 0, when nothing was drawn then (memory.TABLE_PLACES); the C keeps the index of a halfword in previous_base, the table or the ring's halfwords (memory.ROW_PLACES)
 local road_row_pair_draw 00FB1B r33 previous_words blank_place_words   # the item's place of the frame before, or the blank one
 param road_row_pair_draw R12 last_piece
-param road_row_pair_draw R14 step_height
 local player_car_project_road 01015F,0101A1,0101CE,0101DC,0101FB R27 segment_y
 local player_car_project_road 010166,010185,010202 R28 segment_depth
 local player_car_project_road 01023D R27 crest_y
 local player_car_project_road 010240 R28 crest_layer
-param player_car_project_road R12 matrix_yx
-param player_car_project_road R14 matrix_yz
+local player_car_project_road 010098,01009B,01009E,0100A1 R12 matrix_yx
+local player_car_project_road 0100A4,0100A7,0100AA,0100AD R14 matrix_yz
 local start_object 011D4A R27 free_index                 # the search of the slots' bytes: the first free one's index (7C: none), and its byte
 local start_object 011D4A R28 free_flag object_slot_flags
 local reserve_object_slot 011DF2 R27 free_index
@@ -8360,6 +8393,7 @@ local test_mode_set_up_colours 01EFAE,01EFBB,01EFFC R27 palette_place
 
 # ======== memory reached through pointers (the pilot of the round) ========
 elements object_words u32 ram                   # an object's 0x100 bytes as words: start_object clears them (011D6A-011DC7, "mov.w R0, [R26+]" and the like)
+elements list_entries u16 ram                 # an object list's entries (object_list objects), from one on: object_area list_first and list_end
 elements object_slot_flags u8 ram              # the object slots' bytes (object_area slots) from the one a search found: start_object and reserve_object_slot set it (011D54, 011DFB "not.b #0, [R28]")
 
 # ======== memory reached through pointers (batch N1) ========
@@ -8603,27 +8637,38 @@ field race_car_spray 0E kind u8           # the effect it shows (dust, smoke, wa
 elements spray_animation_numbers u16          # a spray's animation by its kind (race_car_spray_2_animations 009F2C, race_car_spray_1_animations 009F4C: race_car_draw_spray 009C64 "movz.hw [0[R27]](R0), R12")
 elements wheel_effect_values u8 ram           # a race record's wheel effect (race wheel_effect_1, wheel_effect_2), read by the spray that shows it (race_car_draw_spray 009C33 "movz.bw [8[R27]], R2")
 elements sprite_words u16 board               # a sprite entry's words in the screen's sprite list (sprite RAM 404000 on), a halfword each (MAME segas32_v.cpp: 0 the command and its flags, 1 the source's size, 2 the height and 3 the width with their bits, 4 y, 5 x, 6 the sprite ROM offset, 7 the palette); the list's copy is 3000 bytes on (1800 halfwords): race_car_put_sprite writes both ("mov.h R0, 3000[R10]; mov.h R0, [R10+]"); race_car_draw links a group in with the entry's first two halfwords at once
+# step 9 (v9): an entry of the sprite list, the layer's sprite: what it draws, its fields by name (MAME segas32_v.cpp's
+# 8 halfwords); the C walks the list by entries (sprite_entry->x), the halfway copy 0x300 entries on
+struct sprite_entry 10 board
+field sprite_entry 00 command u16        # what the entry is (bits 15-14: 0 a sprite, 2 a jump to the entry in the low bits, 3 the end) and a sprite's flags (flip, opacity, 8 bits a pixel, indirect palette...)
+field sprite_entry 02 source_size u16    # the image's size in the sprite ROM: its height in the high byte, its width in units of 4 or 8 pixels in the low byte
+field sprite_entry 04 height u16         # the height drawn (bits 0-9) and its bits above
+field sprite_entry 06 width u16          # the width drawn (bits 0-9) and its bits above (the screen it is for, the window)
+field sprite_entry 08 y u16
+field sprite_entry 0A x u16
+field sprite_entry 0C image u16          # the image: its offset in the sprite ROM (low half)
+field sprite_entry 0E palette u16        # its palette (and the high bits of the image's offset)
 elements previous_sprite_words u16 board      # a road row's sprite entries of the frame before, in the sprite list's buffer it wrote then (road_row previous_sprites), or bytes into blank_sprite_places when nothing was drawn then (memory.TABLE_PLACES): the place the halfway copy of its sprites starts from
 # step 7 (a): the sprite entry the draw routines hand back, past the sprites they wrote (a pointer into the sprite list, sprites->words)
-handback draw_object_on_screen R10 sprite_entry sprite_words
-handback draw_object_one_piece R10 sprite_entry sprite_words
-handback draw_object_smoothed R10 sprite_entry sprite_words
-handback put_object_sprites R10 sprite_entry sprite_words
-handback race_car_put_frame R10 sprite_entry sprite_words
-handback race_car_put_sprite R10 sprite_entry sprite_words
-handback race_car_put_flat_sprite R10 sprite_entry sprite_words
-handback race_car_draw_part R10 sprite_entry sprite_words
-handback race_car_draw_spray R10 sprite_entry sprite_words
-handback draw_object_at_car_window_segment R10 sprite_entry sprite_words
-handback draw_object_at_car_window_segment_on_road R10 sprite_entry sprite_words
-handback draw_object_at_scale R10 sprite_entry sprite_words
-handback draw_object_at_segment R10 sprite_entry sprite_words
-handback draw_object_at_segment_scale R10 sprite_entry sprite_words
-handback draw_object_at_shifted_scale R10 sprite_entry sprite_words
-handback draw_object_between_segments R10 sprite_entry sprite_words
-handback draw_object_from_road_edge R10 sprite_entry sprite_words
-handback draw_object_from_road_edge_doubled R10 sprite_entry sprite_words
-handback draw_object_from_road_edge_unshifted R10 sprite_entry sprite_words
+handback draw_object_on_screen R10 sprite_entry sprite_entry
+handback draw_object_one_piece R10 sprite_entry sprite_entry
+handback draw_object_smoothed R10 sprite_entry sprite_entry
+handback put_object_sprites R10 sprite_entry sprite_entry
+handback race_car_put_frame R10 sprite_entry sprite_entry
+handback race_car_put_sprite R10 sprite_entry sprite_entry
+handback race_car_put_flat_sprite R10 sprite_entry sprite_entry
+handback race_car_draw_part R10 sprite_entry sprite_entry
+handback race_car_draw_spray R10 sprite_entry sprite_entry
+handback draw_object_at_car_window_segment R10 sprite_entry sprite_entry
+handback draw_object_at_car_window_segment_on_road R10 sprite_entry sprite_entry
+handback draw_object_at_scale R10 sprite_entry sprite_entry
+handback draw_object_at_segment R10 sprite_entry sprite_entry
+handback draw_object_at_segment_scale R10 sprite_entry sprite_entry
+handback draw_object_at_shifted_scale R10 sprite_entry sprite_entry
+handback draw_object_between_segments R10 sprite_entry sprite_entry
+handback draw_object_from_road_edge R10 sprite_entry sprite_entry
+handback draw_object_from_road_edge_doubled R10 sprite_entry sprite_entry
+handback draw_object_from_road_edge_unshifted R10 sprite_entry sprite_entry
 # The players in race order (race race_order, 20 on): race_cars_start, checkpoint_board_update and player_car_check_place
 # (from host_record + 1F: the count, then the players), player_car_build_hit_boxes, lcd_race_info_update walk them
 elements race_order_players u8 ram            # a race record's players in race order, a byte each (race race_order)
@@ -8635,7 +8680,7 @@ local player_car_build_hit_boxes 012238,01225D R10 racer_list race_order_players
 # writes a box from its record on (R11 two bytes in), player_car_build_hit_boxes the player before it
 local player_car_build_hit_boxes 01225A,012291 R11 hit_box car_hit_box   # the first box ("mov.w R0, [R11+]" 01225A: past hit_box_count), then the next one player_car_write_hit_box hands back
 local player_car_write_hit_box 0122BC R19 box_size item_hit_box   # car_hit_box_sizes by the model ("movea.w 126BC[PC](R2), R19"), read a bound at a time ("add.h [R19+], R15" 0122CA-0122DC)
-param player_car_write_hit_box R12 racer_copy
+param player_car_write_hit_box R12 racer_copy race
 # The race's display: the texts objects keep for draw_text_at, and the checkpoint counts
 elements object_text_characters u8 ram        # a text an object keeps for draw_text_at (lap_timer, goal, checkpoint_board's rows), a character each: time_to_text writes it from its end back ("mov.b R1, [-R10]"), closed by 0
 elements checkpoint_counts u8 ram             # a player's count of the checkpoints passed (screen checkpoints_passed + player: checkpoint_board checkpoint_count)
@@ -8643,13 +8688,11 @@ elements checkpoint_counts u8 ram             # a player's count of the checkpoi
 elements torque_curve_forces u16 ram          # a gear's drive force by the speed (>> 8), a halfword each (player_car_build_torque_curves "mov.h R4, [R10+]" 00A081; player_car_drive "movea.b 1300[R25](R1), R2" 00A1DE by the gear)
 # The bookkeeping in the RAM the sound program shares (701F02-701F7D) and its backup 7C on (701F7E-701FF9): a counter's
 # address (R7) reaches both
-struct bookkeeping_count8 7D board    # an 8-bit count of the bookkeeping (bookkeeping_increment8, bookkeeping_add8, bookkeeping_set8: none in use) and its backup's, 7C on: the low byte of a halfword the C keeps whole
-field bookkeeping_count8 00 value u8
-field bookkeeping_count8 7C backup u8
 elements bookkeeping_halfwords u16 board      # the bookkeeping's 3E halfwords (701F02) or its backup's (701F7E), which bookkeeping_checksum sums ("xor.h [R2+], R0")
 elements bookkeeping_words u16   # the defaults' 3E halfwords, or the bookkeeping's or its backup's (BOOKKEEPING_HALFWORDS), which bookkeeping_copy copies (memory.BOARD_KIN)
 elements seat_sound_counts u8 ram             # a seat's pending coin or service sounds (seat1_coin_sounds-seat2_service_sounds: coin_chute coin_sounds, add_service_credit R11)
 elements chute_unit_settings u8 ram           # a chute's coin units in the settings (first_chute_multiplier, second_chute_multiplier: coin_chute_variant coin_units)
+elements meter_pulses u8 ram                  # a coin meter's pulses owed, the byte of coin_meter pulses_owed the chute's entry leads to (coin_chute_variant pulses_owed)
 # The analog inputs (read_switches_and_analog, link_send_seat_inputs)
 elements analog_values u8 ram                 # the analog inputs, a byte each: raw (analog_raw) and scaled (analog_inputs), from 4 * the screen's turn (4 on screen 1's, 2 on screen 2's)
 elements analog_calibration_bytes u8 ram      # the analog inputs' calibration in the settings, a low and a high byte each (20E638 on: analog_calibration_addresses)
@@ -8705,7 +8748,7 @@ local test_mode_volume_adjustment_draw 01CEEF R12 calibration analog_calibration
 local test_mode_volume_adjustment_draw 01CF53 R12 analog_input analog_positions   # "movea.b 710[R24], R12": each control's position ("movz.bw [R12+], R0" 01CF5B)
 param test_mode_volume_adjustment_draw R12 last_analog_input
 local test_mode_input_test_draw 01D165 R12 analog_input analog_positions   # "movea.b 710[R24], R12": each control's position ("movz.bw [R12+], R0" 01D177)
-local test_mode_input_test_draw 01D1C4,01D1D2,01D209,01D215 R12 port_a io   # monitor A's I/O chip (C00000), then the port of the switch in its low byte (input_test_items), 8 (port E) and A (port F)
+local test_mode_input_test_draw 01D1C4,01D1D2,01D209,01D215 R12 port_a io   # monitor A's I/O chip (C00000), then the port of the switch in its low byte (input_test_switches), 8 (port E) and A (port F)
 param test_mode_input_test_draw R12 last_port
 param test_mode_input_test_draw R14 last_bar_cells
 local test_mode_output_test_draw 01D4AC R12 output_bits port_output_bits   # "add.w R24, R12": the output's byte in the game's variables (port_d_outputs, port_g_outputs), its bit tested ("test1 R0, [R12]" 01D4B2)
@@ -8714,12 +8757,13 @@ elements time_difficulty_seconds u8 ram     # the seconds each stage's time gets
 local test_mode_game_assignments_draw 01DAC8 R12 difficulty_seconds time_difficulty_seconds   # "movea.b 32[R20], R12": time_difficulty
 param test_mode_game_assignments_draw R12 difficulty_seconds
 param test_mode_game_assignments_draw R0 character
-struct backed_up_setting 3D          # a setting (a byte of the settings in settings_magic's page, 20E600) and its copy in the backup 3C bytes on (from backup_settings_checksum, the copy load_settings keeps): the pages' EXIT compares each setting of test_mode_setting_places with its copy ("cmp.b [R20], 3C[R20]")
-field backed_up_setting 00 value u8
-field backed_up_setting 3C backup u8
-local test_mode_game_assignments_exit 01DBB3 R20 current_object backed_up_setting   # "mov.b [R10+], R20": the setting's low byte (test_mode_setting_places) into R20 (settings_magic's page)
-local test_mode_coin_assignments_exit 01E0B5 R20 current_object backed_up_setting
-local test_mode_network_assignments_exit 01E5FC R20 current_object backed_up_setting
+# The settings pages' EXIT: each setting by its place in the settings' page (test_mode_setting_places: "mov.b [R10+],
+# R20" replaces R20's low byte, STATE_PAGE_WALKS) against its copy in the backup 3C bytes on (from
+# backup_settings_checksum, the copy load_settings keeps: "cmp.b [R20], 3C[R20]")
+elements setting_bytes u8 ram      # a byte of the EEPROM's copy in work RAM (eeprom, 20E600), by its place in it
+local test_mode_game_assignments_exit 01DBB3 R20 current_object setting_bytes   # "mov.b [R10+], R20": the setting's low byte (test_mode_setting_places) into R20 (settings_magic's page)
+local test_mode_coin_assignments_exit 01E0B5 R20 current_object setting_bytes
+local test_mode_network_assignments_exit 01E5FC R20 current_object setting_bytes
 # The coins: the port D outputs a coin meter's bit is in (update_coins passes them in R12) and the seats' credits
 # in the bookkeeping (write_bookkeeping_credits writes four halfwords from R12)
 local update_coins 011190,0111A0,0111B6,0111C6 R12 meter_bits port_output_bits   # "movea.b 92[R24], R12", "movea.b 93[R24], R12": port_d_outputs for seat 1's meters, port_d_outputs[1] for seat 2's (pulse_coin_meter "or.b R0, [R12]", "and.b R0, [R12]")
@@ -8747,12 +8791,7 @@ local network_check_five_ics 00D825 R12 r12 io   # network_check_four_ics (then 
 # (bookkeeping_course_records, 701F32), the name's three letters at 01-03: course_records_update writes the name as a byte and a
 # halfword (as the race record's record_name and record_name_rest) and copies the model and the name to the backup
 # as one word
-struct course_record_entry 6   # a course's record in course_records (20E300 + 6 * course) as course_records_update writes it, the name as a byte and a halfword (course_record_copy: the same record, as load_course_records copies it)
-field course_record_entry 00 model u8      # the car's model (00DF33 "mov.b 12[R11], 0[R12]": race record_model)
-field course_record_entry 01 name u8       # the name's first letter (00DF39 "mov.b 13[R11], 1[R12]": race record_name)
-field course_record_entry 02 name_rest u16 # its other two (00DF3F "mov.h 14[R11], 2[R12]": race record_name_rest)
-field course_record_entry 04 time u16      # in hundredths (00DF29 "cmp.h R1, 4[R12]": the race's finish_time at or under it replaces it)
-local course_records_update 00DF23 R12 record_entry course_record_entry
+local course_records_update 00DF23 R12 record_entry kept_course_record
 param course_records_update R12 record_entry
 # The view the car hands on (player_car_publish, clear_published_car: R12 = screen + 600 + 20 * view_ring_slot)
 local player_car_publish 00755F R12 view view    # ISDN: the first view ("movea.b 600[R25], R12")
@@ -8783,7 +8822,6 @@ local player_car_update 00733E,00734F R12 next_segment   # what player_car_drive
 local player_car_move 0070F5 R12 next_segment
 # The race car's object in R12 (race_cars_start 0096B8 "mov.h R21, R12": the page from before, the low half the car's
 # object), which its riders and their gestures keep as their car, and whose player they take (009719, 00973D "mov.b 9[R12], B[R21]")
-local race_cars_start 0096B8 R12 r12 object.race_car
 # ======== memory reached through pointers (batch P3) ========
 # draw_object_between_segments and the modes from the road's edge: R12 the record of the segment after the object's
 # (its scale, x and y for the fraction between the two)
@@ -8803,14 +8841,17 @@ local road_surface_halfway_lines 016FE2 R12 select_place line_table_values   # t
 param road_surface_halfway_lines R12 select_place
 param road_surface_halfway_lines R14 stripe
 local road_surface_fill_lines 017055,01709C R12 select_place line_table_values   # "mov.h R0, [-R12]": a line's select, up from where road_surface_lines left R12
-param road_surface_fill_lines R12 select_place
+param road_surface_fill_lines R12 select_place line_table_values
+handback road_surface_fill_lines R12 next_select_place line_table_values
 param road_surface_fill_lines R14 stripe
 local road_surface_fill_skipped_lines 0170CE,017102 R12 select_place line_table_values   # "mov.w 78[R20], R12" (skipped_select_place), then "mov.h R0, [R12+]" down the skipped lines
-param road_surface_fill_skipped_lines R12 select_place
+param road_surface_fill_skipped_lines R12 select_place line_table_values
 param road_surface_fill_skipped_lines R14 stripe
 # The rider records of the goal scene's car (race_car_rider: goal_actor_driver_start + 90, goal_actor_passenger_start
-# + A0 of the scene's race car), which goal_actor_rider_place reads through R12
-local goal_actor_rider_place entry R12 r12 race_car_rider   # its places by view ("mov.w [R12], R11"), animation (4), palette (6) and frame (A)
+# + A0 of the scene's race car), which goal_actor_rider_place reads takes
+local goal_actor_driver_start 01477B R12 rider race_car_rider   # "movea.b 90[R10], R12"
+local goal_actor_passenger_start 014786 R12 rider race_car_rider   # "movea.b A0[R10], R12"
+local goal_actor_rider_place entry R12 rider race_car_rider   # its places by view ("mov.w [R12], R11"), animation (4), palette (6) and frame (A)
 # race_background_update's list of tile pages, in the object (+2C), built through R12
 local race_background_update 0175BB,0175D4,0176B4,0176D4 R12 r12 object_tile_pages   # "mov.w R10, R12" (the list), then "mov.w R1, [R12+]" a page at a time; "not.w #0, [R12]" closes it
 # game_mode_play waits for the screen's player in the host's race order (race_order_players, as race_cars_start)
@@ -8819,21 +8860,20 @@ local game_mode_play 002F39,002F3D,002F48 R10 race race_order_players   # the ho
 # load_course_records fills them through R12 from the backup (bookkeeping_course_records) or the defaults
 # (default_course_records), a field at a time ("mov.b [R10+], [R12+]") or the model and name at once ("mov.w [R11+],
 # [R12+]" 001D9C)
-struct course_record_copy 6   # a course's record in course_records (20E300 + 6 * course) as load_course_records copies it, the name as three bytes (course_record_entry: the same record, as course_records_update writes it)
-field course_record_copy 00 model u8
-field course_record_copy 01 name u8[3]
-field course_record_copy 04 time u16      # in hundredths
-local load_course_records 001D93,001DA0,001DC0 R12 record_copy course_record_copy   # "movea.b 300[R24], R12": the first course's; after a record's time ("mov.h [R11+], [R12+]" 001DA0, "mov.h [R10+], [R12+]" 001DC0) the next one's
-local load_course_records 001D9C R12 record_copy course_record_copy+4   # "mov.w [R11+], [R12+]": past the model and the name
-local load_course_records 001DB0 R12 record_copy course_record_copy+1   # "and.b #7, [R12+]": past the model
-local load_course_records 001DB4 R12 record_copy course_record_copy+2
-local load_course_records 001DB8 R12 record_copy course_record_copy+3
-local load_course_records 001DBC R12 record_copy course_record_copy+4
+struct kept_course_record 6   # a course's record as the game keeps it (course_records, 20E300 + 6 * course)
+field kept_course_record 00 model u8
+field kept_course_record 01 name u8[3]
+field kept_course_record 04 time u16      # in hundredths
+local load_course_records 001D93,001DA0,001DC0 R12 record_copy kept_course_record   # "movea.b 300[R24], R12": the first course's; after a record's time ("mov.h [R11+], [R12+]" 001DA0, "mov.h [R10+], [R12+]" 001DC0) the next one's
+local load_course_records 001D9C R12 record_copy kept_course_record+4   # "mov.w [R11+], [R12+]": past the model and the name
+local load_course_records 001DB0 R12 record_copy kept_course_record+1   # "and.b #7, [R12+]": past the model
+local load_course_records 001DB4 R12 record_copy kept_course_record+2
+local load_course_records 001DB8 R12 record_copy kept_course_record+3
+local load_course_records 001DBC R12 record_copy kept_course_record+4
 # The unused kanji text viewer's drawing on the bitmap layer (VIDEO_RAM + 1040 on, 100 bytes a row)
 elements video_ram_words u16 board   # the video RAM by its 16-bit words (300000-31FEFF, video->words): the bitmap layer's pixels where it is on, four 4-bit pixels a word, a character's row of eight two of them (kanji_text_viewer_draw_quarter writes a row at a time: "rvbyt 1A6340(R0), [R12]" 01B1ED)
 param kanji_text_viewer_draw_quarter R12 bitmap_place video_ram_words   # the quarter's first row (kanji_text_viewer_draw_character: place, + 4, + 800, + 804)
 local kanji_text_viewer_draw_quarter 01B1F6 R12 bitmap_place video_ram_words   # "movea.b 100[R12], R12": the next row
-handback kanji_text_viewer_draw_quarter R12 next_bitmap_place video_ram_words   # the next quarter's first row: the one past its eighth
 param kanji_text_viewer_draw_line R11 place video_ram_words   # the line's first row on the bitmap layer (kanji_text_viewer_update: 301040 + 1000 a line)
 param kanji_text_viewer_draw_character R11 place video_ram_words   # the character's first row (kanji_text_viewer_draw_line: 8 bytes, 16 pixels, a character)
 local kanji_text_viewer_update 01B19D,01B1A4 R11 line_place video_ram_words   # the line's first row: 16 rows and 128 pixels in, 16 rows a line

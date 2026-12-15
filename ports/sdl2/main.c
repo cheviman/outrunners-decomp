@@ -421,7 +421,7 @@ static void on_frame_done(void)
 	if (video_hashes)
 		fprintf(video_hashes, "%" PRIu64 " %016" PRIx64 "\n", frame, s32_video_frame_hash());
 
-	/* the sound board up to the frame's end, then the samples that start before it */
+	/* the sound up to the frame's end, then the samples that start before it */
 	if (s32_board.time_passes)
 		s32_board.time_passes(s32_board.cycles);
 	sound_end_frame(s32_board.cycles);
@@ -429,8 +429,7 @@ static void on_frame_done(void)
 	if (audio && !fast && SDL_GetQueuedAudioSize(audio) < sound_mix_rate() / S32_FRAME_RATE * 4 * QUEUE_FRAMES_MAX)
 		SDL_QueueAudio(audio, mix, (Uint32)(count * 2 * sizeof(int16_t)));
 	if (sound_hashes)
-		fprintf(sound_hashes, "%" PRIu64 " %016" PRIx64 " %016" PRIx64 "\n", frame, sound_frame_hash(),
-			sound_state_hash());
+		fprintf(sound_hashes, "%" PRIu64 " %016" PRIx64 "\n", frame, sound_frame_hash());
 	if (script && s32_script_frames(script) && program_frames() >= s32_script_frames(script))
 		program_stop();
 
@@ -610,7 +609,7 @@ int main(int argc, char **argv)
 	if (audio)
 		SDL_PauseAudioDevice(audio, 0);
 
-	/* the board, the video, the sound board and the game, as the headless runs set them up */
+	/* the board, the video, the sound and the game, as the headless runs set them up */
 	s32_board.irq_changed = on_irq_changed;
 	s32_board.controls_update = on_controls_update;
 	s32_board.log = on_log;
@@ -619,11 +618,7 @@ int main(int argc, char **argv)
 	s32_init(NULL);
 	s32_video_init_graphics(assets_graphics());
 	s32_board.frame_shown = on_frame_shown;
-	s32_board.sound_at = assets_sound_data;
-	s32_board.sound_byte_at = assets_sound_byte;
-	s32_board.sound_offset_of = assets_sound_offset;
-	s32_board.sample_at = assets_sample;
-	sound_attach();
+	game_sound_open();
 	if (!script)
 	{
 		load_eeprom();

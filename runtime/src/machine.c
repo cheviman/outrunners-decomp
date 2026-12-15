@@ -12,6 +12,7 @@
  */
 #include "internal.h"
 #include "s32/byte_order.h"
+#include "video/layer.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -387,6 +388,8 @@ uint64_t s32_state_hash(void)
 	const uint8_t *sprite_ram;
 	uint64_t hash = 0xcbf29ce484222325ull;
 
+	video_layer_show();    /* (the board's memories as the game has left the layer's) */
+
 	hash = hash_bytes(work_ram, S32_TASK_STACKS, hash);
 	hash = hash_bytes(work_ram + S32_TASK_STACKS + S32_TASK_STACKS_SIZE,
 		S32_STACK_START - S32_TASK_STACKS - S32_TASK_STACKS_SIZE, hash);
@@ -505,10 +508,10 @@ static uint16_t bus_read(uint32_t address, uint16_t mask)
 	{
 		case 0x0: case 0x1:
 			return program_read(address, mask);
-		case 0x3:
-			return load16(&s32_board.video_ram[address & 0x1ffff]);
+		case 0x3:    /* (the game's video RAM and sprite RAM are the video layer's: video/layer.h) */
+			return load16(&video_layer.video_ram[address & 0x1ffff]);
 		case 0x4:
-			return load16(&s32_board.sprite_ram[address & 0x1ffff]);
+			return load16(&video_layer.sprite_ram[address & 0x1ffff]);
 		case 0x5:
 			return 0xff00 | sprite_control_read((address >> 1) & 7);
 		case 0x6:
@@ -542,12 +545,12 @@ static void bus_write(uint32_t address, uint16_t data, uint16_t mask)
 	address &= 0xfffffe;
 	switch (address >> 20)
 	{
-		case 0x3:
-			store16(&s32_board.video_ram[address & 0x1ffff], data, mask);
+		case 0x3:    /* (the video layer's, as bus_read) */
+			store16(&video_layer.video_ram[address & 0x1ffff], data, mask);
 			s32_order_bus_write(address, mask);
 			break;
 		case 0x4:
-			store16(&s32_board.sprite_ram[address & 0x1ffff], data, mask);
+			store16(&video_layer.sprite_ram[address & 0x1ffff], data, mask);
 			s32_order_bus_write(address, mask);
 			break;
 		case 0x5:
@@ -670,6 +673,7 @@ void s32_write32(uint32_t address, uint32_t data)
 
 void s32_vblank_start(void)
 {
+	video_layer_show();    /* (the frame's memories, as the game left them, for the renderer) */
 	if (s32_board.frame_shown)
 		s32_board.frame_shown();
 	if (s32_board.controls_update)
@@ -706,6 +710,7 @@ void s32_sprite_update(void)
 		s32_board.sprite_lists++;
 	}
 	s32_board.sprite_control[0] = 0;
+	video_layer_show();    /* (the sprite list, as the game left it, for the sprite chip) */
 	if (s32_board.sprites_due)
 		s32_board.sprites_due(erase, draw);
 }
@@ -733,10 +738,6 @@ void s32_init(const uint8_t *program)
 	void (*sound_requested)(void) = s32_board.sound_requested;
 	void (*sound_reset_changed)(bool) = s32_board.sound_reset_changed;
 	const uint8_t *sound_rom = s32_board.sound_rom;
-	const uint8_t *(*sound_at)(uint32_t) = s32_board.sound_at;
-	const uint8_t *(*sound_byte_at)(uint32_t) = s32_board.sound_byte_at;
-	int (*sound_offset_of)(const void *, uint32_t *) = s32_board.sound_offset_of;
-	const struct sampler_sample *(*sample_at)(unsigned, unsigned) = s32_board.sample_at;
 	const bool frame_timing = s32_board.frame_timing;
 	const uint8_t *(*program_at)(uint32_t) = s32_board.program_at;
 	/* the work RAM: the world a program keeps its state in (the decompiled game's), or the board's own */
@@ -755,10 +756,6 @@ void s32_init(const uint8_t *program)
 	s32_board.sound_requested = sound_requested;
 	s32_board.sound_reset_changed = sound_reset_changed;
 	s32_board.sound_rom = sound_rom;
-	s32_board.sound_at = sound_at;
-	s32_board.sound_byte_at = sound_byte_at;
-	s32_board.sound_offset_of = sound_offset_of;
-	s32_board.sample_at = sample_at;
 	s32_board.frame_timing = frame_timing;
 	s32_board.program = program;
 	s32_board.program_at = program_at;
@@ -770,6 +767,7 @@ void s32_init(const uint8_t *program)
 
 	/* power-on contents, as in MAME's video start */
 	store16(&s32_board.video_ram[0x1ff00], 0x8000, 0xffff);
+	video_layer_start();    /* (the layer from the board's power-on contents) */
 	memset(s32_board.mixer, 0xff, sizeof(s32_board.mixer));
 	s32_board.sprite_buffer = 1;
 	s32_board.random_state = 0x9d14abd7;

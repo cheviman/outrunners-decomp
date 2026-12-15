@@ -20,7 +20,7 @@
  */
 #include "bus.h"
 #include "s32/byte_order.h"
-#include "sound/support.h"
+#include "board_support.h"
 
 s32_sound_bus sound_bus;
 

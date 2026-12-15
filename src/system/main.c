@@ -3,7 +3,7 @@
  *    Description: the machine's main program: the boot and its checks, the second task, the frame wait, the start of a game, a screen and the board, the reset
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -214,9 +214,9 @@ void second_task(uint32_t entry_point)
 			if (world->test_mode_on != 0u)
 				break;
 			link_receive_records();
-			r14 = race_entries_update(r14);
-			race_progress_update(&r12, &r14);
-			r12 = address_of(course_records_update(pointer_to(r12)));
+			race_entries_update();
+			race_progress_update();
+			course_records_update();
 			world->game_frame_count++;
 			screen = &game->screen_1;
 			take_screen_inputs();
@@ -369,9 +369,9 @@ void second_task_frames(void)
 			break;
 		if (world->second_task_waiting == 0u)
 			link_receive_records();
-		r14 = race_entries_update(r14);
-		race_progress_update(&r12, &r14);
-		r12 = address_of(course_records_update(pointer_to(r12)));
+		race_entries_update();
+		race_progress_update();
+		course_records_update();
 		screen = &game->screen_2;
 		take_screen_inputs();
 		mode = screen->game_mode;
@@ -420,9 +420,9 @@ void second_task_frames(void)
 			if (world->test_mode_on != 0u)
 				return;
 			link_receive_records();
-			r14 = race_entries_update(r14);
-			race_progress_update(&r12, &r14);
-			r12 = address_of(course_records_update(pointer_to(r12)));
+			race_entries_update();
+			race_progress_update();
+			course_records_update();
 			world->game_frame_count++;
 			screen = &game->screen_1;
 			take_screen_inputs();
@@ -609,11 +609,11 @@ void initialise_board(uint32_t checksum)
 	init_coins();
 	start_sound_program();
 	tile_page_list = &boot_tile_pages_5d;
-	unpack_tile_pages(tile_page_list, r12);
+	unpack_tile_pages(tile_page_list);
 	tile_page_list = &boot_tile_pages_5e;
-	unpack_tile_pages(tile_page_list, r12);
+	unpack_tile_pages(tile_page_list);
 	tile_page_list = &boot_tile_pages_29_to_4e;
-	unpack_tile_pages(tile_page_list, r12);
+	unpack_tile_pages(tile_page_list);
 	read_switches_and_analog();
 	read_switches_and_analog();
 	take_screen_inputs();

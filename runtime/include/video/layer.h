@@ -1,0 +1,99 @@
+/**
+ *    Name:        layer.h
+ *    Description: the video layer: the memories the game draws into, with no board in them
+ *    Version:     0.1.0
+ *    Created:     14-12-2026
+ *    Modified:    14-12-2026
+ *    Author:      Sebastian Toyos
+ *
+ *    license:BSD-3-Clause
+ *    The decompiled game (src/) draws by writing the layer's records: the sprite list's entries (struct
+ *    sprite_entry, src/ram.h's struct sprite_ram), the text layer's cells, the tiles' pixels and pages, the layers'
+ *    scrolls and line tables (struct video_ram). Its areas `video` and `sprites` (src/projection.c,
+ *    memory.BOARD_AREAS) are these memories, and so is every address of theirs it reads or writes (board(),
+ *    s32_read16 and the rest). runtime/src/video_layer.c is the PC's back-end: it hands them to the board's devices
+ *    when they read them, as their bytes; a port gives them to its own hardware.
+ */
+#ifndef VIDEO_LAYER_H
+#define VIDEO_LAYER_H
+
+#include <stdint.h>
+
+#include "s32/machine.h"
+
+/* The layer's memories, laid out as the board's video RAM and sprite RAM are (16-bit words, each in the order
+   s32/byte_order.h keeps), so that the game's structures lie over them as they did over the board's */
+struct video_layer
+{
+	_Alignas(16) uint8_t video_ram[S32_VIDEO_RAM_SIZE];
+	_Alignas(16) uint8_t sprite_ram[S32_SPRITE_RAM_SIZE];
+};
+
+extern struct video_layer video_layer;
+
+/* The PC's back-end. video_layer_start: the layer as the board powers on (its memories' power-on contents);
+   video_layer_show: the layer's memories into the board's, at the moments its devices read them (VBLANK, before
+   the frame is drawn; the sprite chip taking the list; the state's hash). Between those moments nothing reads the
+   board's memories but the game, which reads the layer's */
+void video_layer_start(void);
+void video_layer_show(void);
+
+/* What the game sets of the picture besides its memories, by the layer's calls (memory.DEVICE_CALLS); the PC's back-end
+   (runtime/src/video_devices.c, with the game) writes the board's device at each call. A place is a device's number and
+   the offset in it (DEVICE_PLACE: the screen's palette or mixer and the colour's or register's place there), a name a
+   register's (enum board_register), a colour the board's 15-bit colour. */
+/* the palettes: a screen's background colour (BACKGROUND_COLOUR_1, _2); a colour at its place; two colours, the first
+   at the place and the second after it (the low and high halves of 'colours'); 'count' places from 'place' in one
+   colour; 'count' colours of a table: each fill and copy gives back the place past its last colour */
+void video_background(uint32_t name, uint16_t colour);
+void video_colour(uint32_t place, uint16_t colour);
+void video_colours(uint32_t place, uint32_t colours);
+uint32_t video_colour_fill(uint32_t place, uint32_t count, uint32_t colour);
+uint32_t video_colour_copy(uint32_t place, const uint16_t *colours, uint32_t count);
+/* the mixers: two registers by the first's name (the colour offsets, MIXER_1_OFFSET_0_RED...), the low half the first;
+   one register at its place; 'count' of the settings the game keeps (struct mixer_register_set) from 'place' up;
+   'count' settings of a table (the defaults), the last first, down to 'place' */
+void video_mixer_pair(uint32_t name, uint32_t values);
+void video_mixer(uint32_t place, uint16_t value);
+void video_mixer_copy(uint32_t place, uint16_t *values, uint32_t count);
+void video_mixer_table_down(uint32_t place, const uint16_t *table, uint32_t count);
+/* the sprite chip: a control register by its name (SPRITE_RENDER_REQUEST: draw or erase a frame), or at its place */
+void video_sprite_chip(uint32_t name, uint16_t value);
+void video_sprite_chip_at(uint32_t place, uint16_t value);
+/* the sprite list's links (memory.RECORD_LINKS): the group of entries the game has drawn ends with a jump on to the
+   group drawn before it in the same depth layer, whose link the layer gives (video_sprite_link: 0 is none) and the
+   game keeps (its depth layers' heads); the halfway copy of the list jumps to the copy of that group */
+struct sprite_entry;
+void video_sprite_jump(struct sprite_entry *entry, uint32_t link);
+void video_sprite_copy_jump(struct sprite_entry *copy, uint32_t link);
+uint16_t video_sprite_link(const struct sprite_entry *entry);
+/* the end of a sprite list: the entry after a screen's last group when the frame draws nothing (init_sprite_lists) */
+void video_sprite_end(struct sprite_entry *entry);
+/* a jump of the sprite list from an entry on to another (memory.BOARD_JUMP_MEMBERS: a list's end on to entry 3 or 4,
+   entries 2 and 3 on to the lists just finished), the entry the program's record says (the loader's pointer) */
+void video_sprite_jump_to(struct sprite_entry *entry, const struct sprite_entry *to);
+/* a sprite the game draws (memory.DRAW_CALLS), into the list's entry: its flags (the program's piece attributes with
+   the object's flips xor-ed in: flip x bit 6, flip y bit 7, the alignment bits 0-3, 8 bits a pixel bit 9...), its height
+   and width on the screen, its place, its image (the program's record of the image at one size: where the image is in
+   the sprite ROM and how big it is there, which only the back-end reads; the game reads the image's height and width
+   on the screen from it), its palette (the colour its pens start at) and the screen's bit the game keeps (0 or 0x800) */
+struct sprite_size_step;
+void video_sprite(struct sprite_entry *entry, uint16_t flags, uint16_t height, uint16_t width, uint16_t y, uint16_t x,
+	const struct sprite_size_step *image, uint16_t palette, uint16_t screen_bit);
+/* a sprite of a text the game draws (memory.TEXT_SPRITE_CALLS), into the list's entry: the font's 8x8 piece of the
+   character (the font is the program's: its words are the back-end's), at its place, with its palette (the text's
+   attribute) and the screen's bit the game keeps (0 or 0x800) */
+void video_text_sprite(struct sprite_entry *entry, uint16_t y, uint16_t x, uint16_t character, uint16_t palette,
+	uint16_t screen_bit);
+/* the video chip's registers (memory.BLOCK_CALLS), by their numbers (enum video_register: video_control,
+   nbg0_scroll_x...), with the values the game keeps of them (game->video_registers): one register; one or-ed or and-ed
+   with a mask; two from the first (a tile layer's 16.16 scroll, the fraction the first); the high byte of one (the
+   line control's); 'count' of them from the first, from the game's copy or the program's table */
+void video_register(uint32_t number, uint16_t value);
+void video_register_or(uint32_t number, uint16_t mask);
+void video_register_and(uint32_t number, uint16_t mask);
+void video_register_pair(uint32_t number, uint32_t values);
+void video_register_high_byte(uint32_t number, uint8_t value);
+void video_registers_send(uint32_t number, const uint16_t *values, uint32_t count);
+
+#endif

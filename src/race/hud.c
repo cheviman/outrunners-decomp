@@ -3,7 +3,7 @@
  *    Description: the race's display: the rev meter, the speedometer, the gear, the place, the lap timer, the time left, the stage and goal messages, the race result, the checkpoint board
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -394,8 +394,9 @@ void place_number_update(void)
    time. */
 void lap_timer_update(void)
 {
-	uint32_t animation = 0, checkpoint_time = 0, checkpoints = 0, lap_time = 0, player = 0, time_text = 0;
+	uint32_t animation = 0, checkpoint_time = 0, checkpoints = 0, lap_time = 0, player = 0;
 	struct object *object = NULL;
+	uint8_t *time_text = NULL;
 	struct time_text *text = NULL;
 	uint16_t split_frames = 0;
 
@@ -432,7 +433,7 @@ void lap_timer_update(void)
 		for (;;)
 		{
 			text = &current_object->lap_timer.text;
-			time_text = address_of(&text->characters[0]);
+			time_text = &text->characters[0];
 			player = screen->player;
 			checkpoints = screen->progress.checkpoints_passed[(int32_t)player];
 			if (current_object->lap_timer.checkpoints == checkpoints)
@@ -445,7 +446,7 @@ void lap_timer_update(void)
 			checkpoint_time = player_car->checkpoint_time;
 			player_car->checkpoint_time = lap_time;
 			lap_time -= checkpoint_time;
-			time_to_text(lap_time, pointer_to(time_text));
+			time_to_text(lap_time, time_text);
 			current_object->lap_timer.text.attribute = 0xB0u;
 			current_object->lap_timer.split_frames = 0xB4u;
 			device_write8(EVENT_CODE, screen->index * 2u + (~screen->current_stage_level & 1u) + 8u);
@@ -462,7 +463,7 @@ void lap_timer_update(void)
 			current_object->state--;
 		}
 		lap_time = player_car->race_time / 0xAu - player_car->checkpoint_time;
-		time_to_text(lap_time, pointer_to(time_text));
+		time_to_text(lap_time, time_text);
 		draw_text((const struct sprite_text_record *)text);
 		draw_object(lap_time);
 		return;
@@ -1438,10 +1439,10 @@ void checkpoint_board_draw_row(uint32_t player)
 /* Writes the first car's time R0 as M'SS"HH into player R1's row text. */
 void checkpoint_board_leader_time(uint32_t time, uint32_t player)
 {
-	uint32_t time_text = 0;
+	uint8_t *time_text = NULL;
 
-	time_text = address_of(current_object) + 0xB0u + player * 2u * 4u;
-	time_to_text(time, pointer_to(time_text));
+	time_text = &current_object->checkpoint_board.row_times[player].characters[0];
+	time_to_text(time, time_text);
 }
 
 /* Unused: time_to_text for a time in thousandths of a second: R0 / 10 (into hundredths), then

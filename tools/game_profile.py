@@ -326,8 +326,6 @@ memory.ROM_OWN_POINTERS = frozenset((("attract_lamps_update", "attract_lamp_step
 memory.ROM_TEMPS = frozenset((("goal_actor_run", "goal_actor_script_words"),
                               ("unpack_list", "packed_block_entry"),
                               ("unpack_tile_pages", "tile_page_entries")))
-# (the place of the next entry of their lists, in R12 while they unpack one)
-memory.SCRATCH_KEPT = frozenset((("unpack_list", 12), ("unpack_tile_pages", 12)))
 # (what they go on with after a call)
 memory.ROM_SLOTS = frozenset((("car_select_run", "car_select_tilemap_setup"),
                               ("turntable_scenery_show", "turntable_scenery_item")))
@@ -399,9 +397,6 @@ memory.ROM_BYTE_COUNTS = {("route_map_update", "background_setup"): "proved",
 # (network_check_blink_text takes its text record in R20, the object's register, where the network check's waits put
 # it just before: R26 is none of theirs)
 memory.CONTEXT_PARAMETERS = {"network_check_blink_text": (20, 26)}
-# (the pages of the road's page set, then the page table's bytes, at the start of the change and at its end)
-memory.SCRATCH_WALKS = {"road_tiles_change_update": (12, 26, ((0x17209, 0x1723C), (0x17288, 0x1729C),
-                                                              (0x17330, 0x17363), (0x173AF, 0x173C3)))}
 # (crc16 goes over the settings, all of them in game->eeprom, which has none of the C's own variables, and over
 # the program's signature)
 memory.ANY_PARAMETERS = {("crc16", 10): "data"}
@@ -536,6 +531,15 @@ memory.BOARD_BLOCKS = ((0x700700, "screen_sound_pages", "screen_sound_page", 2),
                       (0x31F000, "text_layer", "text_layer_cells", 0x780),
                       (0x800000, "bytes", "link_bytes", 0x800),
                       (0x400000, "words", "sprite_words", 0x10000))
+# step 9: ... what the game asks the sound for, in the sound's own records (sound/requests.h) and not in the board's RAM
+memory.BOARD_OUTSIDE = {"shared->screen_sound_pages": ("sound_screens", "sound/requests.h"),
+                        "shared->sound_program_hold": (None, None),    # (the memory test's, which is the runtime's: BOARD_TESTS)
+                        "MUSIC_FADE_DELAYS(music_fade_addresses[screen->index])[0]":
+                        ("sound_screens[screen->index].music_fade", "sound/requests.h")}
+# ... and the MEMORY TEST of the board's chips, the runtime's own: the C has no chips to measure
+memory.BOARD_TESTS = {"test_mode_memory_test": (
+    "test_mode_memory_test_checksum", "test_mode_memory_test_nibbles", "test_mode_memory_test_halfwords",
+    "test_mode_memory_test_words", "test_mode_memory_test_bytes", "test_mode_memory_test_blink")}
 # step 5 (d): the text layer's cells by their column and row (game/support.h: TEXT_CELL(column, row), 64 a row)
 memory.BOARD_POINTERS = True
 # step 5 (f): the link board's memory, a byte for each halfword of address (link->bytes[n]: a halfword written there
@@ -575,9 +579,6 @@ memory.DEVICES = ((0x500000, 0x10, "SPRITE_CONTROLLER"), (0x600000, 0x10000, "PA
 # step 5 (i): the link board's memory a device too, for the code that walks it by number (network_check_memory_test:
 # its places, DEVICE_PLACE(LINK_MEMORY, 0u)); the rest of the game reaches it as link->bytes[n]
 memory.DEVICE_UNITS = {(0x600000, 19): "PALETTE_1"}
-# step 5 (h): R12's reads where it holds one number, the network check's link board (0x800000): its places as the
-# rest of the game reaches them (link->bytes[1], LINK_BOARD_FLAGS)
-memory.CONTEXT_CONSTANTS = frozenset((12,))
 # step 5 (j): what holds a device's address in the original holds its place in the C: the screen's fields set at boot
 # from screen_hardware_records (native records now, their members the loader's places) and the route map's sea colour,
 # from its table of the two palettes' places
@@ -586,9 +587,6 @@ memory.DEVICE_FIELDS = frozenset(("screen.palette_ram", "screen.mixer", "screen.
                                   "object.route_map.sea_colour_address", "screen_hardware.palette_ram",
                                   "screen_hardware.mixer", "screen_hardware.io_chip",
                                   "route_map_sea_colour_addresses"))
-# step 5 (k): R12's global holds a place where what is written into it is one: the EEPROM's data port (eeprom_begin
-# hands it back) and the network check's link board, which no read of it takes as an address
-memory.CONTEXT_PLACES = frozenset((12,))
 # the video RAM and the sprite RAM are 16-bit words in the host's order (runtime/include/s32/machine.h): a byte
 # of the board's memories through board_byte, which finds its lane (game/support.h)
 memory.BOARD_BYTE_FUNCTION = pointers.BOARD_BYTE_FUNCTION = "board_byte"
@@ -609,15 +607,14 @@ memory.INTERRUPT_TABLE = "vector_table"
 memory.ROM_LINK_TABLES |= frozenset(("entry_countdown_lcd_texts", "lcd_countdown_bars"))
 # (R27 and R28 are not: no function reads what another left in them; player_car_project_road could, were
 # its projection pattern to skip every segment, but segment_projection_pattern starts with a 1)
-signatures.CONTEXT = (12, 14, 20, 23, 25, 32)
+# (nor R12, step 9: a register like the rest; the one reader of what another handler left in it, race_cars_start, takes
+# its high half as the page of the car it has just made: memory.PAGE_KEPT_WRITES)
+signatures.CONTEXT = (14, 20, 23, 25, 32)
 signatures.INITIAL = {32: 0x21F400}
-# R12's high half and all of R14 are what the boundary functions, the interrupts and the code after a call through a
-# slot read of what ran before them: proved, the least masks that hold (context_masks.py)
-signatures.SCRATCH_CONTEXT = {12: 0xFFFF0000, 14: 0xFFFFFFFF}
+# all of R14 is what the boundary functions, the interrupts and the code after a call through a slot read of what ran
+# before them: proved, the least mask that holds (context_masks.py)
+signatures.SCRATCH_CONTEXT = {14: 0xFFFFFFFF}
 memory.SCRATCH_MASKS_PROVED = True
-# R12's low half written apart from its high half (a palette offset, a tens count, the first segment of a hit box):
-# locals of their own, the high half the global's as it was
-memory.SCRATCH_LOW_PARTS = True
 signatures.CONSTANT = {24: 0x20E000}
 constants.GLOBALS_BASE = 24
 constants.GLOBALS_VALUE = 0x20E000
@@ -631,6 +628,11 @@ SOUND_HARDWARE = [(0xA000, 0xC000, "SAMPLE_BANK"), (0xC000, 0xE000, "MULTIPCM")]
 SOUND_EVENT_DEVICES = ("MULTIPCM",)
 SOUND_TIME_EVENTS = ("sound_layer_open", "sound_tick_start", "sound_tick_taken")    # (... and none of these)
 SOUND_PROGRAM_TIME = False    # (the C keeps no cycles: the runtime gives its tick and its passes their rate)
+# the frame each scenario runs the board's MEMORY TEST in (memory.BOARD_TESTS): the board's copies the work RAM and the
+# sound RAM into the sprite RAM while it tests them and leaves its last pattern in the video RAM's registers past the
+# ones init_video sets (1FF90-1FFFF), and the game, with no chips to test, does neither (the work RAM and the palettes
+# stay the same), so its state is compared up to that frame and its picture and sound to the end
+BOARD_TEST_FRAMES = {"test_mode": 5102}
 SOUND_CHECK = "check_sound"      # (... so its sound is compared in two steps: tools/check_sound.py)
 SOUND_PROGRAM_PORTS = (0xA0,)    # (ROM_BANK: the sequences' window on the ROM)
 SOUND_LAYER_TABLES = {"synth_patches"}    # (its links are the layer's to follow: synth_note_on, synth_level)
@@ -777,6 +779,25 @@ SOUND_DATA_LINKS = {"playlist_command": None, "start_sequence": "sequence_player
 # ... and next_sequence_byte's step past the window's end into the next bank: the position runs on through the data
 # to the bank's end, sound_bank_end(player->bank), and its set back to A000 goes (memory.STATE_BANK_WRAPS)
 SOUND_BANK_WRAPS = {"next_sequence_byte": "sequence_player.data_page"}
+# step 9: ... and in the game's own C (SOUND_PROGRAM_TIME False) nothing of the original's memory is left: its state is
+# a structure of plain variables, its links pointers in them, the RAM it shared with the V70 gone; the game asks for
+# its sounds through the runtime's sound_screens (sound/requests.h). The C with its time (--timed) keeps it all: it is
+# what is compared with the reference (memory.STATE_OWN, z80/own_state.py)
+SOUND_OWN_STATE = True
+memory.NOTES["own_state"] = ["/* The sound program's state (sound->voices[n].note; runtime/src/sound_program.c). What the game asks for is apart, in",
+                             "   sound_screens (sound/requests.h) */"]
+SOUND_REQUESTS = {"screen_page": ("sound_screen", "sound_screens")}
+# (the sweep's variables, in the bytes after screen 1's page's fields)
+SOUND_OWN_NAMES = frozenset({"engine_sweep_on", "engine_sweep_wait", "engine_sweep_position", "engine_sweep_down"})
+SOUND_COPIED_RECORDS = frozenset({"midi_part"})    # (the sound sets' bytes are its: copy_from_data)
+# ... what that C says otherwise: the page of the data a song is in, which only the link it starts from needs; and the
+# walk of the voices by the modulation wheel, which the original lets a synthesizer's voice send on past the 30 of them,
+# into whatever its RAM holds there, ends at the last one
+SOUND_OWN_LINES = {
+    "start_sequence": [("\tplayer->data_page = header[0];\n", ""), ("header + 1, player->data_page)", "header + 1, header[0])")],
+    "set_voice_modulation_screen_1": [("((uint32_t)handed_back << 8)", "((uint32_t)count_left << 8)")],
+    "set_voice_modulation_screen_2": [("((uint32_t)handed_back << 8)", "((uint32_t)count_left << 8)")],
+}
 
 # The tables of the race copies' offsets: entry p is player p's record of game->race_copies (1C00 + 80 * p
 # from the game's variables, 0 + 80 * p from RACE_COPY_1; nine entries, the last one past the array), so the C reaches
@@ -827,13 +848,11 @@ memory.ARRAY_NAMES |= {"bookkeeping"}
 memory.BOARD_ARRAY_COUNTS = True
 memory.BOARD_ARRAY_PARTS = True
 # step 7 (g): the test mode's pages that hold a value of their own in R20 (current_object) from where they set it
-memory.CONTEXT_WALKS = {"test_mode_bookkeeping_draw_totals": (20, 17), "test_mode_bookkeeping_draw_histogram": (20, 17),
-                        "test_mode_memory_test": (20, 17)}
+memory.CONTEXT_WALKS = {"test_mode_bookkeeping_draw_totals": (20, 17), "test_mode_bookkeeping_draw_histogram": (20, 17)}
 memory.BOARD_ARRAY_HELD_COUNTS = True
 # step 7 (i): R20, current_object, is also where the test mode's pages keep the settings they are at (game->eeprom),
-# the bookkeeping they show (the totals' and the histogram's) and the memory test's result it is at
-memory.CONTEXT_VIEWS = {20: ("current", "object", (("eeprom_contents", "settings"), ("bookkeeping_halfwords", "bookkeeping"),
-                                                   ("chip_test_results", "chip_result")))}
+# and the bookkeeping they show (the totals' and the histogram's)
+memory.CONTEXT_VIEWS = {20: ("current", "object", (("eeprom_contents", "settings"), ("setting_bytes", "setting"), ("bookkeeping_halfwords", "bookkeeping")))}
 # step 7 (j): the copies of the program's data into arrays the C names as memcpy
 memory.TYPED_TABLE_COPIES = True
 # step 7 (k): the test mode's tables of the text layer's cells (the low halves of their addresses in its page) as
@@ -878,10 +897,6 @@ memory.STATE_MADE_PLACES = True
 memory.TYPED_ZERO_SLICES = True
 # step 7, blocks: the tables of the program's data copied into an array of an object's family as memcpy
 memory.TYPED_ARRAY_COPIES = True
-# step 7, context: R12 and R14 are parameters and results like any register's in the functions they only go through
-# (insert_coin and add_service_credit hand R12, the seat's screen, to show_title_on_credit): such a function, and a
-# caller that is a global user only for it (update_coins), are no global users of them
-memory.SCRATCH_THROUGH_PARAMS = True
 # step 7, context: the colour a text cell keeps in its high byte while the code writes characters into its low one, a
 # constant on every way there, written as the constant (0x6600u | now_testing[0])
 memory.KEPT_CONSTANT_BITS = True
@@ -957,9 +972,6 @@ memory.MEMBER_CLEARS = True
 # step 7, context (third round): the copies of the screen's mixer registers into the mixer, from the array the C
 # names (int_vector_40's vblank_update_mixer: copy_values_at(mixer, &screen->mixer_values.registers[0], 0x1Fu))
 memory.COPIES_INTO_DEVICES = True
-# step 7, context (third round): road_tiles_change_update's page, read from its slot into R12 for the string move,
-# a local of its own: the slots' walk tests nothing, it is no list's walk
-memory.SCRATCH_UNTESTED_WALKS = True
 # step 7, ring, fourth round: road_tiles_change_update's place in the road's page table through the road link the
 # object holds, by the page table's name (&host_of(current_object)->road_tiles_change.road->road_surface.page_table[...])
 memory.STATE_LINKED_FIELD_INDEXES = True
@@ -1023,14 +1035,9 @@ memory.ROM_FOLLOWING["test_mode_text_line.characters"] = "test_mode_text_charact
 # through the member (memory.CLOSED_RECORD_NEXTS, CLOSED_RECORD_WALKS)
 memory.CLOSED_RECORD_NEXTS = {"test_mode_text_line": "next"}
 memory.CLOSED_RECORD_WALKS = {"test_mode_draw_texts": "test_mode_text_line"}
-# step 7, context (fifth round): the test mode's routines (test_mode_frame's call through test_mode_routine) leave
-# nothing of R12 that anything reads (not R14: once the test mode ends, main runs the object handlers again and the
-# scenery's road_row_draw and road_surface_update read R14 where they start), and an interrupt neither takes R12 or R14
-# nor leaves them (int_vector_40 puts R12 back; no handler reads either where it starts): only the object handlers'
-# ends hand R12 on (race_cars_start and fork_branch_draw read its high half), so the test mode's draws hand their
-# values back as values of their own, not through r12
-memory.SCRATCH_SLOT_ENDS = {"test_mode_frame": (12,)}
-memory.SCRATCH_QUIET_INTERRUPTS = frozenset((12, 14))
+# step 7, context (fifth round): an interrupt neither takes R14 nor leaves it (no handler reads it where it starts): only
+# the object handlers' ends hand it on
+memory.SCRATCH_QUIET_INTERRUPTS = frozenset((14,))
 # step 7, context (fifth round): partial_writes counts too a register's two halves the C keeps as one value (two
 # variables joined, lo | (uint32_t)hi << 16, and a value's halves swapped in place, the rot #16), what
 # memory.REGISTER_HALVES leaves where a split register is handed on whole and what no split took
@@ -1107,10 +1114,6 @@ memory.STATE_LOW_MIXED = True
 # bytes, not PORT_OUTPUT_BITS(output_bits) after output_bits += 0x20E000u
 memory.STATE_BYTE_MEMBERS = {"output_test_output.variable": ("port_output_bits", 0x20E000)}
 
-# step 7, context (sixth round): the memory test's draw takes the cell value in R0 as its callers' 32-bit values hold it
-# (test_mode_memory_test_draw(rom_check), not (uint16_t)rom_check at three calls): it hands the low 16 bits on to
-# test_mode_draw_texts, one cast there
-memory.CALLER_WIDE_PARAMETERS = {"test_mode_memory_test_draw": (0,)}
 # step 7, views (sixth round, item 1): the road rows' sprite places of the frame before (road_row_draw and
 # road_row_pair_draw's previous_sprites) as the index of a halfword in the program's blank places or in the screen's
 # ring of places seen as halfwords (sprite_place_words), the row's first place kept in previous_place's slot, which
@@ -1130,3 +1133,354 @@ memory.BOARD_SCALED_MOVES = frozenset(("road_surface_lines", "road_surface_halfw
 # step 7, ring (sixth round, item 1): race_car_draw's riders and sprays, places of current_object (R20, an object of
 # 0x100 bytes at a multiple of 0x100), swapped and copied by their low halves: whole pointers
 memory.PAGE_LOCAL_POINTERS = {"race_car_draw": (20, 0x100)}
+# step 7, cells (sixth round, item 1): the input test's cells and switches as three tables (symbols.txt), which
+# test_mode_input_test_draw walks with one register: the switches native records, their cells and the tables' cells
+# pointers to the text layer's cells the loader makes, and the walk a variable for each table
+# (memory.TABLE_WALK_SPLITS)
+memory.ROM_LINK_RECORDS |= frozenset(("input_test_switch",))
+memory.BOARD_LINK_MEMBERS.update({"input_test_switch.cell_a": "text_layer", "input_test_switch.cell_b": "text_layer"})
+memory.BOARD_LINK_TABLES.update({name: "text_layer" for name in ("input_test_number_cells",
+                                                                  "input_test_service_test_cells")})
+memory.TABLE_WALK_SPLITS = {"test_mode_input_test_draw": ("input_test_number_cells", "input_test_switches",
+                                                          "input_test_service_test_cells")}
+# step 7, cells (sixth round, item 5): the record the unused print_text_layer_halfwords takes, a native record as
+# text_layer_record is (its cell a pointer to the text layer's cell); no text of the program's is one
+memory.ROM_LINK_RECORDS |= frozenset(("text_layer_halfword_record",))
+memory.BOARD_LINK_MEMBERS["text_layer_halfword_record.cell"] = "text_layer"
+# step 7, cells (sixth round, item 4): a read of R20 where every value that reaches it is the settings' place
+# (current.settings = &game->eeprom) through the settings' view (the game assignments' time difficulties)
+memory.CONTEXT_VIEW_READS = True
+memory.CLOSED_RECORDS |= frozenset(("text_layer_halfword_record",))
+# step 9: a value of an array of the state's by the number the code works out (the analog inputs by the converter's bank)
+memory.STATE_ARRAY_COUNTS = True
+memory.STATE_ELEMENT_PARAMS |= {"analog_values"}
+# step 9: the road's line select places as pointers into the line tables, the kept one too (road_surface_lines and the
+# three it fills with; R12 hands them on as the number the next handler's takes)
+memory.RAM_FIELDS |= {"object.road_surface.skipped_select_place"}
+# step 9: the race records of every player (game->race_copies, 20FC00, 8 of 80 bytes), walked by player_count rounds:
+# player_count is 2 alone (network_check_stand_alone) and twice machine_count on the link (network_check_join), which
+# the board gives as 1 to 4 (four cabinets of two seats: the array's 8)
+memory.STATE_RECORD_WALKS = {"link_take_master_settings": ("race", 0x20FC00, 8), "race_entries_update": ("race", 0x20FC00, 8)}
+# step 9: the ten courses' records as an array of them, by the course's number times 6 (record_course, built_stage - 15
+# and ranking_record's course: the ten goals, 0 to 9)
+memory.STATE_BLOCKS += ((0x20E300, "course_records", "kept_course_record", 10),)
+memory.STATE_COUNTED_RECORDS = frozenset(("course_records",))
+# step 9: the record whose model load_course_records cuts to its low bits, kept for the read and the write
+memory.ROM_TEMPS |= {("load_course_records", "kept_course_record")}
+# step 9: the settings pages' EXIT compares each setting of the page with its copy in the backup, by its place in the
+# settings' page (test_mode_setting_places), in R20
+memory.STATE_PAGE_WALKS = {"test_mode_game_assignments_exit": (20, 0x20E600, None),
+                           "test_mode_coin_assignments_exit": (20, 0x20E600, "test_mode_coin_assignments_run"),
+                           "test_mode_network_assignments_exit": (20, 0x20E600, "test_mode_network_assignments_run")}
+# step 9: the times' texts the lap timer and the checkpoint board hand to time_to_text
+memory.STATE_PASSED_ELEMENTS = True
+# step 9: R12 a register like the rest (signatures.CONTEXT), so what it holds keeps its kind: a record of the traffic's
+# lines that only goes on to the object (traffic_car_start_convoy), and the car race_cars_start hands its riders' gestures
+memory.ROM_PASSED_RECORDS = True
+memory.PAGE_KEPT_WRITES = frozenset((("race_cars_start", 12),))
+# step 9: the race car's riders and sprays, handed to what draws them, and race_car_draw's swaps of two of them
+memory.STATE_PASSED_RECORDS = frozenset(("race_car_rider", "race_car_spray"))
+memory.ROM_TEMPS |= {("race_car_draw", "race_car_rider"), ("race_car_draw", "race_car_spray")}
+# step 9: the network check keeps the link board's address in R12 from network_check and network_check_again on, and its
+# parts read it: wait_for_frame calls unpack_queued_step, which sets R12, only while the screen unpacks tiles (screen
+# unpack_state), none of which is under way at the check
+memory.HELD_NUMBERS = {12: (0x800000, ("network_check", "network_check_again", "network_check_isdn", "network_check_join",
+                                       "network_check_greeting", "network_check_five_ics", "network_check_four_ics"))}
+
+# step 9, z9: the sound program's C with nothing of the Z80 left. Its routines of each screen, which the original has
+# twice (screen 1's and screen 2's, the same code with each screen's variables and a few constants), as one function
+# that takes the screen's number, and each screen's variables of the MIDI as its record (z80/screens.py)
+SOUND_SCREEN_TWINS = ("_screen_1", "_screen_2")
+SOUND_SCREEN_MEMBERS = (("screen_1_", "screen_2_"), "midi_screen", "midi_screens")
+# (CC 20's sample set: each screen's in three bits of sets_by_screen, screen 1's 0-2 and screen 2's 3-5)
+SOUND_SCREEN_LINES = {"play_midi_message": [
+    ("new_sets = (sound->sets_by_screen & 0x38u) | sound_set[80];",
+     "new_sets = (sound->sets_by_screen & 7u) | ((((uint32_t)sound_set[80] << 1) << 1) << 1);",
+     "new_sets = (sound->sets_by_screen & (0x38u >> 3u * screen)) | sound_set[80] << 3u * screen;")]}
+SOUND_SCREEN_COMMENTS = {
+    "cut_open_hi_hat":
+        "A closed or pedal hi-hat (notes 2A and 2C on channel 15) stops the screen's open hi-hat: each sampled "
+        "voice of the screen (flags bit 6, bit 3 the screen) on channel 15 playing note code CA gets the stop "
+        "flag (bit 0); then take_voice for the new note.",
+    "handle_midi_message":
+        "Takes one message off the screen's MIDI queue each main loop pass, while the screen's midi_count is not "
+        "0: its first byte (read_midi_byte) is a new midi_status, or a data byte under the last one; every part "
+        "of the screen (the 13 from midi_parts[13 x screen]) that plays (flags bit 7) on the message's channel "
+        "gets it (play_midi_message), each reading from the same place (midi_read is put back after each); then "
+        "skip_midi_data moves past the message.",
+    "play_midi_message":
+        "Plays one MIDI message of the screen's queue for part, by midi_status: 90 note on (velocity 0: note "
+        "off): note_number (+ transpose) and its note_code, note_level from the velocity; a drum kit (program F0 "
+        "on, drum_kits) gives drum_pitch, the drum_timeout and the sample (FF: no sound), and on channel 15 notes"
+        " 2A and 2C (closed and pedal hi-hat) stop the screen's open hi-hat (note code CA); a synthesizer "
+        "instrument (instruments' flags bit 1) takes a free synthesizer voice for start_synth_note, on the "
+        "screen's sides (voice_modulation 40 << screen); else the instrument's key split for note_number gives "
+        "sample_or_patch, split_tune and split_octave; the sampled voice is the next free one from next_voice, or"
+        " the oldest (allocation_order 0) taken over; its record (flags 40 + 8 x screen, + 10 for a drum note), "
+        "then the pitch, the sample, the level (x the part's effective_volume), on the screen's side "
+        "(sampled_note_on's screen). 80 note off: drum notes ignore it; the sounding voice of the note on the "
+        "channel gets the stop flag (a synthesizer one is freed and stopped), or is held (flags bit 1) while the "
+        "sustain pedal is down. E0 pitch bend: through bend_range_tables[bend_range] into pitch_bend and the "
+        "screen's pitch_bends, the channel's sounding voices retuned. B0 control change: 1 modulation "
+        "(set_voice_modulation), 7 the part's volume, 10 the screen's music_volume for the 8 music parts, 40 "
+        "sustain pedal, 7B all notes off, 50 stops all of the screen's sampled voices (7E: all but drum notes on "
+        "channels other than 15) and clears its channels' controls and half of their pitch bends, 20 a sound set "
+        "(part_templates: the 8 music parts and the screen's set of the samples), 51 stops one note; a new volume"
+        " reaches the sounding voices at once. C0 program change. A0 and D0 skipped. Each voice keeps its screen "
+        "in flags bit 3: the walks over the voices take the screen's alone.",
+    "read_midi_byte":
+        "Moves the screen's midi_read on by one and hands back the byte of the screen's MIDI queue "
+        "(midi_queues[screen]) there.",
+    "release_note":
+        "Releases a note of the screen (note off, or a note on at velocity 0: play_midi_message goes on to it): "
+        "drum notes (program F0 on) ignore it; the voice playing the note on its channel (a synthesizer voice for"
+        " a synthesizer instrument, else a sampled one; the screen's, sounding, not held) is held (flags bit 1) "
+        "while the channel's sustain pedal is down, else the sampled voice gets the stop flag (bit 0) and the "
+        "synthesizer voice is freed and stopped.",
+    "retune_voice":
+        "Retunes a sounding voice after a pitch bend: a synthesizer voice through retune_synth_voice; a sampled "
+        "voice gets its note's pitch again from sample_pitch_tables[semitone] at pitch_bend + its tune, its "
+        "octave + octave_shift. The same code for both screens.",
+    "set_voice_modulation":
+        "CC 1 of the screen for a sounding voice of the channel: a sampled voice gets the vibrato "
+        "voice_modulation | the part's lfo_frequency. For a synthesizer voice the program means the screen's side"
+        " (40 << screen) | the depth, but takes the channel from voices_left, the caller's count of voices left, "
+        "instead of the voice's layer_voice, and leaves that value where the count was, so the caller's walk goes"
+        " on past the 30 voices.",
+    "skip_midi_data":
+        "Moves the screen's midi_read to the last byte of the message that starts with first_byte: past a status "
+        "byte, then past one data byte for C0 and D0 (program change, channel pressure) and two for the others. "
+        "play_midi_message does the same for A0 and D0, which play nothing (handle_midi_message puts the place "
+        "back and skips the message itself).",
+    "take_voice":
+        "A sampled voice for a note of the screen (play_midi_message and cut_open_hi_hat go on to it): the next "
+        "free one from next_voice (reset_next_voice past the last), or else the oldest (allocation_order 0) taken"
+        " over, the others' orders one down (none: no note); its record (flags 40 + 8 x screen, + 10 and the "
+        "drum_timeout for a drum note), then the pitch (an instrument's through sample_pitch_tables, with its "
+        "channel's pitch bend, split_tune and split_octave; a drum's drum_pitch), the sample, the level (x the "
+        "part's effective_volume), on the screen's side (sampled_note_on's screen).",
+    "update_engine":
+        "The screen's engine (engine_start and the events after it), each main loop pass while the screen's "
+        "engine_requests is set: revs 0 stop it (when the screen's engine_state bit 7 says it is on) and clear "
+        "the requests; else it is started first (start_engine), then the requests are done and cleared: bit 6 "
+        "nothing for screen 0, and for screen 1 the attenuation, its engine_loudness x 2, bit 7 the sample "
+        "(set_engine_sample with the screen's engine_sample), bit 5 the pitch and level for the screen's "
+        "engine_revs (set_engine_pitch with the screen's engine_loudness).",
+    "update_tyre_noise":
+        "The screen's tyre noise (tyre_noise_start, tyre_noise_stop), each main loop pass: a request (the "
+        "screen's tyre_noise, 1-8) is taken and cleared: the screen's tyre_noise_time = the noise's duration and,"
+        " unless its sample plays already (the screen's tyre_noise_sample), start_tyre_noise; without one, unless"
+        " the noise is off (the screen's tyre_noise_off), the time counts down by one a pass and at 0 the noise "
+        "stops.",
+}
+# ... and the runs of shifts and rotations through the carry that are the shifts of a 16-bit value (the pitch bend's 14
+# bits, the delta time's) or bits taken apart (the modulation wheel's depth), written as those shifts (z80/carries.py)
+SOUND_CARRY_RUNS = {"play_midi_message": 2, "step_player": 1}
+# ... and multiply_bytes, the Z80's multiplication by shifts and adds, as the product of two bytes it works out
+# (z80/products.py)
+SOUND_PRODUCTS = {"multiply_bytes": "Hands back value times factor, two bytes; the callers keep the product's high byte: "
+                                    "a level or a volume scaled by another."}
+# ... and the copies the Z80 keeps of a register across code that needs it (PUSH and POP), read as the locals they keep
+# (z80/copies.py)
+SOUND_KEPT_COPIES = {
+    "drum_timeout_tick": ("saved_flags",),
+    "handle_midi_message": ("saved_parts_left", "saved_channel_and_index", "saved_message_byte"),
+    "init_parts": ("pushed_sound_set",),
+    "init_voice_channels": ("saved_voices_left",),
+    "play_midi_message": ("saved_channel", "kept_channel", "pushed_voice_field", "pushed_music_voice",
+                          "saved_parts_left", "velocity_then_timeout_2", "velocity_copy"),
+    "playlist_command": ("pushed_player",),
+    "set_engine_pitch": ("random_amount", "event_pitch"),
+    "set_voice_modulation": ("event_voice", "event_voice_2"),
+    "start_song": ("swapped_player", "player_2"),
+    "start_sound": ("swapped_player",),
+    "start_tyre_noise": ("event_sample",),
+    "step_player": ("pushed_player",),
+    "stop_flagged_voices": ("pushed_voice",),
+    "take_voice": ("pushed_voice",),
+}
+# ... and read_midi_byte, which hands the queue's byte back in L and in A, as a function that returns it
+# (z80/handbacks.py)
+SOUND_BYTE_HANDBACKS = {"read_midi_byte": ("p_midi_byte_copy", "p_midi_byte")}
+# ... and the pointers that hand back what the caller gave (set_voice_modulation's voice and count, in this C, whose
+# walk of the voices ends at the last one: SOUND_OWN_LINES; select_channel_player's header) or the one value that
+# changes (select_channel_player's player, which it returns)
+SOUND_POINTER_HANDBACKS = {"select_channel_player": (("p_effect_header", "p_player"), (
+    "Hands back the player of the effect's channel: the first channel player moved on as many as the low nibble of the "
+    "header's first event (its status byte, channel A-E) less 0A.")),
+                           "set_voice_modulation": (("p_voices_left", "p_voice"), (
+    "CC 1 of the screen for a sounding voice of the channel: a sampled voice gets the vibrato voice_modulation | the "
+    "part's lfo_frequency, a synthesizer voice the screen's side (40 << screen) | the depth on channel count_left, the "
+    "caller's count of voices left, instead of the voice's layer_voice. (The original also leaves that value where the "
+    "count was, so its walk goes on past the 30 voices; this C's walk ends at the last one.)"))}
+# ... and the sums on a pitch's high byte (its octave), the bytes taken through a high byte and back, and init_parts'
+# count in B of BC and set_engine_pitch's random amount with its sign, as what they are on the 16-bit value or the
+# byte (z80/high_bytes.py)
+SOUND_HIGH_BYTES = {"apply_synth_channel_volume": 1, "apply_synth_music_volume": 1, "init_parts": 1,
+                    "play_midi_message": 3, "retune_synth_voice": 1, "retune_voice": 2, "set_engine_pitch": 1,
+                    "start_synth_note": 1, "take_voice": 1}
+# ... and the pairs that hold two bytes: handle_midi_message's channel and its place in the queue, set_engine_pitch's revs
+# and loudness (z80/high_bytes.py)
+SOUND_PAIR_SPLITS = {
+    "handle_midi_message": ("channel_and_index", "channel", "midi_read", None),
+    "set_engine_pitch": ("revs_and_loudness", "revs", "loudness",
+                         "The engine's sound for revs: the pitch engine_pitches[revs], with a random amount (sound_random) "
+                         "added where its octave is negative (revs below A2); the level engine_levels[revs] - loudness."),
+}
+# ... and the leftovers of the Z80's code: casts of a value to its own type, locals only ever given numbers, empty
+# then-branches, an if whose only statement is an if (z80/leftovers.py)
+SOUND_LEFTOVERS = frozenset({"same_type_casts", "unread_locals", "empty_branches", "nested_ifs"})
+# ... the drum kits' notes as records (drum_note in sound_symbols.txt), so the kits' moves are of that kind
+SOUND_LINK_MOVES = {(function, "drum_note" if kind == "drum_kit_bytes" else kind): way
+                    for (function, kind), way in SOUND_LINK_MOVES.items()}
+# ... the instruments' key splits as the records that follow an instrument (instrument->splits[n], z80/emit.py's
+# record_arrays), and the walk over them as a pointer of its own to them (z80/record_walks.py)
+SOUND_RECORD_ARRAYS = True
+SOUND_RECORD_WALKS = {"play_midi_message_screen_1": ("instrument", "split"),
+                      "play_midi_message_screen_2": ("instrument", "split")}
+# ... and stop_flagged_voices' count of the voices kept across the loop that renumbers them (its B now orders_left in
+# sound_symbols.txt) and the flags it keeps, read as the locals they keep (z80/copies.py)
+SOUND_KEPT_COPIES["stop_flagged_voices"] += ("saved_voices_left", "voice_flags")
+# step 9, v9: the video with no board (build/p2r9/par/notes_v9.md)
+# (1) the sprite list's entries as the layer's records, struct sprite_entry (symbols.txt): the sprite RAM a block of
+# them, the C keeping pointers to them and walking the list by entries (sprite_entry->x)
+memory.BOARD_BLOCKS = tuple((0x400000, "entries", "sprite_entry", 0x2000) if block[1] == "words" else block
+                            for block in memory.BOARD_BLOCKS)
+memory.ARRAY_INDEXES = {name: rule for name, rule in memory.ARRAY_INDEXES.items() if name != "words"}
+memory.BOARD_RECORD_ARRAYS = frozenset(("entries",))
+memory.ARRAY_INDEXES["entries"] = sprite_entry_name
+memory.BOARD_RECORD_DISTANCES = {"sprite_entry": {0x300: "SPRITE_HALFWAY"}}    # (game/support.h)
+# (5) the boundary: the game's areas video and sprites are the video layer's memories (video/layer.h), no more the
+# board's; the PC's back-end (runtime/src/video_layer.c) copies them into the board's where its devices read them
+memory.BOARD_AREAS = dict(memory.BOARD_AREAS, VIDEO=("video", "video_ram", "video_layer.video_ram"),
+                          SPRITE_RAM=("sprites", "sprite_ram", "video_layer.sprite_ram"))
+# (2) the devices as the layer's calls (step 9, v9b): the game hands the video layer its colours, its mixers' settings
+# and the sprite chip's mode (video/layer.h), and the PC's back-end (runtime/src/video_devices.c) writes the board's
+# register at the call, as the original did
+_palette_calls = {"write16": "video_background", "write16_at": "video_colour", "write32_at": "video_colours",
+                  "set_halfwords_at": "video_colour_fill", "copy_table_at": "video_colour_copy"}
+_mixer_calls = {"write32": "video_mixer_pair", "write16_at": "video_mixer", "copy_values_at": "video_mixer_copy",
+                "copy_table_backward_at": "video_mixer_table_down"}
+memory.DEVICE_CALLS = {"PALETTE_1": _palette_calls, "PALETTE_2": _palette_calls, "MIXER_1": _mixer_calls,
+                       "MIXER_2": _mixer_calls,
+                       "SPRITE_CONTROLLER": {"write16": "video_sprite_chip", "write16_at": "video_sprite_chip_at"}}
+memory.DEVICE_CALL_FIELDS = {"screen.palette_ram": ("PALETTE_1", "PALETTE_2"), "screen.mixer": ("MIXER_1", "MIXER_2"),
+                             "object.route_map.sea_colour_address": ("PALETTE_1", "PALETTE_2")}
+# (4) the sprite list's links as the layer's calls (step 9, v9b): a group's jump on to the group before it in its depth
+# layer, the halfway copy's jump, and the link the depth layer keeps (video/layer.h); the PC's back-end writes the
+# sprite chip's words (a jump is 0x8000 and the entry's number)
+memory.RECORD_LINKS = {"sprite_entry": {"field": "depth_list.head", "jump": "video_sprite_jump",
+                                        "copy_jump": "video_sprite_copy_jump", "link": "video_sprite_link"}}
+# (3) the video's registers as the layer's calls (step 9, v9c): the scrolls, the control and the page selects the game
+# keeps itself (game->video_registers, its own copy) handed to the layer by the register's number (video/layer.h); the
+# PC's back-end writes them into the layer's memory, which the board's video chip reads (5)
+memory.BLOCK_CALLS = {"video_register_values": {"write16": "video_register", "or16": "video_register_or",
+                                                "and16": "video_register_and", "write32": "video_register_pair",
+                                                "write8_high": "video_register_high_byte",
+                                                "copy": "video_registers_send"}}
+memory.BOARD_BYTE_STORES = False    # (its only byte, the line control's high byte, is video_register_high_byte's now)
+# (6) the sprite lists' switches as native records (step 9, v9c): the list just finished, the next list and its limit
+# the pointers to their first entries the loader puts there, not the sprite RAM's addresses (finish_sprite_list)
+memory.ROM_LINK_RECORDS |= frozenset(("sprite_list_switch",))
+memory.BOARD_RECORD_ADDRESSES = True
+# and the loader's descriptors name those arrays by number, as all its links into the board's arrays (table.c): their
+# addresses are projection.c's, the board's side (game_board_arrays)
+memory.BOARD_ARRAY_NUMBERS = True
+memory.BOARD_LINK_MEMBERS = dict(memory.BOARD_LINK_MEMBERS, **{"sprite_list_switch.list": "entries",
+                                                              "sprite_list_switch.next_list": "entries",
+                                                              "sprite_list_switch.next_limit": "entries"})
+# (7) the sprites the game draws as the layer's calls (step 9, v9d): a sprite written whole in one block is one call,
+# video_sprite(entry, flags, height, width, y, x, image, palette, screen's bit), with the height and the width on the
+# screen without the image's place bits, the image as the program's record of it (sprite_size_step) and the screen's
+# bit apart; the PC's back-end packs the chip's 8 words (runtime/src/video_devices.c)
+memory.DRAW_CALLS = {"sprite_entry": {"call": "video_sprite",
+                                      "functions": ("put_object_sprites", "draw_object_one_piece",
+                                                    "draw_object_smoothed", "race_car_put_sprite",
+                                                    "race_car_put_flat_sprite"),
+                                      "image": {"field": "image", "member": "sprite_size_step.rom_offset"},
+                                      "taken": {"source_size": "source_size", "height": "height_bits",
+                                                "width": "width_bits"},
+                                      "or_ed": {"width": "screen.sprite_screen_bit"}}}
+# (8) the sprite lists' ends as the layer's call (step 9, v9d): the end of a list, the chip's word 0xFFFF in an entry's
+# first field (init_sprite_lists' eight buffers), is video_sprite_end(entry); the PC's back-end writes the word
+memory.RECORD_LINKS = {kind: dict(entry, end=("video_sprite_end", 0xFFFF))
+                       for kind, entry in memory.RECORD_LINKS.items()}
+# step 9, v9e: the video with no board, the fifth part (build/p2r9/par/notes_v9.md, "## v9e")
+# (9) the road rows' sprites as the layer's calls: each entry is written before a branch (its first two fields as one
+# 32-bit pair), in both arms (height, width, y, x) and after the join (image and palette as one pair), so it is one
+# call in each arm; the size step they draw is loaded where it changes, and the first pass always loads it: the
+# object's size_step starts at 0xFF and road_row_size_step_lists' four lists of 0x80 sizes (size_index is 0 to 0x7F)
+# hold 0 to 4 (draw_branches.py checks the lists)
+memory.DRAW_CALLS["sprite_entry"]["functions"] += "road_row_draw", "road_row_pair_draw"
+memory.DRAW_CALLS["sprite_entry"]["branches"] = "road_row_draw", "road_row_pair_draw"
+memory.DRAW_CALLS["sprite_entry"]["first_pass"] = {"road_row_draw": ("object.size_step", 0xFF, (0x1598CC, 4, 0x80)),
+                                                   "road_row_pair_draw": ("object.size_step", 0xFF, (0x1598CC, 4, 0x80))}
+# step 9, v9f: the video with no board, the sixth part (build/p2r9/par/notes_v9.md, "## v9f")
+# (10) the text's sprites as the layer's call: draw_text_sprites writes each character's entry and its halfway copy
+# whole, the font's two command words (R1, text_sprite_words_0_1), its size with the screen's bit or-ed into the high
+# half (R2, text_sprite_size) and its place (R4's low half, text_sprite_font) as draw_text and draw_text_at load them,
+# the place (R3: y, x), the image (the font's place + 8 * the character, R0) and the palette (R5), into the entries at
+# R10 and R11; each entry is video_text_sprite(entry, y, x, character, palette, screen's bit), and the PC's back-end
+# packs the chip's 8 words from the font's tables (runtime/src/video_devices.c); text_sprites.py checks the callers
+memory.TEXT_SPRITE_CALLS = {"draw_text_sprites": {"call": "video_text_sprite", "words": (1, 0x122B5C),
+                                                  "size": (2, 0x122B60), "font": (4, 0x122B64), "place": 3,
+                                                  "palette": 5, "character": 0, "entries": (10, 11)}}
+# (11) the sprite lists' jumps of the program's as the layer's call: finish_sprite_list copies three jump words of its
+# sprite_list_switch record (8003, 8004: on to sprite entry 3, screen 2's list, or 4, the end; 8400 ...: the lists
+# entries 2 and 3 jump to) into entries' first fields; the loader puts the pointers to those entries in the record
+# (ROM_MEMBER_BOARD_JUMP), and each copy is video_sprite_jump_to(entry, to), whose PC back-end writes the chip's word
+memory.BOARD_JUMP_MEMBERS = {"sprite_list_switch.end_entry": ("entries", "video_sprite_jump_to"),
+                             "sprite_list_switch.entry_2_target": ("entries", "video_sprite_jump_to"),
+                             "sprite_list_switch.entry_3_target": ("entries", "video_sprite_jump_to")}
+# step 9, r9: the program's tables no C reads (the jump tables a switch replaced, the tables of code no one runs, the
+# tables the decompile reads itself, the chips' sums the runtime's tests do without) stay named in symbols.txt, and
+# neither ram.h declares them nor table.c loads them; the runtime's and the ports' C count as readers
+memory.READ_TABLES_ONLY = ("runtime", "ports")
+
+# step 9, r9: the coin chutes' entries are native records, and their two variants native records inside them: their
+# links into the state the host's pointers (insert_coin); the coin meter's pulses owed, which the variant leads to
+# through inc.b [4[R19]], the pointer insert_coin's temporary holds.
+memory.ROM_LINK_RECORDS |= frozenset(("coin_chute", "coin_chute_variant"))
+memory.NESTED_LINK_RECORDS = frozenset(("coin_chute_variant",))
+memory.STATE_LINK_TEMPS = frozenset((("insert_coin", "coin_chute_variant.pulses_owed"),))
+
+# step 9, r9: the object area's first and last places of this frame's list (list_first, list_end), which nothing reads,
+# as pointers into the lists' host parts (memory.STATE_LOW_LINK_CURSORS): the projection writes the entries' addresses;
+# list_end lies in list_first's list (run_objects sets it to list_first + count), which tells one past list 0's last
+# from list 1's first: the host parts touch, the V70's lists do not
+memory.RAM_FIELDS |= {"object_area.list_first", "object_area.list_end"}
+memory.STATE_LOW_LINK_CURSORS = {"object_area.list_first": "object_list.objects", "object_area.list_end": "object_area.list_first"}
+
+# step 9, r9: R14, a scratch context register, carries one value from one object handler to the next: what
+# player_car_project_road hands back (player_car_update and player_car_move keep it), which road_surface_update hands to
+# road_surface_lines where it starts, and which keeps its top half in the stripe it puts in the state
+# (road_surface.skipped_stripe). The object loop runs the screen's car right before its road surface; a copy of the C
+# that noted the last writer of r14 found, in all 17 scenarios, no other where road_surface_update starts
+# (build/p2r9/r9/inst_r14.py). Every other handler's end leaves R14 to nothing (memory.SCRATCH_CARRIERS)
+memory.SCRATCH_CARRIERS = {14: (("player_car_project_road",), ("road_surface_update",))}
+# which leaves the functions R14's own webs, its proved masks and its handed back values were for global users of it
+# none: those options go off
+memory.SCRATCH_OWN_WEBS = False
+memory.SCRATCH_HANDED = False
+
+# step 9, r9: a car hit box's record, the race_copy record of its car (car_hit_box.racer_record, at 02), a host
+# pointer: car_hit_box's records live in the screen (its eight car_hit_boxes, its player_car_hit_box), their host
+# parts in the screen's (memory.HELD_RECORDS); the link 2 bytes past a multiple of 4 (memory.RAM_FIELDS_HALFWORD_OFFSETS)
+memory.RAM_FIELDS |= frozenset(("car_hit_box.racer_record",))
+memory.HELD_RECORDS = {"car_hit_box": "screen"}
+memory.RAM_FIELDS_HALFWORD_OFFSETS = frozenset(("car_hit_box.racer_record",))
+# player_car_write_hit_box takes the race_copy record it stores there as a pointer (memory.STATE_LINK_PARAM_KINDS)
+memory.STATE_LINK_PARAM_KINDS = frozenset(("race",))
+
+# step 9, r9: a coin chute variant's counter, the address of its coin count in the bookkeeping (701F06-701F0C), as the
+# loader's pointer into the bookkeeping's halfwords (memory.BOARD_LINK_MEMBERS, 32-bit whole addresses:
+# BOARD_LINK_ADDRESSES): insert_coin hands bookkeeping_increment16 the pointer as it has it
+memory.BOARD_LINK_MEMBERS.update({"coin_chute_variant.counter": "bookkeeping"})
+
+# step 9, r9: the turntable scenery keeps its item's saved place on its stack across turntable_draw (a pointer into the
+# item places' halfwords, memory.STATE_SLOTS)
+memory.STATE_SLOTS |= frozenset((("turntable_scenery_show", "item_place_words"),))
+
+# step 9, r9: car_radio_show_title keeps start_song_title's object to store it in the radio's title (a RAM field): a
+# variable only set from a call that returns an object is that pointer (memory.STATE_RESULT_LOCALS)
+memory.STATE_RESULT_LOCALS = frozenset((("car_radio_show_title", "object"),))

@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    10-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -312,12 +312,13 @@ static uint32_t address_function(uint32_t address)
 	return number != NO_FUNCTION ? number : address;
 }
 
-/* the board's plain memories as the areas of the game's video and sound layer (memory.BOARD_AREAS):
-   their bytes are the board's, which its devices read as the program runs */
+/* the areas of the game's video and sound layer (memory.BOARD_AREAS): the board's plain memories, whose
+   bytes its devices read as the program runs, and the layer's own memories (outside s32_board), which
+   the layer's back-end hands to the board's devices when they read them */
 struct link_ram *link = (struct link_ram *)s32_board.comm_ram;
 struct shared_ram *shared = (struct shared_ram *)s32_board.shared_ram;
-struct sprite_ram *sprites = (struct sprite_ram *)s32_board.sprite_ram;
-struct video_ram *video = (struct video_ram *)s32_board.video_ram;
+struct sprite_ram *sprites = (struct sprite_ram *)video_layer.sprite_ram;
+struct video_ram *video = (struct video_ram *)video_layer.video_ram;
 
 /* where each register of the board is on its bus, by its number (enum board_register): the only
    place its address is */
@@ -943,6 +944,7 @@ static void object_project(struct object *object, const union object_host *host)
 		object->road_surface.line_scroll_table = ram_link_address(host->road_surface.line_scroll_table, object->road_surface.line_scroll_table);
 		object->road_surface.line_select_table = ram_link_address(host->road_surface.line_select_table, object->road_surface.line_select_table);
 		object->road_surface.skipped_scroll_place = ram_link_address(host->road_surface.skipped_scroll_place, object->road_surface.skipped_scroll_place);
+		object->road_surface.skipped_select_place = ram_link_address(host->road_surface.skipped_select_place, object->road_surface.skipped_select_place);
 		break;
 	case OBJECT_FAMILY_road_tiles_change:
 		object->road_tiles_change.road = ram_link_address(host->road_tiles_change.road, object->road_tiles_change.road);
@@ -1324,6 +1326,7 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->road_surface.line_scroll_table = board_array_link(object->road_surface.line_scroll_table, video->line_tables, sizeof video->line_tables);
 		host->road_surface.line_select_table = board_array_link(object->road_surface.line_select_table, video->line_tables, sizeof video->line_tables);
 		host->road_surface.skipped_scroll_place = board_array_link(object->road_surface.skipped_scroll_place, video->line_tables, sizeof video->line_tables);
+		host->road_surface.skipped_select_place = board_array_link(object->road_surface.skipped_select_place, video->line_tables, sizeof video->line_tables);
 		break;
 	case OBJECT_FAMILY_road_tiles_change:
 		host->road_tiles_change.road = ram_link(object->road_tiles_change.road);
@@ -1530,6 +1533,8 @@ static void spare_object_project(struct object *object, const union object_host 
 		object->player_car.hit_other = linked.player_car.hit_other;
 	if (host->road_surface.skipped_scroll_place != NULL)
 		object->road_surface.skipped_scroll_place = linked.road_surface.skipped_scroll_place;
+	if (host->road_surface.skipped_select_place != NULL)
+		object->road_surface.skipped_select_place = linked.road_surface.skipped_select_place;
 	if (host->backdrop.data != NULL)
 		object->backdrop.data = linked.backdrop.data;
 	if (host->goal_actor.step != NULL)
@@ -1941,6 +1946,8 @@ void object_sync_field(const struct object *object, const void *place)
 			host->road_surface.line_select_table = board_array_link(object->road_surface.line_select_table, video->line_tables, sizeof video->line_tables);
 		if (slot == offsetof(struct object, road_surface.skipped_scroll_place) / 4u)
 			host->road_surface.skipped_scroll_place = board_array_link(object->road_surface.skipped_scroll_place, video->line_tables, sizeof video->line_tables);
+		if (slot == offsetof(struct object, road_surface.skipped_select_place) / 4u)
+			host->road_surface.skipped_select_place = board_array_link(object->road_surface.skipped_select_place, video->line_tables, sizeof video->line_tables);
 		break;
 	case OBJECT_FAMILY_road_tiles_change:
 		if (slot == offsetof(struct object, road_tiles_change.road) / 4u)
@@ -2408,6 +2415,32 @@ void host_set_unpack_request(struct unpack_request *unpack_request, const uint8_
 	host->packed_data = link;
 }
 
+/* a struct car_hit_box's ROM fields into its bytes: the addresses the original holds there */
+static void car_hit_box_project(struct car_hit_box *record, const struct car_hit_box_host *host)
+{
+	record->racer_record = ram_link_address(host->racer_record, record->racer_record);
+}
+
+/* and back: the pointers from its bytes */
+static void car_hit_box_unproject(const struct car_hit_box *record, struct car_hit_box_host *host)
+{
+	host->racer_record = ram_link(record->racer_record);
+}
+
+/* the host part of a struct car_hit_box of the state's (host_of): its struct car_hit_box_host in struct world, by its place */
+struct car_hit_box_host *car_hit_box_host(const struct car_hit_box *car_hit_box)
+{
+	if (car_hit_box >= game->screen_1.car_hit_boxes && car_hit_box < game->screen_1.car_hit_boxes + 0x8)
+		return &world->screen_1.car_hit_boxes[car_hit_box - game->screen_1.car_hit_boxes];
+	if (car_hit_box == &game->screen_1.player_car_hit_box)
+		return &world->screen_1.player_car_hit_box;
+	if (car_hit_box >= game->screen_2.car_hit_boxes && car_hit_box < game->screen_2.car_hit_boxes + 0x8)
+		return &world->screen_2.car_hit_boxes[car_hit_box - game->screen_2.car_hit_boxes];
+	if (car_hit_box == &game->screen_2.player_car_hit_box)
+		return &world->screen_2.player_car_hit_box;
+	host_outside(car_hit_box);
+}
+
 /* a struct depth_list's ROM fields into its bytes: the addresses the original holds there */
 static void depth_list_project(struct depth_list *record, const struct depth_list_host *host)
 {
@@ -2418,7 +2451,7 @@ static void depth_list_project(struct depth_list *record, const struct depth_lis
 /* and back: the pointers from its bytes, in the page of the address 'page' (its holder's sprite_list_last) */
 static void depth_list_unproject(const struct depth_list *record, struct depth_list_host *host, uint32_t page)
 {
-	host->tail = board_array_link((page & 0xFFFF0000u) | record->tail, sprites->words, sizeof sprites->words);
+	host->tail = board_array_link((page & 0xFFFF0000u) | record->tail, sprites->entries, sizeof sprites->entries);
 }
 
 /* the host part of a struct depth_list of the state's (host_of): its struct depth_list_host in struct world, by its place */
@@ -2545,7 +2578,17 @@ void car_sync(const struct car *car)
 static void object_area_project(struct object_area *record, const struct object_area_host *host)
 {
 	record->frame_list = ram_link_address(host->frame_list, record->frame_list);
+	if (host->list_first == NULL)    /* (memory.STATE_LOW_LINK_CURSORS) */
+		record->list_first = ram_link_address(NULL, record->list_first);
+	for (size_t index = 0; index < 0x2; index++)
+		if (host->list_first != NULL && host->list_first >= host->object_lists[index].objects && host->list_first < host->object_lists[index].objects + 0x7F)
+			record->list_first = ram_link_address(&record->object_lists[index].objects[host->list_first - host->object_lists[index].objects], record->list_first);
 	record->next_frame_list = ram_link_address(host->next_frame_list, record->next_frame_list);
+	if (host->list_end == NULL)    /* (memory.STATE_LOW_LINK_CURSORS) */
+		record->list_end = ram_link_address(NULL, record->list_end);
+	for (size_t index = 0; index < 0x2; index++)
+		if (host->list_end != NULL && host->list_first != NULL && host->list_first >= host->object_lists[index].objects && host->list_first < host->object_lists[index].objects + 0x7F)
+			record->list_end = ram_link_address(&record->object_lists[index].objects[host->list_end - host->object_lists[index].objects], record->list_end);
 	for (size_t index = 0; index < 0x2; index++)
 		object_list_project(&record->object_lists[index], &host->object_lists[index], record);
 }
@@ -2554,7 +2597,24 @@ static void object_area_project(struct object_area *record, const struct object_
 static void object_area_unproject(const struct object_area *record, struct object_area_host *host)
 {
 	host->frame_list = ram_link(record->frame_list);
+	{    /* (memory.STATE_LOW_LINK_CURSORS) */
+		const uint16_t *entry = ram_link(record->list_first);
+
+		host->list_first = NULL;
+		for (size_t index = 0; index < 0x2; index++)
+			if (entry != NULL && entry >= record->object_lists[index].objects && entry < record->object_lists[index].objects + 0x7F)
+				host->list_first = &host->object_lists[index].objects[entry - record->object_lists[index].objects];
+	}
 	host->next_frame_list = ram_link(record->next_frame_list);
+	{    /* (memory.STATE_LOW_LINK_CURSORS) */
+		const uint16_t *entry = ram_link(record->list_end);
+		const uint16_t *first = ram_link(record->list_first);
+
+		host->list_end = NULL;
+		for (size_t index = 0; index < 0x2; index++)
+			if (entry != NULL && first != NULL && first >= record->object_lists[index].objects && first < record->object_lists[index].objects + 0x7F)
+				host->list_end = &host->object_lists[index].objects[entry - record->object_lists[index].objects];
+	}
 	for (size_t index = 0; index < 0x2; index++)
 		object_list_unproject(&record->object_lists[index], &host->object_lists[index], record);
 }
@@ -2601,6 +2661,9 @@ static void screen_project(struct screen *record, const struct screen_host *host
 	record->traffic_racer_list = ram_link_address(host->traffic_racer_list, record->traffic_racer_list);
 	for (size_t index = 0; index < 0x200; index++)
 		depth_list_project(&record->depth_layers[index], &host->depth_layers[index]);
+	for (size_t index = 0; index < 0x8; index++)
+		car_hit_box_project(&record->car_hit_boxes[index], &host->car_hit_boxes[index]);
+	car_hit_box_project(&record->player_car_hit_box, &host->player_car_hit_box);
 }
 
 /* and back: the pointers from its bytes */
@@ -2613,8 +2676,8 @@ static void screen_unproject(const struct screen *record, struct screen_host *ho
 	host->ahead_record = ram_link(record->ahead_record);
 	host->behind_record = ram_link(record->behind_record);
 	host->next_sprite_place = ram_link(record->next_sprite_place);
-	host->sprite_list_last = board_array_link(record->sprite_list_last, sprites->words, sizeof sprites->words);
-	host->sprite_list_limit = board_array_link(record->sprite_list_limit, sprites->words, sizeof sprites->words);
+	host->sprite_list_last = board_array_link(record->sprite_list_last, sprites->entries, sizeof sprites->entries);
+	host->sprite_list_limit = board_array_link(record->sprite_list_limit, sprites->entries, sizeof sprites->entries);
 	host->shown_view = ram_link(record->shown_view);
 	host->road_palette_fades = rom_view_link(ROM_RECORD_palette_fade_list, record->road_palette_fades, 0u);
 	host->host_record = ram_link(record->host_record);
@@ -2626,6 +2689,9 @@ static void screen_unproject(const struct screen *record, struct screen_host *ho
 	host->traffic_racer_list = ram_link(record->traffic_racer_list);
 	for (size_t index = 0; index < 0x200; index++)
 		depth_list_unproject(&record->depth_layers[index], &host->depth_layers[index], record->sprite_list_last);
+	for (size_t index = 0; index < 0x8; index++)
+		car_hit_box_unproject(&record->car_hit_boxes[index], &host->car_hit_boxes[index]);
+	car_hit_box_unproject(&record->player_car_hit_box, &host->player_car_hit_box);
 }
 
 /* the host part of a struct screen of the state's (host_of): its struct screen_host in struct world, by its place */
@@ -2898,6 +2964,16 @@ void world_unproject(void)
 	world->test_mode_privilege_mode = game->test_mode_privilege_mode;
 }
 
+
+/* the arrays of the board's areas table.c's descriptors name by number (enum board_array): their first and
+   last values' addresses and the bytes of a value, what the loader holds a link of the program's data to */
+const game_board_array game_board_arrays[] =
+{
+	[BOARD_ARRAY_bookkeeping] = { 0x00701F00u, 0x00701FF8u, 2u },
+	[BOARD_ARRAY_entries] = { 0x00400000u, 0x0041FFF0u, 16u },
+	[BOARD_ARRAY_line_tables] = { 0x0031C000u, 0x0031DFFEu, 2u },
+	[BOARD_ARRAY_text_layer] = { 0x0031F000u, 0x0031FEFEu, 2u },
+};
 /* the halfword at 'offset' (even) of a struct volume_range as the V70 holds it, made of the fields there */
 static uint16_t volume_range_halfword_at(const struct volume_range *record, size_t offset)
 {

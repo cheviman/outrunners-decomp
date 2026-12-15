@@ -3,7 +3,7 @@
  *    Description: the course: its segments built ahead of the car, the road projected for the view
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -291,7 +291,7 @@ void player_car_build_segment(uint16_t ring_mask)
    from the view's pitch and yaw), then each segment from the window's start out to the view's distance
    turned into the view and scaled by its depth into the screen's list at screen + 3000 (scale, width, x,
    y, the segment's byte), segments behind the view or too far left out. */
-void player_car_project_road(uint32_t *p_matrix_yx, uint32_t *p_matrix_yz)
+uint32_t player_car_project_road(void)
 {
 	uint32_t carry = 0;
 	uint16_t crest_layer = 0, crest_y = 0, previous_y = 0, screen_top_y = 0;
@@ -369,11 +369,13 @@ void player_car_project_road(uint32_t *p_matrix_yx, uint32_t *p_matrix_yz)
 			projected_segment->width_code = ring_segment->width_code;
 			projected_segment->road_event = ring_segment->road_event;
 			segments_left--;
-			if (segments_left != 0u)
-				continue;
-			projected_segment[1].scale = 0u;
-			note_road_crest((uint16_t)segment_y, (uint16_t)segment_depth);
-			break;
+			if (segments_left == 0u)
+			{
+				projected_segment[1].scale = 0u;
+				note_road_crest((uint16_t)segment_y, (uint16_t)segment_depth);
+				return matrix_yz;
+			}
+			continue;
 		}
 		x = to_view_x + ring_segment->x;
 		segment_y = to_view_y + ring_segment->y;
@@ -386,13 +388,15 @@ void player_car_project_road(uint32_t *p_matrix_yx, uint32_t *p_matrix_yz)
 		{
 			projected_segment->scale = 0u;
 			segments_left--;
-			if (segments_left != 0u)
-				continue;
-			projected_segment[1].scale = 0u;
-			crest_y = (uint16_t)previous_y;
-			crest_layer = 3u;
-			note_road_crest(crest_y, crest_layer);
-			break;
+			if (segments_left == 0u)
+			{
+				projected_segment[1].scale = 0u;
+				crest_y = (uint16_t)previous_y;
+				crest_layer = 3u;
+				note_road_crest(crest_y, crest_layer);
+				return matrix_yz;
+			}
+			continue;
 		}
 		scale = perspective_scales[segment_depth];
 		projected_segment->scale = scale;
@@ -418,22 +422,21 @@ void player_car_project_road(uint32_t *p_matrix_yx, uint32_t *p_matrix_yz)
 		{
 			note_road_crest((uint16_t)segment_y, (uint16_t)segment_depth);
 			segments_left--;
-			if (segments_left != 0u)
-				continue;
-			projected_segment[1].scale = 0u;
-			note_road_crest((uint16_t)segment_y, (uint16_t)segment_depth);
-			break;
+			if (segments_left == 0u)
+			{
+				projected_segment[1].scale = 0u;
+				note_road_crest((uint16_t)segment_y, (uint16_t)segment_depth);
+				return matrix_yz;
+			}
+			continue;
 		}
 		segments_left--;
 		if (segments_left == 0u)
-		{
-			projected_segment[1].scale = 0u;
-			note_road_crest((uint16_t)segment_y, (uint16_t)segment_depth);
 			break;
-		}
 	}
-	*p_matrix_yx = matrix_yx;
-	*p_matrix_yz = matrix_yz;
+	projected_segment[1].scale = 0u;
+	note_road_crest((uint16_t)segment_y, (uint16_t)segment_depth);
+	return matrix_yz;
 }
 
 /* Notes a crest of the road while player_car_project_road projects it, for crest_clip_update: when it is

@@ -3,7 +3,7 @@
  *    Description: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    10-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -96,15 +96,15 @@ uint16_t init_video(void)
 {
 	clear_video_ram();
 	load_text_font();
-	video->registers[video_control] = video_control_default;
+	video_register(video_control, video_control_default);
 	game->video_registers[0] = video_control_default;
 	if (game->eeprom.settings.flip_screen != 0u)
 	{
-		video->registers[video_control] |= 0x200u;
+		video_register_or(video_control, 0x200u);
 		game->video_registers[0] |= 0x200u;
 	}
 	memset(game->scroll_targets, 0, sizeof game->scroll_targets);
-	memcpy(&video->registers[1], video_register_defaults, 0x8Eu);
+	video_registers_send(1, video_register_defaults, 0x47u);
 	memcpy(&game->video_registers[1], video_register_defaults, 0x8Eu);
 	return reset_tile_layers();
 }
@@ -117,7 +117,7 @@ uint16_t reset_tile_layers(void)
 {
 	uint32_t index = 0;
 
-	video->registers[video_control] &= 0xFFFu;
+	video_register_and(video_control, 0xFFFu);
 	game->video_registers[0] &= 0xFFFu;
 	index = screen->index;
 	game->video_registers[32 + index * 2u] = 0u;
@@ -192,22 +192,22 @@ void init_sprite_chip(void)
 	uint32_t control_register = 0;
 	const uint8_t *control_values = NULL;
 
-	device_write16(SPRITE_RENDER_REQUEST, sprite_control_mode);
+	video_sprite_chip(SPRITE_RENDER_REQUEST, sprite_control_mode);
 	control_register = DEVICE_PLACE(SPRITE_CONTROLLER, 4u);
 	control_flip = sprite_control_flip;
 	control_values = sprite_control_rest;
 	if (game->eeprom.settings.flip_screen != 0u)
 		control_flip = control_flip ^ 3u;
-	device_write16_at(control_register, control_flip);
+	video_sprite_chip_at(control_register, control_flip);
 	control_register += 2u;
-	device_write16_at(control_register, control_values[0]);
+	video_sprite_chip_at(control_register, control_values[0]);
 	control_values++;
 	control_register += 2u;
-	device_write16_at(control_register, control_values[0]);
+	video_sprite_chip_at(control_register, control_values[0]);
 	control_values++;
 	control_register += 2u;
-	device_write16_at(control_register, control_values[0]);
-	device_write16_at(control_register + 2u, control_values[1]);
+	video_sprite_chip_at(control_register, control_values[0]);
+	video_sprite_chip_at(control_register + 2u, control_values[1]);
 	init_sprite_lists();
 }
 
@@ -219,19 +219,19 @@ void init_sprite_chip(void)
    21C000 (next_sprite_place), sprite_groups 0, and sprite_lists_set_up = 1 (nothing reads it). */
 void init_sprite_lists(void)
 {
-	memcpy(&sprites->words[SPRITE_WORD(0, 0)], sprite_ram_start_entries, 0x50u);
-	host_of(&game->screen_1)->sprite_list_last = &sprites->words[SPRITE_WORD(SPRITE_LIST_1_A, 0)];
-	host_of(&game->screen_2)->sprite_list_last = &sprites->words[SPRITE_WORD(SPRITE_LIST_2_A, 0)];
+	memcpy(&sprites->entries[0], sprite_ram_start_entries, 0x50u);
+	host_of(&game->screen_1)->sprite_list_last = &sprites->entries[SPRITE_LIST_1_A];
+	host_of(&game->screen_2)->sprite_list_last = &sprites->entries[SPRITE_LIST_2_A];
 	host_of(&game->screen_1)->next_sprite_place = &game->screen_1.sprite_places[0];
 	host_of(&game->screen_2)->next_sprite_place = &game->screen_2.sprite_places[0];
-	sprites->words[SPRITE_WORD(SPRITE_LIST_1_A, 0)] = 0xFFFFu;
-	sprites->words[SPRITE_WORD(SPRITE_LIST_1_A_HALFWAY, 0)] = 0xFFFFu;
-	sprites->words[SPRITE_WORD(SPRITE_LIST_1_B, 0)] = 0xFFFFu;
-	sprites->words[SPRITE_WORD(SPRITE_LIST_1_B_HALFWAY, 0)] = 0xFFFFu;
-	sprites->words[SPRITE_WORD(SPRITE_LIST_2_A, 0)] = 0xFFFFu;
-	sprites->words[SPRITE_WORD(SPRITE_LIST_2_A_HALFWAY, 0)] = 0xFFFFu;
-	sprites->words[SPRITE_WORD(SPRITE_LIST_2_B, 0)] = 0xFFFFu;
-	sprites->words[SPRITE_WORD(SPRITE_LIST_2_B_HALFWAY, 0)] = 0xFFFFu;
+	video_sprite_end(&sprites->entries[SPRITE_LIST_1_A]);
+	video_sprite_end(&sprites->entries[SPRITE_LIST_1_A_HALFWAY]);
+	video_sprite_end(&sprites->entries[SPRITE_LIST_1_B]);
+	video_sprite_end(&sprites->entries[SPRITE_LIST_1_B_HALFWAY]);
+	video_sprite_end(&sprites->entries[SPRITE_LIST_2_A]);
+	video_sprite_end(&sprites->entries[SPRITE_LIST_2_A_HALFWAY]);
+	video_sprite_end(&sprites->entries[SPRITE_LIST_2_B]);
+	video_sprite_end(&sprites->entries[SPRITE_LIST_2_B_HALFWAY]);
 	world->sprite_lists_set_up = 1u;
 	world->sprite_list_buffers = 0u;
 	game->screen_1.sprite_groups &= 0xFF00u;
@@ -256,14 +256,14 @@ void init_mixer(void)
 	const struct hidden_layer_pair *hidden_layer_pair = NULL;
 
 	mixer = screen->mixer;
-	copy_table_backward_at(mixer, mixer_register_defaults, 0x28u);
+	video_mixer_table_down(mixer, mixer_register_defaults, 0x28u);
 	memcpy(&screen->mixer_values, mixer_register_defaults, sizeof screen->mixer_values);
 	memcpy(&screen->mixer_defaults, mixer_register_defaults, sizeof screen->mixer_defaults);
 	hidden_layer_pair = &hidden_layer_pairs[screen->index];
 	first_layer = hidden_layer_pair->first_layer;
 	second_layer = hidden_layer_pair->second_layer;
-	device_write16_at(mixer + first_layer * 2u, 0u);
-	device_write16_at(mixer + second_layer * 2u, 0u);
+	video_mixer(mixer + first_layer * 2u, 0u);
+	video_mixer(mixer + second_layer * 2u, 0u);
 	screen->mixer_values.registers[(int32_t)first_layer] = 0u;
 	screen->mixer_values.registers[(int32_t)second_layer] = 0u;
 	screen->mixer_defaults.registers[(int32_t)first_layer] = 0u;
@@ -293,9 +293,9 @@ void init_io_chips(void)
    indirect colour tables sprites can take from sprite RAM). */
 void load_sprite_ram_tables(void)
 {
-	memcpy(&sprites->words[SPRITE_WORD(4096, 0)], solid_colour_blocks, 0x1E0u);
-	memcpy(&sprites->words[SPRITE_WORD(256, 0)], indirect_colour_tables, 0x2400u);
-	memcpy(&sprites->words[SPRITE_WORD(832, 0)], last_colour_tables, 0x180u);
+	memcpy(&sprites->entries[4096], solid_colour_blocks, 0x1E0u);
+	memcpy(&sprites->entries[256], indirect_colour_tables, 0x2400u);
+	memcpy(&sprites->entries[832], last_colour_tables, 0x180u);
 }
 
 /* Unused: meant to copy R0 & 3F8 bytes from R10 to R11 by jumping into a run of 8-byte moves at 0109B4,

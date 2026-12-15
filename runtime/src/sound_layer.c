@@ -14,13 +14,12 @@
 #include "sound/output.h"
 #include "sound/sampler.h"
 #include "sound/schedule.h"
-#include "sound/support.h"
 #include "sound.h"    /* (layer_voices: the voices the program starts with) */
 
 #include <stdio.h>
 #include <stdlib.h>
 
-#define SAMPLE_PERIOD 448u          /* board cycles a sample of the sound takes */
+#define SAMPLE_PERIOD 448u          /* the time a sample of the sound takes, of SOUND_TIME_RATE a second */
 #define VOLUME        0.35
 #define SAMPLED_VOICES 24u         /* the sampler's voices in layer_voices, the first ones: the synthesizer's follow */
 #define SCREENS       2
@@ -43,15 +42,12 @@ static struct
 	uint64_t hash;
 } output;
 
-/* The events log: with ORUNNERS_SOUND_EVENTS=FILE in the environment, a line for each event: the tick it is in (0
-   before the first), the board's cycles since that tick, the frame, the event's name and its arguments. It is what a
-   port's own layer gets, in its order */
+/* The events log: with ORUNNERS_SOUND_EVENTS=FILE in the environment, a line for each event: its time, its name
+   and its arguments. It is what a port's own layer gets, in its order */
 static struct
 {
 	FILE *file;
 	bool opened;
-	unsigned long tick;
-	uint64_t tick_time;
 } events_log;
 
 static void log_event(const char *name, const unsigned *values, size_t count)
@@ -69,9 +65,7 @@ static void log_event(const char *name, const unsigned *values, size_t count)
 	}
 	if (!events_log.file)
 		return;
-	fprintf(events_log.file, "%lu %llu %llu %s", events_log.tick,
-	        (unsigned long long)(s32_board.sound_cycles - events_log.tick_time), (unsigned long long)s32_board.frame,
-	        name);
+	fprintf(events_log.file, "%llu %s", (unsigned long long)sound_time, name);
 	for (size_t index = 1; index < count; index++)
 		fprintf(events_log.file, " %X", values[index]);
 	fputc('\n', events_log.file);
@@ -83,7 +77,7 @@ static void log_event(const char *name, const unsigned *values, size_t count)
 
 /* ---- the voices ---- */
 
-/* The sound up to the board's 'time' made */
+/* The sound up to 'time' made */
 static void play_until(uint64_t time)
 {
 	const uint64_t due = (time + SAMPLE_PERIOD - 1) / SAMPLE_PERIOD - output.first;
@@ -106,7 +100,7 @@ static void play_until(uint64_t time)
 /* What an event does to the voices starts at its time */
 static void begin(void)
 {
-	play_until(s32_board.sound_cycles);
+	play_until(sound_time);
 }
 
 /* The set of the samples each screen's numbers are in, and the number each voice plays (of both screens': screen 2's from
@@ -121,7 +115,7 @@ static struct
 
 static const sampler_sample *sample_of(uint16_t number)
 {
-	return s32_board.sample_at(number, sets[number >= SCREEN_2_NUMBERS]);
+	return sound_source->sample(number, sets[number >= SCREEN_2_NUMBERS]);
 }
 
 static void choose_sample(uint8_t voice, uint16_t number)

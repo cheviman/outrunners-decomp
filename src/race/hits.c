@@ -3,7 +3,7 @@
  *    Description: the angles of a vector, the hit boxes and the checks of the car against the road's objects and the traffic
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -146,7 +146,7 @@ void player_car_build_hit_boxes(void)
 		road_x = (uint16_t)racer_copy->state.road_x;
 		segment = racer_copy->state.segment;
 		model = (uint8_t)(racer_copy->state.car_choice_and_model >> 8u);
-		hit_box = player_car_write_hit_box(segment, model, hit_box, address_of(racer_copy), segment_fraction, road_x);
+		hit_box = player_car_write_hit_box(segment, model, hit_box, racer_copy, segment_fraction, road_x);
 		racers_left--;
 	} while (racers_left != 0u);
 	hit_box = &screen->player_car_hit_box;
@@ -154,17 +154,17 @@ void player_car_build_hit_boxes(void)
 	road_x = (uint16_t)player_car->road_x;
 	segment = player_car->segment;
 	model = player_car->model;
-	player_car_write_hit_box(segment, model, hit_box, address_of(racer_copy), segment_fraction, road_x);
+	player_car_write_hit_box(segment, model, hit_box, racer_copy, segment_fraction, road_x);
 }
 
 /* Writes a car's hit box: its record, its first and last segment (4 on), and its box along and across
    from the model's size (car_hit_box_sizes). */
-struct car_hit_box *player_car_write_hit_box(uint16_t segment, uint32_t model, struct car_hit_box *hit_box, uint32_t racer_copy, uint16_t segment_fraction, uint16_t road_x)
+struct car_hit_box *player_car_write_hit_box(uint16_t segment, uint32_t model, struct car_hit_box *hit_box, struct race *racer_copy, uint16_t segment_fraction, uint16_t road_x)
 {
 	const struct item_hit_box *box_size = NULL;
 	uint16_t along_start = 0, along_end = 0, across_start = 0;
 
-	hit_box->record = racer_copy;
+	host_of(hit_box)->racer_record = racer_copy;
 	hit_box->first_segment = segment;
 	hit_box->last_segment = segment + 4u;
 	box_size = &car_hit_box_sizes[model & 0x7Fu];
@@ -349,12 +349,12 @@ void road_row_pair_crash_check_unflipped(void)
 		if ((int16_t)((car_first_segment - current_object->road_row.end_position) ^ (car_last_segment - item_position)) >= 0)
 			return;
 		spacing = (uint8_t)current_object->road_row.spacing;
-		if (item_position < (uint16_t)car_first_segment)
+		if (item_position < car_first_segment)
 		{
 			do
 			{
 				item_position = (uint16_t)(item_position + spacing);
-			} while (item_position < (uint16_t)car_first_segment);
+			} while (item_position < car_first_segment);
 		}
 		do
 		{
@@ -422,7 +422,7 @@ void player_car_check_car_hits(void)
 				return;
 			continue;
 		}
-		other_record = pointer_to(other_hit_box->record);
+		other_record = host_of(other_hit_box)->racer_record;
 		if ((other_record->state.car_flags & 8u) != 0u)
 		{
 			boxes_left--;

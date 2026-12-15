@@ -3,7 +3,7 @@
  *    Description: prototypes of the game's functions and the addresses of the code it keeps in memory slots
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    10-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -16,8 +16,8 @@
 #include "ram.h"
 
 /* registers the whole program shares */
-extern uint32_t r12, r14, stack_pointer;
-extern union current_views { struct object *object; struct eeprom_contents *settings; uint16_t *bookkeeping; uint8_t *chip_result; } current;
+extern uint32_t road_projection, stack_pointer;
+extern union current_views { struct object *object; struct eeprom_contents *settings; uint8_t *setting; uint16_t *bookkeeping; } current;
 #define current_object (current.object)
 extern struct car *player_car;
 extern struct screen *screen;
@@ -327,27 +327,27 @@ uint32_t random_number(void);
 
 /* engine/sprites.c: drawing an object: its draw modes, its sprites from its animation's frame, the rows of sprites along the road */
 uint16_t draw_object(uint32_t leftover_then_layer);
-void draw_object_between_segments(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t **p_sprite_entry, uint32_t *p_left_caller);
-void draw_object_from_road_edge(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t **p_sprite_entry, uint32_t *p_left_caller);
-void draw_object_from_road_edge_unshifted(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t **p_sprite_entry, uint32_t *p_left_caller);
-void draw_object_from_road_edge_doubled(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t **p_sprite_entry, uint32_t *p_left_caller);
-void draw_object_at_car_window_segment(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t **p_sprite_entry, uint32_t *p_left_caller);
-void draw_object_at_segment(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t **p_sprite_entry, uint32_t *p_left_caller);
-void draw_object_at_car_window_segment_on_road(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t **p_sprite_entry, uint32_t *p_left_caller);
-void draw_object_at_segment_scale(uint16_t y, uint16_t *sprite_entry, struct projected_segment *projected_segment, uint32_t *p_x, uint16_t **p_sprite_entry, uint32_t *p_left_caller);
-void draw_object_at_shifted_scale(uint16_t y, uint32_t scale, uint16_t *sprite_entry, struct projected_segment *projected_segment, uint32_t *p_x, uint16_t **p_sprite_entry, uint32_t *p_left_caller);
-void draw_object_at_scale(uint16_t y, uint32_t scale, uint16_t *sprite_entry, struct projected_segment *projected_segment, uint32_t *p_x, uint16_t **p_sprite_entry, uint32_t *p_left_caller);
-void draw_object_on_screen(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t **p_sprite_entry);
-void put_object_sprites(uint16_t y, uint32_t height_scale, uint32_t width_scale, uint16_t *sprite_entry, uint32_t *p_x, uint16_t **p_sprite_entry, uint32_t *p_last_frame, uint32_t *p_last_size_step);
-void draw_object_one_piece(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t **p_sprite_entry, uint32_t *p_last_piece, uint32_t *p_last_size_step);
-uint16_t *draw_object_entry(uint16_t *sprite_entry);
-uint16_t *draw_object_command(uint16_t *sprite_entry);
-void draw_object_smoothed(uint16_t *sprite_entry, uint32_t *p_leftover, uint16_t **p_sprite_entry, uint32_t *p_last_frame, uint32_t *p_last_size_step);
+void draw_object_between_segments(struct sprite_entry *sprite_entry, uint32_t *p_leftover, struct sprite_entry **p_sprite_entry, uint32_t *p_left_caller);
+void draw_object_from_road_edge(struct sprite_entry *sprite_entry, uint32_t *p_leftover, struct sprite_entry **p_sprite_entry, uint32_t *p_left_caller);
+void draw_object_from_road_edge_unshifted(struct sprite_entry *sprite_entry, uint32_t *p_leftover, struct sprite_entry **p_sprite_entry, uint32_t *p_left_caller);
+void draw_object_from_road_edge_doubled(struct sprite_entry *sprite_entry, uint32_t *p_leftover, struct sprite_entry **p_sprite_entry, uint32_t *p_left_caller);
+void draw_object_at_car_window_segment(struct sprite_entry *sprite_entry, uint32_t *p_leftover, struct sprite_entry **p_sprite_entry, uint32_t *p_left_caller);
+void draw_object_at_segment(struct sprite_entry *sprite_entry, uint32_t *p_leftover, struct sprite_entry **p_sprite_entry, uint32_t *p_left_caller);
+void draw_object_at_car_window_segment_on_road(struct sprite_entry *sprite_entry, uint32_t *p_leftover, struct sprite_entry **p_sprite_entry, uint32_t *p_left_caller);
+void draw_object_at_segment_scale(uint16_t y, struct sprite_entry *sprite_entry, struct projected_segment *projected_segment, uint32_t *p_x, struct sprite_entry **p_sprite_entry, uint32_t *p_left_caller);
+void draw_object_at_shifted_scale(uint16_t y, uint32_t scale, struct sprite_entry *sprite_entry, struct projected_segment *projected_segment, uint32_t *p_x, struct sprite_entry **p_sprite_entry, uint32_t *p_left_caller);
+void draw_object_at_scale(uint16_t y, uint32_t scale, struct sprite_entry *sprite_entry, struct projected_segment *projected_segment, uint32_t *p_x, struct sprite_entry **p_sprite_entry, uint32_t *p_left_caller);
+void draw_object_on_screen(struct sprite_entry *sprite_entry, uint32_t *p_leftover, struct sprite_entry **p_sprite_entry);
+void put_object_sprites(uint16_t y, uint32_t height_scale, uint32_t width_scale, struct sprite_entry *sprite_entry, uint32_t *p_x, struct sprite_entry **p_sprite_entry);
+void draw_object_one_piece(struct sprite_entry *sprite_entry, uint32_t *p_leftover, struct sprite_entry **p_sprite_entry);
+struct sprite_entry *draw_object_entry(struct sprite_entry *sprite_entry);
+struct sprite_entry *draw_object_command(struct sprite_entry *sprite_entry);
+void draw_object_smoothed(struct sprite_entry *sprite_entry, uint32_t *p_leftover, struct sprite_entry **p_sprite_entry);
 void animation_advance(void);
 void animation_start(uint32_t animation);
 void finish_sprite_list(void);
-void road_row_draw(uint32_t *p_last_piece, uint32_t *p_step_height);
-void road_row_pair_draw(uint32_t *p_last_piece, uint32_t *p_step_height);
+void road_row_draw(void);
+void road_row_pair_draw(void);
 
 /* objects/backgrounds.c: the backgrounds: their layers and animations, the palette cycles, the sunset, the backdrops */
 void race_background_update(void);
@@ -410,17 +410,17 @@ void race_car_start_ending(void);
 void goal_actor_car_start(void);
 void goal_actor_driver_start(void);
 void goal_actor_passenger_start(void);
-void goal_actor_rider_place(struct object *scene);
+void goal_actor_rider_place(struct object *scene, struct race_car_rider *rider);
 void goal_actor_start(void);
 void goal_actor_run(void);
 
 /* objects/road_surface.c: the road's surface drawn line by line, and its tiles' changes */
 void road_surface_update(void);
 void road_surface_start(void);
-void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint32_t *p_previous_depth, uint32_t *p_select_place, uint32_t *p_stripe_count, uint32_t *p_stripe, uint32_t *p_fraction_shift, uint32_t *p_rounding, uint32_t *p_max_depth);
-void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uint32_t previous_depth, uint32_t stripe_count, uint8_t fraction_shift, uint32_t rounding, uint16_t max_depth, uint32_t *p_select_place, uint32_t *p_stripe);
-void road_surface_fill_lines(uint32_t line, uint32_t point_line, uint32_t point_x, uint32_t point_depth, uint16_t *line_scroll_place, uint16_t stripe, uint8_t fraction_shift, uint32_t rounding, uint16_t max_depth, uint32_t *p_previous_line, uint32_t *p_previous_x, uint32_t *p_previous_depth, uint32_t *p_x_step, uint32_t *p_depth_step, uint16_t **p_line_scroll_place, uint32_t *p_select_place, uint32_t *p_zero);
-void road_surface_fill_skipped_lines(uint8_t fraction_shift, uint32_t rounding, uint16_t max_depth, uint32_t *p_previous_x, uint32_t *p_previous_depth, uint32_t *p_select_place, uint32_t *p_stripe);
+void road_surface_lines(uint32_t *p_previous_line, uint32_t *p_previous_x, uint32_t *p_previous_depth, uint32_t *p_stripe_count, uint32_t *p_stripe, uint32_t *p_fraction_shift, uint32_t *p_rounding, uint32_t *p_max_depth);
+void road_surface_halfway_lines(uint32_t previous_line, uint32_t previous_x, uint32_t previous_depth, uint32_t stripe_count, uint32_t stripe, uint8_t fraction_shift, uint32_t rounding, uint16_t max_depth);
+void road_surface_fill_lines(uint32_t line, uint32_t point_line, uint32_t point_x, uint32_t point_depth, uint16_t *line_scroll_place, uint16_t *select_place, uint16_t stripe, uint8_t fraction_shift, uint32_t rounding, uint16_t max_depth, uint32_t *p_previous_line, uint32_t *p_previous_x, uint32_t *p_previous_depth, uint32_t *p_x_step, uint32_t *p_depth_step, uint16_t **p_line_scroll_place, uint16_t **p_next_select_place, uint32_t *p_zero);
+void road_surface_fill_skipped_lines(uint8_t fraction_shift, uint32_t rounding, uint16_t max_depth, uint32_t *p_previous_x, uint32_t *p_previous_depth, uint32_t *p_stripe);
 void road_surface_start_tiles_change(void);
 void road_tiles_change_update(void);
 
@@ -483,7 +483,7 @@ uint32_t traffic_out_of_view(uint16_t position);
 void player_car_start_course(void);
 void player_car_extend_course(void);
 void player_car_build_segment(uint16_t ring_mask);
-void player_car_project_road(uint32_t *p_matrix_yx, uint32_t *p_matrix_yz);
+uint32_t player_car_project_road(void);
 void note_road_crest(uint16_t crest_y, uint16_t crest_layer);
 void rotate_offset(uint32_t y, uint32_t road_heading, uint32_t road_pitch, uint32_t *p_x, uint32_t *p_z);
 
@@ -491,7 +491,7 @@ void rotate_offset(uint32_t y, uint32_t road_heading, uint32_t road_pitch, uint3
 uint32_t vector_angle(uint32_t x, uint32_t y, uint32_t from_x, uint32_t from_y);
 void vector_angles(uint32_t z, uint32_t from_x, uint32_t from_y, uint32_t from_z, uint32_t *p_x, uint32_t *p_y);
 void player_car_build_hit_boxes(void);
-struct car_hit_box *player_car_write_hit_box(uint16_t segment, uint32_t model, struct car_hit_box *hit_box, uint32_t racer_copy, uint16_t segment_fraction, uint16_t road_x);
+struct car_hit_box *player_car_write_hit_box(uint16_t segment, uint32_t model, struct car_hit_box *hit_box, struct race *racer_copy, uint16_t segment_fraction, uint16_t road_x);
 void fork_sign_hit_check(void);
 void road_row_crash_check(void);
 void road_row_hit_check(uint8_t hit_kind);
@@ -560,13 +560,13 @@ void network_check_toggle_memory_text(void);
 uint32_t network_check_error(const struct text_layer_record *error_texts);
 uint32_t network_check_halt(void);
 void link_take_master_settings(void);
-uint32_t race_entries_update(uint32_t entry_place);
-void race_progress_update(uint32_t *p_host_record, uint32_t *p_racer_copy);
+void race_entries_update(void);
+void race_progress_update(void);
 void entry_invitation_step(void);
 void race_record_clear(void);
 void set_player_ready(void);
 uint32_t players_not_ready(void);
-struct course_record_entry *course_records_update(struct course_record_entry *record_entry);
+void course_records_update(void);
 void link_receive_records(void);
 void link_isdn_receive_records(void);
 void link_copy_records_in(uint32_t record_count, uint8_t *board_records, struct race *race_records);
@@ -607,8 +607,8 @@ void player_car_update(void);
 void player_car_move(void);
 void player_car_steer_to_stop(void);
 void player_car_check_place(void);
-struct view *player_car_publish(void);
-struct view *clear_published_car(void);
+void player_car_publish(void);
+void clear_published_car(void);
 void player_car_set_horizon(void);
 void player_car_place_on_road(void);
 void player_car_clear_hit(void);
@@ -625,13 +625,13 @@ void player_car_crash_step(void);
 /* race/race_cars.c: the cars of the race drawn as the screen's view sees them: the body, the spray, the pieces */
 void race_cars_start(void);
 void race_car_draw(void);
-void race_car_draw_behind(uint16_t *sprite_entry, struct race *race, uint32_t *p_last_piece, uint32_t *p_last_size_step);
-void race_car_draw_link(uint32_t depth_layer, uint16_t *sprite_entry);
-uint16_t *race_car_draw_spray(uint32_t view_offset, uint16_t x_offset, uint16_t y_offset, uint8_t wheel_effect_sides, uint32_t scale, uint16_t *sprite_entry, uint16_t screen_x, uint16_t screen_y, struct race_car_spray *spray);
-uint16_t *race_car_draw_part(uint32_t view_offset, uint16_t x_offset, uint16_t y_offset, uint32_t scale, uint16_t *sprite_entry, const struct car_part_place *places, uint32_t palette, uint16_t screen_x, uint16_t screen_y);
-void race_car_put_frame(uint32_t scale, uint16_t *sprite_entry, uint32_t palette, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_attributes, uint16_t **p_sprite_entry, uint32_t *p_last_piece, const uint16_t **p_palette_words, uint32_t *p_last_size_step);
-void race_car_put_sprite(uint32_t scale, uint16_t *sprite_entry, const uint16_t *palette_words, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_attributes, uint16_t **p_sprite_entry, uint32_t *p_piece, const uint16_t **p_palette_words, uint32_t *p_last_size_step);
-void race_car_put_flat_sprite(uint16_t *sprite_entry, uint16_t palette_word, uint16_t sprite_x, uint16_t sprite_y, uint16_t **p_sprite_entry, uint32_t *p_last_piece, uint32_t *p_last_size_step);
+void race_car_draw_behind(struct sprite_entry *sprite_entry, struct race *race);
+void race_car_draw_link(uint32_t depth_layer, struct sprite_entry *sprite_entry);
+struct sprite_entry *race_car_draw_spray(uint32_t view_offset, uint16_t x_offset, uint16_t y_offset, uint8_t wheel_effect_sides, uint32_t scale, struct sprite_entry *sprite_entry, uint16_t screen_x, uint16_t screen_y, struct race_car_spray *spray);
+struct sprite_entry *race_car_draw_part(uint32_t view_offset, uint16_t x_offset, uint16_t y_offset, uint32_t scale, struct sprite_entry *sprite_entry, const struct car_part_place *places, uint32_t animation, uint32_t palette, uint32_t frame, uint16_t screen_x, uint16_t screen_y);
+void race_car_put_frame(uint32_t scale, struct sprite_entry *sprite_entry, uint32_t animation, uint32_t palette, uint32_t frame, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_attributes, struct sprite_entry **p_sprite_entry, const struct sprite_piece **p_last_piece, const uint16_t **p_palette_words);
+void race_car_put_sprite(uint32_t scale, struct sprite_entry *sprite_entry, const struct sprite_piece *piece, const uint16_t *palette_words, uint16_t sprite_x, uint16_t sprite_y, uint32_t *p_attributes, struct sprite_entry **p_sprite_entry, const struct sprite_piece **p_piece, const uint16_t **p_palette_words);
+struct sprite_entry *race_car_put_flat_sprite(struct sprite_entry *sprite_entry, uint32_t last_piece, uint16_t palette_word, uint16_t sprite_x, uint16_t sprite_y);
 
 /* scenes/attract.c: the attract mode's scenes: the bar picture, the cabinet lamps, the car presentation and its car name, the staff credits code, the demo race's captions */
 void bar_picture_start(void);
@@ -659,7 +659,7 @@ void demo_caption_update(void);
 void car_select_start(void);
 void car_select_run(void);
 void car_select_turn_to_choice(void);
-uint32_t car_select_update_rowscroll(void);
+void car_select_update_rowscroll(void);
 void car_select_skew_floor_next(void);
 void car_select_skew_floor_previous(void);
 void car_select_skew_floor(uint16_t skew_step);
@@ -729,8 +729,8 @@ void clear_race_state(void);
 /* scenes/kanji_text_viewer.c: a viewer of kanji texts nothing starts (unused) */
 void kanji_text_viewer_update(void);
 void kanji_text_viewer_draw_line(const int16_t *text, uint16_t *place, uint32_t *p_text_ended, const int16_t **p_text);
-uint16_t *kanji_text_viewer_draw_character(uint16_t *place, const uint8_t *rows);
-void kanji_text_viewer_draw_quarter(uint16_t *bitmap_place, const uint8_t *rows, uint16_t **p_next_bitmap_place, const uint8_t **p_next_rows);
+void kanji_text_viewer_draw_character(uint16_t *place, const uint8_t *rows);
+const uint8_t *kanji_text_viewer_draw_quarter(uint16_t *bitmap_place, const uint8_t *rows);
 const uint8_t *kanji_text_viewer_character_address(uint32_t character);
 void kanji_text_viewer_draw_number(uint16_t *cell, uint16_t number);
 
@@ -803,13 +803,13 @@ uint16_t add_service_credit(uint16_t credits_given, struct seat_credits *seat_cr
 uint16_t insert_coin(uint8_t released_switches, uint16_t credits_given, struct screen *seat_screen, const struct coin_chute *chute_entry);
 void show_title_on_credit(struct screen *screen_block);
 void bookkeeping_increment16(uint16_t *counter);
-void bookkeeping_increment8(uint32_t counter_address);
+void bookkeeping_increment8(uint16_t *counter);
 void bookkeeping_add16(uint16_t *counter, uint16_t amount);
 void bookkeeping_add32(uint16_t *counter, uint32_t amount);
-void bookkeeping_add8(uint32_t counter, uint8_t amount);
+void bookkeeping_add8(uint16_t *counter, uint8_t amount);
 void bookkeeping_set16(uint16_t *counter, uint16_t amount);
 void bookkeeping_set32(uint16_t *counter, uint32_t amount);
-void bookkeeping_set8(uint32_t counter, uint8_t amount);
+void bookkeeping_set8(uint16_t *counter, uint8_t amount);
 void bookkeeping_clear_credits(void);
 void bookkeeping_check(void);
 uint16_t bookkeeping_reset(uint32_t checksum);
@@ -821,7 +821,7 @@ uint16_t bookkeeping_checksum(uint32_t checksum, uint16_t *block);
 /* system/inputs.c: the controls: the switches and the analog inputs (wheel, pedals), each seat's inputs and the screens' new presses */
 void read_switches_and_analog(void);
 void pack_seat_inputs(void);
-void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uint8_t *link_place, uint32_t *p_analog_place, uint8_t **p_link_place);
+void link_send_seat_inputs(uint8_t seat_buttons, struct screen *link_screen, uint8_t *analog_place, uint8_t *link_place, uint8_t **p_analog_place, uint8_t **p_link_place);
 void queue_seat_inputs(void);
 void queue_screen_inputs(struct screen *seat_screen, struct seat_inputs *seat_record, uint32_t io_chip);
 void take_screen_inputs(void);
@@ -915,22 +915,15 @@ uint16_t test_mode_menu_show_write_count(uint16_t cell_value);
 void test_mode_menu_toggle_continue(void);
 void test_mode_memory_test(void);
 void test_mode_memory_test_run(uint16_t character);
-uint16_t test_mode_memory_test_draw(uint32_t cell_value);
-void test_mode_memory_test_checksum(uint32_t memory_start, uint32_t *p_byte_count, uint32_t *p_odd_check);
-void BOARD_ORIGINAL(test_mode_memory_test_checksum)(uint32_t memory_start, uint32_t *p_byte_count, uint32_t *p_odd_check);
-uint32_t test_mode_memory_test_words(uint32_t byte_count, uint32_t memory_start);
-uint16_t test_mode_memory_test_halfwords(uint32_t size, uint32_t memory_start);
-uint16_t test_mode_memory_test_bytes(uint32_t size_then_wrong_bits, uint32_t ram_start);
-uint16_t test_mode_memory_test_nibbles(uint32_t size, uint32_t ram_start);
-void test_mode_memory_test_blink(void);
+uint16_t test_mode_memory_test_draw(uint16_t cell_value);
 void test_mode_volume_adjustment(void);
 void test_mode_volume_adjustment_select(uint16_t character);
 void test_mode_volume_adjustment_adjust(void);
 uint16_t test_mode_volume_adjustment_draw(uint16_t character);
 void test_mode_input_test(void);
-void test_mode_input_test_run(uint32_t character);
+void test_mode_input_test_run(uint16_t character);
 void test_mode_input_test_release(void);
-void test_mode_input_test_draw(uint32_t *p_character, uint32_t *p_last_bar_cells);
+uint16_t test_mode_input_test_draw(uint16_t character);
 void test_mode_output_test(void);
 void test_mode_output_test_run(void);
 void test_mode_output_test_draw(void);
@@ -1047,13 +1040,13 @@ uint32_t bcd_to_binary(uint32_t value);
 uint32_t binary_to_bcd(uint32_t number);
 void draw_text_at(uint32_t place, uint16_t attribute, const uint8_t *text);
 const void *draw_text(const struct sprite_text_record *text_record);
-const uint8_t *draw_text_sprites(uint32_t sprite_words_0_1, uint32_t sprite_size, uint32_t place, uint16_t font, uint16_t attribute, uint16_t *sprite, uint16_t *sprite_copy, const uint8_t *text);
+const uint8_t *draw_text_sprites(uint32_t place, uint16_t attribute, struct sprite_entry *sprite, struct sprite_entry *sprite_copy, const uint8_t *text);
 
 /* video/unpack.c: unpacking the tile pages and the lists of packed blocks, a step each frame */
 void unpack(const uint8_t *source, uint32_t destination);
 void unpack_queued_step(void);
 void unpack_list(const struct packed_block_entry *block_list);
-uint32_t unpack_tile_pages(const uint32_t *page_list, uint32_t list_next);
+void unpack_tile_pages(const uint32_t *page_list);
 void queue_unpack_list(const struct packed_block_entry *block_list);
 void queue_tile_pages(const uint32_t *page_list);
 

@@ -3,7 +3,7 @@
  *    Description: the backgrounds: their layers and animations, the palette cycles, the sunset, the backdrops
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -87,13 +87,12 @@ void race_background_update(void)
 		{
 			tile_page_place[0] = byte_swap32(page_number) | tile_pages[0];
 			tile_page_place++;
-			r12 = address_of(tile_page_place);
 			page_number++;
 			page_count--;
 			tile_pages++;
 		} while (page_count != 0u);
 		tile_page_place[0] = 0xFFFFFFFFu;
-		r12 = unpack_tile_pages(tile_page_list, r12);
+		unpack_tile_pages(tile_page_list);
 		host_of(current_object)->race_background.tile_bank_address->tile_bank = stage_tile_banks[screen->first_stage];
 		screen->background_changing = 0u;
 		screen->stage_background_change = 0u;
@@ -156,7 +155,6 @@ void race_background_update(void)
 		{
 			tile_page_place[0] = byte_swap32(page_half) | tile_pages[0];
 			tile_page_place++;
-			r12 = address_of(tile_page_place);
 			page_half++;
 			page_count--;
 			tile_pages++;

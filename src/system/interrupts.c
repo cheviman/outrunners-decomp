@@ -3,7 +3,7 @@
  *    Description: the interrupts: the VBLANK (the tasks, the mixer and scrolls, the test button, the sound requests, the lamps), the timers and the link
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    08-12-2026
+ *    Modified:    14-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -46,13 +46,13 @@ void int_vector_40(void)
 		screen = saved_screen_2;
 		if (world->send_video_registers == 0u)
 		{
-			memcpy(&video->registers[nbg2_scroll_x], &game->video_registers[16], 0x10u);
-			memcpy(&video->registers[0x20], &game->video_registers[32], 0x10u);
+			video_registers_send(nbg2_scroll_x, &game->video_registers[16], 0x8u);
+			video_registers_send(0x20, &game->video_registers[32], 0x8u);
 		}
 		else
 		{
 			world->send_video_registers = 0u;
-			memcpy(&video->registers[video_control], &game->video_registers[0], 0x90u);
+			video_registers_send(video_control, &game->video_registers[0], 0x48u);
 		}
 		tile_bank_bits = game->tile_banks[0];
 		tile_bank_bits = (uint8_t)(((uint32_t)tile_bank_bits << 6) | (tile_bank_bits >> 2) | game->tile_banks[1]);
@@ -106,16 +106,16 @@ void vblank_update_mixer(void)
 	if ((screen->flags & 1u) != 0u)
 	{
 		step_screen_fade();
-		copy_values_at(screen->mixer + 0x3Eu, &screen->mixer_values.colour_offset_select, 1u);
-		copy_values_at(screen->mixer + 0x40u, &screen->mixer_values.colour_offsets[0], 6u);
+		video_mixer_copy(screen->mixer + 0x3Eu, &screen->mixer_values.colour_offset_select, 1u);
+		video_mixer_copy(screen->mixer + 0x40u, &screen->mixer_values.colour_offsets[0], 6u);
 	}
 	flags = screen->flags;
 	screen->flags = flags & ~4u;
 	if ((flags & 4u) != 0u)
 	{
 		mixer = screen->mixer;
-		copy_values_at(mixer, &screen->mixer_values.registers[0], 0x1Fu);
-		copy_values_at(mixer + 0x4Cu, &screen->mixer_values.last_registers[0], 2u);
+		video_mixer_copy(mixer, &screen->mixer_values.registers[0], 0x1Fu);
+		video_mixer_copy(mixer + 0x4Cu, &screen->mixer_values.last_registers[0], 2u);
 	}
 	flags_2 = screen->flags;
 	screen->flags = flags_2 & ~8u;
@@ -124,8 +124,8 @@ void vblank_update_mixer(void)
 		mixer = screen->mixer;
 		memcpy(screen->mixer_values.registers, screen->mixer_defaults.registers, sizeof screen->mixer_values.registers);
 		memcpy(screen->mixer_values.last_registers, screen->mixer_defaults.last_registers, sizeof screen->mixer_values.last_registers);
-		copy_values_at(mixer, &screen->mixer_defaults.registers[0], 0x1Fu);
-		copy_values_at(mixer + 0x4Cu, &screen->mixer_defaults.last_registers[0], 2u);
+		video_mixer_copy(mixer, &screen->mixer_defaults.registers[0], 0x1Fu);
+		video_mixer_copy(mixer + 0x4Cu, &screen->mixer_defaults.last_registers[0], 2u);
 	}
 	if (screen->palette_upload_count != 0u)
 		upload_queued_palettes();
@@ -141,52 +141,39 @@ void vblank_update_scrolls(void)
 {
 	uint8_t control_byte = 0;
 	uint32_t new_scroll = 0, old_scroll = 0, other_layer = 0, running_layer = 0;
-	uint32_t nbg0_scroll_x_long = 0, nbg0_scroll_y_long = 0, nbg2_scroll_x_long = 0, nbg2_scroll_y_long = 0;
 
 	running_layer = screen->index * 2u;
-	video->registers[nbg0_scroll_x + running_layer * 2u] = game->video_registers[8 + running_layer * 2u];
-	video->registers[nbg0_scroll_x + running_layer * 2u + 1] = game->video_registers[9 + running_layer * 2u];
-	video->registers[nbg0_scroll_y + running_layer * 2u] = game->video_registers[10 + running_layer * 2u];
-	video->registers[nbg0_scroll_y + running_layer * 2u + 1] = game->video_registers[11 + running_layer * 2u];
+	video_register_pair(nbg0_scroll_x + running_layer * 2u, game->video_registers[8 + running_layer * 2u] | ((uint32_t)game->video_registers[9 + running_layer * 2u] << 16u));
+	video_register_pair(nbg0_scroll_y + running_layer * 2u, game->video_registers[10 + running_layer * 2u] | ((uint32_t)game->video_registers[11 + running_layer * 2u] << 16u));
 	other_layer = 0u - running_layer + 2u;
 	old_scroll = (game->video_registers[8 + other_layer * 2u] | ((uint32_t)game->video_registers[9 + other_layer * 2u] << 16u));
 	new_scroll = (game->scroll_targets[other_layer * 2u] | ((uint32_t)game->scroll_targets[other_layer * 2u + 1] << 16u));
 	game->video_registers[8 + other_layer * 2u] = (uint16_t)new_scroll;
 	game->video_registers[9 + other_layer * 2u] = (uint16_t)(new_scroll >> 16u);
 	new_scroll = new_scroll << 6;
-	nbg0_scroll_x_long = (((int32_t)((old_scroll << 6) - new_scroll) >> 1) + new_scroll) >> 6;
-	video->registers[nbg0_scroll_x + other_layer * 2u] = (uint16_t)nbg0_scroll_x_long;
-	video->registers[nbg0_scroll_x + other_layer * 2u + 1] = (uint16_t)(nbg0_scroll_x_long >> 16u);
+	video_register_pair(nbg0_scroll_x + other_layer * 2u, (((int32_t)((old_scroll << 6) - new_scroll) >> 1) + new_scroll) >> 6);
 	old_scroll = (game->video_registers[10 + other_layer * 2u] | ((uint32_t)game->video_registers[11 + other_layer * 2u] << 16u));
 	new_scroll = (game->scroll_targets[2 + other_layer * 2u] | ((uint32_t)game->scroll_targets[3 + other_layer * 2u] << 16u));
 	game->video_registers[10 + other_layer * 2u] = (uint16_t)new_scroll;
 	game->video_registers[11 + other_layer * 2u] = (uint16_t)(new_scroll >> 16u);
 	new_scroll = new_scroll << 7;
-	nbg0_scroll_y_long = (((int32_t)((old_scroll << 7) - new_scroll) >> 1) + new_scroll) >> 7;
-	video->registers[nbg0_scroll_y + other_layer * 2u] = (uint16_t)nbg0_scroll_y_long;
-	video->registers[nbg0_scroll_y + other_layer * 2u + 1] = (uint16_t)(nbg0_scroll_y_long >> 16u);
-	video->registers[nbg2_scroll_x + running_layer * 2u] = game->video_registers[16 + running_layer * 2u];
-	video->registers[nbg2_scroll_x + running_layer * 2u + 1] = game->video_registers[17 + running_layer * 2u];
-	video->registers[nbg2_scroll_y + running_layer * 2u] = game->video_registers[18 + running_layer * 2u];
-	video->registers[nbg2_scroll_y + running_layer * 2u + 1] = game->video_registers[19 + running_layer * 2u];
+	video_register_pair(nbg0_scroll_y + other_layer * 2u, (((int32_t)((old_scroll << 7) - new_scroll) >> 1) + new_scroll) >> 7);
+	video_register_pair(nbg2_scroll_x + running_layer * 2u, game->video_registers[16 + running_layer * 2u] | ((uint32_t)game->video_registers[17 + running_layer * 2u] << 16u));
+	video_register_pair(nbg2_scroll_y + running_layer * 2u, game->video_registers[18 + running_layer * 2u] | ((uint32_t)game->video_registers[19 + running_layer * 2u] << 16u));
 	old_scroll = (game->video_registers[16 + other_layer * 2u] | ((uint32_t)game->video_registers[17 + other_layer * 2u] << 16u));
 	new_scroll = (game->scroll_targets[8 + other_layer * 2u] | ((uint32_t)game->scroll_targets[9 + other_layer * 2u] << 16u));
 	game->video_registers[16 + other_layer * 2u] = (uint16_t)new_scroll;
 	game->video_registers[17 + other_layer * 2u] = (uint16_t)(new_scroll >> 16u);
 	new_scroll = new_scroll << 6;
-	nbg2_scroll_x_long = (((int32_t)((old_scroll << 6) - new_scroll) >> 1) + new_scroll) >> 6;
-	video->registers[nbg2_scroll_x + other_layer * 2u] = (uint16_t)nbg2_scroll_x_long;
-	video->registers[nbg2_scroll_x + other_layer * 2u + 1] = (uint16_t)(nbg2_scroll_x_long >> 16u);
+	video_register_pair(nbg2_scroll_x + other_layer * 2u, (((int32_t)((old_scroll << 6) - new_scroll) >> 1) + new_scroll) >> 6);
 	old_scroll = (game->video_registers[18 + other_layer * 2u] | ((uint32_t)game->video_registers[19 + other_layer * 2u] << 16u));
 	new_scroll = (game->scroll_targets[10 + other_layer * 2u] | ((uint32_t)game->scroll_targets[11 + other_layer * 2u] << 16u));
 	game->video_registers[18 + other_layer * 2u] = (uint16_t)new_scroll;
 	game->video_registers[19 + other_layer * 2u] = (uint16_t)(new_scroll >> 16u);
 	new_scroll = new_scroll << 7;
-	nbg2_scroll_y_long = (((int32_t)((old_scroll << 7) - new_scroll) >> 1) + new_scroll) >> 7;
-	video->registers[nbg2_scroll_y + other_layer * 2u] = (uint16_t)nbg2_scroll_y_long;
-	video->registers[nbg2_scroll_y + other_layer * 2u + 1] = (uint16_t)(nbg2_scroll_y_long >> 16u);
+	video_register_pair(nbg2_scroll_y + other_layer * 2u, (((int32_t)((old_scroll << 7) - new_scroll) >> 1) + new_scroll) >> 7);
 	control_byte = (uint8_t)(game->video_registers[2] >> 8u);
-	video->registers[video_line_control] = (video->registers[video_line_control] & 0xFFu) | (control_byte << 8u);
+	video_register_high_byte(video_line_control, control_byte);
 	game->video_registers[2] = (game->video_registers[2] & 0xFFu) | (((control_byte + 4u) & 0xECu & 0xFFu) << 8u);
 }
 
@@ -318,7 +305,7 @@ void send_sound_requests(void)
 	sound_queue_write = queue->sound_queue_write;
 	if (sound_queue_read != sound_queue_write)
 	{
-		shared->screen_sound_pages[sound_page].command = queue->sound_queue[(int32_t)sound_queue_read];
+		sound_screens[sound_page].command = queue->sound_queue[(int32_t)sound_queue_read];
 		queue->sound_queue_read = (sound_queue_read + 1u) & 0x1Fu;
 	}
 	second_queue = screen;
@@ -326,7 +313,7 @@ void send_sound_requests(void)
 	second_sound_queue_write = second_queue->second_sound_queue_write;
 	if (second_sound_queue_read != second_sound_queue_write)
 	{
-		shared->screen_sound_pages[sound_page].second_command = second_queue->second_sound_queue[(int32_t)second_sound_queue_read];
+		sound_screens[sound_page].second_command = second_queue->second_sound_queue[(int32_t)second_sound_queue_read];
 		second_queue->second_sound_queue_read = (second_sound_queue_read + 1u) & 0x1Fu;
 	}
 }
