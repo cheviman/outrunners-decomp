@@ -3,7 +3,7 @@
  *    Description: a viewer of kanji texts nothing starts (unused)
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -102,7 +102,7 @@ void kanji_text_viewer_update(void)
 			current_object->kanji_text_viewer.blink_count++;
 			if ((current_object->kanji_text_viewer.blink_count & 3u) == 0u)
 			{
-				cursor_cell = pointer_to(address_of(&video->text_layer[TEXT_CELL(0, 10)]) + current_object->x);
+				cursor_cell = &video->text_layer[TEXT_CELL(0, 10) + current_object->x / 2u];
 				video_text(cursor_cell, 0x2Au, 0x30u);
 			}
 		}

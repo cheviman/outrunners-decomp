@@ -1221,15 +1221,12 @@ scoped object road_object_stream 80 stream u32 road_object_stream_entry   # the 
 scoped object road_object_stream 84 stage_start u16
 scoped object road_object_stream 86 stage u8
 scoped object crest_clip 10 crest u8
-scoped object crest_clip 38 clip_entry u32
-scoped object crest_clip 80 clip_command u16
-scoped object crest_clip 82 clip_bottom u16
-scoped object crest_clip 84 clip_left u16
-scoped object crest_clip 86 clip_right u16
+scoped object crest_clip 38 clip_entry u32 sprite_clip_command   # -> its own clip (80), the entry draw mode 6 copies into the list (memory.RAM_FIELDS)
+scoped object crest_clip 80 clip sprite_clip_command   # the clip command it has the list take (draw_object_command): 7000, the area from the screen's top to bottom, across left..right
 # Draw modes 1 and 6 take the address of a ready 16-byte entry of the sprite list from the object's fields 38-3B,
 # which the object's own code writes as one word (crest_clip clip_entry); each is a family of its one function
 scoped object draw_object_entry 38 entry u32      # 00F104, 00F10B "movcu.h [38[R20]], #8, [R10], #8": the entry it copies into the list
-scoped object draw_object_command 38 entry u32    # 00F126, 00F12D "movcu.h [38[R20]], #8, [R10], #8"
+scoped object draw_object_command 38 entry u32 sprite_clip_command   # 00F126, 00F12D "movcu.h [38[R20]], #8, [R10], #8" (crest_clip's clip, the one object of draw mode 6)
 scoped object traffic_spawner 18 list u32 traffic_spawn_entry
 scoped object traffic_spawner 1C stage_start s16
 scoped object traffic_spawner 1E stage u8
@@ -8613,7 +8610,7 @@ C00050 io ANALOG_INPUTS u8               # the A/D converter's first input, the 
 elements road_points u16 ram                  # the points buffer (screen + 3800, its two halves by points_buffer): the first segment in view's number, then each point's depth, x and line (road_surface_lines "mov.h R3, [R26+]" 016D88...), closed by FFFF (016E7C)
 param road_surface_fill_lines R11 line_scroll_place line_table_values   # the line scroll table's place it fills up from ("mov.h R0, [-R11]" 017041, 017088), handed back
 handback road_surface_fill_lines R11 line_scroll_place line_table_values
-elements tile_page_places u32 ram             # road_tiles_change's lists of the four tile pages it copies from (object 18) and to (object 28): their addresses in the video RAM (300000 + 400 * page; "mov.w R0, [R10+]" 0171F8-017220)
+elements tile_page_places u32 ram             # road_tiles_change's lists of the four tile pages it copies from (object 18) and to (object 28): their places in the layer's tile memory (memory.DEVICE_FIELD_ARRAYS: DEVICE_PLACE(TILE_PAGES, 0) + 400 * page; the original keeps the video RAM's address 300000 + 400 * page; "mov.w R0, [R10+]" 0171F8-017220)
 elements road_page_table_bytes u8 ram         # the road's page table (road_surface 18), every other byte from table_half: road_tiles_change_update writes its half a byte at a time ("mov.b [R12+], [R11]" then 2 on, 017280-017292)
 elements tiles_change_flags u8 ram            # the road's flag a road_tiles_change goes by (road_tiles_change flag: road_surface first_tiles_flag 0A or second_tiles_flag 0B), read until it turns off (017319 "test.b [3C[R20]]")
 elements page_select u16 ram             # a tilemap's page word in video_registers, as its two halfwords (20E248 for screen 1's road, 20E24C screen 2's: road_surface_layer_setup page_register), its four pages a byte each; road_surface_update writes it each frame (016B8A "mov.w -24[R20](R0), [54[R20]]")
@@ -8704,6 +8701,12 @@ elements music_fade_delays u8 board           # byte 18 of a screen's first musi
 elements lcd_characters u8 ram                # the LCD's text (screen lcd_text, F10 on), a character each: lcd_race_info_update writes the order page's car numbers from F18
 elements settings_words u16 ram               # the settings (20E600 on) as the EEPROM holds them, a word each (eeprom_read_settings "mov.h R0, [R11+]" 00034C, eeprom_write_settings "mov.h [R10+], R0" 0003AD)
 # The time digits (time_digits_draw): three records of 8 bytes in the object, the units at 80, the tens at 88, the hundreds at 90
+struct sprite_clip_command 10   # a clip command of the sprite list as an object keeps it ready in its fields (crest_clip's clip, at 80), the chip's 8 words: draw_object_command copies it whole into the list and its halfway copy (memory.DRAW_RECORD_COPIES)
+field sprite_clip_command 00 command u16   # 7000: a clip (bits 15-12 7), the area the sprites after it in the list are drawn in
+field sprite_clip_command 02 bottom u16    # the area's last line (crest_clip: the crest's height on the screen)
+field sprite_clip_command 04 left u16
+field sprite_clip_command 06 right u16
+field sprite_clip_command 08 rest u16[4]   # the entry's words the clip does not read, copied as the object has them
 struct time_text E          # a time as an object draws it (draw_text_at): its place, its attribute, then the characters
 field time_text 00 x u16
 field time_text 02 y u16

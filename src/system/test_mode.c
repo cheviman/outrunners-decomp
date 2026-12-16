@@ -3,7 +3,7 @@
  *    Description: the test mode: its menu and pages (memory, volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1607,7 +1607,7 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours)
 		cell = line_cell;
 		do
 		{
-			fill_halfwords(cell, 0x11u, blank_cell);
+			video_text_fill(cell, 0x11u, blank_cell, 0u);
 			cell += 64;
 			lines_left--;
 		} while (lines_left != 0u);
@@ -2936,7 +2936,7 @@ uint16_t test_mode_clear_text(void)
 
 	cell_count = 0x780u;
 	blank_cell = 0u;
-	fill_halfwords(&video->text_layer[TEXT_CELL(0, 0)], 0x780u, blank_cell);
+	video_text_fill(&video->text_layer[TEXT_CELL(0, 0)], 0x780u, blank_cell, 0u);
 	return cell_count;
 }
 

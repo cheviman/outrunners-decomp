@@ -84,12 +84,14 @@ void print_text_layer_list(const struct text_layer_record *text_record)
    the address after it. */
 const void *print_text_layer(const struct text_layer_record *text_record)
 {
+	uint8_t colour = 0;
 	uint16_t cell = 0;
 	const uint8_t *characters = NULL;
 	uint16_t *cell_place = NULL;
 
 	cell_place = text_record->cell;
-	cell = (uint16_t)((uint32_t)text_record->attribute << 8);
+	colour = text_record->colour;
+	cell = (uint16_t)((uint32_t)text_record->character_high << 8);
 	characters = text_record->characters;
 	cell |= characters[0];
 	characters++;
@@ -97,7 +99,7 @@ const void *print_text_layer(const struct text_layer_record *text_record)
 	{
 		do
 		{
-			cell_place[0] = cell;
+			video_text(cell_place, cell, colour);
 			cell = (uint16_t)((cell & ~0xFFu) | characters[0]);
 			cell_place++;
 			characters++;

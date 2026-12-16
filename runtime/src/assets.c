@@ -1554,6 +1554,12 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			pointer = number <= 0xffffffu && (number & 0xf00000u) == 0x200000u ? ram(number) : NULL;
 			memcpy(into, &pointer, sizeof(pointer));
 			break;
+		case ROM_MEMBER_STATE_BYTE:
+			/* (step 9, r9d: the low byte of a place of the state in the 256-byte page whose offset in the state the
+			   descriptor says: the place from game's start) */
+			pointer = (uint8_t *)game + (member->page | holder->data[at]);
+			memcpy(into, &pointer, sizeof(pointer));
+			break;
 		case ROM_MEMBER_DEVICE:
 			/* (a device's address: its place, DEVICE_PLACE; 0 for any other value) */
 			number = device_place_if_any(word_at(holder, at));
@@ -1625,6 +1631,10 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			memcpy(into, &pointer, sizeof(pointer));
 			break;
 		}
+		case ROM_MEMBER_BITS:
+			/* (one of the values a byte holds: its bits from 'unit' up, as many as 'closing' keeps; step 9 t9b) */
+			*into = (uint8_t)((holder->data[at] >> member->unit) & member->closing);
+			break;
 		}
 	}
 	return 1;

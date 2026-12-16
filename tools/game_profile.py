@@ -1607,3 +1607,60 @@ memory.STATE_WHOLE_RECORD_COPIES = frozenset(("player_car_project_road",))
 # contents (10 coins_per_credit, 11 first_chute_multiplier): it takes a pointer to the setting, its callers the
 # setting's address (memory.STATE_OFFSET_PARAMETERS), not AT8(game->eeprom, setting_offset)
 memory.STATE_OFFSET_PARAMETERS = {"test_mode_coin_assignments_step_value": ("setting_offset", "eeprom", "setting")}
+# step 9, v9i: (1) the road tiles (road_tiles_change_update): the four tile pages it copies from and to, source_pages
+# and target_pages, are arrays of places of the layer's tile memory (DEVICE_PLACE(TILE_PAGES, 0u) + 0x400 * page), as
+# the unpacker's destination is, walked through pointers of tile_page_places (memory.DEVICE_FIELD_ARRAYS), and its
+# copies of a page, or of 16 halfwords of each page a frame, are the layer's moves between two places of it,
+# video_tile_halfwords_move(to, from, count), each end it reads the place on by the count (memory.DEVICE_MOVES), not
+# move_halfwords and move_string over the video RAM's addresses
+memory.DEVICE_FIELD_ARRAYS = {"object.road_tiles_change.source_pages": "tile_page_places",
+                              "object.road_tiles_change.target_pages": "tile_page_places"}
+memory.DEVICE_CALL_FIELDS = {**memory.DEVICE_CALL_FIELDS,
+                             **{entry: ("TILE_PAGES", "TILE_PAGES_HIGH") for entry in memory.DEVICE_FIELD_ARRAYS}}
+if "TILE_PAGES" in memory.DEVICE_SCOPES:    # (with no scope the tile pages' constants are their places everywhere)
+    memory.DEVICE_SCOPES = {**memory.DEVICE_SCOPES,
+                            "TILE_PAGES": memory.DEVICE_SCOPES["TILE_PAGES"] | frozenset(("road_tiles_change_update",))}
+memory.DEVICE_MOVES = {"road_tiles_change_update": "video_tile_halfwords_move"}
+# step 9, v9i: (2) crest_clip keeps the clip command it has the sprite list take in its own fields (its clip, a
+# sprite_clip_command, 7000 and the area's bottom, left and right), and its field 38 links to it: draw mode 6's
+# draw_object_command copies the 8 words into the list and its halfway copy. The link is a pointer the C keeps in the
+# object's host part (memory.RAM_FIELDS: host_of(object)->crest_clip.clip_entry = &object->crest_clip.clip), and each
+# copy the layer's video_sprite_command(entry, clip) (memory.DRAW_RECORD_COPIES), not move_halfwords over the sprite
+# RAM's address and the object's
+memory.RAM_FIELDS |= frozenset(("object.crest_clip.clip_entry", "object.draw_object_command.entry"))
+memory.DRAW_RECORD_COPIES = {"draw_object_command": "video_sprite_command"}
+# step 9, v9i: (2) draw_object jumps by the object's draw mode, so every drawing family's handler calls draw mode
+# 6's draw_object_command; only crest_clip sets mode 6 (crest_clip_start; no record of the ROM holds a draw mode of 6),
+# and only its objects hold the link draw_object_command copies from (memory.FAMILY_CALLEES)
+memory.FAMILY_CALLEES = {"draw_object_command": "crest_clip"}
+# step 9, t9b: the text layer's cells t9 left (notes_t9b.md). (1) A text record's attribute byte (the cells' high
+# byte: the colour above the character's ninth bit) is two members the loader makes of it, colour and character_high
+# (ROM_MEMBER_BITS); print_text_layer and the network check's blinks write their cells with the colour apart: the C
+# keeps the record's colour in a variable and the character as character_high << 8 | the text's byte, and a cell
+# xor-ed in place is the layer's video_text_flip. (3) A fill of cells with a blank cell (fill_halfwords of the layer's
+# array with a value of no colour) is the layer's video_text_fill(cell, count, character, colour): the test mode's
+# clear and the coin assignments' lines past the description
+memory.TEXT_CELL_CALLS["text_layer_cells"].update(
+    attributes={"text_layer_record.attribute": ("colour", "character_high")},
+    fill="video_text_fill", fill_functions=frozenset(("test_mode_clear_text", "test_mode_coin_assignments_draw")),
+    functions=memory.TEXT_CELL_CALLS["text_layer_cells"]["functions"] | frozenset((
+        "print_text_layer", "network_check_blink_text", "network_check_toggle_memory_text")))
+# step 9, t9b: (4) the unused kanji_text_viewer_update keeps its cursor as a number of bytes into a row of the text
+# layer in its object's x (0xA, 0xC, 0xE: always a whole number of cells), and its cursor's cell is that many bytes past
+# the row's first: &video->text_layer[TEXT_CELL(0, 10) + current_object->x / 2u], not a pointer made from a number
+# (memory.BOARD_ARRAY_FIELD_COUNTS)
+memory.BOARD_ARRAY_FIELD_COUNTS = {"kanji_text_viewer_update": "object.x"}
+# step 9, r9d: the work RAM's addresses the C wrote only for the V70's stacks (build/p2r9/par/notes_r9d.md, family 2):
+# boot's LDPR of levels 1-3's stack pointers (210000; the program runs at level 0 and reads none of them back), and
+# the second task's first frame and stack (21FF84, 21F800) boot and second_task write where the waiting task's stack
+# pointers are kept, which the runtime does not read: it starts the new task from task_start; and R32, the stack
+# pointer, a register the program shares that no C names (21F400 after boot, signatures.INITIAL)
+memory.LEVEL_STACK_LOADS = frozenset((2, 3, 4))
+memory.TASK_START_PLACES = frozenset(("waiting_task_frame", "waiting_task_stack"))
+memory.CONTEXT_LEFT_OUT = frozenset((32,))
+# step 9, r9d: the output test's outputs' byte, a place of the state in the page 20E000: the loader's row gives the page
+# as the offset of waiting_task_frame, the state's variable there, not as its address (memory.STATE_BYTE_PAGES)
+memory.STATE_BYTE_PAGES = {"output_test_output.variable": "waiting_task_frame"}
+# step 9, r9d: play_midi_message's pitch bend tests its sign bit by shifting it into the carry (z9's place 1, midi.c
+# 228-230): a named condition, bend_down, set where the sign is read and tested in both places (z80/carry_tests.py)
+SOUND_CARRY_TESTS = {"play_midi_message": "bend_down"}

@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -430,7 +430,9 @@ enum object_family
 	OBJECT_FAMILY_choice_flag,
 	OBJECT_FAMILY_choice_flag_number,
 	OBJECT_FAMILY_coin_prompt_message,
+	OBJECT_FAMILY_crest_clip,
 	OBJECT_FAMILY_demo_captions,
+	OBJECT_FAMILY_draw_object_command,
 	OBJECT_FAMILY_entry_countdown,
 	OBJECT_FAMILY_flagman,
 	OBJECT_FAMILY_flashing_scenery,
@@ -559,6 +561,7 @@ static const uint8_t function_families[FUNCTION_COUNT] =
 	[FUNCTION_branch_arrow_update] = OBJECT_FAMILY_branch_arrow,
 	[FUNCTION_checkpoint_board_update] = OBJECT_FAMILY_checkpoint_board,
 	[FUNCTION_road_object_stream_read] = OBJECT_FAMILY_road_object_stream,
+	[FUNCTION_crest_clip_update] = OBJECT_FAMILY_crest_clip,
 	[FUNCTION_scenery_update] = OBJECT_FAMILY_road_row,
 	[FUNCTION_flashing_scenery_update] = OBJECT_FAMILY_flashing_scenery,
 	[FUNCTION_scenery_pair_update] = OBJECT_FAMILY_road_row,
@@ -815,8 +818,14 @@ static void object_project(struct object *object, const union object_host *host)
 	case OBJECT_FAMILY_coin_prompt_message:
 		object->coin_prompt_message.prompt = ram_link_address(host->coin_prompt_message.prompt, object->coin_prompt_message.prompt);
 		break;
+	case OBJECT_FAMILY_crest_clip:
+		object->crest_clip.clip_entry = ram_link_address(host->crest_clip.clip_entry, object->crest_clip.clip_entry);
+		break;
 	case OBJECT_FAMILY_demo_captions:
 		object->demo_captions.timeline = rom_address(host->demo_captions.timeline, 0u);
+		break;
+	case OBJECT_FAMILY_draw_object_command:
+		object->draw_object_command.entry = ram_link_address(host->draw_object_command.entry, object->draw_object_command.entry);
 		break;
 	case OBJECT_FAMILY_entry_countdown:
 		object->entry_countdown.car_ring = ram_link_address(host->entry_countdown.car_ring, object->entry_countdown.car_ring);
@@ -1199,8 +1208,14 @@ static void object_unproject(const struct object *object, union object_host *hos
 	case OBJECT_FAMILY_coin_prompt_message:
 		host->coin_prompt_message.prompt = ram_link(object->coin_prompt_message.prompt);
 		break;
+	case OBJECT_FAMILY_crest_clip:
+		host->crest_clip.clip_entry = ram_link(object->crest_clip.clip_entry);
+		break;
 	case OBJECT_FAMILY_demo_captions:
 		host->demo_captions.timeline = rom_view_link(ROM_RECORD_demo_caption_cue, object->demo_captions.timeline, 0u);
+		break;
+	case OBJECT_FAMILY_draw_object_command:
+		host->draw_object_command.entry = ram_link(object->draw_object_command.entry);
 		break;
 	case OBJECT_FAMILY_entry_countdown:
 		host->entry_countdown.car_ring = ram_link(object->entry_countdown.car_ring);
@@ -1600,6 +1615,16 @@ static void object_devices(struct object *object, uint32_t (*convert)(uint32_t))
 {
 	switch (object_family(object))
 	{
+	case OBJECT_FAMILY_road_tiles_change:
+		object->road_tiles_change.source_pages[0] = convert(object->road_tiles_change.source_pages[0]);
+		object->road_tiles_change.source_pages[1] = convert(object->road_tiles_change.source_pages[1]);
+		object->road_tiles_change.source_pages[2] = convert(object->road_tiles_change.source_pages[2]);
+		object->road_tiles_change.source_pages[3] = convert(object->road_tiles_change.source_pages[3]);
+		object->road_tiles_change.target_pages[0] = convert(object->road_tiles_change.target_pages[0]);
+		object->road_tiles_change.target_pages[1] = convert(object->road_tiles_change.target_pages[1]);
+		object->road_tiles_change.target_pages[2] = convert(object->road_tiles_change.target_pages[2]);
+		object->road_tiles_change.target_pages[3] = convert(object->road_tiles_change.target_pages[3]);
+		break;
 	case OBJECT_FAMILY_route_map:
 		object->route_map.sea_colour_address = convert(object->route_map.sea_colour_address);
 		break;
@@ -1748,9 +1773,17 @@ void object_sync_field(const struct object *object, const void *place)
 		if (slot == offsetof(struct object, coin_prompt_message.prompt) / 4u)
 			host->coin_prompt_message.prompt = ram_link(object->coin_prompt_message.prompt);
 		break;
+	case OBJECT_FAMILY_crest_clip:
+		if (slot == offsetof(struct object, crest_clip.clip_entry) / 4u)
+			host->crest_clip.clip_entry = ram_link(object->crest_clip.clip_entry);
+		break;
 	case OBJECT_FAMILY_demo_captions:
 		if (slot == offsetof(struct object, demo_captions.timeline) / 4u)
 			host->demo_captions.timeline = rom_view_link(ROM_RECORD_demo_caption_cue, object->demo_captions.timeline, 0u);
+		break;
+	case OBJECT_FAMILY_draw_object_command:
+		if (slot == offsetof(struct object, draw_object_command.entry) / 4u)
+			host->draw_object_command.entry = ram_link(object->draw_object_command.entry);
 		break;
 	case OBJECT_FAMILY_entry_countdown:
 		if (slot == offsetof(struct object, entry_countdown.car_ring) / 4u)

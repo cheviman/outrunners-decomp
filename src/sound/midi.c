@@ -3,7 +3,7 @@
  *    Description: the MIDI messages of each screen's queue for its parts: note on and off, pitch bend, controllers, programs; the voices they take
  *    Version:     0.1.0
  *    Created:     13-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    15-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the sound program decompiled into C by
@@ -92,8 +92,7 @@ void skip_midi_data(uint8_t screen, uint8_t first_byte)
    screen in flags bit 3: the walks over the voices take the screen's alone. */
 void play_midi_message(uint8_t screen, uint8_t message_byte, struct midi_part *part)
 {
-	uint32_t carry = 0;
-	uint8_t bend = 0, bend_low = 0, bend_range = 0, bend_sign = 0, bend_steps = 0, channel = 0, channel_index = 0, channels_left = 0, control_value = 0, controller = 0, controller_number = 0, controls = 0, depth = 0, drum_note = 0, effective_volume = 0, event = 0, factor = 0, first_data_byte = 0, flags = 0, layer_voice = 0, level = 0, midi_byte = 0, midi_channel = 0, midi_note = 0, modulation_depth = 0, new_sets = 0, note = 0, note_to_mark = 0, old_controls = 0, part_program = 0, parts_left = 0, pitch_bend_high = 0, pitch_bend_low = 0, rounded_volume = 0, sample = 0, sounding_voice = 0, stored_note = 0, transposed_note = 0, velocity_then_timeout = 0, voice_channel = 0, voice_note = 0, voices_left = 0, volume = 0, volume_scale = 0;
+	uint8_t bend = 0, bend_down = 0, bend_low = 0, bend_range = 0, bend_sign = 0, bend_steps = 0, channel = 0, channel_index = 0, channels_left = 0, control_value = 0, controller = 0, controller_number = 0, controls = 0, depth = 0, drum_note = 0, effective_volume = 0, event = 0, factor = 0, first_data_byte = 0, flags = 0, layer_voice = 0, level = 0, midi_byte = 0, midi_channel = 0, midi_note = 0, modulation_depth = 0, new_sets = 0, note = 0, note_to_mark = 0, old_controls = 0, part_program = 0, parts_left = 0, pitch_bend_high = 0, pitch_bend_low = 0, rounded_volume = 0, sample = 0, sounding_voice = 0, stored_note = 0, transposed_note = 0, velocity_then_timeout = 0, voice_channel = 0, voice_note = 0, voices_left = 0, volume = 0, volume_scale = 0;
 	uint16_t bend_byte = 0, bend_index = 0, channel_offset = 0, level_product = 0, note_index = 0, scaled_part_volume = 0, velocity_index = 0, volume_product = 0;
 	const uint8_t *step_table = NULL;
 	uint8_t *controls_entry = NULL;
@@ -213,8 +212,9 @@ void play_midi_message(uint8_t screen, uint8_t message_byte, struct midi_part *p
 		bend_low = first_data_byte;
 		midi_byte = read_midi_byte(screen);
 		bend_sign = midi_byte >> 6;
+		bend_down = (bend_sign & 1u) == 0u;
 		bend = (((midi_byte & 0x3Fu) << 7) | bend_low) >> 5;
-		if ((bend_sign & 1u) == 0u)
+		if (bend_down)
 		{
 			negated_bend = ~bend + 1u;
 			bend = negated_bend;
@@ -225,11 +225,9 @@ void play_midi_message(uint8_t screen, uint8_t message_byte, struct midi_part *p
 		bend_range = part->bend_range;
 		step_table = bend_range_tables[bend_range];
 		bend_steps = step_table[bend_index];
-		carry = bend_sign & 1u;
-		bend_sign = bend_sign >> 1;
-		if (carry == 0u)
+		bend_sign = (bend_sign >> 1) - bend_down;
+		if (bend_down)
 		{
-			bend_sign--;
 			negated_step = ~bend_steps + 1u;
 			bend_steps = negated_step;
 			if (negated_step == 0u)

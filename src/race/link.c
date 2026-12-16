@@ -893,6 +893,7 @@ void network_check_show_ics(uint32_t ic_count, uint8_t self_test)
    text layer every 16th call (network_check_blink_counter): WAIT, CHECK NETWORK STATUS, NETWORK ERROR. */
 void network_check_blink_text(const struct text_layer_record *text_record)
 {
+	uint8_t colour = 0;
 	uint16_t character = 0;
 	const uint8_t *characters = NULL;
 	uint16_t *cell = NULL;
@@ -901,7 +902,8 @@ void network_check_blink_text(const struct text_layer_record *text_record)
 	if ((world->network_check_blink_counter & 0xFu) != 0u)
 		return;
 	cell = text_record->cell;
-	character = (uint16_t)((uint32_t)text_record->attribute << 8);
+	colour = text_record->colour;
+	character = (uint16_t)((uint32_t)text_record->character_high << 8);
 	characters = text_record->characters;
 	for (;;)
 	{
@@ -909,7 +911,7 @@ void network_check_blink_text(const struct text_layer_record *text_record)
 		characters++;
 		if ((uint8_t)character == 0u)
 			break;
-		cell[0] ^= character;
+		video_text_flip(cell, character, colour);
 		cell++;
 	}
 }
@@ -942,8 +944,8 @@ void network_check_toggle_memory_text(void)
 	memory_text = check_dualport_ram_characters;
 	do
 	{
-		character = 0x6000u | memory_text[0];
-		next_cell[0] ^= character;
+		character = memory_text[0];
+		video_text_flip(next_cell, character, 0x30u);
 		memory_text++;
 		next_cell++;
 	} while (memory_text[0] != 0u);

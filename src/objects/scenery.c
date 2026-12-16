@@ -3,7 +3,7 @@
  *    Description: the road's objects: the streams that start them along the course, the scenery, the signs, the start gate and flagmen, the goal parades, the fork's branch
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -150,11 +150,11 @@ void crest_clip_update(void)
 	case 0:
 		current_object->state++;
 		current_object->draw_mode = 6u;
-		current_object->crest_clip.clip_entry = address_of(&current_object->list_data);
-		current_object->crest_clip.clip_command = 0x7000u;
-		current_object->crest_clip.clip_bottom = 0xDFu;
-		current_object->crest_clip.clip_left = 0u;
-		current_object->crest_clip.clip_right = 0x13Fu;
+		host_of(current_object)->crest_clip.clip_entry = &current_object->crest_clip.clip;
+		current_object->crest_clip.clip.command = 0x7000u;
+		current_object->crest_clip.clip.bottom = 0xDFu;
+		current_object->crest_clip.clip.left = 0u;
+		current_object->crest_clip.clip.right = 0x13Fu;
 		break;
 	case 1:
 		break;
@@ -170,7 +170,7 @@ void crest_clip_update(void)
 		if (depth_layer < current_object->depth_layer)
 		{
 			current_object->depth_layer = depth_layer;
-			current_object->crest_clip.clip_bottom = screen->crest_heights[(int32_t)crest] + screen->sprite_origin_y - 1u;
+			current_object->crest_clip.clip.bottom = screen->crest_heights[(int32_t)crest] + screen->sprite_origin_y - 1u;
 			draw_object(depth_layer);
 		}
 		current_object->crest_clip.crest++;

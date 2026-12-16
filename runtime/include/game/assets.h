@@ -104,7 +104,9 @@ extern const size_t game_board_link_table_count;
    none (0, NULL, NO_FUNCTION). A jump word of a list of the board's records (ROM_MEMBER_BOARD_JUMP: a sprite list's
    8003, the chip's 0x8000 or-ed with the number of the record it goes on at, from the array's first) is the pointer
    to that record of the array whose number 'first' is (or from 'first' to 'last'); the assets do not load where it
-   is no jump to one of them */
+   is no jump to one of them. A byte a member holds two values of (ROM_MEMBER_BITS, step 9 t9b: a text record's
+   attribute, its cells' colour above the character's ninth bit) is two members at its offset, each its value's bits:
+   the byte shifted right by 'unit', and-ed with 'closing' */
 typedef enum
 {
 	ROM_MEMBER_VALUE,
@@ -123,7 +125,10 @@ typedef enum
 	ROM_MEMBER_BOARD,
 	ROM_MEMBER_BOARD_STEP,
 	ROM_MEMBER_NEXT,
-	ROM_MEMBER_BOARD_JUMP
+	ROM_MEMBER_BOARD_JUMP,
+	ROM_MEMBER_BITS,
+	ROM_MEMBER_STATE_BYTE    /* (step 9, r9d: ROM_MEMBER_STATE_LINK's byte with 'page' its page's offset in the state,
+	                            memory.STATE_BYTE_PAGES: the place from game's start, as ram() gives the address) */
 } rom_member_what;
 
 typedef struct
@@ -136,7 +141,8 @@ typedef struct
 	unsigned kind;
 	size_t object_place;      /* ROM_MEMBER_OBJECT_LINK: where in struct object the code stores it */
 	uint32_t page;            /* ROM_MEMBER_BOARD: the high half of the addresses of its values; ROM_MEMBER_STATE_LINK
-	                             of one byte: the address of its page of the work RAM */
+	                             of one byte: the address of its page of the work RAM; ROM_MEMBER_STATE_BYTE: the
+	                             offset of its page in the state */
 	uint32_t unit;            /* ROM_MEMBER_BOARD_STEP: the bytes of one of its array's values */
 	uint32_t closing;         /* ROM_MEMBER_BOARD: the value that is none (NULL); 0 for 0, and no range */
 	uint32_t first, last;     /* ROM_MEMBER_BOARD with a closing value: its array's values, by their low halves */

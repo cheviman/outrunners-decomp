@@ -3,7 +3,7 @@
  *    Description: drawing an object: its draw modes, its sprites from its animation's frame, the rows of sprites along the road
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -523,8 +523,8 @@ struct sprite_entry *draw_object_entry(struct sprite_entry *sprite_entry)
    halfway copy as it is, without the screen's bit: for list commands such as crest_clip_update's clip. */
 struct sprite_entry *draw_object_command(struct sprite_entry *sprite_entry)
 {
-	move_halfwords(address_of(sprite_entry), current_object->draw_object_command.entry, 8u);
-	move_halfwords(address_of(sprite_entry) + 0x3000u, current_object->draw_object_command.entry, 8u);
+	video_sprite_command(sprite_entry, host_of(current_object)->draw_object_command.entry);
+	video_sprite_command(&sprite_entry[SPRITE_HALFWAY], host_of(current_object)->draw_object_command.entry);
 	sprite_entry++;
 	return sprite_entry;
 }

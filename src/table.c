@@ -11,16 +11,16 @@
  */
 #include "game.h"
 
-uint32_t road_projection, stack_pointer = 0x21F400u;
+uint32_t road_projection;
 union current_views current;
 struct car *player_car;
 struct screen *screen;
 
 /* the same, for the runtime to keep a copy for each of the game's tasks (1: a pointer into the game's
    state, where the original holds its address) */
-const game_register game_context[] = { { &road_projection, 0 }, { &current_object, 1 }, { &player_car, 1 }, { &screen, 1 }, { &stack_pointer, 0 } };
-const uint8_t game_context_registers[] = { 14, 20, 23, 25, 32 };
-const size_t game_context_count = 5;
+const game_register game_context[] = { { &road_projection, 0 }, { &current_object, 1 }, { &player_car, 1 }, { &screen, 1 } };
+const uint8_t game_context_registers[] = { 14, 20, 23, 25 };
+const size_t game_context_count = 4;
 
 /* How call_code() runs second_task from a slot that holds its address: with 0 for what it takes, and
    what it hands back dropped. */
@@ -1816,7 +1816,7 @@ static const rom_record_member object_start_list_members[] =
 static const rom_record_member output_test_output_members[] =
 {
 	{ 0x00u, offsetof(struct output_test_output, cell), ROM_MEMBER_BOARD, 2u, 1u, ROM_RECORD_NONE, 0u, BOARD_ARRAY_text_layer },
-	{ 0x02u, offsetof(struct output_test_output, variable), ROM_MEMBER_STATE_LINK, 1u, 1u, ROM_RECORD_NONE, 0u, 0x0020E000u },
+	{ 0x02u, offsetof(struct output_test_output, variable), ROM_MEMBER_STATE_BYTE, 1u, 1u, ROM_RECORD_NONE, 0u, offsetof(struct game, waiting_task_frame) },
 	{ 0x03u, offsetof(struct output_test_output, bit), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
 };
 
@@ -2037,7 +2037,8 @@ static const rom_record_member text_layer_halfword_record_members[] =
 static const rom_record_member text_layer_record_members[] =
 {
 	{ 0x00u, offsetof(struct text_layer_record, cell), ROM_MEMBER_BOARD, 2u, 1u, ROM_RECORD_NONE, 0u, BOARD_ARRAY_text_layer, 0u, 0xFFFFu, 0xF000u, 0xFEFEu },
-	{ 0x02u, offsetof(struct text_layer_record, attribute), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
+	{ 0x02u, offsetof(struct text_layer_record, colour), ROM_MEMBER_BITS, 1u, 1u, ROM_RECORD_NONE, 0u, 0u, 1u, 0x7Fu },
+	{ 0x02u, offsetof(struct text_layer_record, character_high), ROM_MEMBER_BITS, 1u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0x1u },
 };
 
 static const rom_record_member time_digit_step_members[] =
@@ -2129,7 +2130,7 @@ const rom_record_kind game_record_kinds[ROM_RECORD_COUNT] =
 	[ROM_RECORD_sunset_fade_record] = { "sunset_fade_record", 0x8u, sizeof(struct sunset_fade_record), sunset_fade_record_members, 2u, NULL },
 	[ROM_RECORD_test_mode_text_line] = { "test_mode_text_line", 0x2u, sizeof(struct test_mode_text_line), test_mode_text_line_members, 2u, NULL, 1u },
 	[ROM_RECORD_text_layer_halfword_record] = { "text_layer_halfword_record", 0x3u, sizeof(struct text_layer_halfword_record), text_layer_halfword_record_members, 2u, NULL, 2u },
-	[ROM_RECORD_text_layer_record] = { "text_layer_record", 0x3u, sizeof(struct text_layer_record), text_layer_record_members, 2u, NULL, 1u },
+	[ROM_RECORD_text_layer_record] = { "text_layer_record", 0x3u, sizeof(struct text_layer_record), text_layer_record_members, 3u, NULL, 1u },
 	[ROM_RECORD_time_digit_step] = { "time_digit_step", 0x8u, sizeof(struct time_digit_step), time_digit_step_members, 2u, NULL },
 	[ROM_RECORD_title_screen_layer_setup] = { "title_screen_layer_setup", 0x20u, sizeof(struct title_screen_layer_setup), title_screen_layer_setup_members, 8u, NULL },
 	[ROM_RECORD_traffic_line_record] = { "traffic_line_record", 0x4u, sizeof(struct traffic_line_record), traffic_line_record_members, 2u, NULL },

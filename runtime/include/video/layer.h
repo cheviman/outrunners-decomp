@@ -128,4 +128,19 @@ void video_text(uint16_t *cell, uint16_t character, uint16_t colour);
 uint16_t video_text_flip(uint16_t *cell, uint16_t character, uint16_t colour);
 void video_text_colour(uint16_t *cell, uint16_t colour);
 
+/* step 9, v9i: a move of the layer's tile memory, 'count' halfwords from the place 'from' to the place 'to', from the
+   first up (road_tiles_change_update: a tile page into another, or 16 halfwords of it a frame); the places as
+   video_tile_byte's (memory.DEVICE_MOVES) */
+void video_tile_halfwords_move(uint32_t to, uint32_t from, uint32_t count);
+
+/* step 9, v9i: an entry of the sprite list that is a clip command an object keeps ready in its fields (crest_clip's
+   clip, src/ram.h's struct sprite_clip_command: 7000 and the area's bottom, left and right), its 8 words as the object
+   has them (draw_object_command, draw mode 6: the list's entry and its halfway copy; memory.DRAW_RECORD_COPIES) */
+struct sprite_clip_command;
+void video_sprite_command(struct sprite_entry *entry, const struct sprite_clip_command *command);
+
+/* the text layer's cells filled (TEXT_CELL_CALLS' fill, step 9 t9b): 'count' cells from 'cell' on each given 'character'
+   in 'colour' (the test mode's clears with a blank cell) */
+void video_text_fill(uint16_t *cell, uint32_t count, uint16_t character, uint16_t colour);
+
 #endif

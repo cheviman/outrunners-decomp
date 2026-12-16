@@ -242,3 +242,38 @@ void video_text_colour(uint16_t *cell, uint16_t colour)
 {
 	*cell = (uint16_t)((*cell & 0x1FFu) | ((uint32_t)colour << 9u));
 }
+
+/* ---- the tile pages' moves (step 9 v9i) ---- */
+/* (the board's halfwords at the two places' addresses, a halfword at a time from the first up, as the original's
+   string move did: in the host's order on both sides, so a big-endian host moves the same values) */
+
+void video_tile_halfwords_move(uint32_t to, uint32_t from, uint32_t count)
+{
+	move_halfwords(device_address_of(to), device_address_of(from), count);
+}
+
+/* ---- a clip command an object keeps (step 9 v9i) ---- */
+/* (the chip's 8 words of the entry from the record's fields, in their order, as the original's string move copied the
+   object's halfwords: a value for each word, so a big-endian host writes the same entry) */
+
+void video_sprite_command(struct sprite_entry *entry, const struct sprite_clip_command *command)
+{
+	entry->command = command->command;
+	entry->source_size = command->bottom;
+	entry->height = command->left;
+	entry->width = command->right;
+	entry->y = command->rest[0];
+	entry->x = command->rest[1];
+	entry->image = command->rest[2];
+	entry->palette = command->rest[3];
+}
+
+/* ---- the text layer's cells filled (step 9 t9b) ---- */
+
+void video_text_fill(uint16_t *cell, uint32_t count, uint16_t character, uint16_t colour)
+{
+	uint16_t value = (uint16_t)(character + ((uint32_t)colour << 9u));
+
+	while (count-- != 0u)
+		*cell++ = value;
+}

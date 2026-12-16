@@ -16,7 +16,7 @@
 #include "ram.h"
 
 /* registers the whole program shares */
-extern uint32_t road_projection, stack_pointer;
+extern uint32_t road_projection;
 extern union current_views { struct object *object; struct eeprom_contents *settings; uint8_t *setting; uint16_t *bookkeeping; } current;
 #define current_object (current.object)
 extern struct car *player_car;

@@ -192,10 +192,14 @@ static void set_shared_register(size_t index, uintptr_t value)
 
 /* (the C's start of the next new task: task_start) */
 static void (*next_task_start)(void);
+/* (step 9, r9d: a task_start the next swap has not taken yet: that swap starts a new task, as the original's does when
+   0[R24] holds a frame's address, which the C no longer writes with memory.TASK_START_PLACES) */
+static bool task_start_pending;
 
 void task_start(void (*start)(void))
 {
 	next_task_start = start;
+	task_start_pending = true;
 }
 
 static void start_task(void)
@@ -223,10 +227,11 @@ static void switch_task(void)
 
 	for (size_t index = 0; index < game_context_count; index++)
 		from->context[index] = shared_register(index);
-	if (waiting_task && frame == waiting_task->token)
+	if (waiting_task && frame == waiting_task->token && !task_start_pending)
 		to = waiting_task;
 	else
 	{
+		task_start_pending = false;
 		/* the one that waited, if any, is left where it is: the game started over without it */
 		to = from == &task_records[0] ? &task_records[1] : &task_records[0];
 		to->native = host_task_create(start_task);
@@ -1007,6 +1012,7 @@ void program_reset_cpu(void)
 	irq_line = false;
 	swap_pending = false;
 	waiting_task = NULL;
+	task_start_pending = false;
 }
 
 static void run_entry(void)

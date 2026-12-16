@@ -839,10 +839,10 @@ void road_tiles_change_update(void)
 		page_count = 4u;
 		do
 		{
-			source_slot[0] = 0x300000u + ((uint32_t)source_page_numbers[0] << 8) * 4u;
+			source_slot[0] = DEVICE_PLACE(TILE_PAGES, 0u) + ((uint32_t)source_page_numbers[0] << 8) * 4u;
 			target_page = target_page_numbers[0];
 			target_page_numbers++;
-			target_slot[0] = 0x300000u + ((uint32_t)target_page << 8) * 4u;
+			target_slot[0] = DEVICE_PLACE(TILE_PAGES, 0u) + ((uint32_t)target_page << 8) * 4u;
 			target_slot++;
 			page_count--;
 			source_page_numbers++;
@@ -853,7 +853,7 @@ void road_tiles_change_update(void)
 		current_object->state++;
 	case 1:
 		step = current_object->road_tiles_change.step;
-		move_halfwords(current_object->road_tiles_change.target_pages[(int32_t)step], current_object->road_tiles_change.source_pages[(int32_t)step], 0x200u);
+		video_tile_halfwords_move(current_object->road_tiles_change.target_pages[(int32_t)step], current_object->road_tiles_change.source_pages[(int32_t)step], 0x200u);
 		current_object->road_tiles_change.step++;
 		pages_left = current_object->road_tiles_change.pages_left;
 		current_object->road_tiles_change.pages_left = pages_left - 1u;
@@ -880,7 +880,7 @@ void road_tiles_change_update(void)
 		page_count = 4u;
 		do
 		{
-			source_slot[0] = 0x300000u + ((uint32_t)page_numbers[0] << 8) * 4u;
+			source_slot[0] = DEVICE_PLACE(TILE_PAGES, 0u) + ((uint32_t)page_numbers[0] << 8) * 4u;
 			page_count--;
 			page_numbers++;
 			source_slot++;
@@ -895,7 +895,9 @@ void road_tiles_change_update(void)
 		page_count = 4u;
 		do
 		{
-			move_string(source_slot[0], halfword_count, target_slot[0], halfword_count, 2u, 0u, 0u, 0u, &target_end, &source_end);
+			video_tile_halfwords_move(target_slot[0], source_slot[0], halfword_count);
+			target_end = target_slot[0] + halfword_count * 2u;
+			source_end = source_slot[0] + halfword_count * 2u;
 			source_slot[0] = source_end;
 			target_slot[0] = target_end;
 			page_count--;
@@ -929,10 +931,10 @@ void road_tiles_change_update(void)
 		page_count = 4u;
 		do
 		{
-			source_slot[0] = 0x300000u + ((uint32_t)source_page_numbers[0] << 8) * 4u;
+			source_slot[0] = DEVICE_PLACE(TILE_PAGES, 0u) + ((uint32_t)source_page_numbers[0] << 8) * 4u;
 			target_page_back = target_page_numbers[0];
 			target_page_numbers++;
-			target_slot[0] = 0x300000u + ((uint32_t)target_page_back << 8) * 4u;
+			target_slot[0] = DEVICE_PLACE(TILE_PAGES, 0u) + ((uint32_t)target_page_back << 8) * 4u;
 			target_slot++;
 			page_count--;
 			source_page_numbers++;
@@ -943,7 +945,7 @@ void road_tiles_change_update(void)
 		current_object->state++;
 	case 4:
 		step = current_object->road_tiles_change.step;
-		move_halfwords(current_object->road_tiles_change.target_pages[(int32_t)step], current_object->road_tiles_change.source_pages[(int32_t)step], 0x200u);
+		video_tile_halfwords_move(current_object->road_tiles_change.target_pages[(int32_t)step], current_object->road_tiles_change.source_pages[(int32_t)step], 0x200u);
 		current_object->road_tiles_change.step++;
 		pages_left_2 = current_object->road_tiles_change.pages_left;
 		current_object->road_tiles_change.pages_left = pages_left_2 - 1u;
@@ -970,7 +972,7 @@ void road_tiles_change_update(void)
 		page_count = 4u;
 		do
 		{
-			source_slot[0] = 0x300000u + ((uint32_t)page_numbers[0] << 8) * 4u;
+			source_slot[0] = DEVICE_PLACE(TILE_PAGES, 0u) + ((uint32_t)page_numbers[0] << 8) * 4u;
 			page_count--;
 			page_numbers++;
 			source_slot++;
@@ -985,7 +987,9 @@ void road_tiles_change_update(void)
 		page_count = 4u;
 		do
 		{
-			move_string(source_slot[0], halfword_count, target_slot[0], halfword_count, 2u, 0u, 0u, 0u, &target_end, &source_end);
+			video_tile_halfwords_move(target_slot[0], source_slot[0], halfword_count);
+			target_end = target_slot[0] + halfword_count * 2u;
+			source_end = source_slot[0] + halfword_count * 2u;
 			source_slot[0] = source_end;
 			target_slot[0] = target_end;
 			page_count--;

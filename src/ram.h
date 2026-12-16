@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -719,6 +719,15 @@ enum board_device
 
 /* the game's structures in work RAM */
 #pragma pack(push, 1)
+struct sprite_clip_command
+{
+	uint16_t command;
+	uint16_t bottom;
+	uint16_t left;
+	uint16_t right;
+	uint16_t rest[0x4];
+};
+
 struct time_text
 {
 	uint16_t x;
@@ -1122,10 +1131,7 @@ struct object
 			uint8_t pad_11[0x27];
 			uint32_t clip_entry;
 			uint8_t pad_3C[0x44];
-			uint16_t clip_command;
-			uint16_t clip_bottom;
-			uint16_t clip_left;
-			uint16_t clip_right;
+			struct sprite_clip_command clip;
 		} crest_clip;
 		struct
 		{
@@ -3984,7 +3990,8 @@ struct packed_block_entry
 struct text_layer_record
 {
 	uint16_t *cell;
-	uint8_t attribute;
+	uint8_t colour;
+	uint8_t character_high;
 	uint8_t characters[];
 };
 #pragma pack(pop)
@@ -4181,6 +4188,7 @@ _Static_assert(sizeof(struct tilemap_banks) == 0x3, "struct tilemap_banks has th
 _Static_assert(sizeof(struct race_car_rider) == 0x10, "struct race_car_rider has the size of the game's blocks");
 _Static_assert(sizeof(struct race_car_spray) == 0x10, "struct race_car_spray has the size of the game's blocks");
 _Static_assert(sizeof(struct sprite_entry) == 0x10, "struct sprite_entry has the size of the board's memory");
+_Static_assert(sizeof(struct sprite_clip_command) == 0x10, "struct sprite_clip_command has the size of the game's blocks");
 _Static_assert(sizeof(struct time_text) == 0xE, "struct time_text has the size of the game's blocks");
 _Static_assert(sizeof(struct name_text) == 0xA, "struct name_text has the size of the game's blocks");
 _Static_assert(sizeof(struct row_time) == 0x8, "struct row_time has the size of the game's blocks");
@@ -4382,6 +4390,7 @@ _Static_assert(sizeof(struct kept_course_record) == 0x6, "struct kept_course_rec
 #define ANALOG_CALIBRATION_BYTES(address) ((uint8_t *)ram(address))
 #define LCD_CHARACTERS(address) ((uint8_t *)ram(address))
 #define SETTINGS_WORDS(address) ((uint16_t *)ram(address))
+#define SPRITE_CLIP_COMMAND(address) ((struct sprite_clip_command *)ram(address))
 #define TIME_TEXT(address) ((struct time_text *)ram(address))
 #define NAME_TEXT(address) ((struct name_text *)ram(address))
 #define ROW_TIME(address) ((struct row_time *)ram(address))
@@ -5155,9 +5164,19 @@ union object_host
 	} coin_prompt_message;
 	struct
 	{
+		const void *unused_0[0xE];
+		struct sprite_clip_command *clip_entry;
+	} crest_clip;
+	struct
+	{
 		const void *unused_0[0x20];
 		const struct demo_caption_cue *timeline;
 	} demo_captions;
+	struct
+	{
+		const void *unused_0[0xE];
+		struct sprite_clip_command *entry;
+	} draw_object_command;
 	struct
 	{
 		const void *unused_0[0x5];
