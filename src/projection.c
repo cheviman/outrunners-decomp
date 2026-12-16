@@ -232,33 +232,33 @@ const game_code_entry game_code[] =
 	{ 0x01C3E6u, test_mode_menu_run },
 	{ 0x01C5BAu, test_mode_menu_toggle_continue },
 	{ 0x01C5DBu, test_mode_memory_test },
-	{ 0x01C928u, call_test_mode_memory_test_run },
+	{ 0x01C928u, test_mode_memory_test_run },
 	{ 0x01CDE0u, test_mode_volume_adjustment },
-	{ 0x01CE15u, call_test_mode_volume_adjustment_select },
+	{ 0x01CE15u, test_mode_volume_adjustment_select },
 	{ 0x01CE97u, test_mode_volume_adjustment_adjust },
 	{ 0x01D111u, test_mode_input_test },
-	{ 0x01D126u, call_test_mode_input_test_run },
+	{ 0x01D126u, test_mode_input_test_run },
 	{ 0x01D13Bu, test_mode_input_test_release },
 	{ 0x01D3E4u, test_mode_output_test },
 	{ 0x01D419u, test_mode_output_test_run },
 	{ 0x01D620u, test_mode_sound_test },
 	{ 0x01D661u, test_mode_sound_test_run },
 	{ 0x01D840u, test_mode_crt_test },
-	{ 0x01D868u, call_test_mode_crt_test_bars_run },
+	{ 0x01D868u, test_mode_crt_test_bars_run },
 	{ 0x01D87Au, test_mode_crt_test_grid },
-	{ 0x01D88Fu, call_test_mode_crt_test_grid_run },
+	{ 0x01D88Fu, test_mode_crt_test_grid_run },
 	{ 0x01D9F3u, test_mode_game_assignments },
 	{ 0x01DA28u, test_mode_game_assignments_run },
 	{ 0x01DD1Eu, test_mode_coin_assignments },
 	{ 0x01DD2Bu, test_mode_coin_assignments_show },
-	{ 0x01DD58u, call_test_mode_coin_assignments_run },
+	{ 0x01DD58u, test_mode_coin_assignments_run },
 	{ 0x01DEFDu, test_mode_coin_assignments_manual_run },
 	{ 0x01E453u, test_mode_network_assignments_start },
 	{ 0x01E4BAu, test_mode_network_assignments_run },
 	{ 0x01E6EBu, test_mode_bookkeeping_start },
-	{ 0x01E703u, call_test_mode_bookkeeping_wait },
+	{ 0x01E703u, test_mode_bookkeeping_wait },
 	{ 0x01E715u, test_mode_bookkeeping_second_page_start },
-	{ 0x01E72Du, call_test_mode_bookkeeping_second_page_wait },
+	{ 0x01E72Du, test_mode_bookkeeping_second_page_wait },
 	{ 0x01EDC4u, test_mode_backup_data_clear_start },
 	{ 0x01EDF1u, test_mode_backup_data_clear_run },
 	{ 0x01EE66u, test_mode_backup_data_clear_wait },
@@ -737,6 +737,29 @@ static uint32_t object_page(const struct object *object)
 	return address_of(object) & 0xFFFF0000u;
 }
 
+/* an entry of an object's list of native records of one 32-bit value (memory.WORD_RECORD_ARRAYS): the original's
+   value, the link's address with the byte on top; 0xFFFFFFFF for no link and FF on top (a closing entry); for
+   no link and 0, what the bytes hold (an entry the code has not written) */
+static uint32_t word_record_value(const void *link, uint32_t top, uint32_t held)
+{
+	if (link != NULL)
+		return address_of(link) | top << 24;
+	return top == 0xFFu ? 0xFFFFFFFFu : held;
+}
+
+/* and back: the link for an address of the program's data in the low 24 bits; none for 0xFFFFFFFF and any other
+   value */
+static const void *word_record_link(uint32_t value)
+{
+	return value == 0xFFFFFFFFu || (value & 0xFFFFFFu) == 0u ? NULL : rom_pointer_if_any(value & 0xFFFFFFu);
+}
+
+/* its byte on top: the value's, for a link or 0xFFFFFFFF; 0 for anything else (what the bytes hold comes back) */
+static uint8_t word_record_top(uint32_t value)
+{
+	return value == 0xFFFFFFFFu || word_record_link(value) != NULL ? value >> 24 : 0u;
+}
+
 /* the family of an object's handler (OBJECT_FAMILY_NONE for a number that is no function's) */
 static unsigned object_family(const struct object *object)
 {
@@ -894,6 +917,8 @@ static void object_project(struct object *object, const union object_host *host)
 		object->race_background.page_word_address = ram_link_address(host->race_background.page_word_address, object->race_background.page_word_address);
 		object->race_background.tile_bank_address = ram_link_address(host->race_background.tile_bank_address, object->race_background.tile_bank_address);
 		object->race_background.next_page_words = rom_address(host->race_background.next_page_words, 0u);
+		for (size_t index = 0; index < 0xA; index++)
+			object->race_background.page_list[index] = word_record_value(host->race_background.page_list[index].packed, host->race_background.page_list[index].page, object->race_background.page_list[index]);
 		break;
 	case OBJECT_FAMILY_race_background_fade_watch:
 		object->race_background_fade_watch.background = ram_link_address(host->race_background_fade_watch.background, object->race_background_fade_watch.background);
@@ -937,6 +962,8 @@ static void object_project(struct object *object, const union object_host *host)
 		object->ranking_background.cleared_scroll_y_address = ram_link_address(host->ranking_background.cleared_scroll_y_address, object->ranking_background.cleared_scroll_y_address);
 		object->ranking_background.second_scroll_x_address = ram_link_address(host->ranking_background.second_scroll_x_address, object->ranking_background.second_scroll_x_address);
 		object->ranking_background.second_scroll_y_address = ram_link_address(host->ranking_background.second_scroll_y_address, object->ranking_background.second_scroll_y_address);
+		for (size_t index = 0; index < 0x5; index++)
+			object->ranking_background.page_list[index] = word_record_value(host->ranking_background.page_list[index].packed, host->ranking_background.page_list[index].page, object->ranking_background.page_list[index]);
 		break;
 	case OBJECT_FAMILY_ranking_course_banner:
 		object->ranking_course_banner.ranking = ram_link_address(host->ranking_course_banner.ranking, object->ranking_course_banner.ranking);
@@ -1285,6 +1312,11 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->race_background.page_word_address = ram_link(object->race_background.page_word_address);
 		host->race_background.tile_bank_address = ram_link(object->race_background.tile_bank_address);
 		host->race_background.next_page_words = rom_place(object->race_background.next_page_words, 0u);
+		for (size_t index = 0; index < 0xA; index++)
+		{
+			host->race_background.page_list[index].packed = word_record_link(object->race_background.page_list[index]);
+			host->race_background.page_list[index].page = word_record_top(object->race_background.page_list[index]);
+		}
 		break;
 	case OBJECT_FAMILY_race_background_fade_watch:
 		host->race_background_fade_watch.background = ram_link(object->race_background_fade_watch.background);
@@ -1328,6 +1360,11 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->ranking_background.cleared_scroll_y_address = ram_link(object->ranking_background.cleared_scroll_y_address);
 		host->ranking_background.second_scroll_x_address = ram_link(object->ranking_background.second_scroll_x_address);
 		host->ranking_background.second_scroll_y_address = ram_link(object->ranking_background.second_scroll_y_address);
+		for (size_t index = 0; index < 0x5; index++)
+		{
+			host->ranking_background.page_list[index].packed = word_record_link(object->ranking_background.page_list[index]);
+			host->ranking_background.page_list[index].page = word_record_top(object->ranking_background.page_list[index]);
+		}
 		break;
 	case OBJECT_FAMILY_ranking_course_banner:
 		host->ranking_course_banner.ranking = ram_link(object->ranking_course_banner.ranking);
@@ -1887,6 +1924,11 @@ void object_sync_field(const struct object *object, const void *place)
 			host->race_background.tile_bank_address = ram_link(object->race_background.tile_bank_address);
 		if (slot == offsetof(struct object, race_background.next_page_words) / 4u)
 			host->race_background.next_page_words = rom_place(object->race_background.next_page_words, 0u);
+		if (slot - offsetof(struct object, race_background.page_list) / 4u < 0xAu)
+		{
+			host->race_background.page_list[slot - offsetof(struct object, race_background.page_list) / 4u].packed = word_record_link(object->race_background.page_list[slot - offsetof(struct object, race_background.page_list) / 4u]);
+			host->race_background.page_list[slot - offsetof(struct object, race_background.page_list) / 4u].page = word_record_top(object->race_background.page_list[slot - offsetof(struct object, race_background.page_list) / 4u]);
+		}
 		break;
 	case OBJECT_FAMILY_race_background_fade_watch:
 		if (slot == offsetof(struct object, race_background_fade_watch.background) / 4u)
@@ -1957,6 +1999,11 @@ void object_sync_field(const struct object *object, const void *place)
 			host->ranking_background.second_scroll_x_address = ram_link(object->ranking_background.second_scroll_x_address);
 		if (slot == offsetof(struct object, ranking_background.second_scroll_y_address) / 4u)
 			host->ranking_background.second_scroll_y_address = ram_link(object->ranking_background.second_scroll_y_address);
+		if (slot - offsetof(struct object, ranking_background.page_list) / 4u < 0x5u)
+		{
+			host->ranking_background.page_list[slot - offsetof(struct object, ranking_background.page_list) / 4u].packed = word_record_link(object->ranking_background.page_list[slot - offsetof(struct object, ranking_background.page_list) / 4u]);
+			host->ranking_background.page_list[slot - offsetof(struct object, ranking_background.page_list) / 4u].page = word_record_top(object->ranking_background.page_list[slot - offsetof(struct object, ranking_background.page_list) / 4u]);
+		}
 		break;
 	case OBJECT_FAMILY_ranking_course_banner:
 		if (slot == offsetof(struct object, ranking_course_banner.ranking) / 4u)

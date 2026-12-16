@@ -24,8 +24,8 @@ void test_mode_memory_test(void)
 	init_sprite_lists();
 	test_mode_set_up_colours();
 	memset(game->memory_test_results, MEMORY_TEST_GOOD, sizeof(game->memory_test_results));
-	test_mode_memory_test_draw(0);
+	test_mode_memory_test_draw();
 	test_mode_show_exit_prompt();
 	world->test_mode_routine = FUNCTION_test_mode_memory_test_run;
-	test_mode_memory_test_run(0);
+	test_mode_memory_test_run();
 }

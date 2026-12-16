@@ -3,7 +3,7 @@
  *    Description: the registers the whole program shares, the code calls through memory slots reach (by address), and the reset entry
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -34,62 +34,6 @@ void call_second_task(void)
 void call_draw_object(void)
 {
 	draw_object(0);
-}
-
-/* How call_code() runs test_mode_memory_test_run from a slot that holds its address: with 0 for what it
-   takes, and what it hands back dropped. */
-void call_test_mode_memory_test_run(void)
-{
-	test_mode_memory_test_run(0);
-}
-
-/* How call_code() runs test_mode_volume_adjustment_select from a slot that holds its address: with 0 for
-   what it takes, and what it hands back dropped. */
-void call_test_mode_volume_adjustment_select(void)
-{
-	test_mode_volume_adjustment_select(0);
-}
-
-/* How call_code() runs test_mode_input_test_run from a slot that holds its address: with 0 for what it
-   takes, and what it hands back dropped. */
-void call_test_mode_input_test_run(void)
-{
-	test_mode_input_test_run(0);
-}
-
-/* How call_code() runs test_mode_crt_test_bars_run from a slot that holds its address: with 0 for what
-   it takes, and what it hands back dropped. */
-void call_test_mode_crt_test_bars_run(void)
-{
-	test_mode_crt_test_bars_run(0);
-}
-
-/* How call_code() runs test_mode_crt_test_grid_run from a slot that holds its address: with 0 for what
-   it takes, and what it hands back dropped. */
-void call_test_mode_crt_test_grid_run(void)
-{
-	test_mode_crt_test_grid_run(0);
-}
-
-/* How call_code() runs test_mode_coin_assignments_run from a slot that holds its address: with 0 for
-   what it takes, and what it hands back dropped. */
-void call_test_mode_coin_assignments_run(void)
-{
-	test_mode_coin_assignments_run(0);
-}
-
-/* How call_code() runs test_mode_bookkeeping_wait from a slot that holds its address: with 0 for what it
-   takes, and what it hands back dropped. */
-void call_test_mode_bookkeeping_wait(void)
-{
-	test_mode_bookkeeping_wait(0);
-}
-
-/* How call_code() runs test_mode_bookkeeping_second_page_wait from a slot that holds its address: with 0
-   for what it takes, and what it hands back dropped. */
-void call_test_mode_bookkeeping_second_page_wait(void)
-{
-	test_mode_bookkeeping_second_page_wait(0);
 }
 
 /* The start of the task the frame second_task_start_frame describes (the original copies the frame into the
@@ -326,33 +270,33 @@ void (*const game_functions[])(void) =
 	test_mode_menu_run,
 	test_mode_menu_toggle_continue,
 	test_mode_memory_test,
-	call_test_mode_memory_test_run,
+	test_mode_memory_test_run,
 	test_mode_volume_adjustment,
-	call_test_mode_volume_adjustment_select,
+	test_mode_volume_adjustment_select,
 	test_mode_volume_adjustment_adjust,
 	test_mode_input_test,
-	call_test_mode_input_test_run,
+	test_mode_input_test_run,
 	test_mode_input_test_release,
 	test_mode_output_test,
 	test_mode_output_test_run,
 	test_mode_sound_test,
 	test_mode_sound_test_run,
 	test_mode_crt_test,
-	call_test_mode_crt_test_bars_run,
+	test_mode_crt_test_bars_run,
 	test_mode_crt_test_grid,
-	call_test_mode_crt_test_grid_run,
+	test_mode_crt_test_grid_run,
 	test_mode_game_assignments,
 	test_mode_game_assignments_run,
 	test_mode_coin_assignments,
 	test_mode_coin_assignments_show,
-	call_test_mode_coin_assignments_run,
+	test_mode_coin_assignments_run,
 	test_mode_coin_assignments_manual_run,
 	test_mode_network_assignments_start,
 	test_mode_network_assignments_run,
 	test_mode_bookkeeping_start,
-	call_test_mode_bookkeeping_wait,
+	test_mode_bookkeeping_wait,
 	test_mode_bookkeeping_second_page_start,
-	call_test_mode_bookkeeping_second_page_wait,
+	test_mode_bookkeeping_second_page_wait,
 	test_mode_backup_data_clear_start,
 	test_mode_backup_data_clear_run,
 	test_mode_backup_data_clear_wait,
@@ -1593,8 +1537,8 @@ const unsigned game_link_table_kinds[] =
 	ROM_RECORD_sprite_list_switch,
 	ROM_RECORD_screen_hardware,
 	ROM_RECORD_object_start_list,
-	ROM_RECORD_NONE,
-	ROM_RECORD_NONE,
+	ROM_RECORD_tile_page_entry,
+	ROM_RECORD_tile_page_entry,
 	ROM_RECORD_background_registers,
 	ROM_RECORD_object_start_list,
 	ROM_RECORD_NONE,
@@ -1625,7 +1569,7 @@ const unsigned game_link_table_kinds[] =
 	ROM_RECORD_sprite_animation,
 	ROM_RECORD_course_entry,
 	ROM_RECORD_STATE,
-	ROM_RECORD_NONE,
+	ROM_RECORD_tile_page_entry,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
 	ROM_RECORD_NONE,
@@ -1675,7 +1619,7 @@ static const rom_record_member background_setup_members[] =
 	{ 0x09u, offsetof(struct background_setup, second_tile_bank), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
 	{ 0x0Au, offsetof(struct background_setup, priority), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
 	{ 0x0Bu, offsetof(struct background_setup, second_priority), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
-	{ 0x0Cu, offsetof(struct background_setup, tile_pages), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x0Cu, offsetof(struct background_setup, tile_pages), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_tile_page_entry },
 	{ 0x10u, offsetof(struct background_setup, palette_list), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
 };
 
@@ -2041,6 +1985,12 @@ static const rom_record_member text_layer_record_members[] =
 	{ 0x02u, offsetof(struct text_layer_record, character_high), ROM_MEMBER_BITS, 1u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0x1u },
 };
 
+static const rom_record_member tile_page_entry_members[] =
+{
+	{ 0x00u, offsetof(struct tile_page_entry, packed), ROM_MEMBER_LINK_24, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x00u, offsetof(struct tile_page_entry, page), ROM_MEMBER_TOP_BYTE, 4u, 1u, ROM_RECORD_NONE },
+};
+
 static const rom_record_member time_digit_step_members[] =
 {
 	{ 0x00u, offsetof(struct time_digit_step, divisor), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
@@ -2131,6 +2081,7 @@ const rom_record_kind game_record_kinds[ROM_RECORD_COUNT] =
 	[ROM_RECORD_test_mode_text_line] = { "test_mode_text_line", 0x2u, sizeof(struct test_mode_text_line), test_mode_text_line_members, 2u, NULL, 1u },
 	[ROM_RECORD_text_layer_halfword_record] = { "text_layer_halfword_record", 0x3u, sizeof(struct text_layer_halfword_record), text_layer_halfword_record_members, 2u, NULL, 2u },
 	[ROM_RECORD_text_layer_record] = { "text_layer_record", 0x3u, sizeof(struct text_layer_record), text_layer_record_members, 3u, NULL, 1u },
+	[ROM_RECORD_tile_page_entry] = { "tile_page_entry", 0x4u, sizeof(struct tile_page_entry), tile_page_entry_members, 2u, NULL },
 	[ROM_RECORD_time_digit_step] = { "time_digit_step", 0x8u, sizeof(struct time_digit_step), time_digit_step_members, 2u, NULL },
 	[ROM_RECORD_title_screen_layer_setup] = { "title_screen_layer_setup", 0x20u, sizeof(struct title_screen_layer_setup), title_screen_layer_setup_members, 8u, NULL },
 	[ROM_RECORD_traffic_line_record] = { "traffic_line_record", 0x4u, sizeof(struct traffic_line_record), traffic_line_record_members, 2u, NULL },
@@ -2222,11 +2173,15 @@ const game_record_table game_record_tables[] =
 	{ &test_mode_instructions_text_data, ROM_RECORD_test_mode_text_line },
 	{ &exit_prompt_text_data, ROM_RECORD_test_mode_text_line },
 	{ &continue_prompt_text_data, ROM_RECORD_test_mode_text_line },
+	{ &boot_tile_pages_5d_data, ROM_RECORD_tile_page_entry },
+	{ &boot_tile_pages_5e_data, ROM_RECORD_tile_page_entry },
+	{ &boot_tile_pages_29_to_4e_data, ROM_RECORD_tile_page_entry },
+	{ &no_background_tile_pages_data, ROM_RECORD_tile_page_entry },
 	{ &entry_countdown_palette_fades_data, ROM_RECORD_palette_fade_list },
 	{ &name_entry_palette_fades_data, ROM_RECORD_palette_fade_list },
 };
 
-const size_t game_record_table_count = 79;
+const size_t game_record_table_count = 83;
 
 /* those of them that hold the low halves of the addresses of values of an array of the board's areas, which
    the loader makes arrays of pointers to those values of (memory.BOARD_LINK_TABLES: the page's high half) */

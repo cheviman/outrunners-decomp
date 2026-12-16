@@ -13,17 +13,17 @@
 
 /* The memory test's results, each frame: TEST goes back to the menu; PUSH TEST BUTTON TO EXIT blinks
    (test_mode_blink_prompt). */
-void test_mode_memory_test_run(uint16_t character)
+void test_mode_memory_test_run(void)
 {
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 		world->test_mode_routine = FUNCTION_test_mode_menu;
-	test_mode_blink_prompt(character);
+	test_mode_blink_prompt();
 }
 
 /* Draws the memory test's page (MEMORY TEST, 837-8890 <ROM> and its four chips, 837-8676 <RAM> and its
    21, NOW TESTING) and each chip's result from memory_test_results beside its name: ---- (not yet),
    TEST, GOOD or BAD. */
-uint16_t test_mode_memory_test_draw(uint16_t cell_value)
+void test_mode_memory_test_draw(void)
 {
 	uint16_t cell_contents = 0;
 	uint32_t results_left = 0;
@@ -36,7 +36,7 @@ uint16_t test_mode_memory_test_draw(uint16_t cell_value)
 	uint8_t colour = 0, character = 0, character_1 = 0, character_2 = 0;
 
 	text = memory_test_page_text;
-	test_mode_draw_texts(cell_value, text);
+	test_mode_draw_texts(text);
 	result_place = &game->memory_test_results[0];
 	result_cells = memory_test_result_cells;
 	text_place = &video->text_layer[TEXT_CELL(0, 0)];
@@ -66,5 +66,4 @@ uint16_t test_mode_memory_test_draw(uint16_t cell_value)
 		results_left--;
 		result_place++;
 	} while (results_left != 0u);
-	return cell_contents;
 }

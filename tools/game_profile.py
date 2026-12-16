@@ -1671,3 +1671,50 @@ MEASURES_APART = {
     "arcade/": "the arcade's own code, kept as the original and not translated: the memory test of the board's RAM",
     "projection.c": "the state as the board's bytes, for the comparison only: it goes at phase 2's end",
 }
+# step 9, r9e: the colour counters of the WEST BOUND / EAST BOUND panel and of the route map's sign are the low byte of a
+# halfword of their objects (10), which inc.b steps alone and mov.h stores back with the high byte as it came, which
+# nothing else reads: the byte members colour_count and colour_timer, loaded and stored as bytes (low_bytes.py)
+memory.STATE_LOW_BYTES = {"west_east_panel_update": (20, 0x10), "route_map_direction_sign_show": (20, 0x10)}
+# step 9, v9j: (1) the lists of tile pages (unpack_tile_pages, queue_tile_pages) as the loader's native records,
+# struct tile_page_entry {packed, page}: the packed data's link and the page on top of it in one 32-bit value
+# (symbols.txt), as radio_songs' entries; the names that said the elements kind say the record's
+memory.ROM_LINK_RECORDS |= frozenset(("tile_page_entry",))
+memory.ROM_PARAM_KINDS = (memory.ROM_PARAM_KINDS - {"tile_page_entries"}) | {"tile_page_entry"}
+memory.ROM_KIN = {**{kind: kin for kind, kin in memory.ROM_KIN.items() if kind != "tile_page_entries"},
+                  "tile_page_entry": memory.ROM_KIN["tile_page_entries"]}
+memory.ROM_TEMPS = (memory.ROM_TEMPS - {("unpack_tile_pages", "tile_page_entries")}) | {("unpack_tile_pages", "tile_page_entry")}
+# (unpack_tile_pages and queue_tile_pages take an entry apart by the value less its top byte and the top byte brought
+# down: entry->packed, entry->page; the closing entry's sign is its page's)
+memory.WORD_RECORD_READS = frozenset(("unpack_tile_pages", "queue_tile_pages"))
+# (race_background.page_list and ranking_background.page_list: the lists the two objects put together in themselves,
+# records of tile_page_entry in their host parts, the state keeping the original's words for the comparison;
+# race_background_update puts the page number's bytes the other way round on top of each entry, byte_swap32(number):
+# its numbers are page_half * 10 + 1 and on, page_half 0 or 1 (screen->index) or that xor 2, so below 40: a byte)
+memory.WORD_RECORD_ARRAYS = {"object.race_background.page_list": ("tile_page_entry", "object_tile_pages",
+                                                                   ("race_background_update",)),
+                             "object.ranking_background.page_list": ("tile_page_entry", "object_tile_pages", ())}
+# step 9, v9j: (3) draw_object's case 1, draw_object_entry (a ready 16-byte sprite entry from the address in the
+# object's entry, moved by halfwords over the addresses), is never reached: nothing puts 1 into an object's draw_mode.
+# The C's stores into it are constants (0, 4, 5, 6, 8, 9, A, B) and the draw_mode of the scenery's records, and those
+# hold 0, 5 or 9 (census of the program's data, build/bin/assets/data/objects/scenery.txt: 18 moving, 13 crosser, 1
+# helicopter, 4 start_gate, 1 sleigh and 8 parade records; v9i's, counted again by v9j): its body is the original's
+# own unreached code, not a tie to the board a port must take out (noise_report's UNREACHED_CASE_ROUTINES: refused
+# where anything else names it or a store into draw_mode could give it 1)
+UNREACHED_CASE_ROUTINES = {"draw_object_entry": ("draw_mode", 1, ("road_crosser_record", "moving_scenery_record",
+                                                                  "swooping_helicopter_record", "start_gate_record",
+                                                                  "santa_sleigh_record", "goal_parade_record"),
+                                                 "draw mode 1: nothing puts 1 into draw_mode, no code nor record")}
+# step 9, v9j: (2) upload_palette_list puts each colour block at its place in the screen's palette by replacing the
+# low halfword of the palette's place (palette_address, a place of PALETTE_1 or PALETTE_2) with the entry's place:
+# the same device at that offset, PLACE_AT(palette_address, entry->place), not LINKED's link into a page of work RAM
+memory.DEVICE_LINKED_PLACES = True
+# step 9, t9c: the test mode's texts start with a colour code each, so test_mode_draw_texts reads none of the R0 its
+# callers leave (symbols.txt's unread line), and the chain of R0 the pages pass from one drawing to the next (the
+# cleared cell count, the cursor's colour, the last cell drawn) is no parameter or result of anyone's now; what
+# test_mode_draw_minutes_seconds hands back is then the next line's cell alone, which it returns as the pointer it
+# takes (memory.HANDBACK_RETURNS)
+memory.HANDBACK_RETURNS = frozenset(("test_mode_draw_minutes_seconds",))
+# ... and test_mode_draw_count's R1 high half, which it shifts out (R1 << 8, the S's cell, then << 8 again before
+# the byte swap that hands the digits' colour on in the low byte): its callers write only R1's low half before
+# calling it (mov.h #646A, R1), so the half an earlier test_mode_draw_number left there is handed down to nothing
+memory.DROPPED_HIGH_HALVES = {"test_mode_draw_count": (1,)}

@@ -3,7 +3,7 @@
  *    Description: the machine's main program: the boot and its checks, the second task, the frame wait, the start of a game, a screen and the board, the reset
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -591,7 +591,7 @@ void initialise_screen(void)
    their previous values hold. */
 void initialise_board(uint32_t checksum)
 {
-	const uint32_t *tile_page_list = NULL;
+	const struct tile_page_entry *tile_page_list = NULL;
 
 	init_io_chips();
 	load_settings(checksum);
@@ -601,11 +601,11 @@ void initialise_board(uint32_t checksum)
 	bookkeeping_check();
 	init_coins();
 	start_sound_program();
-	tile_page_list = &boot_tile_pages_5d;
+	tile_page_list = boot_tile_pages_5d;
 	unpack_tile_pages(tile_page_list);
-	tile_page_list = &boot_tile_pages_5e;
+	tile_page_list = boot_tile_pages_5e;
 	unpack_tile_pages(tile_page_list);
-	tile_page_list = &boot_tile_pages_29_to_4e;
+	tile_page_list = boot_tile_pages_29_to_4e;
 	unpack_tile_pages(tile_page_list);
 	read_switches_and_analog();
 	read_switches_and_analog();

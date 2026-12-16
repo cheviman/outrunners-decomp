@@ -236,6 +236,9 @@ extern const uint32_t board_register_addresses[];
 #define DEVICE_PLACE(device, offset) (((uint32_t)(device) << 16) | (uint32_t)(offset))
 /* the place at the same offset as 'place' in another device (the same colour in the first screen's palette) */
 #define PLACE_IN(device, place) DEVICE_PLACE(device, (place) & 0xFFFFu)
+/* the place at 'offset' in the device 'place' is in (its low halfword replaced: a colour block's place in the
+   screen's palette) */
+#define PLACE_AT(place, offset) (((place) & 0xFFFF0000u) | (uint32_t)(offset))
 extern const uint32_t board_device_windows[][2];    /* (start, bytes) of each, by its number */
 extern const uint32_t board_device_windows_count;
 uint32_t device_address_of(uint32_t place);

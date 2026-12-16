@@ -3,7 +3,7 @@
  *    Description: the interrupts: the VBLANK (the tasks, the mixer and scrolls, the test button, the sound requests, the lamps), the timers and the link
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -344,7 +344,7 @@ void count_total_time(void)
 			total_time_0_long = (total_time[0] | ((uint32_t)total_time[1] << 16u)) + 1u;
 			total_time[0] = (uint16_t)total_time_0_long;
 			total_time[1] = (uint16_t)(total_time_0_long >> 16u);
-			bookkeeping_update_checksum(time_count);
+			bookkeeping_update_checksum();
 			total_time_62_long = (total_time[62] | ((uint32_t)total_time[63] << 16u)) + 1u;
 			total_time[62] = (uint16_t)total_time_62_long;
 			total_time[63] = (uint16_t)(total_time_62_long >> 16u);
@@ -363,7 +363,7 @@ void count_total_time(void)
 		total_time_0_long_2 = (total_time[0] | ((uint32_t)total_time[1] << 16u)) + 1u;
 		total_time[0] = (uint16_t)total_time_0_long_2;
 		total_time[1] = (uint16_t)(total_time_0_long_2 >> 16u);
-		bookkeeping_update_checksum(time_count);
+		bookkeeping_update_checksum();
 		total_time_62_long_2 = (total_time[62] | ((uint32_t)total_time[63] << 16u)) + 1u;
 		total_time[62] = (uint16_t)total_time_62_long_2;
 		total_time[63] = (uint16_t)(total_time_62_long_2 >> 16u);

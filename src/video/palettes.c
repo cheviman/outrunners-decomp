@@ -3,7 +3,7 @@
  *    Description: the palettes: the boot's, the stages', the upload queue, the screen fades and the palette fades
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -166,7 +166,7 @@ void upload_palette_list(const struct palette_block_list *colour_list)
 	do
 	{
 		colour_source = rom_pointer(entry->colours);
-		palette_address = LINKED(palette_address, entry->place);
+		palette_address = PLACE_AT(palette_address, entry->place);
 		blocks_left = entry->blocks;
 		entry++;
 		do

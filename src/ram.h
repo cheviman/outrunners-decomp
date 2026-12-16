@@ -345,11 +345,11 @@ extern const void *unfinished_ending_actor_count_data;
 extern const void *road_surface_page_words_data;
 #define road_surface_page_words ((const uint8_t *)road_surface_page_words_data)
 extern const void *background_lower_animation_tile_pages_data;
-#define background_lower_animation_tile_pages ((const uint32_t *const *)background_lower_animation_tile_pages_data)
+#define background_lower_animation_tile_pages ((const struct tile_page_entry *const *)background_lower_animation_tile_pages_data)
 extern const void *background_lower_animation_page_pairs_data;
 #define background_lower_animation_page_pairs ((const uint16_t *)background_lower_animation_page_pairs_data)
 extern const void *background_upper_animation_tile_pages_data;
-#define background_upper_animation_tile_pages ((const uint32_t *const *)background_upper_animation_tile_pages_data)
+#define background_upper_animation_tile_pages ((const struct tile_page_entry *const *)background_upper_animation_tile_pages_data)
 extern const void *background_upper_animation_page_pairs_data;
 #define background_upper_animation_page_pairs ((const uint16_t *)background_upper_animation_page_pairs_data)
 extern const void *background_register_lists_data;
@@ -550,16 +550,8 @@ extern const void *text_font_data;
 #define text_font ((const uint16_t *)text_font_data)
 extern const void *indirect_colour_tables_data;
 #define indirect_colour_tables ((const uint16_t *)indirect_colour_tables_data)
-extern const void *boot_tile_pages_5d_data;
-#define boot_tile_pages_5d (*(const uint32_t *)boot_tile_pages_5d_data)
-extern const void *boot_tile_pages_5e_data;
-#define boot_tile_pages_5e (*(const uint32_t *)boot_tile_pages_5e_data)
-extern const void *boot_tile_pages_29_to_4e_data;
-#define boot_tile_pages_29_to_4e (*(const uint32_t *)boot_tile_pages_29_to_4e_data)
-extern const void *no_background_tile_pages_data;
-#define no_background_tile_pages (*(const uint32_t *)no_background_tile_pages_data)
 extern const void *background_tile_page_lists_data;
-#define background_tile_page_lists ((const uint32_t *const *)background_tile_page_lists_data)
+#define background_tile_page_lists ((const struct tile_page_entry *const *)background_tile_page_lists_data)
 extern const void *solid_colour_blocks_data;
 #define solid_colour_blocks ((const uint16_t *)solid_colour_blocks_data)
 extern const void *text_sprite_words_0_1_data;
@@ -711,7 +703,6 @@ enum board_device
 #define ORCA 0x3A2u
 #define SECONDS_PER_HOUR 0xE10u
 #define EEPROM_WRITE_LIMIT 0x2710u
-#define COIN_ASSIGNMENT_COUNT_COLOURS 0x6464u
 #define SECONDS_PER_DAY 0x15180u
 #define BOARD_OFF_LOOPS 0x16000u
 #define LOW_ROM_TESTED_BYTES 0x3FFF8u
@@ -1929,8 +1920,8 @@ struct object
 		struct
 		{
 			uint8_t pad_02[0xE];
-			uint16_t colour_timer;
-			uint8_t pad_12[0xAE];
+			uint8_t colour_timer;
+			uint8_t pad_11[0xAF];
 			uint16_t palette_base;
 		} route_map_direction_sign;
 		struct
@@ -2457,8 +2448,8 @@ struct object
 		struct
 		{
 			uint8_t pad_02[0xE];
-			uint16_t colour_count;
-			uint8_t pad_12[0x6E];
+			uint8_t colour_count;
+			uint8_t pad_11[0x6F];
 			uint16_t base_palette;
 		} west_east_panel;
 	};
@@ -3850,7 +3841,7 @@ struct background_setup
 	uint8_t second_tile_bank;
 	uint8_t priority;
 	uint8_t second_priority;
-	const uint32_t *tile_pages;
+	const struct tile_page_entry *tile_pages;
 	const struct palette_block_list *palette_list;
 };
 
@@ -3986,6 +3977,12 @@ struct packed_block_entry
 	uint32_t destination;
 };
 
+struct tile_page_entry
+{
+	const uint8_t *packed;
+	uint8_t page;
+};
+
 #pragma pack(push, 1)
 struct text_layer_record
 {
@@ -4071,6 +4068,7 @@ enum rom_record_kind
 	ROM_RECORD_coin_chute_variant,
 	ROM_RECORD_coin_chute,
 	ROM_RECORD_packed_block_entry,
+	ROM_RECORD_tile_page_entry,
 	ROM_RECORD_text_layer_record,
 	ROM_RECORD_text_layer_halfword_record,
 	ROM_RECORD_remark_routines,
@@ -4308,7 +4306,6 @@ _Static_assert(sizeof(struct kept_course_record) == 0x6, "struct kept_course_rec
 #define LINK_BYTES(address) ((uint8_t *)board_byte(address))
 #define UNPACK_REQUEST(address) ((struct unpack_request *)ram(address))
 #define PACKED_BYTES(address) ((const uint8_t *)data_at(address))
-#define TILE_PAGE_ENTRIES(address) ((const uint32_t *)data_at(address))
 #define TEXT_HALFWORD_CHARACTERS(address) ((const unaligned_uint16 *)data_at(address))
 #define SPRITE_TEXT_RECORD(address) ((const struct sprite_text_record *)data_at(address))
 #define PALETTE_BLOCK(address) ((const struct palette_block *)data_at(address))
@@ -4719,6 +4716,14 @@ extern const void *stage_courses_data;
 #define stage_courses ((const struct course_entry *const *)stage_courses_data)
 extern const void *blank_sprite_places_data;
 #define blank_sprite_places ((const uint16_t *)(blank_sprite_places_data))
+extern const void *boot_tile_pages_5d_data;
+#define boot_tile_pages_5d ((const struct tile_page_entry *)(boot_tile_pages_5d_data))
+extern const void *boot_tile_pages_5e_data;
+#define boot_tile_pages_5e ((const struct tile_page_entry *)(boot_tile_pages_5e_data))
+extern const void *boot_tile_pages_29_to_4e_data;
+#define boot_tile_pages_29_to_4e ((const struct tile_page_entry *)(boot_tile_pages_29_to_4e_data))
+extern const void *no_background_tile_pages_data;
+#define no_background_tile_pages ((const struct tile_page_entry *)(no_background_tile_pages_data))
 extern const void *sprite_size_steps_data;
 #define sprite_size_steps ((const struct sprite_size_step *)(sprite_size_steps_data))
 extern const void *entry_countdown_palette_fades_data;
@@ -5285,6 +5290,7 @@ union object_host
 		struct tilemap_pages *page_word_address;
 		struct tilemap_banks *tile_bank_address;
 		const uint32_t *next_page_words;
+		struct tile_page_entry page_list[0xA];
 	} race_background;
 	struct
 	{
@@ -5339,6 +5345,7 @@ union object_host
 		uint16_t *cleared_scroll_y_address;
 		uint16_t *second_scroll_x_address;
 		uint16_t *second_scroll_y_address;
+		struct tile_page_entry page_list[0x5];
 	} ranking_background;
 	struct
 	{

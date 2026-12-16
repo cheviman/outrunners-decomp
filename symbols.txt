@@ -1309,7 +1309,7 @@ scoped object start_balloon 3F side s8
 scoped object ambient_sound 10 end_position s16
 scoped object ambient_sound 12 countdown u8
 scoped object ambient_sound 18 length u32
-scoped object west_east_panel 10 colour_count u16
+scoped object west_east_panel 10 colour_count u8
 scoped object west_east_panel 80 base_palette u16
 scoped object santa_sleigh 10 draw_distance u16
 scoped object santa_sleigh 12 sound_countdown u8
@@ -2217,7 +2217,7 @@ field background_setup 08 tile_bank u8
 field background_setup 09 second_tile_bank u8
 field background_setup 0A priority u8             # 0: off
 field background_setup 0B second_priority u8
-field background_setup 0C tile_pages u32 tile_page_entries        # the list of tile pages for queue_tile_pages
+field background_setup 0C tile_pages u32 tile_page_entry        # the list of tile pages for queue_tile_pages
 field background_setup 10 palette_list u32 palette_block_list        # for queue_palette_list
 param set_up_background R19 background_setup background_setup
 comment car_name_letter_update A letter of the presented car's name (font 346 at size A0, its colours cycling through 001D70 with step_palette, at y 14). By state: 0 sets itself up (its character from character, x + 8); 1 hidden until delay runs out; 2 slides in from the right, 24 pixels a frame for 14 frames (slide_frames); 3 stays until 120 frames after its start (frames_left); 4 slides out to the left, 24 pixels a frame, and ends once x is negative.
@@ -2672,7 +2672,7 @@ scoped object route_map_leg 09 leg u8
 scoped object route_map_leg 0A progress u8
 scoped object route_map_checkpoint 0A kind u8
 scoped object route_map_checkpoint 10 blink u16
-scoped object route_map_direction_sign 10 colour_timer u16
+scoped object route_map_direction_sign 10 colour_timer u8
 scoped object route_map_direction_sign C0 palette_base u16
 scoped object route_map_wait_banner 10 timer u8
 scoped object game_over_banner 10 timer u8
@@ -2813,24 +2813,24 @@ field race_background_layer_setup 10 mixer_address u32 mixer_register_copies   #
 # The page words a background change puts into the tilemap one at a time (race_background next_page_words, 28,
 # four from a set of background_page_words): "mov.w [R10+], [20[R20]]" (01783F), "mov.w R10, 28[R20]"
 elements background_page_word_steps u32
-109684  table no_background_tile_pages  u32   # the tile pages race_background_update unpacks for a stage without a background of its own (stage 0: stage_backgrounds FF), "movea.b 109684, R11" (0175A0), four words before background_tile_page_lists; census ROM 109684-109693 (110F67 1111BB 11135F 1114BD)
+109684  table no_background_tile_pages  tile_page_entry   # the tile pages race_background_update unpacks for a stage without a background of its own (stage 0: stage_backgrounds FF), "movea.b 109684, R11" (0175A0), four words before background_tile_page_lists; census ROM 109684-109693 (110F67 1111BB 11135F 1114BD)
 13F9D4  table no_background_palettes  palette_block_list   # the palette list race_background_update queues then (queue_palette_list), "movea.b 13F9D4, R19" (01761D)
 017B60  table stage_backgrounds  u8  # race_background_update "not.b 17B60[PC](R0), R0" (017592) by screen first_stage (not read for stage 0: none): background; census ROM 017B60-017B7E (FF, then 00-29)
 017B7F  table background_tile_banks  u8   # race_background_update "mov.b 17B7F[PC](R0), [24[R20]]" (01776B) by background, at a change; census ROM 017B7F-017BA8 (42 backgrounds, 0-3)
 017BA9  table stage_tile_banks  u8   # race_background_update "mov.b 17BA9[PC](R0), [24[R20]]" (0175EC) by screen first_stage, at the start; census ROM 017BA9-017BC7 (31 stages, 0-3)
-109694  table background_tile_page_lists  u32 tile_page_entries   # by background: the address of its list of tile pages (nine words, 36 bytes apart), "mov.w 109694(R0), R11" (race_background_update 0175AC, + 10: the last four at the start; 0176AC: all nine at a change), then "or.w [R11+], R1" into page_list (0175D1, 0176D1); ranking_background_load too (002B36); census ROM 109694-10973B (42 lists, 1097B8-109D7C)
+109694  table background_tile_page_lists  u32 tile_page_entry   # by background: the address of its list of tile pages (nine words, 36 bytes apart), "mov.w 109694(R0), R11" (race_background_update 0175AC, + 10: the last four at the start; 0176AC: all nine at a change), then "or.w [R11+], R1" into page_list (0175D1, 0176D1); ranking_background_load too (002B36); census ROM 109694-10973B (42 lists, 1097B8-109D7C)
 109E0C  table background_packed_tile_pages  u8   # the tile pages' packed data, to 12297B, which unpack and unpack_queued_step read a byte at a time (and halfwords of it) from the addresses the lists of background_tile_page_lists give
 0318CC  table background_palettes  u32 palette_block_list   # by background: its palette list for queue_palette_list, "mov.w 318CC(R0), R19" (race_background_update 01763E, 01775D; ranking_background_load 002B48); census ROM 0318CC-031973 (42, 13FA50-14063C)
 0319F0  table background_leaving_fades  u32 palette_fade_list   # by background: the fades started as the old background leaves the screen (change_step 1, at 2A0): race_background_update "mov.w 319F0(R0), R19" (017788) for start_palette_fades; census ROM 0319F0-031A97 (42, 1406FC-140B68)
 031B14  table background_palette_fades  u32 palette_fade_list   # by background: its palette fades (race_background_fade_palettes), "mov.w 31B14(R0), R19" (race_background_update 01762C, 0177DF; ranking_background_load 002B3E, with start_palette_fades); census ROM 031B14-031BBB (42, 140C50-14145C)
 031CB8  table background_road_palettes  u32 road_palette_record   # by background: as stage_road_palettes, at a change: race_background_update "mov.w 31CB8(R0), R19" (01779A; "test.w R19", 0 none), the fade list's address first ("mov.w [R19+], 208[R25]" 0177A7: screen road_palette_fades), then the fades to start (start_palette_fades); census ROM 031CB8-031D5F (42, 1472BC-14ADAC: no 0)
 01789C  func  race_background_start_lower_animation
-017904  table background_lower_animation_tile_pages  u32 tile_page_entries   # race_background_start_lower_animation "mov.w 17904[PC](R0), R10" (0178A0) by screen index: the tile pages of the lower animation, for queue_tile_pages; census ROM 017904-01790B (1095FC 109610)
+017904  table background_lower_animation_tile_pages  u32 tile_page_entry   # race_background_start_lower_animation "mov.w 17904[PC](R0), R10" (0178A0) by screen index: the tile pages of the lower animation, for queue_tile_pages; census ROM 017904-01790B (1095FC 109610)
 0178C9  func  race_background_lower_animation_wait
 0178D5  func  race_background_lower_animation_cycle
 01790C  table background_lower_animation_page_pairs  u16   # race_background_lower_animation_cycle "mov.h 1790C[PC](R0), 2[20[R20]]" (0178F3) by step (0-7, two on each time): the lower half of the page word; census ROM 01790C-01791B (3131 5959 3B3B 5A5A 4545 5B5B 4F4F 5C5C)
 01791C  func  race_background_start_upper_animation
-017988  table background_upper_animation_tile_pages  u32 tile_page_entries   # race_background_start_upper_animation "mov.w 17988[PC](R0), R10" (017923) by animation x 2 + screen index: the tile pages for queue_tile_pages; census ROM 017988-01799F (109624 109654 109634 109664 109644 109674)
+017988  table background_upper_animation_tile_pages  u32 tile_page_entry   # race_background_start_upper_animation "mov.w 17988[PC](R0), R10" (017923) by animation x 2 + screen index: the tile pages for queue_tile_pages; census ROM 017988-01799F (109624 109654 109634 109664 109644 109674)
 01794C  func  race_background_upper_animation_wait
 017958  func  race_background_upper_animation_cycle
 0179A0  table background_upper_animation_page_pairs  u16   # race_background_upper_animation_cycle "mov.h 179A0[PC](R0), [20[R20]]" (01797B) by step (0, 2, 4 and the screen's 1, 3, 5): the upper half of the page word; census ROM 0179A0-0179AB (3131 5959 3B3B 5A5A 4545 5B5B)
@@ -3569,7 +3569,7 @@ field race_state 3C race_time u32
 011FEA  func  fade_out_music_at
 012004  func  reset_screen_sound
 comment draw_object_one_piece Draw mode 8: the first piece of the animation's frame at its own size (no zoom, no flip), at x, y on the screen (less sprite_origin_x, sprite_origin_y), with the first word of its palette (sprite_palettes), into the sprite list and its halfway copy alike.
-comment draw_object_entry Draw mode 1: copies a ready 16-byte sprite entry, from the address in entry (where the other objects keep animation and palette), into the sprite list and its halfway copy, with the screen's bit in its fourth word (sprite_screen_bit). Not run in the scenarios.
+comment draw_object_entry Draw mode 1: copies a ready 16-byte sprite entry, from the address in entry (where the other objects keep animation and palette), into the sprite list and its halfway copy, with the screen's bit in its fourth word (sprite_screen_bit). Never run: no code and no record puts 1 into an object's draw_mode (the scenery's records hold 0, 5 or 9), so its moves by the addresses are the original's own unreached code (noise_report's UNREACHED_CASE_ROUTINES).
 comment draw_object_command Draw mode 6: copies a ready 16-byte entry from the address in entry into the sprite list and its halfway copy as it is, without the screen's bit: for list commands such as crest_clip_update's clip.
 comment draw_object_smoothed Draw mode A: every piece of the animation's frame at x, y on the screen (less sprite_origin_x, sprite_origin_y), zoomed by width_scale and height_scale, flipped by flags bits 6-7 (with bit 7 the pieces' offsets are negated, smoothed_flip_signs), each with its palette word; the halfway copy (+3000) is drawn from the averages of this frame's x, y, width_scale and height_scale and the last frame's, kept in the ring of sprite places (next_sprite_place, 16 bytes a record; the object's field 50 points at its record) when flags bit 5 says it was drawn the frame before. Keeps this frame's values in a new record and sets flags bit 5.
 comment finish_sprite_list Finishes the screen's sprite list in the vertical blank (int_vector_40): picks a record of sprite_list_switches by the screen (index) and sprite_list_buffers; when groups were drawn (sprite_groups), chains the depth lists from layer 0 to 415 (depth_lists: the list's start entry jumps to the first layer's newest group, each layer's tail to the next layer's head; the heads cleared), in the list and its halfway copy, and ends the chain with the record's word (a jump on to sprite entry 3, screen 2's list, after screen 1's; entry 4, the end, after screen 2's); points sprite RAM entries 2 and 3 (the jumps to each screen's list) at the halfway copy of the list just finished and at the other screen's finished list; then the next buffer (sprite_list_buffers, sprite_list_last, sprite_list_limit) and sprite_groups 0.
@@ -4575,6 +4575,8 @@ local signature_checksum 000103 R11 signature_length
 param load_settings R0 checksum                                      # passed on to bookkeeping_reset, whose checksum it becomes
 local load_settings 000158,000177,00018E,0001C4,0001D8,0001FA,00020E,000253,000265,0002A6,0002BA R0 new_checksum
 local load_settings 00028C R0 write_count                            # the eeprom_write_count of the copy that is kept
+local load_settings 00022A,00027E R0 backup_checksum   # the backup settings' crc16 (step 9, t9c: no longer the R0 load_settings takes, which nothing
+#                                                        reads after its callers' text drawing stopped taking R0)
 local load_settings 00016B,000182,0001CC,000202,00021E,000259,000272,0002AE R10 settings
 local load_settings 000170,000187,0001D1,000207,000223,00025E,000277,0002B3 R11 settings_length
 param eeprom_set_lines R2 lines
@@ -4876,7 +4878,7 @@ local passing_car_update 002A65 R0 mirrored_x
 local ranking_background_load 002B27 R0 background_number
 local ranking_background_load 002B5D,002B79 R0 page_numbers
 local ranking_background_load 002BF5,002BF8,002C03 R0 mixer_priority
-local ranking_background_load 002B50,002B66 R10 background_pages tile_page_entries
+local ranking_background_load 002B50,002B66 R10 background_pages tile_page_entry
 local ranking_background_load 002B84 R10 queued_pages object_tile_pages
 local ranking_background_load 002BEF,002C00 R10 mixer_place mixer_register_copies
 local ranking_background_load 002B54,002B76 R11 page_place object_tile_pages
@@ -5164,9 +5166,9 @@ local player_car_move 0070F5 R17 segment_length
 constant boot 16000 BOARD_OFF_LOOPS                    # the busy wait after the link board is turned off (00056C "mov.w #16000, R1", dbr): as network_check_again's
 031740  table  black_background_palette  palette_block                # a colour block for queue_palette / upload_palette: place 9C00, 20 bytes, 16 black colours (census ROM 031740: 9C00 0020 then zeros); game_mode_car_presentation 0014AD and game_mode_isdn_connection 000E0E "movea.b 31740, R19", upload_boot_palettes
 100800  data  zero_block                              # 400 bytes of zeros (100800-100BFF, sine_table follows): the source the clears copy (move_halfwords, move_string from 100800): clear_race_state, car_select_run (rowscroll), clear_objects, clear_screen_ram, race_record_clear...
-109420  table  boot_tile_pages_5d  u32                 # a list of tile pages for unpack_tile_pages (initialise_board 0009C5 "movea.b 109420, R10"): page 5D (packed at 10B439), closed by FFFFFFFF
-109428  table  boot_tile_pages_5e  u32                 # the same (0009D2): page 5E (10B57F)
-109578  table  boot_tile_pages_29_to_4e  u32           # the same (0009DF): pages 29-30, 33-3A, 3D-44, 47-4E (10C072...), closed by FFFFFFFF at 1095F8
+109420  table  boot_tile_pages_5d  tile_page_entry                 # a list of tile pages for unpack_tile_pages (initialise_board 0009C5 "movea.b 109420, R10"): page 5D (packed at 10B439), closed by FFFFFFFF
+109428  table  boot_tile_pages_5e  tile_page_entry                 # the same (0009D2): page 5E (10B57F)
+109578  table  boot_tile_pages_29_to_4e  tile_page_entry           # the same (0009DF): pages 29-30, 33-3A, 3D-44, 47-4E (10C072...), closed by FFFFFFFF at 1095F8
 13F66C  table  entry_countdown_palette_fades  palette_fade_list      # a palette fade list (palette_fade_list: length 26, three palette_fade_entry records) for start_palette_fades: entry_countdown_start 00636A "movea.b 13F66C, R19"
 13F6C0  table  name_entry_palette_fades  palette_fade_list           # the same (length 26, three fades): name_entry_update 001F15 "movea.b 13F6C0, R19"
 13F95C  table  manual_picked_palettes  palette_block_list             # a palette list for queue_palette_list (length 0A: one entry, 142054 to 21C0): transmission_choice_run 005A9E when the wheel picks manual (car transmission 1)
@@ -6403,7 +6405,7 @@ local unpack 010E14,010E1A,010E1D,010E27,010E2D R2 copy_source
 local unpack 010DF1,010E01,010E11,010E17,010E21,010E31,010E36,010E3D R3 copy_count
 local unpack 010E2A R3 length_byte                        # the match halfword's low byte: its low three bits the length
 local unpack 010E31 t2 length_bits
-local unpack_tile_pages 010F7D R12 entry_word
+local unpack_tile_pages 010F7D R12 entry tile_page_entry   # the entry read whole (memory.WORD_RECORD_READS: its page and its packed data)
 local unpack_queued_step 010E49,010E61,010E67,010E8C,010E92,010E9E,010EA4,010EAE,010EB4,010F28 R0 flags
 local unpack_queued_step 010E4E,010E5D,010E64,010E88,010E8F,010E9A,010EA1,010EAA,010EB1,010F2B R1 flags_left
 local unpack_queued_step 010E53,010E61,010E8C,010E9E,010EAE,010EBA,010EEB,010EFA,010F22,010F28 R10 source packed_bytes
@@ -6418,18 +6420,19 @@ param unpack_list R10 block_list packed_block_entry
 local unpack_list 010F6C R10 source
 local unpack_list 010F69 R11 destination
 local unpack_list 010F6C t1 next_entry
-param unpack_tile_pages R10 page_list tile_page_entries
+param unpack_tile_pages R10 page_list tile_page_entry
 local unpack_tile_pages 010F7A,010F80 R0 page_bits       # the entry, then its top byte: the page
-local unpack_tile_pages 010F98 R10 source
+local unpack_tile_pages 010F98 R10 source packed_bytes
 local unpack_tile_pages 010F90 R11 destination
 local unpack_tile_pages 010F98 t1 next_entry
 param unpack_tile_pages R12 list_next
 param queue_unpack_list R10 block_list packed_block_entry
 local queue_unpack_list 010FAF R11 request unpack_request
 local queue_unpack_list 010FC0 t4 destination
-param queue_tile_pages R10 page_list tile_page_entries
-local queue_tile_pages 010FE9,010FEF R0 page_bits
-local queue_tile_pages 010FEC R1 page_entry
+param queue_tile_pages R10 page_list tile_page_entry
+local queue_tile_pages 010FE9 R0 entry tile_page_entry   # the entry read whole (memory.WORD_RECORD_READS: its page and its packed data)
+local queue_tile_pages 010FEF R0 page_bits       # its top byte: the page
+local queue_tile_pages 010FEC R1 page_entry tile_page_entry   # its copy, then the packed data (memory.WORD_RECORD_READS: the link read in place)
 local queue_tile_pages 010FD8 R11 request unpack_request
 # Coins and the bookkeeping
 local init_coins 011018 t1 chip_2_port_f                  # 0xC8000A, as read_switches_and_analog reads it
@@ -6498,6 +6501,7 @@ param bookkeeping_copy R2 source bookkeeping_words
 param bookkeeping_copy R3 destination
 param bookkeeping_update_checksum R0 checksum
 local bookkeeping_update_checksum 011418 R2 block
+local bookkeeping_update_checksum 01141F R0 checksum   # (step 9, t9c: no longer its R0 parameter, which no caller reads)
 local bookkeeping_check_block 011431,01143B R0 checksum
 local bookkeeping_check_block 01142A R2 block
 param bookkeeping_checksum R0 checksum                     # only its high half goes on, under the sum, and nothing reads it there
@@ -7032,7 +7036,7 @@ local race_background_update 017877,01787B,01788F R0 scroll_y
 local race_background_update 017885 R1 scroll_y_limit          # 180 less screen road_top_line
 local race_background_update 0176EE,0176F9 R1 branch
 local race_background_update 01759C,0176A8 R10 tile_page_list object_tile_pages  # the list for unpack_tile_pages and queue_tile_pages, in the object (+2C)
-local race_background_update 0175A0,0175B4,0175D1,0176AC,0176D1 R11 tile_pages tile_page_entries   # the background's tile pages (background_tile_page_lists)
+local race_background_update 0175A0,0175B4,0175D1,0176AC,0176D1 R11 tile_pages tile_page_entry   # the background's tile pages (background_tile_page_lists)
 local race_background_update 01761D,01763E,01775D R19 palettes
 local race_background_update 01762C,017788,0177DF R19 fades
 local race_background_update 01779A R19 road_palettes   # background_road_palettes' record: the road's fades, then the list to start
@@ -7410,10 +7414,20 @@ local test_mode_memory_test_halfwords 01CAA9,01CAB2 R12 checked_address   # wher
 # on as their first character (colour 07, character 80, until a text's colour code); the cursor's helpers
 # (test_mode_set_cursor, test_mode_clear_cursor, test_mode_colour_line) take a colour and hand it back in
 # the cells' high byte, a blank in that colour, which the pages keep as their character.
+# (Step 9, t9c: as every text starts with a colour code, test_mode_draw_texts reads none of it (the unread line below):
+# none of these R0 is a parameter or a result any longer, and the locals below that name them name nothing.)
 param test_mode_draw_texts R0 character
+# test_mode_draw_texts keeps R0's high byte as the colour of the characters it writes until a colour code changes
+# it; every text record of the test mode (the 38 records of test_mode_text_line, and those their tables point at)
+# starts its first line with a colour code (a byte of 80 or more: 95-9F), so the R0 its callers leave (the cleared
+# cell count, a heading's index, the last cell of the text before) never reaches a cell (step 9, t9c: their first
+# bytes 95, 97, 99, 9B, 9D or 9F, the colours 6A, 68, 66, 64, 62, 60)
+unread test_mode_draw_texts R0
 param test_mode_draw_texts R10 text test_mode_text_line   # a text of the ROM (all its callers pass one), line by line: each line's cell, its characters, then the next line (memory.CLOSED_RECORD_WALKS)
 local test_mode_draw_texts 01F0D1,01F0DC R1 characters test_mode_text_characters   # the line's characters and colour changes, to their 0 (R1: the free register closed_nexts gives the walk of the values, memory.CLOSED_RECORD_WALKS; the original walks them with R10)
 local test_mode_draw_texts 01F0CA,01F0D1,01F0D9 R11 cell text_layer_cells
+local test_mode_draw_texts 01F0DC,01F0E5,01F0E8 R0 character   # a character, or a colour code's colour in the high byte (step 9, t9c: no
+#                                                                parameter: unread above)
 param test_mode_draw_instructions R0 character
 local test_mode_draw_instructions 01F02C R10 text
 param test_mode_blink_prompt R0 character
@@ -7721,7 +7735,8 @@ param test_mode_coin_assignments_step_coin_to_credit R1 item_count
 local test_mode_coin_assignments_step_coin_to_credit 01E04F R0 setting_offset   # 10: coins_per_credit's place in the settings
 param test_mode_coin_assignments_step_value R0 setting_offset
 param test_mode_coin_assignments_step_value R1 item_count
-local test_mode_coin_assignments_step_value 01E053,01E057,01E05E R1 setting
+local test_mode_coin_assignments_step_value 01E053,01E057,01E05E R1 value   # the setting's new value (step 9, t9c: R1 is no
+#                                                                            parameter of it now, so named apart from the setting)
 param test_mode_coin_assignments_step_bonus_adder R1 item_count
 local test_mode_coin_assignments_step_bonus_adder 01E073,01E07B,01E07D,01E08B R0 bonus
 local test_mode_coin_assignments_step_bonus_adder 01E07D t2 next_bonus
@@ -7817,7 +7832,8 @@ local test_mode_draw_duration 01E9B7,01E9D8 R2 digit_count
 constant test_mode_draw_minutes_seconds 3C SECONDS_PER_MINUTE   # "divux R2, R0" at 01E9F0 with R2 = 3C: the minutes of the time
 param test_mode_draw_minutes_seconds R0 seconds
 param test_mode_draw_minutes_seconds R11 cell text_layer_cells
-handback test_mode_draw_minutes_seconds R11 cell text_layer_cells   # the next line's cell
+handback test_mode_draw_minutes_seconds R11 cell text_layer_cells   # the next line's cell (step 9, t9c: its one result,
+#                                                     the seconds R0 held read by no caller: returned, memory.HANDBACK_RETURNS)
 local test_mode_draw_minutes_seconds 01E9E6,01E9F0 R1 remainder
 local test_mode_draw_minutes_seconds 01E9F5,01EA02,01EA07,01EA11 R1 colour
 local test_mode_draw_minutes_seconds 01E9F3 s4 saved_remainder
@@ -8137,8 +8153,12 @@ elements packed_bytes u8
 # page at 300000 + 400 * page) and the address of its packed data below, closed by a negative entry ("test.w
 # [R10]" 010FA1, 011011; "mov.w [R10+], R0" 010F7A, 010FE9); in the program ROM (boot_tile_pages_5d,
 # background_tile_page_lists' lists) or put together in work RAM (race_background page_list); census
-# 01AD34-210BC0 (unpack_tile_pages carries its pointer in R12 across unpack: untyped)
-elements tile_page_entries u32
+# 01AD34-210BC0 (unpack_tile_pages carries its pointer in R12 across unpack: untyped). The program's lists are the
+# loader's native records (the closing entry FFFFFFFF: no link, page FF); the lists an object puts together are the
+# same records in its host part (memory.WORD_RECORD_ARRAYS)
+struct tile_page_entry 4 rom
+field tile_page_entry 00 packed u32 packed_bytes   # the packed data ("xor.w R0, R12" 010F82, 010FF2: the word less its top byte)
+top tile_page_entry 00 page                        # the page ("and.w #FF000000, R0; rvbyt R0, R0" 010F7D, 010FEC)
 # A string for the text layer (print_text_layer; the unused print_text_layer_list and the two erases): the low
 # half of the first cell's address ("mov.h [R19+], R18" 01187B, after "movea.b 31F000, R18"), the attribute
 # ("mov.b [R19+], R9; shl.h #8, R9" 01187E), then the characters closed by 0 ("mov.b [R19+], R9" 011884,
@@ -8586,7 +8606,7 @@ elements tile_pixel_words u16 board   # a tile's pixels in video RAM, by its 16-
 # The scenes' own (route map, car select, ranking, name entry, attract)
 elements player_place u8 ram          # a player's place in the race (screen places, 0 first): stage_result_line place_address (screen + 320 + player), the final place it draws big
 elements racer_numbers u8 ram      # the race's order in its race record from racer_count (race 1F: the count, then the players at 20 on): car_select_entries race_order, which car_select_entries_run walks a byte at a time (005FD9 "movz.bw [R10+], R8", 005FE0 "movz.bw [R10+], R0")
-elements object_tile_pages u32 ram    # a list of tile pages an object puts together in itself for queue_tile_pages (ranking_background page_list, 4 entries and FFFFFFFF from B0): the page in the top byte, the packed data's address below (as tile_page_entries)
+elements object_tile_pages u32 ram    # a list of tile pages an object puts together in itself for queue_tile_pages (ranking_background page_list, 4 entries and FFFFFFFF from B0): the page in the top byte, the packed data's address below (as tile_page_entry's)
 elements course_record_bytes u8 ram   # a byte of a course's record in course_records (20E300 + 6 * course, the layout of course_record): ranking_record_start reads the name's letters from 20E301 (00271E, 00272E "mov.b [R11+], R4")
 elements floor_line_offsets u16 ram   # the car select floor's 120 line offsets, 1/64 pixels (screen + 3800 on): car_select_skew_floor adds a growing step to each and car_select_update_rowscroll copies them, shifted, into the line scroll table
 elements name_letters u8 ram          # the name entry's name, a letter a byte (name_entry name, A0 on, three letters and a 0), as name_entry_lcd_update reads it
@@ -9032,11 +9052,6 @@ local player_car_build_hit_boxes 012298 R11 hit_box car_hit_box+2   # the screen
 local test_mode_bookkeeping_draw_totals 01E740 R17 bookkeeping_block bookkeeping_halfwords   # 701F00, the bookkeeping's start: "movea.b 701F00, R20", its values read at offsets from it (6[R20] COIN CHUTE A...)
 local test_mode_memory_test 01C5EE R17 chip_result_place chip_test_results   # memory_test_results' first ("movea.b 716[R24], R20"), one on for each chip tested ("mov.b R0, [R20+]")
 local test_mode_bookkeeping_draw_histogram 01E862 R17 bookkeeping_block bookkeeping_halfwords   # 701F00, the bookkeeping's start ("movea.b 701F00, R20"): the histogram at 24[R20], the course records at 32[R20]
-# step 7, context (second round): the coin assignment screens' counts, digits and plural S both in colour 64 (R1 of
-# test_mode_draw_count: the digits' colour in its second byte, the S's in its low one), a number, not the address
-# 006464 it equals
-constant test_mode_coin_assignments_draw 6464 COIN_ASSIGNMENT_COUNT_COLOURS          # 01DDFB, 01DE10 "mov.h #6464, R1"
-constant test_mode_coin_assignments_manual_draw 6464 COIN_ASSIGNMENT_COUNT_COLOURS   # 01DF61, 01DFAF
 # step 7, context (second round): what the draw routines, the background update and the palette fade put in R12 and
 # read themselves, locals of their own (memory.SCRATCH_OWN_WEBS: the global given the same value where they write it)
 local draw_object_between_segments 00EB9B R12 next_segment          # "movea.b 3000[R25](R0), R12": the projected segment after the object's

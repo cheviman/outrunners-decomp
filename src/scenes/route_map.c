@@ -3,7 +3,7 @@
  *    Description: the route map after the race: the car, the signs, the landmarks, the legs of the route, the stage results and the GAME OVER banner
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1281,14 +1281,14 @@ void route_map_direction_sign_show(void)
 		if (current_object->y == 0xDCu)
 			current_object->state++;
 		colour_cycle = current_object->route_map_direction_sign.colour_timer;
-		colour_cycle = (colour_cycle & ~0xFFu) | (uint8_t)(colour_cycle + 1u);
+		colour_cycle = (uint8_t)(colour_cycle + 1u);
 		current_object->route_map_direction_sign.colour_timer = colour_cycle;
 		current_object->palette = ((colour_cycle >> 2) & 3u) + current_object->route_map_direction_sign.palette_base;
 		draw_object(colour_cycle);
 		return;
 	case 2:
 		colour_cycle = current_object->route_map_direction_sign.colour_timer;
-		colour_cycle = (colour_cycle & ~0xFFu) | (uint8_t)(colour_cycle + 1u);
+		colour_cycle = (uint8_t)(colour_cycle + 1u);
 		current_object->route_map_direction_sign.colour_timer = colour_cycle;
 		current_object->palette = ((colour_cycle >> 2) & 3u) + current_object->route_map_direction_sign.palette_base;
 		draw_object(colour_cycle);

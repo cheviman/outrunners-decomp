@@ -3,7 +3,7 @@
  *    Description: the settings in the EEPROM: loading, checking and saving them, and the EEPROM's serial lines
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -20,14 +20,14 @@
    resets the backup RAM's data (bookkeeping_reset); each one saves the result (eeprom_write_settings). */
 void load_settings(uint32_t checksum)
 {
-	uint16_t new_checksum = 0, write_count = 0;
+	uint16_t backup_checksum = 0, new_checksum = 0, write_count = 0;
 	uint32_t settings_length = 0;
 	struct settings *settings = NULL;
 
 	eeprom_read_settings(checksum);
 	if (game->eeprom.magic == 0x41474553u)
 	{
-		bookkeeping_reset(checksum);
+		bookkeeping_reset();
 		game->eeprom = default_settings;
 		game->eeprom.settings.eeprom_write_count = 0x64u;
 		game->eeprom.backup_settings.eeprom_write_count = 0x64u;
@@ -43,7 +43,7 @@ void load_settings(uint32_t checksum)
 	}
 	if (game->eeprom.magic != 0x41323353u)
 	{
-		bookkeeping_reset(checksum);
+		bookkeeping_reset();
 		game->eeprom = default_settings;
 		new_checksum = signature_checksum();
 		game->eeprom.signature = new_checksum;
@@ -59,7 +59,7 @@ void load_settings(uint32_t checksum)
 	if (game->eeprom.signature != new_checksum || game->eeprom.signature != new_checksum)
 	{
 		game->eeprom.signature = new_checksum;
-		bookkeeping_reset(new_checksum);
+		bookkeeping_reset();
 		settings = &game->eeprom.settings;
 		settings_length = 0x3Au;
 		new_checksum = crc16_eeprom_contents(&game->eeprom, &settings->eeprom_write_count, settings_length);
@@ -82,11 +82,11 @@ void load_settings(uint32_t checksum)
 		}
 		settings = &game->eeprom.backup_settings;
 		settings_length = 0x3Au;
-		checksum = crc16_eeprom_contents(&game->eeprom, &settings->eeprom_write_count, settings_length);
+		backup_checksum = crc16_eeprom_contents(&game->eeprom, &settings->eeprom_write_count, settings_length);
 		settings = &game->eeprom.backup_settings;
-		if (game->eeprom.backup_settings.checksum != checksum)
+		if (game->eeprom.backup_settings.checksum != backup_checksum)
 		{
-			bookkeeping_reset(checksum);
+			bookkeeping_reset();
 			game->eeprom = default_settings;
 			new_checksum = signature_checksum();
 			game->eeprom.signature = new_checksum;
@@ -119,14 +119,14 @@ void load_settings(uint32_t checksum)
 	{
 		settings = &game->eeprom.backup_settings;
 		settings_length = 0x3Au;
-		checksum = crc16_eeprom_contents(&game->eeprom, &settings->eeprom_write_count, settings_length);
-		if (game->eeprom.backup_settings.checksum == checksum)
+		backup_checksum = crc16_eeprom_contents(&game->eeprom, &settings->eeprom_write_count, settings_length);
+		if (game->eeprom.backup_settings.checksum == backup_checksum)
 		{
 			game->eeprom.settings = game->eeprom.backup_settings;
 			eeprom_write_settings();
 			return;
 		}
-		bookkeeping_reset(checksum);
+		bookkeeping_reset();
 		game->eeprom = default_settings;
 		new_checksum = signature_checksum();
 		game->eeprom.signature = new_checksum;

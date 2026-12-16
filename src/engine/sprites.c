@@ -508,7 +508,9 @@ void draw_object_one_piece(struct sprite_entry *sprite_entry, uint32_t *p_leftov
 
 /* Draw mode 1: copies a ready 16-byte sprite entry, from the address in entry (where the other objects
    keep animation and palette), into the sprite list and its halfway copy, with the screen's bit in its
-   fourth word (sprite_screen_bit). Not run in the scenarios. */
+   fourth word (sprite_screen_bit). Never run: no code and no record puts 1 into an object's draw_mode
+   (the scenery's records hold 0, 5 or 9), so its moves by the addresses are the original's own unreached
+   code (noise_report's UNREACHED_CASE_ROUTINES). */
 struct sprite_entry *draw_object_entry(struct sprite_entry *sprite_entry)
 {
 	move_halfwords(address_of(sprite_entry), current_object->draw_object_entry.entry, 8u);

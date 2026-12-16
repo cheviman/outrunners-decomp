@@ -3,7 +3,7 @@
  *    Description: the link between the cabinets: the ISDN connection, the network check at boot, the race's entries and progress, the course records, the records sent and received
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1044,7 +1044,7 @@ void link_take_master_settings(void)
 		players_left--;
 	} while (players_left != 0u);
 	race_state_to_halfwords(&game->race_copies[0].state, &shared->bookkeeping[bookkeeping_course_records]);
-	bookkeeping_update_checksum((uint16_t)players_left);
+	bookkeeping_update_checksum();
 	race_state_to_halfwords(&game->race_copies[0].state, &shared->bookkeeping[bookkeeping_backup_course_records]);
 	load_course_records();
 	race = &game->race_copies[0];
@@ -1566,7 +1566,7 @@ uint32_t players_not_ready(void)
 void course_records_update(void)
 {
 	uint16_t finish_time = 0;
-	uint32_t ignored = 0, players_left = 0, record_offset = 0;
+	uint32_t players_left = 0, record_offset = 0;
 	uint16_t *backup_record = NULL;
 	struct kept_course_record *record_entry = NULL;
 	struct race *race = NULL;
@@ -1602,7 +1602,7 @@ void course_records_update(void)
 				backup_record[0] = (uint16_t)backup_record_0_long;
 				backup_record[1] = (uint16_t)(backup_record_0_long >> 16u);
 				backup_record[2] = record_entry->time;
-				bookkeeping_update_checksum((uint16_t)ignored);
+				bookkeeping_update_checksum();
 				backup_record = &shared->bookkeeping[bookkeeping_backup_course_records + record_offset / 2u];
 				backup_record_0_long_2 = (record_entry->model | ((uint32_t)record_entry->name[0] << 8u) | ((uint32_t)record_entry->name[1] << 16u) | ((uint32_t)record_entry->name[2] << 24u));
 				backup_record[0] = (uint16_t)backup_record_0_long_2;

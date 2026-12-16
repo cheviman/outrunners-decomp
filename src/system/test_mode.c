@@ -146,8 +146,6 @@ void test_mode_frame(void)
 void test_mode_menu(void)
 {
 	uint32_t carry = 0;
-	uint16_t cell_value = 0;
-	uint32_t heading = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cursor_cell = NULL;
 
@@ -159,17 +157,16 @@ void test_mode_menu(void)
 	}
 	if ((world->test_mode_flags & 1u) != 0u)
 		world->test_mode_cursor++;
-	cell_value = test_mode_clear_text();
-	cell_value = test_mode_menu_show_write_count(cell_value);
+	test_mode_clear_text();
+	test_mode_menu_show_write_count();
 	text = test_mode_menu_text;
-	test_mode_draw_texts(cell_value, text);
+	test_mode_draw_texts(text);
 	carry = (world->test_mode_flags & 1u) != 0u;
-	heading = carry;
-	text = test_mode_menu_headings[heading];
-	heading = test_mode_draw_texts((uint16_t)heading, text);
-	test_mode_draw_instructions(heading);
+	text = test_mode_menu_headings[carry];
+	test_mode_draw_texts(text);
+	test_mode_draw_instructions();
 	cursor_cell = test_mode_menu_cursor_cells[world->test_mode_cursor];
-	test_mode_set_cursor(heading, cursor_cell);
+	test_mode_set_cursor(cursor_cell);
 	world->test_mode_routine = FUNCTION_test_mode_menu_run;
 	test_mode_menu_run();
 }
@@ -199,7 +196,7 @@ void test_mode_menu_run(void)
 			cursor = 0u;
 		world->test_mode_cursor = cursor;
 		cursor_cell = test_mode_menu_cursor_cells[cursor];
-		test_mode_set_cursor(cursor, cursor_cell);
+		test_mode_set_cursor(cursor_cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 		world->test_mode_routine = test_mode_page_jumps[world->test_mode_cursor];
@@ -217,22 +214,22 @@ void test_mode_menu_run(void)
 
 /* While SERVICE is held as the menu is drawn: E2PROM WRITE COUNT and the count (eeprom_write_count, 5
    digits) at the bottom of the menu. */
-uint16_t test_mode_menu_show_write_count(uint16_t cell_value)
+void test_mode_menu_show_write_count(void)
 {
-	uint32_t attribute = 0, digits = 0, write_count = 0;
+	uint8_t attribute = 0;
+	uint32_t digits = 0, write_count = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
 	if ((world->test_mode_buttons & 1u) == 0u)
-		return cell_value;
+		return;
 	text = test_mode_write_count_text;
-	test_mode_draw_texts(cell_value, text);
+	test_mode_draw_texts(text);
 	cell = &video->text_layer[TEXT_CELL(27, 26)];
 	write_count = game->eeprom.settings.eeprom_write_count;
 	attribute = 0x64u;
 	digits = 5u;
-	test_mode_draw_number(digits, cell, &write_count, &attribute, &cell);
-	return write_count;
+	test_mode_draw_number(write_count, attribute, digits, cell);
 }
 
 /* The menu's heading: TEST switches between INDIVIDUAL and CONTINUE (test_mode_flags bit 0) and redraws
@@ -241,7 +238,6 @@ uint16_t test_mode_menu_show_write_count(uint16_t cell_value)
 void test_mode_menu_toggle_continue(void)
 {
 	uint32_t carry = 0;
-	uint32_t heading = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint32_t mode_flags = 0, test_mode_flags_long = 0;
 
@@ -252,9 +248,8 @@ void test_mode_menu_toggle_continue(void)
 	world->test_mode_cursor = (uint8_t)(test_mode_flags_long >> 8u);
 	world->test_mode_page_cursor = (uint8_t)(test_mode_flags_long >> 16u);
 	world->test_mode_routine = (world->test_mode_routine & 0xFFFFFF00u) | ((test_mode_flags_long >> 24u) & 0xFFu);
-	heading = 0u - (0xFFFFFFFFu + carry);
-	text = test_mode_menu_headings[heading];
-	test_mode_draw_texts((uint16_t)heading, text);
+	text = test_mode_menu_headings[0u - (0xFFFFFFFFu + carry)];
+	test_mode_draw_texts(text);
 	world->test_mode_routine = FUNCTION_test_mode_menu;
 }
 
@@ -263,31 +258,29 @@ void test_mode_menu_toggle_continue(void)
    B: STEERING WHEEL, ACCELERATOR, BRAKE) and the prompt; then test_mode_volume_adjustment_select. */
 void test_mode_volume_adjustment(void)
 {
-	uint16_t character = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
-	character = test_mode_clear_text();
+	test_mode_clear_text();
 	text = volume_adjustment_page_text;
-	character = test_mode_draw_texts(character, text);
+	test_mode_draw_texts(text);
 	text = volume_adjustment_controls_text;
-	character = test_mode_draw_texts(character, text);
-	test_mode_draw_instructions(character);
+	test_mode_draw_texts(text);
+	test_mode_draw_instructions();
 	world->test_mode_page_cursor = 1u;
 	cell = volume_adjustment_cancel_cell;
-	character = test_mode_set_cursor(character, cell);
+	test_mode_set_cursor(cell);
 	world->test_mode_routine = FUNCTION_test_mode_volume_adjustment_select;
-	test_mode_volume_adjustment_select(character);
+	test_mode_volume_adjustment_select();
 }
 
 /* Each frame: the bars (test_mode_volume_adjustment_draw); SERVICE moves the cursor between ADJUST and
    CANCEL; TEST on CANCEL goes back to the menu; TEST on ADJUST starts the adjustment: ADJUSTING, PUSH
    TEST BUTTON TO EXIT, each control's range (volume_ranges) narrowed to where it is now, then
    test_mode_volume_adjustment_adjust. */
-void test_mode_volume_adjustment_select(uint16_t character)
+void test_mode_volume_adjustment_select(void)
 {
 	uint8_t position = 0;
-	uint16_t drawn_character = 0;
 	uint32_t controls_left = 0, page_cursor = 0;
 	uint8_t *analog_input = NULL;
 	const struct test_mode_text_line *text = NULL;
@@ -297,14 +290,14 @@ void test_mode_volume_adjustment_select(uint16_t character)
 	uint8_t blink_timer = 0;
 	uint16_t cursor_character = 0;
 
-	test_mode_volume_adjustment_draw(character);
+	test_mode_volume_adjustment_draw();
 	if ((world->test_mode_buttons_pressed & 1u) != 0u)
 	{
 		test_mode_clear_cursor();
 		page_cursor = world->test_mode_page_cursor ^ 1u;
 		world->test_mode_page_cursor = page_cursor;
 		cell = volume_adjustment_cursor_cells[page_cursor];
-		test_mode_set_cursor(page_cursor, cell);
+		test_mode_set_cursor(cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) == 0u)
 	{
@@ -322,11 +315,11 @@ void test_mode_volume_adjustment_select(uint16_t character)
 	}
 	if (world->test_mode_page_cursor == 0u)
 	{
-		drawn_character = test_mode_clear_text();
+		test_mode_clear_text();
 		text = volume_adjusting_text;
-		drawn_character = test_mode_draw_texts(drawn_character, text);
+		test_mode_draw_texts(text);
 		text = volume_adjustment_controls_text;
-		test_mode_draw_texts(drawn_character, text);
+		test_mode_draw_texts(text);
 		test_mode_show_exit_prompt();
 		range = &game->eeprom.settings.volume_ranges[0];
 		analog_input = &game->test_mode_analog_inputs[0];
@@ -362,7 +355,7 @@ void test_mode_volume_adjustment_select(uint16_t character)
    BUTTON TO EXIT blinks. */
 void test_mode_volume_adjustment_adjust(void)
 {
-	uint16_t position = 0;
+	uint8_t position = 0;
 	uint32_t controls_left = 0;
 	uint8_t *analog_input = NULL;
 	struct volume_range *range = NULL;
@@ -375,27 +368,27 @@ void test_mode_volume_adjustment_adjust(void)
 		position = analog_input[0];
 		analog_input++;
 		if (position < range->low)
-			range->low = (uint8_t)position;
+			range->low = position;
 		if (range->high < position)
-			range->high = (uint8_t)position;
+			range->high = position;
 		range++;
 		controls_left--;
 	} while (controls_left != 0u);
-	position = test_mode_volume_adjustment_draw(position);
+	test_mode_volume_adjustment_draw();
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
 		world->test_mode_flags |= 2u;
 		world->test_mode_routine = FUNCTION_test_mode_menu;
 	}
-	test_mode_blink_prompt(position);
+	test_mode_blink_prompt();
 }
 
 /* Draws the six controls' bars (32 cells, a cell for 8 steps): the range of volume_ranges in green and
    the control's position (test_mode_analog_inputs) in red. */
-uint16_t test_mode_volume_adjustment_draw(uint16_t character)
+void test_mode_volume_adjustment_draw(void)
 {
 	uint16_t range_character = 0;
-	uint32_t controls_left = 0, position_step = 0, range_length = 0, range_start = 0;
+	uint32_t controls_left = 0, range_length = 0, range_start = 0;
 	uint8_t *calibration = NULL;
 	uint8_t *analog_input = NULL;
 	uint16_t *const *bar_cells = NULL;
@@ -404,7 +397,7 @@ uint16_t test_mode_volume_adjustment_draw(uint16_t character)
 	uint16_t *range_cell_a = NULL, *range_cell_b = NULL, *position_cell = NULL;
 
 	text = volume_adjustment_bars_text;
-	test_mode_draw_texts(character, text);
+	test_mode_draw_texts(text);
 	cell = &video->text_layer[TEXT_CELL(0, 0)];
 	bar_cells = volume_adjustment_bar_cells;
 	calibration = &game->eeprom.settings.volume_ranges[0].low;
@@ -461,61 +454,56 @@ uint16_t test_mode_volume_adjustment_draw(uint16_t character)
 	controls_left = 6u;
 	do
 	{
-		position_step = analog_input[0] >> 3;
 		position_cell = bar_cells[0];
 		bar_cells++;
 		cell = position_cell;
-		video_text(&cell[(int32_t)position_step], 3u, 0x31u);
+		video_text(&cell[analog_input[0] >> 3], 3u, 0x31u);
 		controls_left--;
 		analog_input++;
 	} while (controls_left != 0u);
-	return position_step;
 }
 
 /* Starts the INPUT TEST: clears the text layer, draws the inputs' names and the blinking PUSH TEST
    BUTTON TO EXIT, then test_mode_input_test_run. */
 void test_mode_input_test(void)
 {
-	uint16_t character = 0;
 	const struct test_mode_text_line *text = NULL;
 
-	character = test_mode_clear_text();
+	test_mode_clear_text();
 	text = input_test_page_text;
-	character = test_mode_draw_texts(character, text);
+	test_mode_draw_texts(text);
 	test_mode_show_exit_prompt();
 	world->test_mode_routine = FUNCTION_test_mode_input_test_run;
-	test_mode_input_test_run(character);
+	test_mode_input_test_run();
 }
 
 /* The input test, each frame: the inputs (test_mode_input_test_draw); TEST goes on to
    test_mode_input_test_release, so that the press shows as TEST On before the page ends; PUSH TEST
    BUTTON TO EXIT blinks (test_mode_blink_prompt). */
-void test_mode_input_test_run(uint16_t character)
+void test_mode_input_test_run(void)
 {
-	character = test_mode_input_test_draw(character);
+	test_mode_input_test_draw();
 	if ((world->test_mode_buttons_pressed & 2u) == 0u)
 	{
-		test_mode_blink_prompt(character);
+		test_mode_blink_prompt();
 		return;
 	}
 	world->test_mode_routine = FUNCTION_test_mode_input_test_release;
-	test_mode_blink_prompt(character);
+	test_mode_blink_prompt();
 }
 
 /* The input test once TEST is pressed: the inputs each frame until TEST is let go, then back to the
    menu. */
 void test_mode_input_test_release(void)
 {
-	uint16_t test_switches = 0;
-
-	test_switches = test_mode_input_test_draw(0u);
+	test_mode_input_test_draw();
 	if ((world->test_mode_buttons_released & 2u) == 0u)
 	{
-		test_mode_blink_prompt(test_switches);
+		test_mode_blink_prompt();
 		return;
 	}
 	world->test_mode_routine = FUNCTION_test_mode_menu;
-	test_mode_blink_prompt(test_switches);
+	test_mode_blink_prompt();
 }
 
 /* Draws the inputs of both monitors (cabinets): the wheel, accelerator and brake as the game sees them
@@ -523,11 +511,11 @@ void test_mode_input_test_release(void)
    mark on a bar of 16 cells and a hexadecimal number; SHIFT UP, SHIFT DOWN, START, DJ/MUSIC, <<, >>,
    COIN and SERVICE On or Off, read from each I/O chip's ports (active low); TEST On when either
    monitor's is pressed. */
-uint16_t test_mode_input_test_draw(uint16_t character)
+void test_mode_input_test_draw(void)
 {
 	uint32_t carry = 0;
-	uint8_t colour = 0, test_switches_b = 0;
-	uint16_t range_high = 0, range_low = 0, test_switches = 0;
+	uint8_t colour = 0, test_switches = 0, test_switches_b = 0;
+	uint16_t range_high = 0, range_low = 0;
 	uint32_t bit = 0, controls_left = 0, digit_count = 0, port_a = 0, port_b = 0, position = 0;
 	uint8_t *analog_input = NULL;
 	const struct input_test_switch *input_switch = NULL;
@@ -538,7 +526,7 @@ uint16_t test_mode_input_test_draw(uint16_t character)
 	uint32_t cell_0_long = 0, cell_0_long_2 = 0, cell_0_long_3 = 0, cell_0_long_4 = 0, service_test_cell_1_0_long = 0;
 
 	text = input_test_bars_text;
-	test_mode_draw_texts(character, text);
+	test_mode_draw_texts(text);
 	cell = &video->text_layer[TEXT_CELL(0, 0)];
 	number_cell = input_test_number_cells;
 	analog_input = &game->test_mode_analog_inputs[0];
@@ -596,7 +584,7 @@ uint16_t test_mode_input_test_draw(uint16_t character)
 	port_b = DEVICE_PLACE(IO_CHIP_2, (uint8_t)port_a);
 	test_switches = device_read8_at(port_a);
 	port_a = register_place(IO_1_PORT_F);
-	test_switches = test_switches & (device_read8_at(port_a) >> 4);
+	test_switches &= device_read8_at(port_a) >> 4;
 	test_switches_b = device_read8_at(port_b) & (device_read8_at(DEVICE_PLACE(IO_CHIP_2, (uint8_t)port_a)) >> 4);
 	carry = (test_switches & 1u) != 0u;
 	service_test_cell = input_test_service_test_cells;
@@ -610,12 +598,10 @@ uint16_t test_mode_input_test_draw(uint16_t character)
 	cell_0_long_4 = input_test_on_off_cells[carry];
 	cell[0] = (uint16_t)cell_0_long_4;
 	cell[1] = (uint16_t)(cell_0_long_4 >> 16u);
-	test_switches = test_switches & test_switches_b;
-	carry = (test_switches & 2u) != 0u;
+	carry = (test_switches & test_switches_b & 2u) != 0u;
 	service_test_cell_1_0_long = input_test_on_off_cells[carry];
 	service_test_cell[1][0] = (uint16_t)service_test_cell_1_0_long;
 	service_test_cell[1][1] = (uint16_t)(service_test_cell_1_0_long >> 16u);
-	return test_switches;
 }
 
 /* Starts the OUTPUT TEST: the ten outputs of the two monitors (cabinets) with their state
@@ -623,17 +609,16 @@ uint16_t test_mode_input_test_draw(uint16_t character)
    test_mode_output_test_run. */
 void test_mode_output_test(void)
 {
-	uint16_t character = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
-	character = test_mode_clear_text();
+	test_mode_clear_text();
 	text = output_test_page_text;
-	character = test_mode_draw_texts(character, text);
-	test_mode_draw_instructions(character);
+	test_mode_draw_texts(text);
+	test_mode_draw_instructions();
 	world->test_mode_page_cursor = 0xAu;
 	cell = output_test_exit_cell;
-	test_mode_set_cursor(character, cell);
+	test_mode_set_cursor(cell);
 	test_mode_output_test_draw();
 	world->test_mode_routine = FUNCTION_test_mode_output_test_run;
 	test_mode_output_test_run();
@@ -720,7 +705,7 @@ void test_mode_output_test_run(void)
 		page_cursor = 0u;
 	world->test_mode_page_cursor = page_cursor;
 	cell = output_test_cursor_cells[page_cursor];
-	test_mode_set_cursor(page_cursor, cell);
+	test_mode_set_cursor(cell);
 	blink_timer = world->test_mode_blink_timer - 1u;
 	world->test_mode_blink_timer = blink_timer;
 	if ((int8_t)blink_timer < 0)
@@ -797,17 +782,16 @@ void test_mode_output_test_exit(void)
    the prompt; then test_mode_sound_test_run. */
 void test_mode_sound_test(void)
 {
-	uint16_t character = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
-	character = test_mode_clear_text();
+	test_mode_clear_text();
 	text = sound_test_page_text;
-	character = test_mode_draw_texts(character, text);
-	test_mode_draw_instructions(character);
+	test_mode_draw_texts(text);
+	test_mode_draw_instructions();
 	world->test_mode_page_cursor = 2u;
 	cell = sound_test_exit_cell;
-	test_mode_set_cursor(character, cell);
+	test_mode_set_cursor(cell);
 	world->sound_test_number_a = 0u;
 	world->sound_test_number_b = 0u;
 	test_mode_sound_test_draw();
@@ -837,7 +821,7 @@ void test_mode_sound_test_run(void)
 			page_cursor = 0u;
 		world->test_mode_page_cursor = page_cursor;
 		cell = sound_test_cursor_cells[page_cursor];
-		test_mode_set_cursor(page_cursor, cell);
+		test_mode_set_cursor(cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
@@ -873,19 +857,20 @@ void test_mode_sound_test_run(void)
 /* Draws the two monitors' sound numbers (sound_test_number_a, sound_test_number_b), 3 digits each. */
 void test_mode_sound_test_draw(void)
 {
-	uint32_t colour = 0, digit_count = 0, number = 0;
+	uint8_t colour = 0;
+	uint32_t digit_count = 0, number = 0;
 	uint16_t *cell = NULL;
 
 	cell = &video->text_layer[TEXT_CELL(28, 11)];
 	number = world->sound_test_number_a;
 	colour = 0x64u;
 	digit_count = 3u;
-	test_mode_draw_number(digit_count, cell, &number, &colour, &cell);
+	cell = test_mode_draw_number(number, colour, digit_count, cell);
 	cell = &video->text_layer[TEXT_CELL(28, 13)];
 	number = world->sound_test_number_b;
 	colour = 0x64u;
 	digit_count = 3u;
-	test_mode_draw_number(digit_count, cell, &number, &colour, &cell);
+	test_mode_draw_number(number, colour, digit_count, cell);
 }
 
 /* Plays monitor A's sound number sound_test_number_a from the list of 121 sound codes at 01D7C6
@@ -983,61 +968,59 @@ void test_mode_sound_test_exit(void)
    PUSH TEST BUTTON TO CONTINUE; then test_mode_crt_test_bars_run. */
 void test_mode_crt_test(void)
 {
-	uint16_t character = 0;
 	const struct test_mode_text_line *text = NULL;
 
-	character = test_mode_clear_text();
+	test_mode_clear_text();
 	video_background(BACKGROUND_COLOUR_1, 0u);
 	video_background(BACKGROUND_COLOUR_2, 0u);
 	text = crt_test_first_page_text;
-	test_mode_draw_texts(character, text);
-	character = test_mode_crt_test_draw_bars(character);
+	test_mode_draw_texts(text);
+	test_mode_crt_test_draw_bars();
 	test_mode_show_continue_prompt();
 	world->test_mode_routine = FUNCTION_test_mode_crt_test_bars_run;
-	test_mode_crt_test_bars_run(character);
+	test_mode_crt_test_bars_run();
 }
 
 /* The colour bars, each frame: TEST goes on to the second page (test_mode_crt_test_grid); the message
    blinks. */
-void test_mode_crt_test_bars_run(uint16_t character)
+void test_mode_crt_test_bars_run(void)
 {
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 		world->test_mode_routine = FUNCTION_test_mode_crt_test_grid;
-	test_mode_blink_prompt(character);
+	test_mode_blink_prompt();
 }
 
 /* The C.R.T. test's second page: the crosshatch (test_mode_crt_test_draw_grid), C.R.T. TEST 2/2 and the
    blinking PUSH TEST BUTTON TO EXIT; then test_mode_crt_test_grid_run. */
 void test_mode_crt_test_grid(void)
 {
-	uint16_t character = 0;
 	const struct test_mode_text_line *text = NULL;
 
-	character = test_mode_crt_test_draw_grid(0u);
+	test_mode_crt_test_draw_grid();
 	text = crt_test_second_page_text;
-	character = test_mode_draw_texts(character, text);
+	test_mode_draw_texts(text);
 	test_mode_show_exit_prompt();
 	world->test_mode_routine = FUNCTION_test_mode_crt_test_grid_run;
-	test_mode_crt_test_grid_run(character);
+	test_mode_crt_test_grid_run();
 }
 
 /* The crosshatch, each frame: TEST clears the text layer, gives the background back its blue (733) and
    goes back to the menu; the message blinks. */
-void test_mode_crt_test_grid_run(uint16_t character)
+void test_mode_crt_test_grid_run(void)
 {
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
-		character = test_mode_clear_text();
+		test_mode_clear_text();
 		video_background(BACKGROUND_COLOUR_1, 0x733u);
 		video_background(BACKGROUND_COLOUR_2, 0x733u);
 		world->test_mode_routine = FUNCTION_test_mode_menu;
 	}
-	test_mode_blink_prompt(character);
+	test_mode_blink_prompt();
 }
 
 /* Draws the first page on the text layer: a frame around the screen and four bars of 32 steps
    (test_mode_crt_test_draw_bar, characters 8001-8004: red, green, blue and white). */
-uint16_t test_mode_crt_test_draw_bars(uint32_t character)
+void test_mode_crt_test_draw_bars(void)
 {
 	uint16_t drawn_character = 0;
 	uint32_t cells_left = 0, rows_left = 0;
@@ -1080,7 +1063,6 @@ uint16_t test_mode_crt_test_draw_bars(uint32_t character)
 	cell = test_mode_crt_test_draw_bar(drawn_character, cell);
 	drawn_character = 0x8004u;
 	test_mode_crt_test_draw_bar(drawn_character, cell);
-	return drawn_character;
 }
 
 /* Draws one colour bar: 5 rows of 32 cells of character R0, each column with the next palette (the cell
@@ -1111,7 +1093,7 @@ uint16_t *test_mode_crt_test_draw_bar(uint16_t character, uint16_t *cell)
 
 /* Draws the crosshatch of the second page over the whole text layer (characters 6C1B-6C1F: the edges and
    the inside), and blanks the cell after the exit message. */
-uint16_t test_mode_crt_test_draw_grid(uint32_t character)
+void test_mode_crt_test_draw_grid(void)
 {
 	uint16_t drawn_character = 0, far_edge_character = 0;
 	uint32_t cells_left = 0, cells_left_in_row = 0, rows_left = 0;
@@ -1157,25 +1139,23 @@ uint16_t test_mode_crt_test_draw_grid(uint32_t character)
 		cell += 64;
 	} while (rows_left != 0u);
 	video->text_layer[TEXT_CELL(32, 25)] = 0u;
-	return drawn_character;
 }
 
 /* Starts the GAME ASSIGNMENTS: the settings' names and values (test_mode_game_assignments_draw), EXIT,
    the prompt, the cursor on EXIT (test_mode_page_cursor 9); then test_mode_game_assignments_run. */
 void test_mode_game_assignments(void)
 {
-	uint16_t character = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
-	character = test_mode_clear_text();
+	test_mode_clear_text();
 	text = game_assignments_page_text;
-	test_mode_draw_texts(character, text);
-	character = test_mode_game_assignments_draw();
-	test_mode_draw_instructions(character);
+	test_mode_draw_texts(text);
+	test_mode_game_assignments_draw();
+	test_mode_draw_instructions();
 	world->test_mode_page_cursor = 9u;
 	cell = game_assignments_exit_cell;
-	test_mode_set_cursor(character, cell);
+	test_mode_set_cursor(cell);
 	world->test_mode_routine = FUNCTION_test_mode_game_assignments_run;
 	test_mode_game_assignments_run();
 }
@@ -1202,7 +1182,7 @@ void test_mode_game_assignments_run(void)
 			page_cursor = 0u;
 		world->test_mode_page_cursor = page_cursor;
 		cell = game_assignments_cursor_cells[page_cursor];
-		test_mode_set_cursor(page_cursor, cell);
+		test_mode_set_cursor(cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
@@ -1246,10 +1226,11 @@ void test_mode_game_assignments_run(void)
 /* Draws the game settings: game_difficulty + 1 (1-8) and its bar from EASY to HARD (two cells a level),
    the six stages' time_difficulty (NORMAL, or +n SEC / -n SEC), and steering_wheel_reaction and
    advertise_sound (bit 0) as On or Off. */
-uint16_t test_mode_game_assignments_draw(void)
+void test_mode_game_assignments_draw(void)
 {
-	uint16_t grey = 0, sign_character = 0;
-	uint32_t advertise_on = 0, bar_cells_left = 0, colour = 0, digit_count = 0, number = 0, seconds = 0, stages_left = 0, steering_on = 0;
+	uint8_t colour = 0, grey = 0;
+	uint16_t sign_character = 0;
+	uint32_t advertise_on = 0, bar_cells_left = 0, digit_count = 0, number = 0, seconds = 0, stages_left = 0, steering_on = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL, *row_cell = NULL;
 	uint8_t *difficulty_seconds = NULL;
@@ -1260,7 +1241,7 @@ uint16_t test_mode_game_assignments_draw(void)
 	colour = 0x64u;
 	digit_count = 2u;
 	number = game->eeprom.settings.game_difficulty + 1u;
-	test_mode_draw_number(digit_count, cell, &number, &colour, &cell);
+	cell = test_mode_draw_number(number, colour, digit_count, cell);
 	cell = &video->text_layer[TEXT_CELL(20, 7)];
 	bar_length = game->eeprom.settings.game_difficulty * 2u;
 	bar_cells_left = bar_length;
@@ -1308,7 +1289,7 @@ uint16_t test_mode_game_assignments_draw(void)
 			colour = 0x64u;
 			digit_count = 2u;
 			cell++;
-			test_mode_draw_number(digit_count, cell, &seconds, &colour, &cell);
+			cell = test_mode_draw_number(seconds, colour, digit_count, cell);
 			cell += 2;
 			video_text(cell, 0x53u, 0x33u);
 			cell++;
@@ -1319,13 +1300,11 @@ uint16_t test_mode_game_assignments_draw(void)
 		row_cell += 64;
 	} while (stages_left != 0u);
 	steering_on = game->eeprom.settings.steering_wheel_reaction;
-	steering_on = steering_on & 1u;
-	text = steering_wheel_reaction_texts[steering_on];
-	test_mode_draw_texts((uint16_t)steering_on, text);
+	text = steering_wheel_reaction_texts[steering_on & 1u];
+	test_mode_draw_texts(text);
 	advertise_on = game->eeprom.settings.advertise_sound;
-	advertise_on = advertise_on & 1u;
-	text = advertise_sound_texts[advertise_on];
-	return test_mode_draw_texts((uint16_t)advertise_on, text);
+	text = advertise_sound_texts[advertise_on & 1u];
+	test_mode_draw_texts(text);
 }
 
 /* GAME DIFFICULTY: game_difficulty one level harder, after the eighth back to the first; redraws. */
@@ -1408,20 +1387,18 @@ void test_mode_coin_assignments(void)
    (test_mode_coin_assignments_manual_start) returns here; then test_mode_coin_assignments_run. */
 void test_mode_coin_assignments_show(void)
 {
-	uint16_t character = 0;
-	uint32_t character_2 = 0, colours = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
-	character = test_mode_clear_text();
+	test_mode_clear_text();
 	text = coin_assignments_page_text;
-	test_mode_draw_texts(character, text);
-	test_mode_coin_assignments_draw(&character_2, &colours);
-	test_mode_draw_instructions(character_2);
+	test_mode_draw_texts(text);
+	test_mode_coin_assignments_draw();
+	test_mode_draw_instructions();
 	cell = coin_assignments_cursor_cells[world->test_mode_page_cursor];
-	test_mode_set_cursor(character_2, cell);
+	test_mode_set_cursor(cell);
 	world->test_mode_routine = FUNCTION_test_mode_coin_assignments_run;
-	test_mode_coin_assignments_run(colours);
+	test_mode_coin_assignments_run();
 }
 
 /* The coin assignments, each frame: SERVICE moves the cursor through the three items; TEST on
@@ -1429,7 +1406,7 @@ void test_mode_coin_assignments_show(void)
    SETTING opens that page (test_mode_coin_assignments_manual_start), on EXIT leaves
    (test_mode_coin_assignments_exit); the arrow blinks. Its table's last four entries belong to the
    manual setting page, whose table starts inside this one: they are never taken from here. */
-void test_mode_coin_assignments_run(uint32_t item_count)
+void test_mode_coin_assignments_run(void)
 {
 	uint32_t page_cursor = 0;
 	uint16_t *cell = NULL;
@@ -1442,13 +1419,11 @@ void test_mode_coin_assignments_run(uint32_t item_count)
 		test_mode_clear_cursor();
 		page_cursor = world->test_mode_page_cursor;
 		page_cursor = (uint8_t)(page_cursor + 1u);
-		item_count = (item_count & ~0xFFu) | 0xCu;
-		item_count = (item_count & ~0xFFu) | ((uint8_t)item_count >> 2);
-		if ((int8_t)item_count <= (int8_t)page_cursor)
+		if ((int8_t)page_cursor >= 3)
 			page_cursor = 0u;
 		world->test_mode_page_cursor = page_cursor;
 		cell = coin_assignments_cursor_cells[page_cursor];
-		test_mode_set_cursor(page_cursor, cell);
+		test_mode_set_cursor(cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
@@ -1459,19 +1434,19 @@ void test_mode_coin_assignments_run(uint32_t item_count)
 			test_mode_coin_assignments_next_setting();
 			break;
 		case 1:
-			test_mode_coin_assignments_manual_start(item_count);
+			test_mode_coin_assignments_manual_start();
 			break;
 		case 2:
 			test_mode_coin_assignments_exit();
 			break;
 		case 3:
-			test_mode_coin_assignments_step_coin_to_credit(item_count);
+			test_mode_coin_assignments_step_coin_to_credit();
 			break;
 		case 4:
-			test_mode_coin_assignments_step_bonus_adder(item_count);
+			test_mode_coin_assignments_step_bonus_adder();
 			break;
 		case 5:
-			test_mode_coin_assignments_step_multiplier(item_count);
+			test_mode_coin_assignments_step_multiplier();
 			break;
 		case 6:
 			test_mode_coin_assignments_manual_exit();
@@ -1493,11 +1468,12 @@ void test_mode_coin_assignments_run(uint32_t item_count)
 /* Draws the coin/credit setting: its number (coin_setting + 1) and what it gives, from its description
    (coin_setting_descriptions): up to five lines of "n COIN(S) m CREDIT(S)", or a text (FREE PLAY, MANUAL
    SETTING). */
-void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours)
+void test_mode_coin_assignments_draw(void)
 {
 	uint32_t zero = 0;
-	uint16_t blank_cell = 0;
-	uint32_t colours = 0, credits = 0, description_byte = 0, digit_count = 0, lines_left = 0, number = 0, plural_offset = 0;
+	uint8_t colours = 0;
+	uint16_t blank_cell = 0, colours_3 = 0;
+	uint32_t colours_2 = 0, credits = 0, description_byte = 0, digit_count = 0, lines_left = 0, number = 0, plural_offset = 0;
 	const uint8_t *description = NULL;
 	const uint8_t *line_text = NULL;
 	uint16_t *cell = NULL, *line_cell = NULL;
@@ -1507,7 +1483,7 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours)
 	colours = 0x64u;
 	digit_count = 2u;
 	number = game->eeprom.settings.coin_setting + 1u;
-	test_mode_draw_number(digit_count, cell, &number, &colours, &cell);
+	test_mode_draw_number(number, colours, digit_count, cell);
 	description = coin_setting_descriptions[game->eeprom.settings.coin_setting];
 	blank_cell = 0u;
 	line_cell = &video->text_layer[TEXT_CELL(17, 10)];
@@ -1519,61 +1495,57 @@ void test_mode_coin_assignments_draw(uint32_t *p_character, uint32_t *p_colours)
 		description++;
 		if ((int8_t)description_byte <= 0)
 			break;
-		colours = 0x6400u;
+		colours_2 = 0x6400u;
 		cell = line_cell;
 		line_text = coin_assignments_line_text;
 		do
 		{
-			cell[0] = colours;
-			colours = 0x6400u | line_text[0];
+			cell[0] = colours_2;
+			colours_2 = 0x6400u | line_text[0];
 			line_text++;
 			cell++;
-		} while ((uint8_t)colours != 0u);
+		} while ((uint8_t)colours_2 != 0u);
 		cell = line_cell;
-		colours = COIN_ASSIGNMENT_COUNT_COLOURS;
+		colours_3 = 0x6464u;
 		digit_count = 1u;
 		plural_offset = 6u;
-		test_mode_draw_count(description_byte, digit_count, plural_offset, cell, &colours, &cell);
+		test_mode_draw_count(description_byte, colours_3, digit_count, plural_offset, cell);
 		cell = line_cell + 8;
 		credits = description[0];
-		colours = COIN_ASSIGNMENT_COUNT_COLOURS;
+		colours_3 = 0x6464u;
 		digit_count = 1u;
 		plural_offset = 8u;
 		description++;
-		test_mode_draw_count(credits, digit_count, plural_offset, cell, &colours, &cell);
+		test_mode_draw_count(credits, colours_3, digit_count, plural_offset, cell);
 		line_cell += 64;
 		lines_left--;
 	}
-	if (lines_left != 0u)
+	if (lines_left == 0u)
+		return;
+	cell = line_cell;
+	do
 	{
-		cell = line_cell;
-		do
-		{
-			video_text_fill(cell, 0x11u, blank_cell, 0u);
-			cell += 64;
-			lines_left--;
-		} while (lines_left != 0u);
-		if (zero == 0u)
-		{
-			for (;;)
-			{
-				description_byte = 0x6200u | description[0];
-				description++;
-				if ((uint8_t)description_byte == 0u)
-					break;
-				line_cell[0] = description_byte;
-				line_cell++;
-			}
-		}
+		video_text_fill(cell, 0x11u, blank_cell, 0u);
+		cell += 64;
+		lines_left--;
+	} while (lines_left != 0u);
+	if (zero)
+		return;
+	for (;;)
+	{
+		description_byte = 0x6200u | description[0];
+		description++;
+		if ((uint8_t)description_byte == 0u)
+			break;
+		line_cell[0] = description_byte;
+		line_cell++;
 	}
-	*p_character = description_byte;
-	*p_colours = colours;
 }
 
 /* COIN/CREDIT SETTING: the next of the 26 settings (coin_setting, after FREE PLAY back to */
 void test_mode_coin_assignments_next_setting(void)
 {
-	uint32_t ignored = 0, ignored_2 = 0, setting_number = 0;
+	uint32_t setting_number = 0;
 	const struct coin_setting_record *setting = NULL;
 
 	do
@@ -1591,7 +1563,7 @@ void test_mode_coin_assignments_next_setting(void)
 			game->eeprom.settings.first_chute_multiplier = 1u;
 			game->eeprom.settings.second_chute_multiplier = 1u;
 			game->eeprom.settings.free_play = 0xFFu;
-			test_mode_coin_assignments_draw(&ignored, &ignored_2);
+			test_mode_coin_assignments_draw();
 			return;
 		}
 	} while (setting_number != 0u && game->eeprom.settings.coins_per_credit == setting->coins && game->eeprom.settings.bonus_adder == setting->bonus && game->eeprom.settings.first_chute_multiplier == setting->first_multiplier);
@@ -1600,27 +1572,26 @@ void test_mode_coin_assignments_next_setting(void)
 	game->eeprom.settings.first_chute_multiplier = setting->first_multiplier;
 	game->eeprom.settings.second_chute_multiplier = setting->second_multiplier;
 	game->eeprom.settings.free_play = 0u;
-	test_mode_coin_assignments_draw(&ignored, &ignored_2);
+	test_mode_coin_assignments_draw();
 }
 
 /* Opens the coin assignments' MANUAL SETTING page: clears the text, draws its texts (COIN TO CREDIT,
    BONUS ADDER, MULTIPLIER, the table of credits for 1 to 9 coins, EXIT) and the setting
    (test_mode_coin_assignments_manual_draw), the instructions, puts the cursor on EXIT
    (test_mode_page_cursor 3) and goes on in test_mode_coin_assignments_manual_run. */
-void test_mode_coin_assignments_manual_start(uint32_t item_count)
+void test_mode_coin_assignments_manual_start(void)
 {
-	uint16_t character = 0, coins_for_credit = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
-	character = test_mode_clear_text();
+	test_mode_clear_text();
 	text = coin_manual_page_text;
-	test_mode_draw_texts(character, text);
-	coins_for_credit = test_mode_coin_assignments_manual_draw(item_count);
-	test_mode_draw_instructions(coins_for_credit);
+	test_mode_draw_texts(text);
+	test_mode_coin_assignments_manual_draw();
+	test_mode_draw_instructions();
 	world->test_mode_page_cursor = 3u;
 	cell = coin_manual_exit_cell;
-	test_mode_set_cursor(coins_for_credit, cell);
+	test_mode_set_cursor(cell);
 	world->test_mode_routine = FUNCTION_test_mode_coin_assignments_manual_run;
 }
 
@@ -1631,7 +1602,7 @@ void test_mode_coin_assignments_manual_start(uint32_t item_count)
    or EXIT (test_mode_coin_assignments_manual_exit); then blinks the cursor. */
 void test_mode_coin_assignments_manual_run(void)
 {
-	uint32_t item_count = 0, page_cursor = 0;
+	uint32_t page_cursor = 0;
 	uint16_t *cell = NULL;
 	uint16_t *blink_cell = NULL;
 	uint8_t blink_timer = 0;
@@ -1642,13 +1613,11 @@ void test_mode_coin_assignments_manual_run(void)
 		test_mode_clear_cursor();
 		page_cursor = world->test_mode_page_cursor;
 		page_cursor = (uint8_t)(page_cursor + 1u);
-		item_count = 0x10u;
-		item_count = item_count >> 2;
-		if ((int8_t)item_count <= (int8_t)page_cursor)
+		if ((int8_t)page_cursor >= 4)
 			page_cursor = 0u;
 		world->test_mode_page_cursor = page_cursor;
 		cell = coin_manual_cursor_cells[page_cursor];
-		test_mode_set_cursor(page_cursor, cell);
+		test_mode_set_cursor(cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
@@ -1656,13 +1625,13 @@ void test_mode_coin_assignments_manual_run(void)
 		switch (world->test_mode_page_cursor)
 		{
 		case 0:
-			test_mode_coin_assignments_step_coin_to_credit(item_count);
+			test_mode_coin_assignments_step_coin_to_credit();
 			break;
 		case 1:
-			test_mode_coin_assignments_step_bonus_adder(item_count);
+			test_mode_coin_assignments_step_bonus_adder();
 			break;
 		case 2:
-			test_mode_coin_assignments_step_multiplier(item_count);
+			test_mode_coin_assignments_step_multiplier();
 			break;
 		case 3:
 			test_mode_coin_assignments_manual_exit();
@@ -1687,9 +1656,11 @@ void test_mode_coin_assignments_manual_run(void)
    adds a coin for every bonus_adder counted (the rest carried on), and the credits (at most 9) show as
    two digits (test_mode_draw_two_digits) with what is left over as a fraction of a credit in the font's
    fraction characters. */
-uint16_t test_mode_coin_assignments_manual_draw(uint32_t item_count)
+void test_mode_coin_assignments_manual_draw(void)
 {
-	uint32_t bonus_rest = 0, coins_for_bonus = 0, coins_for_credit = 0, colours = 0, counted_coins = 0, credits = 0, digit_count = 0, leftover_coins = 0, multiplier = 0, numerator = 0, plural_offset = 0, rows_left = 0, shown_bonus = 0, shown_multiplier = 0, toward_bonus = 0;
+	uint8_t colours_2 = 0;
+	uint16_t colours = 0;
+	uint32_t bonus_rest = 0, coins_for_bonus = 0, coins_for_credit = 0, counted_coins = 0, credits = 0, digit_count = 0, leftover_coins = 0, multiplier = 0, numerator = 0, plural_offset = 0, rows_left = 0, shown_bonus = 0, shown_multiplier = 0, toward_bonus = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 	uint32_t saved_leftover_coins = 0;
@@ -1697,36 +1668,36 @@ uint16_t test_mode_coin_assignments_manual_draw(uint32_t item_count)
 	current.settings = &game->eeprom;
 	cell = &video->text_layer[TEXT_CELL(23, 8)];
 	coins_for_credit = game->eeprom.settings.coins_per_credit;
-	item_count = (item_count & ~0xFFFFu) | COIN_ASSIGNMENT_COUNT_COLOURS;
+	colours = 0x6464u;
 	digit_count = 1u;
 	plural_offset = 6u;
-	test_mode_draw_count(coins_for_credit, digit_count, plural_offset, cell, &item_count, &cell);
+	cell = test_mode_draw_count(coins_for_credit, colours, digit_count, plural_offset, cell);
 	shown_bonus = game->eeprom.settings.bonus_adder;
 	if ((int8_t)shown_bonus > 0)
 	{
 		cell = &video->text_layer[TEXT_CELL(15, 10)];
-		colours = 0x64u;
+		colours_2 = 0x64u;
 		digit_count = 1u;
-		test_mode_draw_number(digit_count, cell, &shown_bonus, &colours, &cell);
+		test_mode_draw_number(shown_bonus, colours_2, digit_count, cell);
 		text = bonus_adder_text;
-		test_mode_draw_texts((uint16_t)shown_bonus, text);
+		test_mode_draw_texts(text);
 	}
 	else if ((int8_t)shown_bonus < 0)
 	{
 		text = bonus_free_play_text;
-		test_mode_draw_texts((uint16_t)shown_bonus, text);
+		test_mode_draw_texts(text);
 	}
 	else
 	{
 		text = no_bonus_adder_text;
-		test_mode_draw_texts((uint16_t)shown_bonus, text);
+		test_mode_draw_texts(text);
 	}
 	cell = &video->text_layer[TEXT_CELL(32, 12)];
 	shown_multiplier = game->eeprom.settings.first_chute_multiplier;
-	colours = COIN_ASSIGNMENT_COUNT_COLOURS;
+	colours = 0x6464u;
 	digit_count = 1u;
 	plural_offset = 6u;
-	test_mode_draw_count(shown_multiplier, digit_count, plural_offset, cell, &colours, &cell);
+	cell = test_mode_draw_count(shown_multiplier, colours, digit_count, plural_offset, cell);
 	cell = &video->text_layer[TEXT_CELL(2, 15)];
 	coins_for_credit = game->eeprom.settings.coins_per_credit;
 	coins_for_bonus = (int8_t)game->eeprom.settings.bonus_adder;
@@ -1771,7 +1742,6 @@ uint16_t test_mode_coin_assignments_manual_draw(uint32_t item_count)
 		}
 		rows_left--;
 	} while (rows_left != 0u);
-	return coins_for_credit;
 }
 
 /* Draws R5 (below 100) at text cell R10 as two digits in white (6A), a blank for a 0 tens digit, and
@@ -1800,30 +1770,31 @@ uint16_t *test_mode_draw_two_digits(uint32_t number, uint16_t *cell)
 }
 
 /* COIN TO CREDIT: test_mode_coin_assignments_step_value with coins_per_credit. */
-void test_mode_coin_assignments_step_coin_to_credit(uint32_t item_count)
+void test_mode_coin_assignments_step_coin_to_credit(void)
 {
-	test_mode_coin_assignments_step_value(&game->eeprom.settings.coins_per_credit, item_count);
+	test_mode_coin_assignments_step_value(&game->eeprom.settings.coins_per_credit);
 }
 
 /* Steps the coin setting R0 bytes into the EEPROM's contents (coins_per_credit or
    first_chute_multiplier; the C takes the setting's address, memory.STATE_OFFSET_PARAMETERS) from 1 to 9
    and round; unless free play is on, the coin setting becomes the manual one (coin_setting 1A); redraws
    (test_mode_coin_assignments_manual_draw). */
-void test_mode_coin_assignments_step_value(uint8_t *setting, uint32_t item_count)
+void test_mode_coin_assignments_step_value(uint8_t *setting)
 {
-	item_count = (item_count & ~0xFFu) | setting[0];
-	item_count = (item_count & ~0xFFu) | (uint8_t)(item_count + 1u);
-	if ((uint8_t)item_count >= 0xAu)
-		item_count = (item_count & ~0xFFu) | 1u;
-	setting[0] = item_count;
+	uint8_t value = 0;
+
+	value = (uint8_t)(setting[0] + 1u);
+	if (value >= 0xAu)
+		value = 1u;
+	setting[0] = value;
 	if (game->eeprom.settings.free_play == 0u)
 		game->eeprom.settings.coin_setting = 0x1Au;
-	test_mode_coin_assignments_manual_draw(item_count);
+	test_mode_coin_assignments_manual_draw();
 }
 
 /* BONUS ADDER: steps bonus_adder through none (0), 2 to 9 and back to none; from free play (FF) it goes
    to none and turns free_play off; the coin setting becomes the manual one (coin_setting 1A); redraws. */
-void test_mode_coin_assignments_step_bonus_adder(uint32_t item_count)
+void test_mode_coin_assignments_step_bonus_adder(void)
 {
 	uint8_t bonus = 0;
 	uint8_t next_bonus = 0;
@@ -1839,14 +1810,14 @@ void test_mode_coin_assignments_step_bonus_adder(uint32_t item_count)
 		bonus = 0u;
 	game->eeprom.settings.bonus_adder = bonus;
 	game->eeprom.settings.coin_setting = 0x1Au;
-	test_mode_coin_assignments_manual_draw(item_count);
+	test_mode_coin_assignments_manual_draw();
 }
 
 /* MULTIPLIER: test_mode_coin_assignments_step_value with first_chute_multiplier (1 COIN COUNTS AS N
    COIN). */
-void test_mode_coin_assignments_step_multiplier(uint32_t item_count)
+void test_mode_coin_assignments_step_multiplier(void)
 {
-	test_mode_coin_assignments_step_value(&game->eeprom.settings.first_chute_multiplier, item_count);
+	test_mode_coin_assignments_step_value(&game->eeprom.settings.first_chute_multiplier);
 }
 
 /* EXIT of the MANUAL SETTING page: back to the coin assignments page, its cursor on MANUAL SETTING
@@ -1887,13 +1858,13 @@ void test_mode_coin_assignments_exit(void)
    test_mode_network_assignments_run. */
 void test_mode_network_assignments_start(void)
 {
-	uint16_t character = 0, hidden_colour = 0;
+	uint8_t hidden_colour = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
-	character = test_mode_clear_text();
+	test_mode_clear_text();
 	text = network_assignments_page_text;
-	test_mode_draw_texts(character, text);
+	test_mode_draw_texts(text);
 	current.settings = &game->eeprom;
 	if (game->eeprom.settings.stand_alone != 0u)
 	{
@@ -1905,11 +1876,11 @@ void test_mode_network_assignments_start(void)
 		test_mode_colour_line(hidden_colour, cell);
 	}
 	world->test_mode_privilege_mode = game->eeprom.settings.link_master & 1u;
-	character = test_mode_network_assignments_draw();
-	test_mode_draw_instructions(character);
+	test_mode_network_assignments_draw();
+	test_mode_draw_instructions();
 	world->test_mode_page_cursor = 3u;
 	cell = network_assignments_exit_cell;
-	test_mode_set_cursor(character, cell);
+	test_mode_set_cursor(cell);
 	world->test_mode_routine = FUNCTION_test_mode_network_assignments_run;
 	test_mode_network_assignments_run();
 }
@@ -1942,7 +1913,7 @@ void test_mode_network_assignments_run(void)
 			page_cursor = page_cursor ^ 3u;
 		world->test_mode_page_cursor = page_cursor;
 		cell = network_assignments_cursor_cells[page_cursor];
-		test_mode_set_cursor(page_cursor, cell);
+		test_mode_set_cursor(cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 	{
@@ -1978,36 +1949,33 @@ void test_mode_network_assignments_run(void)
 /* Draws the network settings: COMMUNICATION NETWORK or STAND-ALONE (stand_alone), PRIVILEGE MODE SLAVE
    or MASTER (test_mode_privilege_mode), CABINET ID 1-4 (cabinet_id + 1); the last two hidden (colour 6E)
    when stand-alone. */
-uint16_t test_mode_network_assignments_draw(void)
+void test_mode_network_assignments_draw(void)
 {
-	uint16_t cabinet_number_then_colour_2 = 0;
-	uint32_t cabinet_number_then_colour = 0, colour = 0, digit_count = 0, privilege = 0, stand_alone_bit = 0;
+	uint8_t cabinet_number_then_colour_2 = 0, colour = 0;
+	uint32_t cabinet_number_then_colour = 0, digit_count = 0, stand_alone_bit = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
 	current.settings = &game->eeprom;
 	stand_alone_bit = game->eeprom.settings.stand_alone;
-	stand_alone_bit = stand_alone_bit & 1u;
-	text = communication_texts[stand_alone_bit];
-	test_mode_draw_texts((uint16_t)stand_alone_bit, text);
-	privilege = world->test_mode_privilege_mode;
-	text = privilege_mode_texts[privilege];
-	test_mode_draw_texts((uint16_t)privilege, text);
+	text = communication_texts[stand_alone_bit & 1u];
+	test_mode_draw_texts(text);
+	text = privilege_mode_texts[world->test_mode_privilege_mode];
+	test_mode_draw_texts(text);
 	cell = &video->text_layer[TEXT_CELL(33, 14)];
 	colour = 0x64u;
 	digit_count = 1u;
 	cabinet_number_then_colour = game->eeprom.settings.cabinet_id + 1u;
-	test_mode_draw_number(digit_count, cell, &cabinet_number_then_colour, &colour, &cell);
+	test_mode_draw_number(cabinet_number_then_colour, colour, digit_count, cell);
 	if (game->eeprom.settings.stand_alone != 0u)
 	{
 		cell = &video->text_layer[TEXT_CELL(28, 12)];
 		cabinet_number_then_colour_2 = 0x6Eu;
 		test_mode_colour_line(cabinet_number_then_colour_2, cell);
 		cell = &video->text_layer[TEXT_CELL(33, 14)];
-		cabinet_number_then_colour = 0x6Eu;
-		cabinet_number_then_colour = test_mode_colour_line((uint16_t)cabinet_number_then_colour, cell);
+		cabinet_number_then_colour_2 = 0x6Eu;
+		test_mode_colour_line(cabinet_number_then_colour_2, cell);
 	}
-	return cabinet_number_then_colour;
 }
 
 /* COMMUNICATION: switches stand_alone (NETWORK, STAND-ALONE), puts the privilege mode back to MASTER
@@ -2016,7 +1984,7 @@ uint16_t test_mode_network_assignments_draw(void)
 void test_mode_network_assignments_toggle_communication(void)
 {
 	uint32_t carry = 0;
-	uint16_t stand_alone_then_colour = 0;
+	uint8_t stand_alone_then_colour = 0;
 	uint16_t *cell = NULL;
 	uint32_t saved_colour = 0;
 
@@ -2032,7 +2000,7 @@ void test_mode_network_assignments_toggle_communication(void)
 	saved_colour = stand_alone_then_colour;
 	test_mode_colour_line(stand_alone_then_colour, cell);
 	cell = &video->text_layer[TEXT_CELL(8, 14)];
-	stand_alone_then_colour = (uint16_t)saved_colour;
+	stand_alone_then_colour = (uint8_t)saved_colour;
 	test_mode_colour_line(stand_alone_then_colour, cell);
 	test_mode_network_assignments_draw();
 }
@@ -2092,25 +2060,24 @@ void test_mode_network_assignments_exit(void)
    test_mode_bookkeeping_wait. */
 void test_mode_bookkeeping_start(void)
 {
-	uint16_t character = 0;
 	const struct test_mode_text_line *text = NULL;
 
-	character = test_mode_clear_text();
+	test_mode_clear_text();
 	text = bookkeeping_first_page_text;
-	test_mode_draw_texts(character, text);
-	character = test_mode_bookkeeping_draw_totals();
+	test_mode_draw_texts(text);
+	test_mode_bookkeeping_draw_totals();
 	test_mode_show_continue_prompt();
 	world->test_mode_routine = FUNCTION_test_mode_bookkeeping_wait;
-	test_mode_bookkeeping_wait(character);
+	test_mode_bookkeeping_wait();
 }
 
 /* Blinks the prompt (test_mode_blink_prompt) until TEST, then the second page
    (test_mode_bookkeeping_second_page_start). */
-void test_mode_bookkeeping_wait(uint16_t character)
+void test_mode_bookkeeping_wait(void)
 {
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 		world->test_mode_routine = FUNCTION_test_mode_bookkeeping_second_page_start;
-	test_mode_blink_prompt(character);
+	test_mode_blink_prompt();
 }
 
 /* Opens the second BOOKKEEPING page (2/2): its texts, the time histogram and the course records
@@ -2118,24 +2085,23 @@ void test_mode_bookkeeping_wait(uint16_t character)
    (test_mode_show_exit_prompt); goes on in test_mode_bookkeeping_second_page_wait. */
 void test_mode_bookkeeping_second_page_start(void)
 {
-	uint16_t character = 0;
 	const struct test_mode_text_line *text = NULL;
 
-	character = test_mode_clear_text();
+	test_mode_clear_text();
 	text = bookkeeping_second_page_text;
-	test_mode_draw_texts(character, text);
-	character = test_mode_bookkeeping_draw_histogram();
+	test_mode_draw_texts(text);
+	test_mode_bookkeeping_draw_histogram();
 	test_mode_show_exit_prompt();
 	world->test_mode_routine = FUNCTION_test_mode_bookkeeping_second_page_wait;
-	test_mode_bookkeeping_second_page_wait(character);
+	test_mode_bookkeeping_second_page_wait();
 }
 
 /* Blinks the prompt until TEST, then back to the menu. */
-void test_mode_bookkeeping_second_page_wait(uint16_t character)
+void test_mode_bookkeeping_second_page_wait(void)
 {
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 		world->test_mode_routine = FUNCTION_test_mode_menu;
-	test_mode_blink_prompt(character);
+	test_mode_blink_prompt();
 }
 
 /* Draws the first bookkeeping page's numbers from the bookkeeping in the sound board's shared RAM
@@ -2145,9 +2111,11 @@ void test_mode_bookkeeping_second_page_wait(uint16_t character)
    (701F18, 701F1C) in days, hours, minutes and seconds (test_mode_draw_duration); once a game was
    played, AVERAGE GAME TIME (the play times over the games), LONGEST (701F20) and SHORTEST (701F22) in
    minutes and seconds (test_mode_draw_minutes_seconds). */
-uint16_t test_mode_bookkeeping_draw_totals(void)
+void test_mode_bookkeeping_draw_totals(void)
 {
-	uint32_t average_time = 0, coin_credits = 0, coin_sum = 0, coins_a = 0, coins_b = 0, colours = 0, credit_sum = 0, digit_count = 0, games_a = 0, games_b = 0, longest_time = 0, play_time_a = 0, play_time_b = 0, plural_offset = 0, service_credits = 0, shortest_time = 0, total_coins = 0, total_credits = 0, total_games = 0, total_time = 0;
+	uint8_t colours = 0;
+	uint16_t colours_2 = 0;
+	uint32_t average_time = 0, coin_credits = 0, coin_sum = 0, coins_a = 0, coins_b = 0, credit_sum = 0, digit_count = 0, games_a = 0, games_b = 0, longest_time = 0, play_time_a = 0, play_time_b = 0, plural_offset = 0, service_credits = 0, shortest_time = 0, total_coins = 0, total_credits = 0, total_games = 0, total_time = 0;
 	uint16_t *bookkeeping_block = NULL;
 	uint16_t *cell = NULL, *time_cell = NULL;
 	uint32_t game_count = 0;
@@ -2158,51 +2126,51 @@ uint16_t test_mode_bookkeeping_draw_totals(void)
 	coin_sum = coins_a;
 	colours = 0x64u;
 	digit_count = 5u;
-	test_mode_draw_number(digit_count, cell, &coins_a, &colours, &cell);
+	cell = test_mode_draw_number(coins_a, colours, digit_count, cell);
 	cell = &video->text_layer[TEXT_CELL(26, 6)];
 	coins_b = shared->bookkeeping[bookkeeping_chute_b_coins];
 	coin_sum += coins_b;
 	colours = 0x64u;
 	digit_count = 5u;
-	test_mode_draw_number(digit_count, cell, &coins_b, &colours, &cell);
+	cell = test_mode_draw_number(coins_b, colours, digit_count, cell);
 	cell = &video->text_layer[TEXT_CELL(25, 7)];
 	total_coins = coin_sum;
-	colours = 0x646Au;
+	colours_2 = 0x646Au;
 	digit_count = 6u;
 	plural_offset = 0xFFFFFFFEu;
-	test_mode_draw_count(total_coins, digit_count, plural_offset, cell, &colours, &cell);
+	cell = test_mode_draw_count(total_coins, colours_2, digit_count, plural_offset, cell);
 	cell = &video->text_layer[TEXT_CELL(26, 9)];
 	coin_credits = shared->bookkeeping[bookkeeping_coin_credits];
 	credit_sum = coin_credits;
-	colours = 0x646Au;
+	colours_2 = 0x646Au;
 	digit_count = 5u;
 	plural_offset = 0xFFFFFFFDu;
-	test_mode_draw_count(coin_credits, digit_count, plural_offset, cell, &colours, &cell);
+	cell = test_mode_draw_count(coin_credits, colours_2, digit_count, plural_offset, cell);
 	cell = &video->text_layer[TEXT_CELL(26, 10)];
 	service_credits = shared->bookkeeping[bookkeeping_service_credits];
 	credit_sum += service_credits;
-	colours = 0x646Au;
+	colours_2 = 0x646Au;
 	digit_count = 5u;
 	plural_offset = 0xFFFFFFFDu;
-	test_mode_draw_count(service_credits, digit_count, plural_offset, cell, &colours, &cell);
+	cell = test_mode_draw_count(service_credits, colours_2, digit_count, plural_offset, cell);
 	cell = &video->text_layer[TEXT_CELL(25, 11)];
 	total_credits = credit_sum;
-	colours = 0x646Au;
+	colours_2 = 0x646Au;
 	digit_count = 6u;
 	plural_offset = 0xFFFFFFFEu;
-	test_mode_draw_count(total_credits, digit_count, plural_offset, cell, &colours, &cell);
+	cell = test_mode_draw_count(total_credits, colours_2, digit_count, plural_offset, cell);
 	cell = &video->text_layer[TEXT_CELL(26, 13)];
 	games_a = shared->bookkeeping[bookkeeping_games_a];
-	colours = 0x646Au;
+	colours_2 = 0x646Au;
 	digit_count = 5u;
 	plural_offset = 0xFFFFFFFDu;
-	test_mode_draw_count(games_a, digit_count, plural_offset, cell, &colours, &cell);
+	cell = test_mode_draw_count(games_a, colours_2, digit_count, plural_offset, cell);
 	cell = &video->text_layer[TEXT_CELL(26, 14)];
 	games_b = shared->bookkeeping[bookkeeping_games_b];
-	colours = 0x646Au;
+	colours_2 = 0x646Au;
 	digit_count = 5u;
 	plural_offset = 0xFFFFFFFDu;
-	test_mode_draw_count(games_b, digit_count, plural_offset, cell, &colours, &cell);
+	test_mode_draw_count(games_b, colours_2, digit_count, plural_offset, cell);
 	time_cell = &video->text_layer[TEXT_CELL(20, 16)];
 	total_time = (shared->bookkeeping[bookkeeping_total_time] | ((uint32_t)shared->bookkeeping[bookkeeping_total_time_high] << 16u));
 	time_cell = test_mode_draw_duration(total_time, time_cell);
@@ -2212,25 +2180,23 @@ uint16_t test_mode_bookkeeping_draw_totals(void)
 	time_cell = &video->text_layer[TEXT_CELL(20, 18)];
 	play_time_b = (shared->bookkeeping[bookkeeping_play_time_b] | ((uint32_t)shared->bookkeeping[bookkeeping_play_time_b_high] << 16u));
 	time_cell = test_mode_draw_duration(play_time_b, time_cell);
-	games_a = shared->bookkeeping[bookkeeping_games_a];
-	game_count = shared->bookkeeping[bookkeeping_games_b] + games_a;
+	game_count = (uint32_t)shared->bookkeeping[bookkeeping_games_b] + shared->bookkeeping[bookkeeping_games_a];
 	total_games = game_count;
 	if (game_count == 0u)
 	{
 		current.bookkeeping = bookkeeping_block;
-		return games_a;
+		return;
 	}
 	time_cell = &video->text_layer[TEXT_CELL(26, 20)];
 	average_time = divide_u32((bookkeeping_block[12] | ((uint32_t)bookkeeping_block[13] << 16u)) + (bookkeeping_block[14] | ((uint32_t)bookkeeping_block[15] << 16u)), total_games);
-	test_mode_draw_minutes_seconds(time_cell, &average_time, &time_cell);
+	time_cell = test_mode_draw_minutes_seconds(average_time, time_cell);
 	time_cell = &video->text_layer[TEXT_CELL(26, 21)];
 	longest_time = bookkeeping_block[16];
-	test_mode_draw_minutes_seconds(time_cell, &longest_time, &time_cell);
+	time_cell = test_mode_draw_minutes_seconds(longest_time, time_cell);
 	time_cell = &video->text_layer[TEXT_CELL(26, 22)];
 	shortest_time = bookkeeping_block[17];
 	current.bookkeeping = bookkeeping_block;
-	test_mode_draw_minutes_seconds(time_cell, &shortest_time, &time_cell);
-	return shortest_time;
+	test_mode_draw_minutes_seconds(shortest_time, time_cell);
 }
 
 /* Draws the second bookkeeping page's numbers: the TIME HISTOGRAM, how far the games got (seven counts
@@ -2238,10 +2204,11 @@ uint16_t test_mode_bookkeeping_draw_totals(void)
    largest; and OutRunner of OutRunners, the record of each of the ten goals (AUSTRALIA to KENYA; six
    bytes each from 701F32: the car, none when negative, shown by its colour, the three letters of the
    name and the time in hundredths, shown as minutes, seconds and hundredths). */
-uint16_t test_mode_bookkeeping_draw_histogram(void)
+void test_mode_bookkeeping_draw_histogram(void)
 {
 	uint32_t carry = 0;
-	uint32_t bar_blocks = 0, bar_scale = 0, car_then_time = 0, character = 0, colour = 0, digit_count = 0, divisor = 0, games = 0, largest_count = 0, records_left = 0, rest_time = 0, stage_games = 0, stages_left = 0, zero_character = 0;
+	uint8_t colour = 0;
+	uint32_t bar_blocks = 0, bar_scale = 0, car_then_time = 0, character = 0, digit_count = 0, divisor = 0, games = 0, largest_count = 0, records_left = 0, rest_time = 0, stage_games = 0, stages_left = 0, zero_character = 0;
 	uint16_t *bookkeeping_block = NULL, *drawn_counts = NULL, *record = NULL, *stage_counts = NULL;
 	const uint8_t *colour_name = NULL;
 	uint16_t *bar_cell = NULL, *cell = NULL, *number_cell = NULL, *row_cell = NULL, *stage_row = NULL;
@@ -2274,7 +2241,7 @@ uint16_t test_mode_bookkeeping_draw_histogram(void)
 		colour = 0x64u;
 		digit_count = 5u;
 		drawn_counts++;
-		test_mode_draw_number(digit_count, number_cell, &games, &colour, &number_cell);
+		test_mode_draw_number(games, colour, digit_count, number_cell);
 		bar_blocks = bar_blocks * bar_scale;
 		carry = (bar_blocks >> 25) & 1u;
 		rounded_blocks = (bar_blocks >> 26) + carry;
@@ -2356,14 +2323,14 @@ uint16_t test_mode_bookkeeping_draw_histogram(void)
 		records_left--;
 	} while (records_left != 0u);
 	current.bookkeeping = bookkeeping_block;
-	return car_then_time;
 }
 
 /* Draws a time of R0 seconds at text cell R11 as days (5 digits), hours, minutes and seconds (2 digits
    each, a cell apart, for the D H M S of the text) and returns the cell after it. */
 uint16_t *test_mode_draw_duration(uint32_t seconds, uint16_t *cell)
 {
-	uint32_t colour = 0, digit_count = 0, remainder = 0, seconds_of_day = 0, seconds_of_hour = 0;
+	uint8_t colour = 0;
+	uint32_t digit_count = 0, remainder = 0, seconds_of_day = 0, seconds_of_hour = 0;
 	uint16_t *number_cell = NULL;
 	uint32_t saved_remainder = 0;
 
@@ -2374,7 +2341,7 @@ uint16_t *test_mode_draw_duration(uint32_t seconds, uint16_t *cell)
 	digit_count = 5u;
 	number_cell = cell;
 	cell += 6;
-	test_mode_draw_number(digit_count, number_cell, &seconds, &colour, &number_cell);
+	test_mode_draw_number(seconds, colour, digit_count, number_cell);
 	seconds_of_day = saved_remainder;
 	remainder = 0u;
 	divux_pair(SECONDS_PER_HOUR, &seconds_of_day, &remainder);
@@ -2383,34 +2350,34 @@ uint16_t *test_mode_draw_duration(uint32_t seconds, uint16_t *cell)
 	digit_count = 2u;
 	number_cell = cell;
 	cell += 3;
-	test_mode_draw_number(digit_count, number_cell, &seconds_of_day, &colour, &number_cell);
+	test_mode_draw_number(seconds_of_day, colour, digit_count, number_cell);
 	seconds_of_hour = saved_remainder;
-	test_mode_draw_minutes_seconds(cell, &seconds_of_hour, &cell);
-	return cell;
+	return test_mode_draw_minutes_seconds(seconds_of_hour, cell);
 }
 
 /* Draws a time of R0 seconds at text cell R11 as minutes and seconds, 2 digits each a cell apart; R11
    moves to the seconds. */
-void test_mode_draw_minutes_seconds(uint16_t *cell, uint32_t *p_seconds, uint16_t **p_cell)
+uint16_t *test_mode_draw_minutes_seconds(uint32_t seconds, uint16_t *cell)
 {
-	uint32_t colour = 0, digit_count = 0, remainder = 0;
+	uint8_t colour = 0;
+	uint32_t digit_count = 0, number = 0, remainder = 0;
 	uint16_t *number_cell = NULL;
 	uint32_t saved_remainder = 0;
 
 	remainder = 0u;
-	divux_pair(SECONDS_PER_MINUTE, p_seconds, &remainder);
+	divux_pair(SECONDS_PER_MINUTE, &seconds, &remainder);
 	saved_remainder = remainder;
 	colour = 0x64u;
 	digit_count = 2u;
 	number_cell = cell;
 	cell += 3;
-	test_mode_draw_number(digit_count, number_cell, p_seconds, &colour, &number_cell);
-	*p_seconds = saved_remainder;
+	test_mode_draw_number(seconds, colour, digit_count, number_cell);
+	number = saved_remainder;
 	colour = 0x64u;
 	digit_count = 2u;
 	number_cell = cell;
-	test_mode_draw_number(digit_count, number_cell, p_seconds, &colour, &number_cell);
-	*p_cell = cell;
+	test_mode_draw_number(number, colour, digit_count, number_cell);
+	return cell;
 }
 
 /* Unused: turns a duration kept as five bytes at R10 (seconds, minutes and hours a byte each, then days
@@ -2441,17 +2408,16 @@ void test_mode_split_minutes_seconds(uint32_t seconds, struct stored_duration *s
    goes on in test_mode_backup_data_clear_run. */
 void test_mode_backup_data_clear_start(void)
 {
-	uint16_t character = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 
-	character = test_mode_clear_text();
+	test_mode_clear_text();
 	text = backup_data_clear_page_text;
-	character = test_mode_draw_texts(character, text);
-	test_mode_draw_instructions(character);
+	test_mode_draw_texts(text);
+	test_mode_draw_instructions();
 	world->test_mode_page_cursor = 1u;
 	cell = backup_data_clear_no_cell;
-	test_mode_set_cursor(character, cell);
+	test_mode_set_cursor(cell);
 	world->test_mode_routine = FUNCTION_test_mode_backup_data_clear_run;
 	test_mode_backup_data_clear_run();
 }
@@ -2463,7 +2429,7 @@ void test_mode_backup_data_clear_start(void)
    (test_mode_show_exit_prompt) until TEST (test_mode_backup_data_clear_wait). */
 void test_mode_backup_data_clear_run(void)
 {
-	uint16_t hidden_colour = 0;
+	uint8_t hidden_colour = 0;
 	uint32_t character = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL, *instructions_cell = NULL;
@@ -2477,7 +2443,7 @@ void test_mode_backup_data_clear_run(void)
 		character = world->test_mode_page_cursor ^ 1u;
 		world->test_mode_page_cursor = character;
 		cell = backup_data_clear_cursor_cells[character];
-		test_mode_set_cursor(character, cell);
+		test_mode_set_cursor(cell);
 	}
 	if ((world->test_mode_buttons_pressed & 2u) == 0u)
 	{
@@ -2496,9 +2462,9 @@ void test_mode_backup_data_clear_run(void)
 	if (world->test_mode_page_cursor == 0u)
 	{
 		video_text(&world->test_mode_blink_address[0], 0x7Fu, 0x35u);
-		character = bookkeeping_reset(character);
+		bookkeeping_reset();
 		text = backup_data_clear_completed_text;
-		test_mode_draw_texts((uint16_t)character, text);
+		test_mode_draw_texts(text);
 		instructions_cell = test_mode_instructions_text[0].cell;
 		hidden_colour = 0x6Eu;
 		test_mode_colour_line(hidden_colour, instructions_cell);
@@ -2524,7 +2490,7 @@ void test_mode_backup_data_clear_wait(void)
 {
 	if ((world->test_mode_buttons_pressed & 2u) != 0u)
 		world->test_mode_routine = FUNCTION_test_mode_menu;
-	test_mode_blink_prompt(0u);
+	test_mode_blink_prompt();
 }
 
 /* EXIT: when a page changed a setting (test_mode_flags bit 1, cleared here) writes the settings to the
@@ -2535,7 +2501,6 @@ void test_mode_backup_data_clear_wait(void)
    for TEST first (test_mode_exit_caution_wait). */
 void test_mode_exit(void)
 {
-	uint16_t character = 0;
 	const struct test_mode_text_line *text = NULL;
 	uint32_t flags_before = 0, test_mode_flags_long = 0;
 
@@ -2555,9 +2520,9 @@ void test_mode_exit(void)
 			device_write8(IO_2_CNT, 0x80u);
 			return;
 		}
-		character = test_mode_clear_text();
+		test_mode_clear_text();
 		text = eeprom_caution_text;
-		test_mode_draw_texts(character, text);
+		test_mode_draw_texts(text);
 		test_mode_show_exit_prompt();
 		world->test_mode_routine = FUNCTION_test_mode_exit_caution_wait;
 		return;
@@ -2578,7 +2543,7 @@ void test_mode_exit_caution_wait(void)
 		device_write8(IO_2_CNT, 0x80u);
 		return;
 	}
-	test_mode_blink_prompt(0u);
+	test_mode_blink_prompt();
 }
 
 /* Sets up the test mode's colours and tiles on both screens: the whole palette in the background's
@@ -2586,7 +2551,7 @@ void test_mode_exit_caution_wait(void)
    62 red, 64 green, 66 yellow, 68 cyan, 6A white, 6E the background's), 32 palettes after them whose
    colours 1-4 are red, green, blue and white at levels 0-31, and four solid tiles of colours 1-4
    (318020): what the C.R.T. test's colour bars are drawn with. */
-uint16_t test_mode_set_up_colours(void)
+void test_mode_set_up_colours(void)
 {
 	uint16_t background_colour = 0, level = 0, level_colour = 0, white = 0;
 	uint32_t halfword_count = 0, levels_left = 0, palette_place = 0, rows_left = 0, screen_1_colour = 0, screen_2_colour = 0, tile_row = 0, tile_step = 0, tiles_left = 0;
@@ -2647,16 +2612,15 @@ uint16_t test_mode_set_up_colours(void)
 		} while (rows_left != 0u);
 		tiles_left--;
 	} while (tiles_left != 0u);
-	return tile_row;
 }
 
 /* Draws SELECT BY SERVICE BUTTON AND PUSH TEST BUTTON at the bottom of the screen. */
-void test_mode_draw_instructions(uint32_t character)
+void test_mode_draw_instructions(void)
 {
 	const struct test_mode_text_line *text = NULL;
 
 	text = test_mode_instructions_text;
-	test_mode_draw_texts((uint16_t)character, text);
+	test_mode_draw_texts(text);
 }
 
 /* Makes PUSH TEST BUTTON TO EXIT (the text record at 01F2BC, row 25) the prompt test_mode_blink_prompt
@@ -2677,7 +2641,7 @@ void test_mode_show_continue_prompt(void)
 
 /* Blinks the prompt whose text record test_mode_blink_address holds: when test_mode_blink_timer runs
    out, draws it (shown 21 frames) if its first cell is empty, else erases it (hidden 11 frames). */
-void test_mode_blink_prompt(uint16_t character)
+void test_mode_blink_prompt(void)
 {
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
@@ -2691,7 +2655,7 @@ void test_mode_blink_prompt(uint16_t character)
 	cell = text->cell;
 	if (cell[0] == 0u)
 	{
-		test_mode_draw_texts(character, text);
+		test_mode_draw_texts(text);
 		world->test_mode_blink_timer = 0x14;
 		return;
 	}
@@ -2706,37 +2670,38 @@ void test_mode_blink_prompt(uint16_t character)
 /* Puts the cursor at text cell R10, the cell two before a menu line: test_mode_blink_address = R10 (the
    cursor, character 7F, blinks there: the menu loops' tail at 01F0AD), test_mode_blink_timer 0, and the
    line in white (6A, test_mode_colour_line). */
-uint16_t test_mode_set_cursor(uint32_t character, uint16_t *cell)
+void test_mode_set_cursor(uint16_t *cell)
 {
-	uint32_t colour = 0;
+	uint8_t colour = 0;
 
 	world->test_mode_prompt_text = NULL;
 	world->test_mode_blink_address = cell;
 	world->test_mode_blink_timer = 0;
 	cell += 2;
 	colour = 0x6Au;
-	return test_mode_colour_line((uint16_t)colour, cell);
+	test_mode_colour_line(colour, cell);
 }
 
 /* Takes the cursor off its line: clears its cell (test_mode_blink_address) and puts the line back in
    grey (60). */
 void test_mode_clear_cursor(void)
 {
-	uint32_t colour = 0;
+	uint8_t colour = 0;
 	uint16_t *cell = NULL;
 
 	cell = world->test_mode_blink_address;
 	video_text(cell, 0u, 0u);
 	cell += 2;
 	colour = 0x60u;
-	test_mode_colour_line((uint16_t)colour, cell);
+	test_mode_colour_line(colour, cell);
 }
 
 /* Draws the text record at R10 on the text layer: lines of a cell (halfword), characters and colour
    changes (a negative byte: its complement is the colour, the cells' high byte), each closed by 0; a 0
    cell ends it. */
-uint16_t test_mode_draw_texts(uint16_t character, const struct test_mode_text_line *text)
+void test_mode_draw_texts(const struct test_mode_text_line *text)
 {
+	uint16_t character = 0;
 	const uint8_t *characters = NULL;
 	uint16_t *cell = NULL;
 
@@ -2763,59 +2728,51 @@ uint16_t test_mode_draw_texts(uint16_t character, const struct test_mode_text_li
 		}
 		text = text->next;
 	}
-	return character;
 }
 
 /* Draws the number R0 as test_mode_draw_number does, and R3 cells from R10 an S (or a blank for 1 or
    less) for the plural of the word beside it (COIN(S), CREDIT(S), GAME(S)); R1 holds the S's colour (the
    word's) in its low byte and the digits' in its second. */
-void test_mode_draw_count(uint32_t number, uint32_t digit_count, uint32_t plural_offset, uint16_t *cell, uint32_t *p_colours, uint16_t **p_cell)
+uint16_t *test_mode_draw_count(uint32_t number, uint32_t colours, uint32_t digit_count, uint32_t plural_offset, uint16_t *cell)
 {
-	uint32_t colours = *p_colours;
-
 	colours = colours << 8;
 	if (number > 1u)
 		colours |= 0x53u;
 	cell[(int32_t)plural_offset] = colours;
 	colours = byte_swap32(colours << 8);
-	*p_colours = colours;
-	*p_cell = cell;
-	test_mode_draw_number(digit_count, cell, &number, p_colours, p_cell);
+	return test_mode_draw_number(number, (uint8_t)colours, digit_count, cell);
 }
 
 /* Draws the number R0 in decimal in R2 cells ending at text cell R10 + 2 * R2, right-aligned in the
    colour in R1's low byte (the cells' high byte), the unused cells before it cleared. */
-void test_mode_draw_number(uint32_t digit_count, uint16_t *cell, uint32_t *p_number, uint32_t *p_colour, uint16_t **p_cell)
+uint16_t *test_mode_draw_number(uint32_t number, uint8_t colour, uint32_t digit_count, uint16_t *cell)
 {
-	uint8_t colour = (uint8_t)*p_colour;
 	uint16_t zero_character = 0;
 	uint32_t digit = 0;
 
 	cell += digit_count;
 	zero_character = (uint16_t)((uint16_t)((uint32_t)(uint8_t)colour << 8) | 0x30u);
-	do
+	for (;;)
 	{
 		digit = 0u;
-		divux_pair(0xAu, p_number, &digit);
-		digit = (uint16_t)(digit + zero_character);
+		divux_pair(0xAu, &number, &digit);
 		cell--;
-		cell[0] = digit;
-		if (*p_number == 0u)
-		{
-			for (;;)
-			{
-				digit_count--;
-				if (digit_count == 0u)
-					break;
-				cell--;
-				cell[0] = 0u;
-			}
+		cell[0] = digit + zero_character;
+		if (number == 0u)
 			break;
-		}
 		digit_count--;
-	} while (digit_count != 0u);
-	*p_colour = digit;
-	*p_cell = cell;
+		if (digit_count == 0u)
+			return cell;
+	}
+	for (;;)
+	{
+		digit_count--;
+		if (digit_count == 0u)
+			break;
+		cell--;
+		cell[0] = 0u;
+	}
+	return cell;
 }
 
 /* test_mode_draw_number in hexadecimal (digits 0-9, A-F). */
@@ -2854,7 +2811,7 @@ uint16_t *test_mode_draw_hex_number(uint32_t number, uint8_t colour, uint32_t di
 
 /* Gives the text from cell R10 up to the next empty cell the colour R0 (60 grey, 6A white, 6E
    hidden...). */
-uint16_t test_mode_colour_line(uint16_t colour, uint16_t *cell)
+void test_mode_colour_line(uint16_t colour, uint16_t *cell)
 {
 	uint16_t character = 0;
 
@@ -2868,18 +2825,15 @@ uint16_t test_mode_colour_line(uint16_t colour, uint16_t *cell)
 		cell[0] |= colour;
 		cell++;
 	}
-	return colour;
 }
 
 /* Clears the text layer (30 rows of 64 cells). */
-uint16_t test_mode_clear_text(void)
+void test_mode_clear_text(void)
 {
-	uint16_t blank_cell = 0, cell_count = 0;
+	uint16_t blank_cell = 0;
 
-	cell_count = 0x780u;
 	blank_cell = 0u;
 	video_text_fill(&video->text_layer[TEXT_CELL(0, 0)], 0x780u, blank_cell, 0u);
-	return cell_count;
 }
 
 /* The test mode's controls, each frame: test_mode_buttons (SERVICE bit 0, TEST bit 1, START bit 4 and

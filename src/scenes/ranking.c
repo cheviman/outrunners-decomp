@@ -3,7 +3,7 @@
  *    Description: the ranking: the course records, OutRunner of OutRunners, its titles, banners and record lines, and the traffic passing behind them
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -727,11 +727,11 @@ void ranking_background_load(void)
 {
 	uint32_t background_number = 0, index = 0, mixer_priority = 0, page_numbers = 0, pages_to_copy = 0;
 	uint16_t *mixer_place = NULL;
-	uint32_t *page_place = NULL, *queued_pages = NULL;
+	struct tile_page_entry *page_place = NULL, *queued_pages = NULL;
 	const struct palette_block_list *colour_list = NULL;
 	const struct palette_fade_list *palette_fades = NULL;
 	const struct ranking_background_registers *ranking_background_registers = NULL;
-	const uint32_t *background_pages = NULL;
+	const struct tile_page_entry *background_pages = NULL;
 	const struct palette_fade_list *saved_fades = NULL;
 	uint32_t pages_address_long = 0, mixer_place_0_long = 0, mixer_place_0_long_2 = 0;
 
@@ -754,19 +754,21 @@ void ranking_background_load(void)
 	saved_fades = background_palette_fades[background_number];
 	colour_list = background_palettes[background_number];
 	background_pages = background_tile_page_lists[background_number] + 4;
-	page_place = &current_object->ranking_background.page_list[0];
+	page_place = &host_of(current_object)->ranking_background.page_list[0];
 	page_numbers = ranking_background_page_numbers[screen->index];
 	pages_to_copy = 4u;
 	do
 	{
-		page_place[0] = background_pages[0] | (page_numbers & ~0xFFFFFFu);
+		page_place->packed = background_pages->packed;
+		page_place->page = background_pages->page | page_numbers >> 24;
 		page_place++;
 		page_numbers = page_numbers << 8;
 		pages_to_copy--;
 		background_pages++;
 	} while (pages_to_copy != 0u);
-	page_place[0] = 0xFFFFFFFFu;
-	queued_pages = &current_object->ranking_background.page_list[0];
+	page_place->packed = NULL;
+	page_place->page = 0xFFu;
+	queued_pages = &host_of(current_object)->ranking_background.page_list[0];
 	queue_tile_pages(queued_pages);
 	queue_palette_list(colour_list);
 	palette_fades = saved_fades;

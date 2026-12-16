@@ -1294,7 +1294,7 @@ void west_east_panel_update(void)
 		if (host_of(screen)->host_record->state.time_left != 0u && player_car->segment <= 0x250u)
 		{
 			palette = current_object->west_east_panel.colour_count;
-			palette = (palette & ~0xFFu) | (uint8_t)(palette + 1u);
+			palette = (uint8_t)(palette + 1u);
 			current_object->west_east_panel.colour_count = palette;
 			current_object->palette = ((palette >> 2) & 3u) + current_object->west_east_panel.base_palette;
 			draw_object(palette);
@@ -1305,7 +1305,7 @@ void west_east_panel_update(void)
 		if (current_object->y != 0x118u)
 		{
 			palette = current_object->west_east_panel.colour_count;
-			palette = (palette & ~0xFFu) | (uint8_t)(palette + 1u);
+			palette = (uint8_t)(palette + 1u);
 			current_object->west_east_panel.colour_count = palette;
 			current_object->palette = ((palette >> 2) & 3u) + current_object->west_east_panel.base_palette;
 			draw_object(palette);
@@ -1318,7 +1318,7 @@ void west_east_panel_update(void)
 		if (host_of(screen)->host_record->state.time_left != 0u && player_car->segment <= 0x250u)
 		{
 			palette = current_object->west_east_panel.colour_count;
-			palette = (palette & ~0xFFu) | (uint8_t)(palette + 1u);
+			palette = (uint8_t)(palette + 1u);
 			current_object->west_east_panel.colour_count = palette;
 			current_object->palette = ((palette >> 2) & 3u) + current_object->west_east_panel.base_palette;
 			draw_object(palette);
@@ -1329,7 +1329,7 @@ void west_east_panel_update(void)
 		if (current_object->y != 0x118u)
 		{
 			palette = current_object->west_east_panel.colour_count;
-			palette = (palette & ~0xFFu) | (uint8_t)(palette + 1u);
+			palette = (uint8_t)(palette + 1u);
 			current_object->west_east_panel.colour_count = palette;
 			current_object->palette = ((palette >> 2) & 3u) + current_object->west_east_panel.base_palette;
 			draw_object(palette);
@@ -1343,7 +1343,7 @@ void west_east_panel_update(void)
 		if (current_object->y != 0x118u)
 		{
 			palette = current_object->west_east_panel.colour_count;
-			palette = (palette & ~0xFFu) | (uint8_t)(palette + 1u);
+			palette = (uint8_t)(palette + 1u);
 			current_object->west_east_panel.colour_count = palette;
 			current_object->palette = ((palette >> 2) & 3u) + current_object->west_east_panel.base_palette;
 			draw_object(palette);

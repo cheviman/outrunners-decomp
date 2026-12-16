@@ -3,7 +3,7 @@
  *    Description: the backgrounds: their layers and animations, the palette cycles, the sunset, the backdrops
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -38,12 +38,12 @@ void race_background_update(void)
 	uint32_t animation = 0, background = 0, background_inverted = 0, first_stage = 0, index = 0, mixer_bits = 0, new_background = 0, page_count = 0, page_half = 0, page_number = 0, page_word_set = 0, route_stage = 0;
 	const uint32_t *next_page_words = NULL;
 	uint16_t *mixer_address = NULL;
-	uint32_t *tile_page_list = NULL, *tile_page_place = NULL;
+	struct tile_page_entry *tile_page_list = NULL, *tile_page_place = NULL;
 	const struct palette_block_list *palettes = NULL;
 	const struct palette_fade_list *fades = NULL, *road_fades = NULL;
 	const struct race_background_layer_setup *race_background_layer_setup = NULL;
 	const struct road_palette_record *road_palettes = NULL;
-	const uint32_t *tile_pages = NULL;
+	const struct tile_page_entry *tile_pages = NULL;
 	struct tilemap_pages *page_word_address = NULL;
 	uint32_t view_turn_kept = 0;
 	uint8_t first_background = 0;
@@ -76,8 +76,8 @@ void race_background_update(void)
 			background_inverted = (uint8_t)~stage_backgrounds[background_inverted];
 		first_background = ~background_inverted;
 		current_object->race_background.background = first_background;
-		tile_page_list = &current_object->race_background.page_list[0];
-		tile_pages = &no_background_tile_pages;
+		tile_page_list = &host_of(current_object)->race_background.page_list[0];
+		tile_pages = no_background_tile_pages;
 		if ((int8_t)first_background >= 0)
 			tile_pages = background_tile_page_lists[(uint8_t)~background_inverted] + 4;
 		tile_page_place = tile_page_list;
@@ -85,13 +85,15 @@ void race_background_update(void)
 		page_count = 4u;
 		do
 		{
-			tile_page_place[0] = byte_swap32(page_number) | tile_pages[0];
+			tile_page_place->packed = tile_pages->packed;
+			tile_page_place->page = page_number | tile_pages->page;
 			tile_page_place++;
 			page_number++;
 			page_count--;
 			tile_pages++;
 		} while (page_count != 0u);
-		tile_page_place[0] = 0xFFFFFFFFu;
+		tile_page_place->packed = NULL;
+		tile_page_place->page = 0xFFu;
 		unpack_tile_pages(tile_page_list);
 		host_of(current_object)->race_background.tile_bank_address->tile_bank = stage_tile_banks[screen->first_stage];
 		screen->background_changing = 0u;
@@ -143,7 +145,7 @@ void race_background_update(void)
 		else
 			new_background = (uint8_t)(new_background + 0x2Au);
 		current_object->race_background.background = new_background;
-		tile_page_list = &current_object->race_background.page_list[0];
+		tile_page_list = &host_of(current_object)->race_background.page_list[0];
 		tile_pages = background_tile_page_lists[new_background];
 		tile_page_place = tile_page_list;
 		page_half = current_object->race_background.page_half;
@@ -153,13 +155,15 @@ void race_background_update(void)
 		page_count = 9u;
 		do
 		{
-			tile_page_place[0] = byte_swap32(page_half) | tile_pages[0];
+			tile_page_place->packed = tile_pages->packed;
+			tile_page_place->page = page_half | tile_pages->page;
 			tile_page_place++;
 			page_half++;
 			page_count--;
 			tile_pages++;
 		} while (page_count != 0u);
-		tile_page_place[0] = 0xFFFFFFFFu;
+		tile_page_place->packed = NULL;
+		tile_page_place->page = 0xFFu;
 		queue_tile_pages(tile_page_list);
 		page_word_set = current_object->race_background.page_half * 2u;
 		branch = screen->stage_background_branch;
@@ -314,7 +318,7 @@ void race_background_update(void)
 void race_background_start_lower_animation(void)
 {
 	struct object *object = NULL;
-	const uint32_t *tile_pages = NULL;
+	const struct tile_page_entry *tile_pages = NULL;
 
 	tile_pages = background_lower_animation_tile_pages[screen->index];
 	queue_tile_pages(tile_pages);
@@ -366,7 +370,7 @@ void race_background_lower_animation_cycle(void)
 void race_background_start_upper_animation(uint32_t animation)
 {
 	struct object *object = NULL;
-	const uint32_t *tile_pages = NULL;
+	const struct tile_page_entry *tile_pages = NULL;
 
 	animation = animation * 2u;
 	tile_pages = background_upper_animation_tile_pages[(uint8_t)(animation + screen->index)];
@@ -429,7 +433,7 @@ void set_up_background(const struct background_setup *background_setup)
 	const struct background_registers *background_registers = NULL;
 	uint16_t *mixer_address = NULL;
 	const struct palette_block_list *palette_list = NULL;
-	const uint32_t *tile_pages = NULL;
+	const struct tile_page_entry *tile_pages = NULL;
 	struct tilemap_banks *tile_banks_address = NULL;
 	struct tilemap_pages *pages_address = NULL;
 	uint8_t tile_bank = 0, second_tile_bank = 0;

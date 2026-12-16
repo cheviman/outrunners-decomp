@@ -3,7 +3,7 @@
  *    Description: the coins and credits, and the bookkeeping
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -170,7 +170,7 @@ void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint8_t 
 		}
 		credits_place = &shared->bookkeeping[bookkeeping_seat_1_credits];
 		write_bookkeeping_credits(credits_place);
-		bookkeeping_update_checksum((uint16_t)meter_frames);
+		bookkeeping_update_checksum();
 		credits_place = &shared->bookkeeping[bookkeeping_backup_seat_1_credits];
 		write_bookkeeping_credits(credits_place);
 		return;
@@ -180,7 +180,7 @@ void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint8_t 
 		coin_meter->frames_off--;
 		credits_place = &shared->bookkeeping[bookkeeping_seat_1_credits];
 		write_bookkeeping_credits(credits_place);
-		bookkeeping_update_checksum((uint16_t)meter_frames);
+		bookkeeping_update_checksum();
 		credits_place = &shared->bookkeeping[bookkeeping_backup_seat_1_credits];
 		write_bookkeeping_credits(credits_place);
 		return;
@@ -191,7 +191,7 @@ void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint8_t 
 	{
 		credits_place = &shared->bookkeeping[bookkeeping_seat_1_credits];
 		write_bookkeeping_credits(credits_place);
-		bookkeeping_update_checksum((uint16_t)meter_frames);
+		bookkeeping_update_checksum();
 		credits_place = &shared->bookkeeping[bookkeeping_backup_seat_1_credits];
 		write_bookkeeping_credits(credits_place);
 		return;
@@ -199,7 +199,7 @@ void pulse_coin_meter(uint8_t meter_bit, struct coin_meter *coin_meter, uint8_t 
 	meter_bits[0] &= rotate_by(0xFEu, meter_bit, 8);
 	credits_place = &shared->bookkeeping[bookkeeping_seat_1_credits];
 	write_bookkeeping_credits(credits_place);
-	bookkeeping_update_checksum((uint16_t)meter_frames);
+	bookkeeping_update_checksum();
 	credits_place = &shared->bookkeeping[bookkeeping_backup_seat_1_credits];
 	write_bookkeeping_credits(credits_place);
 }
@@ -331,7 +331,7 @@ void bookkeeping_increment16(uint16_t *counter)
 	if (counter[0] != 0xFFFFu)
 	{
 		counter[0]++;
-		bookkeeping_update_checksum(0u);
+		bookkeeping_update_checksum();
 		counter[62]++;
 	}
 }
@@ -343,7 +343,7 @@ void bookkeeping_increment8(uint16_t *counter)
 	if ((uint8_t)counter[0] != 0xFFu)
 	{
 		counter[0] = (counter[0] & 0xFF00u) | ((uint8_t)counter[0] + 1u & 0xFFu);
-		bookkeeping_update_checksum(0u);
+		bookkeeping_update_checksum();
 		counter[62] = (counter[62] & 0xFF00u) | ((uint8_t)counter[62] + 1u & 0xFFu);
 	}
 }
@@ -362,11 +362,11 @@ void bookkeeping_add16(uint16_t *counter, uint16_t amount)
 	if (carry)
 	{
 		counter[0] = 0xFFFFu;
-		bookkeeping_update_checksum(0u);
+		bookkeeping_update_checksum();
 		counter[0] = 0xFFFFu;
 		return;
 	}
-	bookkeeping_update_checksum(0u);
+	bookkeeping_update_checksum();
 	counter[62] += amount;
 }
 
@@ -386,12 +386,12 @@ void bookkeeping_add32(uint16_t *counter, uint32_t amount)
 	{
 		counter[0] = 0xFFFFu;
 		counter[1] = 0xFFFFu;
-		bookkeeping_update_checksum(0u);
+		bookkeeping_update_checksum();
 		counter[0] = 0xFFFFu;
 		counter[1] = 0xFFFFu;
 		return;
 	}
-	bookkeeping_update_checksum(0u);
+	bookkeeping_update_checksum();
 	counter_62_long = (counter[62] | ((uint32_t)counter[63] << 16u)) + amount;
 	counter[62] = (uint16_t)counter_62_long;
 	counter[63] = (uint16_t)(counter_62_long >> 16u);
@@ -411,11 +411,11 @@ void bookkeeping_add8(uint16_t *counter, uint8_t amount)
 	if (carry)
 	{
 		counter[0] = (counter[0] & 0xFF00u) | 0xFFu;
-		bookkeeping_update_checksum(0u);
+		bookkeeping_update_checksum();
 		counter[0] = (counter[0] & 0xFF00u) | 0xFFu;
 		return;
 	}
-	bookkeeping_update_checksum(0u);
+	bookkeeping_update_checksum();
 	counter[62] = (counter[62] & 0xFF00u) | ((uint8_t)counter[62] + amount & 0xFFu);
 }
 
@@ -424,7 +424,7 @@ void bookkeeping_add8(uint16_t *counter, uint8_t amount)
 void bookkeeping_set16(uint16_t *counter, uint16_t amount)
 {
 	counter[0] = amount;
-	bookkeeping_update_checksum(0u);
+	bookkeeping_update_checksum();
 	counter[62] = amount;
 }
 
@@ -433,7 +433,7 @@ void bookkeeping_set32(uint16_t *counter, uint32_t amount)
 {
 	counter[0] = (uint16_t)amount;
 	counter[1] = (uint16_t)(amount >> 16u);
-	bookkeeping_update_checksum(0u);
+	bookkeeping_update_checksum();
 	counter[62] = (uint16_t)amount;
 	counter[63] = (uint16_t)(amount >> 16u);
 }
@@ -442,7 +442,7 @@ void bookkeeping_set32(uint16_t *counter, uint32_t amount)
 void bookkeeping_set8(uint16_t *counter, uint8_t amount)
 {
 	counter[0] = (counter[0] & 0xFF00u) | (amount & 0xFFu);
-	bookkeeping_update_checksum(0u);
+	bookkeeping_update_checksum();
 	counter[62] = (counter[62] & 0xFF00u) | (amount & 0xFFu);
 }
 
@@ -454,7 +454,7 @@ void bookkeeping_clear_credits(void)
 	shared->bookkeeping[bookkeeping_seat_1_byte] = 0u;
 	shared->bookkeeping[bookkeeping_seat_2_credits] = 0u;
 	shared->bookkeeping[bookkeeping_seat_2_byte] = 0u;
-	bookkeeping_update_checksum(0u);
+	bookkeeping_update_checksum();
 	shared->bookkeeping[bookkeeping_backup_seat_1_credits] = 0u;
 	shared->bookkeeping[bookkeeping_backup_seat_1_byte] = 0u;
 	shared->bookkeeping[bookkeeping_backup_seat_2_credits] = 0u;
@@ -466,8 +466,7 @@ void bookkeeping_clear_credits(void)
    (bookkeeping_reset). */
 void bookkeeping_check(void)
 {
-	uint16_t stored_checksum = 0;
-	uint32_t checksum = 0;
+	uint16_t checksum = 0, stored_checksum = 0;
 	uint16_t *block = NULL, *destination = NULL, *source = NULL;
 
 	stored_checksum = shared->bookkeeping[bookkeeping_stored_checksum];
@@ -477,7 +476,7 @@ void bookkeeping_check(void)
 	{
 		source = &shared->bookkeeping[bookkeeping_coin_credits];
 		destination = &shared->bookkeeping[bookkeeping_backup];
-		bookkeeping_copy(checksum, (const uint16_t *)source, destination);
+		bookkeeping_copy((const uint16_t *)source, destination);
 		return;
 	}
 	block = &shared->bookkeeping[bookkeeping_backup];
@@ -486,60 +485,60 @@ void bookkeeping_check(void)
 	{
 		destination = &shared->bookkeeping[bookkeeping_coin_credits];
 		source = &shared->bookkeeping[bookkeeping_backup];
-		bookkeeping_copy(checksum, (const uint16_t *)source, destination);
+		bookkeeping_copy((const uint16_t *)source, destination);
 		return;
 	}
-	bookkeeping_reset(checksum);
+	bookkeeping_reset();
 }
 
 /* Resets the bookkeeping: the defaults at 011458 into the block (701F02), then the block into its backup
    (701F7E), with the checksum. */
-uint16_t bookkeeping_reset(uint32_t checksum)
+void bookkeeping_reset(void)
 {
 	uint16_t *destination = NULL, *source = NULL;
 	const uint16_t *defaults = NULL;
 
 	defaults = bookkeeping_defaults;
 	destination = &shared->bookkeeping[bookkeeping_coin_credits];
-	bookkeeping_copy(checksum, defaults, destination);
+	bookkeeping_copy(defaults, destination);
 	source = &shared->bookkeeping[bookkeeping_coin_credits];
 	destination = &shared->bookkeeping[bookkeeping_backup];
-	return bookkeeping_copy(checksum, (const uint16_t *)source, destination);
+	bookkeeping_copy((const uint16_t *)source, destination);
 }
 
 /* Copies the 3E halfwords at R2 (the bookkeeping's, its backup's at 701F7E or the defaults) over R3,
    then bookkeeping_update_checksum. */
-uint16_t bookkeeping_copy(uint32_t checksum, const uint16_t *source, uint16_t *destination)
+void bookkeeping_copy(const uint16_t *source, uint16_t *destination)
 {
 	for (uint32_t repeat = 0; repeat < 0x3Eu; repeat++)
 		destination[repeat] = source[repeat];
-	return bookkeeping_update_checksum((uint16_t)checksum);
+	bookkeeping_update_checksum();
 }
 
 /* Writes the checksum of the bookkeeping (701F02-701F7D in the shared sound RAM) into 701F00, after a
    change to it; returns it. */
-uint16_t bookkeeping_update_checksum(uint16_t checksum)
+void bookkeeping_update_checksum(void)
 {
+	uint16_t checksum = 0;
 	uint16_t *block = NULL;
 
 	block = &shared->bookkeeping[bookkeeping_coin_credits];
-	checksum = bookkeeping_checksum(checksum, block);
+	checksum = bookkeeping_checksum(0u, block);
 	shared->bookkeeping[bookkeeping_stored_checksum] = checksum;
-	return checksum;
 }
 
 /* Unused: checks the bookkeeping block (701F02) against its checksum (701F00) and resets both it and its
    backup (bookkeeping_reset) when they differ; unlike bookkeeping_check it does not try the backup. */
 void bookkeeping_check_block(void)
 {
-	uint32_t checksum = 0;
+	uint16_t checksum = 0;
 	uint16_t *block = NULL;
 
 	block = &shared->bookkeeping[bookkeeping_coin_credits];
 	checksum = bookkeeping_checksum(0u, block);
 	if (shared->bookkeeping[bookkeeping_stored_checksum] != checksum)
 	{
-		bookkeeping_reset(checksum);
+		bookkeeping_reset();
 		return;
 	}
 }

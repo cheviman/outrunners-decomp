@@ -3,7 +3,7 @@
  *    Description: unpacking the tile pages and the lists of packed blocks, a step each frame
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -305,20 +305,18 @@ void unpack_list(const struct packed_block_entry *block_list)
 /* Unpacks a list of tilemap pages into video RAM at once (unpack): each 32-bit entry a page number in
    its top byte (the page at 300000 + 400 * page) and the address of its packed data below, closed by a
    negative entry; the list format of queue_tile_pages. */
-void unpack_tile_pages(const uint32_t *page_list)
+void unpack_tile_pages(const struct tile_page_entry *page_list)
 {
-	uint32_t destination = 0, entry_word = 0, page_bits = 0, source = 0;
-	const uint32_t *next_entry = NULL;
+	uint32_t destination = 0;
+	const uint8_t *source = NULL;
+	const struct tile_page_entry *next_entry = NULL;
 
-	while ((int32_t)page_list[0] >= 0)
+	while (page_list->page < 0x80u)
 	{
-		page_bits = page_list[0];
-		entry_word = page_bits;
-		page_bits &= ~0xFFFFFFu;
-		destination = DEVICE_PLACE(TILE_PAGES, 0u) + (byte_swap32(page_bits) << 8) * 4u;
+		destination = DEVICE_PLACE(TILE_PAGES, 0u) + ((uint32_t)page_list->page << 8) * 4u;
 		next_entry = page_list + 1;
-		source = entry_word ^ page_bits;
-		unpack(rom_pointer(source), destination);
+		source = page_list->packed;
+		unpack(source, destination);
 		page_list = next_entry;
 	}
 }
@@ -351,21 +349,20 @@ void queue_unpack_list(const struct packed_block_entry *block_list)
    closed by a negative entry; the requests go into the screen's ring of 64 at C00 (unpack_write_place
    the place) and unpack_state says there is work. Used by set_up_background, ranking_background_load and
    race_background_update. */
-void queue_tile_pages(const uint32_t *page_list)
+void queue_tile_pages(const struct tile_page_entry *page_list)
 {
-	uint32_t page_bits = 0, page_entry = 0, unpack_write_place = 0;
+	uint32_t unpack_write_place = 0;
+	const struct tile_page_entry *entry = NULL;
 	struct unpack_request *request = NULL;
 
-	while ((int32_t)page_list[0] >= 0)
+	while (page_list->page < 0x80u)
 	{
 		unpack_write_place = screen->unpack_write_place;
 		request = &screen->unpack_queue[unpack_write_place];
 		screen->unpack_write_place = (unpack_write_place + 1u) & 0x3Fu;
-		page_bits = page_list[0];
-		page_entry = page_bits;
-		page_bits &= ~0xFFFFFFu;
-		host_set_unpack_request(request, rom_pointer(page_entry ^ page_bits));
-		request->destination = DEVICE_PLACE(TILE_PAGES, 0u) + (byte_swap32(page_bits) << 8) * 4u;
+		entry = page_list;
+		host_set_unpack_request(request, entry->packed);
+		request->destination = DEVICE_PLACE(TILE_PAGES, 0u) + ((uint32_t)entry->page << 8) * 4u;
 		screen->unpack_state = (screen->unpack_state & 0xFF00u) | 0xFFu;
 		page_list++;
 	}

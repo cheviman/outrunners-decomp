@@ -3,7 +3,7 @@
  *    Description: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -92,7 +92,7 @@ void clear_screen_ram(void)
    register 31FF00 (0800; 0A00 flipped, flip_screen) and the registers 31FF02-31FF8F from 010B12, with
    their copy at video_registers, the four tile layers' scroll targets (scroll_targets-20E2AF) cleared,
    then reset_tile_layers. */
-uint16_t init_video(void)
+void init_video(void)
 {
 	clear_video_ram();
 	load_text_font();
@@ -106,14 +106,14 @@ uint16_t init_video(void)
 	memset(game->scroll_targets, 0, sizeof game->scroll_targets);
 	video_registers_send(1, video_register_defaults, 0x47u);
 	memcpy(&game->video_registers[1], video_register_defaults, 0x8Eu);
-	return reset_tile_layers();
+	reset_tile_layers();
 }
 
 /* Puts the screen's two tile layers (NBG0 and NBG2 for screen 1, NBG1 and NBG3 for screen 2) back at
    page 0 and scroll 0: their page selects (video_registers[32], video_registers[36]) and scroll targets
    (scroll_targets, scroll_targets[8]) cleared, and bits 12-15 of the video control register (31FF00,
    video_registers) cleared. Used as the game modes start. */
-uint16_t reset_tile_layers(void)
+void reset_tile_layers(void)
 {
 	uint32_t index = 0;
 
@@ -132,7 +132,6 @@ uint16_t reset_tile_layers(void)
 	game->scroll_targets[9 + index * 4u] = 0u;
 	game->scroll_targets[10 + index * 4u] = 0u;
 	game->scroll_targets[11 + index * 4u] = 0u;
-	return index;
 }
 
 /* Clears video RAM below its registers (300000-31FEFF): the tilemap pages, the text layer and its font,
