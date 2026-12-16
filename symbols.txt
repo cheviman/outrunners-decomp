@@ -7996,7 +7996,9 @@ local traffic_car_draw 0139B8 s8 saved_seen_from
 01A6CF  file  scenes/coin_prompts       # the prompts for coins and the ignition key, and the credits shown
 01ADE8  file  scenes/attract            # the demo race's captions
 01AFDC  file  scenes/kanji_text_viewer  # a viewer of kanji texts nothing starts (unused)
-01C241  file  system/test_mode          # the test mode: its menu and pages (memory, volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
+01C241  file  system/test_mode          # the test mode: its menu and pages (volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
+01C5DB  file  arcade/memory_test       # the memory test of the board's RAM chips, MEMORY TEST in the test mode's menu: the arcade's own, kept as the original and not translated (the measures leave arcade/ out)
+01CDE0  file  system/test_mode          # (the test mode's pages after the memory test)
 03F500  file  system/interrupts         # the interrupts: the VBLANK (the tasks, the mixer and scrolls, the test button, the sound requests, the lamps), the timers and the link
 03FFF0  file  system/main               # the reset
 

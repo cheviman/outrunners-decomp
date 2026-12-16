@@ -3,7 +3,7 @@
  *    Description: prototypes of the game's functions and the addresses of the code it keeps in memory slots
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    16-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -316,6 +316,11 @@ void call_test_mode_bookkeeping_wait(void);
 void call_test_mode_bookkeeping_second_page_wait(void);
 
 void second_task_start(void);
+/* arcade/memory_test.c: the memory test of the board's RAM chips, MEMORY TEST in the test mode's menu: the arcade's own, kept as the original and not translated (the measures leave arcade/ out) */
+void test_mode_memory_test(void);
+void test_mode_memory_test_run(uint16_t character);
+uint16_t test_mode_memory_test_draw(uint16_t cell_value);
+
 /* engine/objects.c: the objects: the object loop, starting and freeing objects and their lists, the random numbers */
 void clear_objects(void);
 void run_objects(void);
@@ -906,16 +911,13 @@ void fade_out_music(void);
 void fade_out_music_at(uint8_t fade_delay);
 void reset_screen_sound(void);
 
-/* system/test_mode.c: the test mode: its menu and pages (memory, volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing */
+/* system/test_mode.c: the test mode: its menu and pages (volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing */
 void test_mode_start(void);
 void test_mode_frame(void);
 void test_mode_menu(void);
 void test_mode_menu_run(void);
 uint16_t test_mode_menu_show_write_count(uint16_t cell_value);
 void test_mode_menu_toggle_continue(void);
-void test_mode_memory_test(void);
-void test_mode_memory_test_run(uint16_t character);
-uint16_t test_mode_memory_test_draw(uint16_t cell_value);
 void test_mode_volume_adjustment(void);
 void test_mode_volume_adjustment_select(uint16_t character);
 void test_mode_volume_adjustment_adjust(void);

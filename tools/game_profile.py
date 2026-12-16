@@ -1664,3 +1664,10 @@ memory.STATE_BYTE_PAGES = {"output_test_output.variable": "waiting_task_frame"}
 # step 9, r9d: play_midi_message's pitch bend tests its sign bit by shifting it into the carry (z9's place 1, midi.c
 # 228-230): a named condition, bend_down, set where the sign is read and tested in both places (z80/carry_tests.py)
 SOUND_CARRY_TESTS = {"play_midi_message": "bend_down"}
+# step 9, 16-12-2026 (Sebas): the measures leave out the memory test of the board's RAM chips, arcade/ (symbols.txt's
+# file line at 01C5DB: the arcade's own, not translated), and projection.c, the conversion of the state to the board's
+# bytes for the comparison only, which goes at phase 2's end (noise_report's MEASURES_APART)
+MEASURES_APART = {
+    "arcade/": "the arcade's own code, kept as the original and not translated: the memory test of the board's RAM",
+    "projection.c": "the state as the board's bytes, for the comparison only: it goes at phase 2's end",
+}
