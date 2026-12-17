@@ -143,4 +143,10 @@ void video_sprite_command(struct sprite_entry *entry, const struct sprite_clip_c
    in 'colour' (the test mode's clears with a blank cell) */
 void video_text_fill(uint16_t *cell, uint32_t count, uint16_t character, uint16_t colour);
 
+/* step 9, t9d: a cell's character and colour each and-ed with those given (TEXT_CELL_CALLS' mask: the test mode's
+   colour_line clears the colour's three low bits): not 0 if the cell then shows something (its character or its colour
+   is not 0); and a colour or-ed into a cell's, its character kept (colour_or: the line's new colour) */
+uint16_t video_text_mask(uint16_t *cell, uint16_t character, uint16_t colour);
+void video_text_colour_or(uint16_t *cell, uint16_t colour);
+
 #endif

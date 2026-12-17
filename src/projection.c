@@ -3,7 +3,7 @@
  *    Description: where the game's state is put back into the original's memory for the state's hash: the code addresses the C keeps as function numbers, and the variables kept in the host's memory
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    16-12-2026
+ *    Modified:    17-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -897,7 +897,11 @@ static void object_project(struct object *object, const union object_host *host)
 		object->palette_fade.to = rom_address(host->palette_fade.to, 0u);
 		object->palette_fade.colour_place = ram_link_address(host->palette_fade.colour_place, object->palette_fade.colour_place);
 		object->palette_fade.difference_place = ram_link_address(host->palette_fade.difference_place, object->palette_fade.difference_place);
-		object->palette_fade.upload_colours = ram_link_address(host->palette_fade.upload_colours, object->palette_fade.upload_colours);
+		object->palette_fade.upload_length = host->palette_fade.upload.list.length;
+		object->palette_fade.upload_length_high = host->palette_fade.upload.list.length_high;
+		object->palette_fade.upload_colours = ram_link_address(host->palette_fade.upload.entry.colours, object->palette_fade.upload_colours);
+		object->palette_fade.palette_offset = host->palette_fade.upload.entry.place;
+		object->palette_fade.blocks = host->palette_fade.upload.entry.blocks;
 		break;
 	case OBJECT_FAMILY_place_count:
 		object->place_count.number = ram_link_address(host->place_count.number, object->place_count.number);
@@ -1293,7 +1297,12 @@ static void object_unproject(const struct object *object, union object_host *hos
 		host->palette_fade.to = rom_place(object->palette_fade.to, 0u);
 		host->palette_fade.colour_place = ram_link(object->palette_fade.colour_place);
 		host->palette_fade.difference_place = ram_link(object->palette_fade.difference_place);
-		host->palette_fade.upload_colours = ram_link(object->palette_fade.upload_colours);
+		host->palette_fade.upload.list.length = object->palette_fade.upload_length;
+		host->palette_fade.upload.list.length_high = object->palette_fade.upload_length_high;
+		host->palette_fade.upload.entry.colours = ram_link(object->palette_fade.upload_colours);
+		host->palette_fade.upload.entry.place = object->palette_fade.palette_offset;
+		host->palette_fade.upload.entry.blocks = object->palette_fade.blocks;
+		host->palette_fade.upload.list.entries = &host->palette_fade.upload.entry;
 		break;
 	case OBJECT_FAMILY_place_count:
 		host->place_count.number = ram_link(object->place_count.number);
@@ -1581,8 +1590,6 @@ static void spare_object_project(struct object *object, const union object_host 
 		object->palette_fade.difference_place = linked.palette_fade.difference_place;
 	if (host->race_background.next_page_words != NULL)
 		object->race_background.next_page_words = linked.race_background.next_page_words;
-	if (host->palette_fade.upload_colours != NULL)
-		object->palette_fade.upload_colours = linked.palette_fade.upload_colours;
 	if (host->car_radio.remark_list != NULL)
 		object->car_radio.remark_list = linked.car_radio.remark_list;
 	if (host->road_tiles_change.flag != NULL)
@@ -1645,6 +1652,14 @@ static void spare_object_project(struct object *object, const union object_host 
 		object->race_car.sprays[1].wheel_places = linked.race_car.sprays[1].wheel_places;
 	if (host->race_car.sprays[1].effect != NULL)
 		object->race_car.sprays[1].effect = linked.race_car.sprays[1].effect;
+	if (host->palette_fade.upload.list.entries != NULL)
+	{
+		object->palette_fade.upload_length = linked.palette_fade.upload_length;
+		object->palette_fade.upload_length_high = linked.palette_fade.upload_length_high;
+		object->palette_fade.upload_colours = linked.palette_fade.upload_colours;
+		object->palette_fade.palette_offset = linked.palette_fade.palette_offset;
+		object->palette_fade.blocks = linked.palette_fade.blocks;
+	}
 }
 
 /* an object's fields that hold a device's place, by its handler's family, through 'convert' (memory.DEVICE_FIELDS) */
@@ -1894,8 +1909,15 @@ void object_sync_field(const struct object *object, const void *place)
 			host->palette_fade.colour_place = ram_link(object->palette_fade.colour_place);
 		if (slot == offsetof(struct object, palette_fade.difference_place) / 4u)
 			host->palette_fade.difference_place = ram_link(object->palette_fade.difference_place);
-		if (slot == offsetof(struct object, palette_fade.upload_colours) / 4u)
-			host->palette_fade.upload_colours = ram_link(object->palette_fade.upload_colours);
+		if (slot - offsetof(struct object, palette_fade.upload_length) / 4u < 3u)
+		{
+			host->palette_fade.upload.list.length = object->palette_fade.upload_length;
+			host->palette_fade.upload.list.length_high = object->palette_fade.upload_length_high;
+			host->palette_fade.upload.entry.colours = ram_link(object->palette_fade.upload_colours);
+			host->palette_fade.upload.entry.place = object->palette_fade.palette_offset;
+			host->palette_fade.upload.entry.blocks = object->palette_fade.blocks;
+			host->palette_fade.upload.list.entries = &host->palette_fade.upload.entry;
+		}
 		break;
 	case OBJECT_FAMILY_place_count:
 		if (slot == offsetof(struct object, place_count.number) / 4u)
@@ -2406,6 +2428,78 @@ static const void *queue_link(uint32_t address)
 	return pointer != NULL && address_of(pointer) == address ? pointer : NULL;
 }
 
+/* whether 'object' is one of the state's objects (memory.HOST_RECORD_LISTS) */
+static int host_record_object(const struct object *object)
+{
+	const uintptr_t place = (uintptr_t)object;
+
+	if (object == &game->object_area_1.spare_object)
+		return 1;
+	if (place - (uintptr_t)game->object_area_1.objects < sizeof game->object_area_1.objects)
+		return (place - (uintptr_t)game->object_area_1.objects) % sizeof (struct object) == 0u;
+	if (object == &game->object_area_2.spare_object)
+		return 1;
+	if (place - (uintptr_t)game->object_area_2.objects < sizeof game->object_area_2.objects)
+		return (place - (uintptr_t)game->object_area_2.objects) % sizeof (struct object) == 0u;
+	return 0;
+}
+
+/* the address the original holds for a record an object keeps in its host part (memory.HOST_RECORD_LISTS):
+   its place in the object's bytes; 0 for a pointer that is no such record */
+static uint32_t host_record_address(const void *pointer)
+{
+	const uintptr_t place = (uintptr_t)pointer;
+
+	if (pointer == &world->object_area_1_spare_object.palette_fade.upload.list)
+		return address_of(&game->object_area_1.spare_object) + 0x28u;
+	if (place - (uintptr_t)world->object_area_1_objects < sizeof world->object_area_1_objects)
+	{
+		const size_t index = (place - (uintptr_t)world->object_area_1_objects) / sizeof (union object_host);
+
+		if (pointer == &world->object_area_1_objects[index].palette_fade.upload.list)
+			return address_of(&game->object_area_1.objects[index]) + 0x28u;
+	}
+	if (pointer == &world->object_area_2_spare_object.palette_fade.upload.list)
+		return address_of(&game->object_area_2.spare_object) + 0x28u;
+	if (place - (uintptr_t)world->object_area_2_objects < sizeof world->object_area_2_objects)
+	{
+		const size_t index = (place - (uintptr_t)world->object_area_2_objects) / sizeof (union object_host);
+
+		if (pointer == &world->object_area_2_objects[index].palette_fade.upload.list)
+			return address_of(&game->object_area_2.objects[index]) + 0x28u;
+	}
+	return 0u;
+}
+
+/* the link of a queue's record whose bits say it leads to a native record (memory.QUEUE_FLAG_KINDS): the
+   record of that kind at an address of the program's data, or the one an object keeps in its host part;
+   none where there is none, or only by another address */
+static const void *queue_view(unsigned kind, uint32_t address)
+{
+	const void *pointer = NULL;
+
+	if ((address >> 20 & 0xFu) == 2u)
+	{
+		struct object *object = (struct object *)ram_link(address - 0x28u);
+
+		if (object != NULL && host_record_object(object) && object_family(object) == OBJECT_FAMILY_palette_fade)
+			pointer = &object_host(object)->palette_fade.upload.list;
+	}
+	if (pointer != NULL)
+		return pointer;
+	pointer = rom_view(kind, address);
+	return pointer != NULL && address_of(pointer) == address ? pointer : NULL;
+}
+
+/* the address the original holds for a queue's link: a record an object keeps in its host part's place in
+   the object's bytes (memory.HOST_RECORD_LISTS), any other pointer's address_of */
+static uint32_t queue_address(const void *link)
+{
+	const uint32_t address = host_record_address(link);
+
+	return address != 0u ? address : address_of(link);
+}
+
 /* the bytes of a struct palette_upload: past the end of its array, where the code's own bound lets one more in,
    those of the fields there */
 static uint32_t palette_upload_word(const struct palette_upload *record)
@@ -2441,7 +2535,7 @@ static void palette_upload_unproject(const struct palette_upload *record, struct
 {
 	const uint32_t word = record->colour_record;
 
-	host->colour_record = queue_link(word & 0x7FFFFFFFu);
+	host->colour_record = (word & 0x80000000u) != 0u ? queue_view(ROM_RECORD_palette_block_list, word & 0x7FFFFFFFu) : queue_link(word & 0x7FFFFFFFu);
 	host->list_flag = word & 0x80000000u;
 }
 
@@ -2457,7 +2551,7 @@ struct palette_upload_host *palette_upload_host(const struct palette_upload *pal
 	if (palette_upload >= game->screen_2.palette_uploads && palette_upload < game->screen_2.palette_uploads + 0x7F)
 		return &world->screen_2_palette_uploads[palette_upload - game->screen_2.palette_uploads];
 	word = palette_upload_word(palette_upload);
-	elsewhere.colour_record = rom_pointer(word & 0x7FFFFFFFu);
+	elsewhere.colour_record = (word & 0x80000000u) != 0u ? queue_view(ROM_RECORD_palette_block_list, word & 0x7FFFFFFFu) : rom_pointer(word & 0x7FFFFFFFu);
 	elsewhere.list_flag = word & 0x80000000u;
 	return &elsewhere;
 }
@@ -2468,7 +2562,7 @@ void host_set_palette_upload(struct palette_upload *palette_upload, const void *
 {
 	struct palette_upload_host *host;
 
-	palette_upload_set_word(palette_upload, address_of(link) | bits);
+	palette_upload_set_word(palette_upload, queue_address(link) | bits);
 	host = palette_upload_host(palette_upload);
 	host->colour_record = link;
 	host->list_flag = bits;

@@ -3,7 +3,7 @@
  *    Description: the car select: the attendant and the turntable, the cars, the transmission, the flags of the other cabinets' choices, the countdown and the entry traffic
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    17-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -2328,7 +2328,6 @@ void entry_traffic_car_drive(void)
 	uint32_t animation = 0, mirrored_x = 0, path_size = 0, path_step = 0, random_swapped = 0, traffic_car = 0;
 	const struct animation_palette *look = NULL;
 	const struct traffic_path_step *traffic_path_step = NULL;
-	uint8_t spin_chance = 0;
 	uint16_t spin_delay = 0, spin_delay_2 = 0;
 
 	switch (current_object->state)
@@ -2433,9 +2432,7 @@ void entry_traffic_car_drive(void)
 		current_object->depth_layer = 3u;
 		current_object->frame = 6u;
 		current_object->state++;
-		spin_chance = random_swapped & 0x7Fu;
-		random_swapped = (random_swapped & ~0xFFu) | spin_chance;
-		if (spin_chance == 0u)
+		if ((random_swapped & 0x7Fu) == 0u)
 		{
 			current_object->entry_traffic_car.spin_delay = 0x2Du;
 			current_object->state += 2u;

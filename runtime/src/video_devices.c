@@ -277,3 +277,16 @@ void video_text_fill(uint16_t *cell, uint32_t count, uint16_t character, uint16_
 	while (count-- != 0u)
 		*cell++ = value;
 }
+
+/* ---- the text layer's cells masked and recoloured (step 9 t9d) ---- */
+
+uint16_t video_text_mask(uint16_t *cell, uint16_t character, uint16_t colour)
+{
+	*cell &= (uint16_t)(character | ((uint32_t)colour << 9u));
+	return *cell != 0u;
+}
+
+void video_text_colour_or(uint16_t *cell, uint16_t colour)
+{
+	*cell |= (uint16_t)((uint32_t)colour << 9u);
+}

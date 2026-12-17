@@ -3763,7 +3763,7 @@ comment test_mode_crt_test_grid The C.R.T. test's second page: the crosshatch (t
 comment test_mode_crt_test_grid_run The crosshatch, each frame: TEST clears the text layer, gives the background back its blue (733) and goes back to the menu; the message blinks.
 comment test_mode_crt_test_draw_bars Draws the first page on the text layer: a frame around the screen and four bars of 32 steps (test_mode_crt_test_draw_bar, characters 8001-8004: red, green, blue and white).
 comment test_mode_crt_test_draw_bar Draws one colour bar: 5 rows of 32 cells of character R0, each column with the next palette (the cell + 200), so that the colour steps up across it; returns the place 5 rows down for the next bar.
-comment test_mode_crt_test_draw_grid Draws the crosshatch of the second page over the whole text layer (characters 6C1B-6C1F: the edges and the inside), and blanks the cell after the exit message.
+comment test_mode_crt_test_draw_grid Draws the crosshatch of the second page over the whole text layer (characters 1B-1F in colour 36: the edges and the inside), and blanks the cell after the exit message.
 comment test_mode_game_assignments Starts the GAME ASSIGNMENTS: the settings' names and values (test_mode_game_assignments_draw), EXIT, the prompt, the cursor on EXIT (test_mode_page_cursor 9); then test_mode_game_assignments_run.
 comment test_mode_game_assignments_run The game assignments, each frame: SERVICE moves the cursor through the ten items; TEST changes the setting under it: the game difficulty (test_mode_game_assignments_difficulty), a stage's time (test_mode_game_assignments_time), the steering wheel reaction (test_mode_game_assignments_steering), the advertise sound (test_mode_game_assignments_advertise), or EXIT (test_mode_game_assignments_exit); the arrow blinks.
 comment test_mode_game_assignments_draw Draws the game settings: game_difficulty + 1 (1-8) and its bar from EASY to HARD (two cells a level), the six stages' time_difficulty (NORMAL, or +n SEC / -n SEC), and steering_wheel_reaction and advertise_sound (bit 0) as On or Off.
@@ -3857,9 +3857,9 @@ comment test_mode_coin_assignments_step_bonus_adder BONUS ADDER: steps bonus_add
 comment test_mode_coin_assignments_step_multiplier MULTIPLIER: test_mode_coin_assignments_step_value with first_chute_multiplier (1 COIN COUNTS AS N COIN).
 comment test_mode_coin_assignments_manual_exit EXIT of the MANUAL SETTING page: back to the coin assignments page, its cursor on MANUAL SETTING (test_mode_page_cursor 1).
 comment test_mode_coin_assignments_exit EXIT of the coin assignments page: when coins_per_credit, first_chute_multiplier, bonus_adder, free_play or coin_setting differ from the copy last written to the EEPROM (3C bytes on), marks the settings changed (test_mode_flags bit 1, written at the test mode's EXIT) and clears the credits kept in the shared RAM (bookkeeping_clear_credits); back to the menu.
-comment test_mode_network_assignments_start Opens the NETWORK ASSIGNMENTS page: its texts, with PRIVILEGE MODE and CABINET ID hidden (colour 6E) when the cabinet is stand_alone; test_mode_privilege_mode from link_master; the values (test_mode_network_assignments_draw), the instructions, the cursor on EXIT; goes on in test_mode_network_assignments_run.
+comment test_mode_network_assignments_start Opens the NETWORK ASSIGNMENTS page: its texts, with PRIVILEGE MODE and CABINET ID hidden (colour 37) when the cabinet is stand_alone; test_mode_privilege_mode from link_master; the values (test_mode_network_assignments_draw), the instructions, the cursor on EXIT; goes on in test_mode_network_assignments_run.
 comment test_mode_network_assignments_run Each frame of the NETWORK ASSIGNMENTS page: SERVICE moves the cursor (between COMMUNICATION and EXIT only when stand_alone, else down all four lines), TEST runs its line: COMMUNICATION (test_mode_network_assignments_toggle_communication), PRIVILEGE MODE (test_mode_network_assignments_toggle_privilege_mode), CABINET ID (test_mode_network_assignments_step_cabinet_id) or EXIT (test_mode_network_assignments_exit); then blinks the cursor.
-comment test_mode_network_assignments_draw Draws the network settings: COMMUNICATION NETWORK or STAND-ALONE (stand_alone), PRIVILEGE MODE SLAVE or MASTER (test_mode_privilege_mode), CABINET ID 1-4 (cabinet_id + 1); the last two hidden (colour 6E) when stand-alone.
+comment test_mode_network_assignments_draw Draws the network settings: COMMUNICATION NETWORK or STAND-ALONE (stand_alone), PRIVILEGE MODE SLAVE or MASTER (test_mode_privilege_mode), CABINET ID 1-4 (cabinet_id + 1); the last two hidden (colour 37) when stand-alone.
 comment test_mode_network_assignments_toggle_communication COMMUNICATION: switches stand_alone (NETWORK, STAND-ALONE), puts the privilege mode back to MASTER (link_master 1, isdn_mode 0, test_mode_privilege_mode 1), shows or hides the PRIVILEGE MODE and CABINET ID labels and redraws the values.
 comment test_mode_network_assignments_toggle_privilege_mode PRIVILEGE MODE: switches test_mode_privilege_mode between SLAVE and MASTER and sets link_master and isdn_mode from it (01E6E5: SLAVE 0 and 0, MASTER 1 and 0; the table's third pair, ISDN, 0 and 1, cannot be reached); redraws.
 comment test_mode_network_assignments_step_cabinet_id CABINET ID: steps cabinet_id through 0-3 (shown 1-4); redraws.
@@ -3882,13 +3882,13 @@ comment test_mode_draw_instructions Draws SELECT BY SERVICE BUTTON AND PUSH TEST
 comment test_mode_show_exit_prompt Makes PUSH TEST BUTTON TO EXIT (the text record at 01F2BC, row 25) the prompt test_mode_blink_prompt blinks (test_mode_blink_address), from the next frame.
 comment test_mode_show_continue_prompt Makes PUSH TEST BUTTON TO CONTINUE (the text record at 01F2DE) the prompt test_mode_blink_prompt blinks, from the next frame.
 comment test_mode_blink_prompt Blinks the prompt whose text record test_mode_blink_address holds: when test_mode_blink_timer runs out, draws it (shown 21 frames) if its first cell is empty, else erases it (hidden 11 frames).
-comment test_mode_set_cursor Puts the cursor at text cell R10, the cell two before a menu line: test_mode_blink_address = R10 (the cursor, character 7F, blinks there: the menu loops' tail at 01F0AD), test_mode_blink_timer 0, and the line in white (6A, test_mode_colour_line).
-comment test_mode_clear_cursor Takes the cursor off its line: clears its cell (test_mode_blink_address) and puts the line back in grey (60).
+comment test_mode_set_cursor Puts the cursor at text cell R10, the cell two before a menu line: test_mode_blink_address = R10 (the cursor, character 7F, blinks there: the menu loops' tail at 01F0AD), test_mode_blink_timer 0, and the line in white (35, test_mode_colour_line).
+comment test_mode_clear_cursor Takes the cursor off its line: clears its cell (test_mode_blink_address) and puts the line back in grey (30).
 comment test_mode_draw_texts Draws the text record at R10 on the text layer: lines of a cell (halfword), characters and colour changes (a negative byte: its complement is the colour, the cells' high byte), each closed by 0; a 0 cell ends it.
 comment test_mode_draw_count Draws the number R0 as test_mode_draw_number does, and R3 cells from R10 an S (or a blank for 1 or less) for the plural of the word beside it (COIN(S), CREDIT(S), GAME(S)); R1 holds the S's colour (the word's) in its low byte and the digits' in its second.
-comment test_mode_draw_number Draws the number R0 in decimal in R2 cells ending at text cell R10 + 2 * R2, right-aligned in the colour in R1's low byte (the cells' high byte), the unused cells before it cleared.
+comment test_mode_draw_number Draws the number R0 in decimal in R2 cells ending at text cell R10 + 2 * R2, right-aligned in the colour R1 (the original's: the cells' high byte), the unused cells before it cleared.
 comment test_mode_draw_hex_number test_mode_draw_number in hexadecimal (digits 0-9, A-F).
-comment test_mode_colour_line Gives the text from cell R10 up to the next empty cell the colour R0 (60 grey, 6A white, 6E hidden...).
+comment test_mode_colour_line Gives the text from cell R10 up to the next empty cell the colour R0 (30 grey, 35 white, 37 hidden...).
 comment test_mode_clear_text Clears the text layer (30 rows of 64 cells).
 comment test_mode_read_controls The test mode's controls, each frame: test_mode_buttons (SERVICE bit 0, TEST bit 1, START bit 4 and bit 5 of input port E, of either seat; bits 4-5 of port F count as SERVICE and TEST too), test_mode_buttons_previous, test_mode_buttons_pressed and test_mode_buttons_released; and the analog inputs into test_mode_analog_inputs, alternately (test_mode_flags bit 2, which also sets the converter's input bank): the first four (seat A's wheel, gas and brake, seat B's wheel) one frame, seat B's gas and brake the next.
 comment test_mode_send_sound Sends the test mode's next queued sound request (test_mode_sound_queue, test_mode_sound_queue_read) to the sound CPU, one a frame: to screen 2's command byte (screen_sound_pages[1].command) when the request has its high byte set, else to screen 1's (screen_sound_pages[0].command).
@@ -4482,6 +4482,7 @@ scoped object santa_sleigh 58 trigger_position s16
 scoped object goal_parade 58 trigger_position s16
 scoped object sounding_scenery 60 sound_entry u32 sounding_scenery_sound   # the address of its record's sound, where road_row_start's record has its hit box; nothing reads it
 scoped object palette_fade 28 upload_length u16
+scoped object palette_fade 2A upload_length_high u16   # its upload record's length's high half: nothing writes it (0 from start_object's clear); upload_palette_list reads it with the low one
 scoped object palette_fade 2C upload_colours u32 palette_fade_colours   # its upload record's colours (the record at 28 queue_palette_list reads): the fade's own colours at 34 (start_palette_fade)
 scoped object checkpoint_board F0 row_steps u8[8]   # each row's step (checkpoint_board_row_state_jumps), by the row's player
 scoped object ranking_background 14 ranking u32 object.ranking
@@ -7441,10 +7442,10 @@ local test_mode_clear_cursor 01F09A,01F0A3 R10 cell text_layer_cells
 local test_mode_clear_cursor 01F0A6,01F0AA R0 colour
 param test_mode_colour_line R0 colour
 param test_mode_colour_line R10 cell text_layer_cells
-local test_mode_colour_line 01F174 t3 character            # the cell's contents with its colour bits (9-11) cleared: 0 ends the line
+local test_mode_colour_line 01F174 t3 shows                # the cell, its colour's low bits (9-11) cleared, not 0 while it shows something: 0 ends the line
 local test_mode_clear_text 01F17D R0 cell_count            # 780: 30 rows of 64 cells
 param test_mode_draw_number R0 number
-param test_mode_draw_number R1 colour                       # the digits' colour in its low byte; it hands back the last digit's cell contents
+param test_mode_draw_number R1 colour                       # the digits' colour (the original's attribute byte in R1's low byte: the colour above the character's ninth bit, 0; CELL_PARAMETERS)
 param test_mode_draw_number R2 digit_count
 param test_mode_draw_number R10 cell text_layer_cells
 handback test_mode_draw_number R10 cell text_layer_cells   # where the digits start: the cell it was given
@@ -7457,7 +7458,7 @@ param test_mode_draw_hex_number R10 cell text_layer_cells
 local test_mode_draw_hex_number 01F13D R3 zero_character
 local test_mode_draw_hex_number 01F141,01F144,01F14B,01F154 R1 digit
 param test_mode_draw_count R0 number
-param test_mode_draw_count R1 colours                      # the S's colour (the word's) in its low byte and the digits' in its second
+param test_mode_draw_count R1 colours                      # the S's colour (the word's) in its low byte and the digits' in its second (the original's attribute bytes, the colour above the character's ninth bit, 0; CELL_PARAMETERS)
 param test_mode_draw_count R2 digit_count
 param test_mode_draw_count R3 plural_offset                # how many cells from R10 the S of COIN(S), CREDIT(S), GAME(S) goes
 param test_mode_draw_count R10 cell text_layer_cells
@@ -7678,7 +7679,9 @@ param test_mode_coin_assignments_draw R1 colours
 local test_mode_coin_assignments_draw 01DDBC,01DDC5 R0 number
 local test_mode_coin_assignments_draw 01DE25,01DE44,01DE4E R0 description_byte   # a line's coins, or what ends the lines (0, or negative before a text); then the text's characters in red (62)
 local test_mode_coin_assignments_draw 01DE0D R0 credits
-local test_mode_coin_assignments_draw 01DDBE,01DDC5,01DDE1,01DDF1,01DDFB,01DE06,01DE10,01DE1B R1 colours   # 64 (green) in its second byte; the line's characters pass through its low byte
+local test_mode_coin_assignments_draw 01DDBE,01DDC5 R1 colour                  # the setting's number's colour, green (32: CELL_PARAMETERS)
+local test_mode_coin_assignments_draw 01DDE1,01DDF1 R1 line_character          # the line's characters, drawn in green (the original's 64 in its second byte)
+local test_mode_coin_assignments_draw 01DDFB,01DE06,01DE10,01DE1B R1 colours   # the S's colour and the count's, green (3232: CELL_PARAMETERS)
 local test_mode_coin_assignments_draw 01DDE6,01DDEE R10 cell text_layer_cells
 local test_mode_coin_assignments_draw 01DDB1,01DDC5,01DDF8,01DE06,01DE09,01DE1B,01DE30,01DE39 R10 cell
 local test_mode_coin_assignments_draw 01DDCC,01DE0D,01DE25,01DE4E R11 description coin_setting_description
@@ -7745,7 +7748,7 @@ local test_mode_coin_assignments_step_multiplier 01E09B R0 setting_offset    # 1
 # The network assignments
 local test_mode_network_assignments_start 01E453 R0 character
 local test_mode_network_assignments_start 01E45B,01E490 R0 character
-local test_mode_network_assignments_start 01E46F,01E473,01E47D,01E481 R0 hidden_colour   # 6E, the background's: PRIVILEGE MODE and CABINET ID hidden when stand-alone
+local test_mode_network_assignments_start 01E46F,01E473,01E47D,01E481 R0 hidden_colour   # 37, the background's: PRIVILEGE MODE and CABINET ID hidden when stand-alone
 local test_mode_network_assignments_start 01E4B0 R0 character
 local test_mode_network_assignments_start 01E456 R10 text
 local test_mode_network_assignments_start 01E468,01E476,01E4AA R10 cell
@@ -7753,13 +7756,13 @@ local test_mode_network_assignments_run 01E4C5,01E4DA,01E4DF,01E4EE,01E513 R0 pa
 local test_mode_network_assignments_run 01E4FD R10 cell
 local test_mode_network_assignments_draw 01E528,01E52C R0 stand_alone_bit
 local test_mode_network_assignments_draw 01E538 R0 privilege        # test_mode_privilege_mode: 0 SLAVE, 1 MASTER
-local test_mode_network_assignments_draw 01E551,01E55A,01E569,01E56D,01E577,01E57B R0 cabinet_number_then_colour   # cabinet_id + 1; when stand-alone, 6E (hidden) put in its low byte for test_mode_colour_line
+local test_mode_network_assignments_draw 01E551,01E55A,01E569,01E56D,01E577,01E57B R0 cabinet_number_then_colour   # cabinet_id + 1; when stand-alone, 37 (hidden) put in its low byte for test_mode_colour_line
 local test_mode_network_assignments_draw 01E553,01E55A R1 colour
 local test_mode_network_assignments_draw 01E557 R2 digit_count
 local test_mode_network_assignments_draw 01E52F,01E53D R10 text
 local test_mode_network_assignments_draw 01E546,01E55A,01E562,01E570 R10 cell
 param test_mode_network_assignments_toggle_communication R0 page_cursor
-local test_mode_network_assignments_toggle_communication 01E584,01E587,01E59E,01E5A4,01E5B1,01E5BB,01E5BD R0 stand_alone_then_colour   # the new stand_alone (1, less 1 when it was set), then the labels' colour (60 shown, 6E hidden)
+local test_mode_network_assignments_toggle_communication 01E584,01E587,01E59E,01E5A4,01E5B1,01E5BB,01E5BD R0 stand_alone_then_colour   # the new stand_alone (1, less 1 when it was set), then the labels' colour (30 shown, 37 hidden)
 local test_mode_network_assignments_toggle_communication 01E587 t1 stand_alone_setting   # 1, STAND-ALONE
 local test_mode_network_assignments_toggle_communication 01E5AF s4 saved_colour
 local test_mode_network_assignments_toggle_communication 01E5A8,01E5B4 R10 cell
@@ -7852,7 +7855,7 @@ local test_mode_backup_data_clear_start 01EDCC,01EDE7 R0 character
 local test_mode_backup_data_clear_start 01EDC7 R10 text
 local test_mode_backup_data_clear_start 01EDE1 R10 cell
 local test_mode_backup_data_clear_run 01EE01,01EE16,01EE3A,01EE45,entry R0 character   # the new page cursor, which test_mode_set_cursor takes as its character, then what it hands back
-local test_mode_backup_data_clear_run 01EE54,01EE58 R0 hidden_colour     # 6E: greys SELECT BY SERVICE BUTTON out
+local test_mode_backup_data_clear_run 01EE54,01EE58 R0 hidden_colour     # 37: greys SELECT BY SERVICE BUTTON out
 local test_mode_backup_data_clear_run 01EE10 R10 cell
 local test_mode_backup_data_clear_run 01EE40 R10 text
 local test_mode_backup_data_clear_run 01EE4F R10 instructions_cell

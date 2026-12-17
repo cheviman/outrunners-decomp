@@ -3,7 +3,7 @@
  *    Description: the palettes: the boot's, the stages', the upload queue, the screen fades and the palette fades
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    16-12-2026
+ *    Modified:    17-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -165,7 +165,7 @@ void upload_palette_list(const struct palette_block_list *colour_list)
 	entry = colour_list->entries;
 	do
 	{
-		colour_source = rom_pointer(entry->colours);
+		colour_source = entry->colours;
 		palette_address = PLACE_AT(palette_address, entry->place);
 		blocks_left = entry->blocks;
 		entry++;
@@ -428,10 +428,11 @@ struct object *start_palette_fade(uint8_t blocks, uint8_t period, const uint16_t
 
 	object = start_object();
 	object->handler = FUNCTION_palette_fade_prepare;
-	object->palette_fade.upload_length = 8u;
-	host_of(object)->palette_fade.upload_colours = &object->palette_fade.colours[0];
-	object->palette_fade.palette_offset = palette_offset;
-	object->palette_fade.blocks = blocks;
+	host_of(object)->palette_fade.upload.list.length = 8u;
+	host_of(object)->palette_fade.upload.list.entries = &host_of(object)->palette_fade.upload.entry;
+	host_of(object)->palette_fade.upload.entry.colours = &object->palette_fade.colours[0];
+	host_of(object)->palette_fade.upload.entry.place = palette_offset;
+	host_of(object)->palette_fade.upload.entry.blocks = blocks;
 	phase = remainder_u8(screen->palette_fades_started, period);
 	screen->palette_fades_started++;
 	object->palette_fade.delay = phase + 1u;
@@ -496,7 +497,7 @@ void palette_fade_step(void)
 {
 	uint8_t fade_kind = 0;
 	uint16_t colour_step = 0;
-	uint32_t colours_left = 0, upload = 0;
+	uint32_t colours_left = 0;
 	uint16_t *colour_place = NULL;
 	int8_t *difference_place = NULL;
 	uint8_t delay = 0;
@@ -671,6 +672,5 @@ void palette_fade_step(void)
 		}
 		difference_place++;
 	}
-	upload = address_of(&current_object->position_fraction);
-	queue_palette_list(pointer_to(upload));
+	queue_palette_list(&host_of(current_object)->palette_fade.upload.list);
 }

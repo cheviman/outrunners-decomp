@@ -1718,3 +1718,54 @@ memory.HANDBACK_RETURNS = frozenset(("test_mode_draw_minutes_seconds",))
 # the byte swap that hands the digits' colour on in the low byte): its callers write only R1's low half before
 # calling it (mov.h #646A, R1), so the half an earlier test_mode_draw_number left there is handed down to nothing
 memory.DROPPED_HIGH_HALVES = {"test_mode_draw_count": (1,)}
+# step 9, v9k: (1) the lists of colour blocks (upload_palette_list) as the loader's native records: struct
+# palette_block_list {length, length_high, entries}, its entries after it as struct palette_block_entry {colours,
+# place, blocks}, the colours a link the loader makes
+memory.ROM_LINK_RECORDS |= frozenset(("palette_block_list", "palette_block_entry"))
+# (its entries are the records after it now, not an array read in place)
+memory.ROM_FOLLOWING = {name: kind for name, kind in memory.ROM_FOLLOWING.items() if name != "palette_block_list.entries"}
+# (the queue of palette uploads: a link with bit 31 is a list, the native record at the address)
+memory.QUEUE_FLAG_KINDS = {"palette_upload.colour_record": "palette_block_list"}
+# (upload_palette_list reads a list's length and length_high as one 32-bit value: the two members)
+memory.NATIVE_HALF_READS = frozenset(("palette_block_list.length",))
+# (2) palette_fade's own list of colour blocks at 28 (its length, 8, and one entry: its own colours at 34, the
+# palette offset and the blocks), written by start_palette_fade and queued by palette_fade_step: the native list and
+# its entry in the family's host part, the projection writing the 12 bytes; its colours' link is the record's now
+memory.RAM_FIELDS = memory.RAM_FIELDS - {"object.palette_fade.upload_colours"}
+memory.HOST_RECORD_LISTS = {"object.palette_fade.upload_length": ("upload", "palette_block_list")}
+# step 9, r9f: (1) the values the original builds a bit or a byte at a time, whose partial writes are its arithmetic and
+# not a register's leftover (noise_report's BUILT_VALUE_ROUTINES: counted apart from partial_writes; refused where
+# such a function has a partial write of another kind). For each, what the kept bits are (build/p2r9/par/notes_r9f.md,
+# section 1, shows it statement by statement):
+BUILT_VALUE_ROUTINES = {
+    "read_switches_and_analog": (("reading",), "the A/D converter's serial bits: each read's bit 7 is shifted into "
+                                 "the halfword above the byte the next read puts in, eight reads, then >> 7"),
+    "crc16": (("crc",), "the CRC-16's register in the top half of a 32-bit value, the message entering under it a "
+              "byte at a time and shifted into it with the polynomial's xor"),
+    "eeprom_read_word": (("eeprom_word",), "the EEPROM's data out, one bit (bit 7 of the port) a clock pulse, "
+                         "shifted up under the bits already read; >> 9 leaves the 16 data bits (what its caller "
+                         "brings in reaches only bits 17-31, which no caller reads)"),
+    "random_number": (("number", "state"), "the generator's state times 41 with its halves swapped and added: the "
+                      "number's high half is the state's, its low half the sum"),
+}
+# step 9, r9f: (3) entry_traffic_car_drive's "and.b #7F, R1" takes the spin chance from the random number's swapped
+# bytes, and the byte's zero flag tests it; after that only R1's sign is read ("tst.w R1; bge"): the byte the and.b
+# writes back into R1 is read by nothing, so that write goes (memory.DEAD_WRITTEN_PARTS, dead_parts.py)
+memory.DEAD_WRITTEN_PARTS = frozenset(("entry_traffic_car_drive",))
+# step 9, t9d: (1) the colour a caller hands a function of the text layer's cells as the chip's attribute byte (the
+# cells' high byte: the colour above the character's ninth bit, 0 in every caller's constant) is the colour itself:
+# test_mode_draw_number and test_mode_draw_hex_number take it in R1's low byte and make '0' of it
+# ((colour << 8) | 0x30), test_mode_draw_count two in R1's two low bytes (the S's, which it writes, and the digits',
+# which it hands on); the callers' constants halved (0x64: 0x32, 0x646A: 0x3235), the cells the layer's calls
+# (memory.CELL_PARAMETERS); test_mode_draw_texts makes the attribute byte of a colour code in R0 (~code: its colour
+# and the character's ninth bit apart); test_mode_colour_line takes it in R0 (0x60 grey: 0x30) and keeps each cell's
+# character and the colour's high bits (the layer's mask call, which says whether the cell shows something) before
+# it ors the colour in; test_mode_crt_test_draw_grid's cells are constants of one colour (0x36) and steps of 1
+for _cells in memory.TEXT_CELL_CALLS.values():    # (the one entry, text_layer_cells: by its value, so that t9's case
+    #                                                 600, which renames the kind, still finds its two lines once)
+    _cells.update(functions=_cells["functions"] | frozenset((
+        "test_mode_draw_number", "test_mode_draw_hex_number", "test_mode_draw_count", "test_mode_coin_assignments_draw",
+        "test_mode_draw_texts", "test_mode_colour_line", "test_mode_crt_test_draw_grid")), mask="video_text_mask", colour_or="video_text_colour_or")
+memory.CELL_PARAMETERS = {"test_mode_draw_number": {1: "colour"}, "test_mode_draw_hex_number": {1: "colour"},
+                          "test_mode_draw_count": {1: "colours"}, "test_mode_draw_texts": {0: "attribute"},
+                          "test_mode_colour_line": {0: "colour"}}

@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    16-12-2026
+ *    Modified:    17-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1472,7 +1472,7 @@ struct object
 			uint32_t colour_place;
 			uint32_t difference_place;
 			uint16_t upload_length;
-			uint8_t pad_2A[0x2];
+			uint16_t upload_length_high;
 			uint32_t upload_colours;
 			uint16_t palette_offset;
 			uint16_t blocks;
@@ -3546,20 +3546,6 @@ struct palette_block
 	uint16_t colours[];
 };
 
-struct palette_block_entry
-{
-	uint32_t colours;
-	uint16_t place;
-	uint16_t blocks;
-};
-
-struct palette_block_list
-{
-	uint16_t length;
-	uint16_t length_high;
-	struct palette_block_entry entries[];
-};
-
 struct turntable_scenery_item
 {
 	uint16_t angle;
@@ -4002,6 +3988,20 @@ struct text_layer_halfword_record
 };
 #pragma pack(pop)
 
+struct palette_block_entry
+{
+	const uint16_t *colours;
+	uint16_t place;
+	uint16_t blocks;
+};
+
+struct palette_block_list
+{
+	uint16_t length;
+	uint16_t length_high;
+	const struct palette_block_entry *entries;
+};
+
 struct object_list_pair
 {
 	uint32_t handler;
@@ -4071,6 +4071,8 @@ enum rom_record_kind
 	ROM_RECORD_tile_page_entry,
 	ROM_RECORD_text_layer_record,
 	ROM_RECORD_text_layer_halfword_record,
+	ROM_RECORD_palette_block_entry,
+	ROM_RECORD_palette_block_list,
 	ROM_RECORD_remark_routines,
 	ROM_RECORD_object_list_pair,
 	ROM_RECORD_object_start_list,
@@ -4171,8 +4173,6 @@ _Static_assert(sizeof(struct seat_inputs) == 0x4, "struct seat_inputs has the si
 _Static_assert(sizeof(struct unpack_request) == 0x8, "struct unpack_request has the size of the game's blocks");
 _Static_assert(sizeof(struct sprite_text_record) == 0x6, "struct sprite_text_record has the size of the program ROM's records");
 _Static_assert(sizeof(struct palette_block) == 0x4, "struct palette_block has the size of the program ROM's records");
-_Static_assert(sizeof(struct palette_block_list) == 0x4, "struct palette_block_list has the size of the program ROM's records");
-_Static_assert(sizeof(struct palette_block_entry) == 0x8, "struct palette_block_entry has the size of the program ROM's records");
 _Static_assert(sizeof(struct depth_list) == 0x4, "struct depth_list has the size of the game's blocks");
 _Static_assert(sizeof(struct volume_range) == 0x2, "struct volume_range has the size of the game's blocks");
 _Static_assert(sizeof(struct turntable_scenery_item) == 0x6, "struct turntable_scenery_item has the size of the program ROM's records");
@@ -4309,8 +4309,6 @@ _Static_assert(sizeof(struct kept_course_record) == 0x6, "struct kept_course_rec
 #define TEXT_HALFWORD_CHARACTERS(address) ((const unaligned_uint16 *)data_at(address))
 #define SPRITE_TEXT_RECORD(address) ((const struct sprite_text_record *)data_at(address))
 #define PALETTE_BLOCK(address) ((const struct palette_block *)data_at(address))
-#define PALETTE_BLOCK_LIST(address) ((const struct palette_block_list *)data_at(address))
-#define PALETTE_BLOCK_ENTRY(address) ((const struct palette_block_entry *)data_at(address))
 #define DEPTH_LIST(address) ((struct depth_list *)ram(address))
 #define OBJECT_HANDLERS(address) ((const uint32_t *)data_at(address))
 #define VOLUME_RANGE(address) ((struct volume_range *)ram(address))
@@ -5261,8 +5259,7 @@ union object_host
 		const uint16_t *to;
 		uint16_t *colour_place;
 		int8_t *difference_place;
-		const void *unused_A[0x1];
-		uint16_t *upload_colours;
+		struct { struct palette_block_list list; struct palette_block_entry entry; } upload;
 	} palette_fade;
 	struct
 	{
