@@ -448,14 +448,10 @@ extern const void *volume_adjustment_cursor_cells_data;
 #define volume_adjustment_cursor_cells ((uint16_t *const *)volume_adjustment_cursor_cells_data)
 extern const void *volume_adjustment_cancel_cell_data;
 #define volume_adjustment_cancel_cell (*(uint16_t *const *)volume_adjustment_cancel_cell_data)
-extern const void *input_test_on_off_cells_data;
-#define input_test_on_off_cells ((const uint32_t *)input_test_on_off_cells_data)
 extern const void *output_test_cursor_cells_data;
 #define output_test_cursor_cells ((uint16_t *const *)output_test_cursor_cells_data)
 extern const void *output_test_exit_cell_data;
 #define output_test_exit_cell (*(uint16_t *const *)output_test_exit_cell_data)
-extern const void *output_test_on_off_cells_data;
-#define output_test_on_off_cells ((const uint32_t *)output_test_on_off_cells_data)
 extern const void *sound_test_cursor_cells_data;
 #define sound_test_cursor_cells ((uint16_t *const *)sound_test_cursor_cells_data)
 extern const void *sound_test_exit_cell_data;
@@ -3927,6 +3923,12 @@ struct input_test_switch
 	uint16_t *cell_b;
 };
 
+struct text_cell_pair
+{
+	uint16_t characters[0x2];
+	uint16_t colours[0x2];
+};
+
 struct output_test_output
 {
 	uint16_t *cell;
@@ -4063,6 +4065,7 @@ enum rom_record_kind
 	ROM_RECORD_title_screen_layer_setup,
 	ROM_RECORD_demo_caption_cue,
 	ROM_RECORD_input_test_switch,
+	ROM_RECORD_text_cell_pair,
 	ROM_RECORD_output_test_output,
 	ROM_RECORD_time_digit_step,
 	ROM_RECORD_coin_chute_variant,
@@ -4648,12 +4651,16 @@ extern const void *input_test_switches_data;
 #define input_test_switches ((const struct input_test_switch *)(input_test_switches_data))
 extern const void *input_test_service_test_cells_data;
 #define input_test_service_test_cells ((uint16_t *const *)input_test_service_test_cells_data)
+extern const void *input_test_on_off_cells_data;
+#define input_test_on_off_cells ((const struct text_cell_pair *)(input_test_on_off_cells_data))
 extern const void *input_test_bar_cells_data;
 #define input_test_bar_cells ((uint16_t *const *)input_test_bar_cells_data)
 extern const void *output_test_page_text_data;
 #define output_test_page_text ((const struct test_mode_text_line *)(output_test_page_text_data))
 extern const void *output_test_outputs_data;
 #define output_test_outputs ((const struct output_test_output *)(output_test_outputs_data))
+extern const void *output_test_on_off_cells_data;
+#define output_test_on_off_cells ((const struct text_cell_pair *)(output_test_on_off_cells_data))
 extern const void *sound_test_page_text_data;
 #define sound_test_page_text ((const struct test_mode_text_line *)(sound_test_page_text_data))
 extern const void *crt_test_first_page_text_data;

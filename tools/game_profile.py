@@ -1769,3 +1769,58 @@ for _cells in memory.TEXT_CELL_CALLS.values():    # (the one entry, text_layer_c
 memory.CELL_PARAMETERS = {"test_mode_draw_number": {1: "colour"}, "test_mode_draw_hex_number": {1: "colour"},
                           "test_mode_draw_count": {1: "colours"}, "test_mode_draw_texts": {0: "attribute"},
                           "test_mode_colour_line": {0: "colour"}}
+# step 9, t9e: (1) the input and output tests show each state as two cells, On or Off, moved whole from a table of
+# such pairs by the state's bit (input_test_on_off_cells, output_test_on_off_cells): the pairs are the loader's native
+# records (struct text_cell_pair), their cells' characters and colours apart (memory.CELL_RECORDS), and each move the
+# layer's call for each cell
+memory.ROM_LINK_RECORDS |= frozenset(("text_cell_pair",))
+memory.CELL_RECORDS = {"text_cell_pair.cells": ("characters", "colours")}
+for _cells in memory.TEXT_CELL_CALLS.values():    # (the one entry, text_layer_cells)
+    _cells.update(functions=_cells["functions"] | frozenset(("test_mode_input_test_draw", "test_mode_output_test_draw")))
+# step 9, t9f: (1) the text layer's loops that make a cell's character a byte at a time in a register that keeps more:
+# print_text_layer's and network_check_blink_text's over the character's ninth bit (character_high << 8),
+# test_mode_draw_texts' over the ninth bit its colour codes give, print_hex_digits' over the cell its callers hand it:
+# the character's byte is a variable of its own, or-ed with what the register keeps where the cell is written
+# (character_high | character); test_mode_draw_hex_number's 'A'-'F' step ("add.b #7" on '0' plus a digit, a remainder
+# of a division by 16: at most 0x3F) is the add of the whole value; print_hex_digits' clearing of the cells before its
+# digits stores 0, the number it has shifted down to 0 there (memory.CELL_CHARACTER_BYTES)
+memory.CELL_CHARACTER_BYTES = {"print_text_layer": 9, "network_check_blink_text": 18, "test_mode_draw_texts": 0,
+                               "print_hex_digits": 1, "test_mode_draw_hex_number": 1}
+# ... and print_hex_digits' R1, the cell of character 0 its callers hand it (isdn_status_update's 0x6000), is the colour
+# (0x30) the layer's video_text takes apart from the character; print_hex_byte, print_hex_halfword, print_hex_24_bits
+# and print_hex_word only hand theirs on (memory.CELL_PARAMETERS' kind "cell")
+for _cells in memory.TEXT_CELL_CALLS.values():
+    _cells.update(functions=_cells["functions"] | frozenset(("print_hex_digits",)))
+memory.CELL_PARAMETERS = {**memory.CELL_PARAMETERS, **{name: {1: "cell"} for name in (
+    "print_hex_digits", "print_hex_byte", "print_hex_halfword", "print_hex_24_bits", "print_hex_word")}}
+# step 9, t9f: (2) test_mode_crt_test_draw_bar takes a whole cell in R0 (test_mode_crt_test_draw_bars' 0x8001-0x8004:
+# characters 1-4 in colour 0x40) and steps its copy + 0x200 a column: the character in R0 and the colour in R2, its
+# loop's step the colour's (memory.CELL_PAIR_PARAMETERS)
+memory.CELL_PAIR_PARAMETERS = {"test_mode_crt_test_draw_bar": (0, 2)}
+for _cells in memory.TEXT_CELL_CALLS.values():
+    _cells.update(functions=_cells["functions"] | frozenset(("test_mode_crt_test_draw_bar",)))
+# step 9, r9g: (1) the facts about members' values (memory.FIELD_VALUES, field_values.py: each checked at every store
+# and move of the program). G: the branch of the road a car takes is 0 or 1: screen stage_background_branch is the
+# constant 0 or 1 (road_surface_update); race_state pass_branch is bit 15 of the passing car's road_x (the side of the
+# road it passed the checkpoint on: race_progress_update), or the same member taken back from outside the state
+# (FIELD_VALUE_SOURCES): on the link another cabinet's race record, which its link_send_records sends
+# (link_copy_records_in), and the course record the bookkeeping keeps, which link_take_master_settings put there
+# (network_check_result: race_state_from_halfwords); race_progress route_branches
+# is a pass_branch (race_progress_update); car branch a route_branches (player_car_extend_course). So the stage times
+# two (its low bit clear) plus a branch cannot carry out of the byte: race_background_update's background and page
+# words are the plain sums (FIELD_VALUE_FOLDS)
+memory.FIELD_VALUES = {"car.branch": 0x1, "screen.stage_background_branch": 0x1, "race_progress.route_branches": 0x1,
+                       "race_state.pass_branch": 0x1}
+memory.FIELD_VALUE_SOURCES = {"race_state.pass_branch": frozenset(("link_copy_records_in", "network_check_result"))}
+memory.FIELD_VALUE_FOLDS = frozenset(("race_background_update",))
+# step 9, r9g: (2) the original's narrow arithmetic that carries out of the part it writes, for values the program
+# reaches, and whose kept part is read whole after: a plain write would change what it computes (noise_report's
+# NARROW_CARRY_ROUTINES: counted apart from partial_writes; build/p2r9/par/notes_r9g.md, section 2, gives a value
+# each line reaches)
+NARROW_CARRY_ROUTINES = {
+    "draw_object_between_segments": (("next_x", "x", "next_y", "y"), "the projected segment's x or y added (add.h) "
+                                     "into the low half of the object's projected offset, a signed value whose high "
+                                     "half the multiplies after read: the carry the original drops is reached by "
+                                     "every object drawn on the other side of the screen's centre from its side of "
+                                     "the road"),
+}

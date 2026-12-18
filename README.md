@@ -947,7 +947,10 @@ git clone --recursive https://github.com/cheviman/outrunners-decomp
 
 `python extract_assets.py` takes the assets out of the ROM set into `assets/` (`--force` again, `--clean`
 removes them, `--check` builds the chips back from them and compares, `--only TYPE` takes one type of
-asset); `assets.json` says what goes where, in positions only, and the files beside it say how the assets
+asset, `--into FOLDER` puts them in another folder: the build puts them beside its executables, in
+`build/bin/assets`, at every build). An asset is taken out again when a file its last extraction read has
+changed (`symbols.txt`, the formats, the tools: `.inputs.json` in the assets' folder keeps their digests),
+so the assets always match the symbols they are run with; `assets.json` says what goes where, in positions only, and the files beside it say how the assets
 are cut and named, in positions, numbers and names only: `tilesets.txt` (the tile numbers of each
 tileset), `sprite_sheets.txt` (the piece records of each sheet and row), `pcm_samples.txt` (where each
 sample is), `tile_palettes.json` and `sprite_palettes.json` (the palettes they are drawn with, from a census

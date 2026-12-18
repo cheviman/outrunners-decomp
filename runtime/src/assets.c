@@ -1635,6 +1635,20 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			/* (one of the values a byte holds: its bits from 'unit' up, as many as 'closing' keeps; step 9 t9b) */
 			*into = (uint8_t)((holder->data[at] >> member->unit) & member->closing);
 			break;
+		case ROM_MEMBER_CELL_BITS:
+		{
+			/* (cells of the text layer: of each halfword its bits from 'unit' up that 'closing' keeps, a uint16_t
+			   each; step 9 t9e) */
+			uint16_t cell;
+
+			for (uint32_t element = 0; element < member->count; element++, at += 2, into += sizeof(cell))
+			{
+				memcpy(&cell, holder->data + at, sizeof(cell));
+				cell = (uint16_t)((cell >> member->unit) & member->closing);
+				memcpy(into, &cell, sizeof(cell));
+			}
+			break;
+		}
 		}
 	}
 	return 1;

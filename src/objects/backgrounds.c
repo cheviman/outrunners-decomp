@@ -3,7 +3,7 @@
  *    Description: the backgrounds: their layers and animations, the palette cycles, the sunset, the backdrops
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    16-12-2026
+ *    Modified:    17-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -140,7 +140,7 @@ void race_background_update(void)
 		if (screen->stage_background_change == 0u)
 		{
 			new_background = new_background * 2u;
-			new_background = (new_background & ~0xFFu) | (uint8_t)(new_background + player_car->branch);
+			new_background += player_car->branch;
 		}
 		else
 			new_background = (uint8_t)(new_background + 0x2Au);
@@ -169,13 +169,13 @@ void race_background_update(void)
 		branch = screen->stage_background_branch;
 		if (screen->stage_background_change != 0u)
 		{
-			host_of(current_object)->race_background.next_page_words = &background_page_words[(int32_t)(((page_word_set & ~0xFFu) | (uint8_t)(page_word_set + branch)) * 4u)];
+			host_of(current_object)->race_background.next_page_words = &background_page_words[(int32_t)((page_word_set + branch) * 4u)];
 			current_object->state++;
 			current_object->race_background.change_step = 0u;
 			break;
 		}
 		branch = player_car->branch;
-		host_of(current_object)->race_background.next_page_words = &background_page_words[(int32_t)(((page_word_set & ~0xFFu) | (uint8_t)(page_word_set + branch)) * 4u)];
+		host_of(current_object)->race_background.next_page_words = &background_page_words[(int32_t)((page_word_set + branch) * 4u)];
 		current_object->state++;
 		current_object->race_background.change_step = 0u;
 		break;

@@ -3,7 +3,7 @@
  *    Description: the link between the cabinets: the ISDN connection, the network check at boot, the race's entries and progress, the course records, the records sent and received
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    16-12-2026
+ *    Modified:    17-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -135,7 +135,7 @@ void game_mode_isdn_connection(void)
 void isdn_status_update(void)
 {
 	uint8_t link_status = 0, other_side_count = 0, players_other_side = 0, players_this_side = 0, this_side_count = 0, total_players = 0;
-	uint16_t cell = 0;
+	uint16_t colour = 0;
 	uint32_t blink_frames = 0;
 	uint16_t *cell_place = NULL;
 	const struct text_layer_record *text_record = NULL;
@@ -174,18 +174,18 @@ void isdn_status_update(void)
 	print_text_layer(text_record);
 	text_record = isdn_total_text;
 	print_text_layer(text_record);
-	cell = 0x6000u;
+	colour = 0x30u;
 	players_this_side = host_of(screen)->race_copy->players_this_side;
 	this_side_count = (uint8_t)players_this_side;
 	cell_place = &video->text_layer[TEXT_CELL(24, 12)];
-	print_hex_byte(players_this_side, cell, cell_place);
+	print_hex_byte(players_this_side, colour, cell_place);
 	players_other_side = host_of(screen)->race_copy->players_other_side;
 	other_side_count = (uint8_t)players_other_side;
 	cell_place = &video->text_layer[TEXT_CELL(24, 13)];
-	print_hex_byte(players_other_side, cell, cell_place);
+	print_hex_byte(players_other_side, colour, cell_place);
 	total_players = (uint8_t)((uint32_t)this_side_count + other_side_count);
 	cell_place = &video->text_layer[TEXT_CELL(24, 14)];
-	print_hex_byte(total_players, cell, cell_place);
+	print_hex_byte(total_players, colour, cell_place);
 }
 
 /* The network check after the test mode: network_check, or in ISDN mode (isdn_mode) the link board off
@@ -894,7 +894,7 @@ void network_check_show_ics(uint32_t ic_count, uint8_t self_test)
 void network_check_blink_text(const struct text_layer_record *text_record)
 {
 	uint8_t colour = 0;
-	uint16_t character = 0;
+	uint16_t character = 0, character_high = 0;
 	const uint8_t *characters = NULL;
 	uint16_t *cell = NULL;
 
@@ -903,15 +903,15 @@ void network_check_blink_text(const struct text_layer_record *text_record)
 		return;
 	cell = text_record->cell;
 	colour = text_record->colour;
-	character = (uint16_t)((uint32_t)text_record->character_high << 8);
+	character_high = (uint16_t)((uint32_t)text_record->character_high << 8);
 	characters = text_record->characters;
 	for (;;)
 	{
-		character = (uint16_t)((character & ~0xFFu) | characters[0]);
+		character = characters[0];
 		characters++;
-		if ((uint8_t)character == 0u)
+		if (character == 0u)
 			break;
-		video_text_flip(cell, character, colour);
+		video_text_flip(cell, character_high | character, colour);
 		cell++;
 	}
 }

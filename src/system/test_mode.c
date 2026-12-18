@@ -523,7 +523,6 @@ void test_mode_input_test_draw(void)
 	const struct test_mode_text_line *text = NULL;
 	uint16_t *cell = NULL;
 	struct volume_range *range = NULL;
-	uint32_t cell_0_long = 0, cell_0_long_2 = 0, cell_0_long_3 = 0, cell_0_long_4 = 0, service_test_cell_1_0_long = 0;
 
 	text = input_test_bars_text;
 	test_mode_draw_texts(text);
@@ -551,7 +550,7 @@ void test_mode_input_test_draw(void)
 		position = (uint16_t)(position - range_low);
 		position = divide_u16(position, range_high);
 		cell = bar_cells[0];
-		cell[(uint8_t)position >> 4] = 0x6403u;
+		video_text(&cell[(uint8_t)position >> 4], 3u, 0x32u);
 		colour = 0x32u;
 		digit_count = 2u;
 		cell = number_cell[0];
@@ -569,15 +568,13 @@ void test_mode_input_test_draw(void)
 		bit = input_switch->bit;
 		carry = (device_read32_at(port_a) & shl32(1u, (int)(bit))) != 0u;
 		cell = input_switch->cell_a;
-		cell_0_long = input_test_on_off_cells[carry];
-		cell[0] = (uint16_t)cell_0_long;
-		cell[1] = (uint16_t)(cell_0_long >> 16u);
+		video_text(cell, input_test_on_off_cells[carry].characters[0], input_test_on_off_cells[carry].colours[0]);
+		video_text(&cell[1], input_test_on_off_cells[carry].characters[1], input_test_on_off_cells[carry].colours[1]);
 		port_b = DEVICE_PLACE(IO_CHIP_2, (uint8_t)port_a);
 		carry = (device_read32_at(port_b) & shl32(1u, (int)(bit))) != 0u;
 		cell = input_switch->cell_b;
-		cell_0_long_2 = input_test_on_off_cells[carry];
-		cell[0] = (uint16_t)cell_0_long_2;
-		cell[1] = (uint16_t)(cell_0_long_2 >> 16u);
+		video_text(cell, input_test_on_off_cells[carry].characters[0], input_test_on_off_cells[carry].colours[0]);
+		video_text(&cell[1], input_test_on_off_cells[carry].characters[1], input_test_on_off_cells[carry].colours[1]);
 		input_switch++;
 	} while ((int16_t)(input_switch->port | ((uint32_t)input_switch->bit << 8)) >= 0);
 	port_a = register_place(IO_1_PORT_E);
@@ -589,19 +586,16 @@ void test_mode_input_test_draw(void)
 	carry = (test_switches & 1u) != 0u;
 	service_test_cell = input_test_service_test_cells;
 	cell = service_test_cell[0];
-	cell_0_long_3 = input_test_on_off_cells[carry];
-	cell[0] = (uint16_t)cell_0_long_3;
-	cell[1] = (uint16_t)(cell_0_long_3 >> 16u);
+	video_text(cell, input_test_on_off_cells[carry].characters[0], input_test_on_off_cells[carry].colours[0]);
+	video_text(&cell[1], input_test_on_off_cells[carry].characters[1], input_test_on_off_cells[carry].colours[1]);
 	carry = (test_switches_b & 1u) != 0u;
 	service_test_cell++;
 	cell = service_test_cell[0];
-	cell_0_long_4 = input_test_on_off_cells[carry];
-	cell[0] = (uint16_t)cell_0_long_4;
-	cell[1] = (uint16_t)(cell_0_long_4 >> 16u);
+	video_text(cell, input_test_on_off_cells[carry].characters[0], input_test_on_off_cells[carry].colours[0]);
+	video_text(&cell[1], input_test_on_off_cells[carry].characters[1], input_test_on_off_cells[carry].colours[1]);
 	carry = (test_switches & test_switches_b & 2u) != 0u;
-	service_test_cell_1_0_long = input_test_on_off_cells[carry];
-	service_test_cell[1][0] = (uint16_t)service_test_cell_1_0_long;
-	service_test_cell[1][1] = (uint16_t)(service_test_cell_1_0_long >> 16u);
+	video_text(&service_test_cell[1][0], input_test_on_off_cells[carry].characters[0], input_test_on_off_cells[carry].colours[0]);
+	video_text(&service_test_cell[1][1], input_test_on_off_cells[carry].characters[1], input_test_on_off_cells[carry].colours[1]);
 }
 
 /* Starts the OUTPUT TEST: the ten outputs of the two monitors (cabinets) with their state
@@ -728,7 +722,6 @@ void test_mode_output_test_draw(void)
 	const struct output_test_output *output = NULL;
 	uint8_t *output_bits = NULL;
 	uint16_t *cell = NULL;
-	uint32_t cell_0_long = 0;
 
 	cell = &video->text_layer[TEXT_CELL(0, 0)];
 	output = output_test_outputs;
@@ -737,9 +730,8 @@ void test_mode_output_test_draw(void)
 		cell = output->cell;
 		output_bits = output->variable;
 		carry = ((output_bits[0] | ((uint32_t)output_bits[1] << 8u) | ((uint32_t)output_bits[2] << 16u) | ((uint32_t)output_bits[3] << 24u)) & shl32(1u, (int)(output->bit))) != 0u;
-		cell_0_long = output_test_on_off_cells[carry];
-		cell[0] = (uint16_t)cell_0_long;
-		cell[1] = (uint16_t)(cell_0_long >> 16u);
+		video_text(cell, output_test_on_off_cells[carry].characters[0], output_test_on_off_cells[carry].colours[0]);
+		video_text(&cell[1], output_test_on_off_cells[carry].characters[1], output_test_on_off_cells[carry].colours[1]);
 		output++;
 	} while (output->cell != NULL);
 }
@@ -1019,11 +1011,11 @@ void test_mode_crt_test_grid_run(void)
 }
 
 /* Draws the first page on the text layer: a frame around the screen and four bars of 32 steps
-   (test_mode_crt_test_draw_bar, characters 8001-8004: red, green, blue and white). */
+   (test_mode_crt_test_draw_bar, characters 1-4 in colour 40 and up: red, green, blue and white). */
 void test_mode_crt_test_draw_bars(void)
 {
 	uint16_t drawn_character = 0;
-	uint32_t cells_left = 0, rows_left = 0;
+	uint32_t cells_left = 0, drawn_colour = 0, rows_left = 0;
 	uint16_t *cell = NULL;
 
 	cell = &video->text_layer[TEXT_CELL(1, 0)];
@@ -1055,19 +1047,20 @@ void test_mode_crt_test_draw_bars(void)
 	video_text(&cell[1728], drawn_character, 0x36u);
 	video_text(&cell[1767], drawn_character + 1u, 0x36u);
 	cell = &video->text_layer[TEXT_CELL(4, 4)];
-	drawn_character = 0x8001u;
-	cell = test_mode_crt_test_draw_bar(drawn_character, cell);
-	drawn_character = 0x8002u;
-	cell = test_mode_crt_test_draw_bar(drawn_character, cell);
-	drawn_character = 0x8003u;
-	cell = test_mode_crt_test_draw_bar(drawn_character, cell);
-	drawn_character = 0x8004u;
-	test_mode_crt_test_draw_bar(drawn_character, cell);
+	drawn_character = 1u;
+	drawn_colour = 0x40u;
+	cell = test_mode_crt_test_draw_bar(drawn_character, drawn_colour, cell);
+	drawn_character = 2u;
+	cell = test_mode_crt_test_draw_bar(drawn_character, drawn_colour, cell);
+	drawn_character = 3u;
+	cell = test_mode_crt_test_draw_bar(drawn_character, drawn_colour, cell);
+	drawn_character = 4u;
+	test_mode_crt_test_draw_bar(drawn_character, drawn_colour, cell);
 }
 
-/* Draws one colour bar: 5 rows of 32 cells of character R0, each column with the next palette (the cell
-   + 200), so that the colour steps up across it; returns the place 5 rows down for the next bar. */
-uint16_t *test_mode_crt_test_draw_bar(uint16_t character, uint16_t *cell)
+/* Draws one colour bar: 5 rows of 32 cells of character R0 in colour R2, each column in the next colour
+   (+ 1), so that the colour steps up across it; returns the place 5 rows down for the next bar. */
+uint16_t *test_mode_crt_test_draw_bar(uint16_t character, uint32_t colour, uint16_t *cell)
 {
 	uint16_t column_character = 0;
 	uint32_t columns_left = 0;
@@ -1078,12 +1071,12 @@ uint16_t *test_mode_crt_test_draw_bar(uint16_t character, uint16_t *cell)
 	columns_left = 0x20u;
 	do
 	{
-		column_cell[256] = column_character;
-		column_cell[192] = column_character;
-		column_cell[128] = column_character;
-		column_cell[64] = column_character;
-		column_cell[0] = column_character;
-		column_character += 0x200u;
+		video_text(&column_cell[256], column_character, colour);
+		video_text(&column_cell[192], column_character, colour);
+		video_text(&column_cell[128], column_character, colour);
+		video_text(&column_cell[64], column_character, colour);
+		video_text(column_cell, column_character, colour);
+		colour++;
 		columns_left--;
 		column_cell++;
 	} while (columns_left != 0u);
@@ -2702,7 +2695,7 @@ void test_mode_clear_cursor(void)
 void test_mode_draw_texts(const struct test_mode_text_line *text)
 {
 	uint8_t colour = 0;
-	uint16_t character = 0;
+	uint16_t character = 0, character_high = 0;
 	const uint8_t *characters = NULL;
 	uint16_t *cell = NULL;
 
@@ -2715,18 +2708,18 @@ void test_mode_draw_texts(const struct test_mode_text_line *text)
 			break;
 		for (;;)
 		{
-			character = (uint16_t)((character & ~0xFFu) | characters[0]);
+			character = characters[0];
 			characters++;
-			if ((uint8_t)character == 0u)
+			if (character == 0u)
 				break;
 			if ((int8_t)character >= 0)
 			{
-				video_text(cell, character, colour);
+				video_text(cell, character_high | character, colour);
 				cell++;
 				continue;
 			}
 			colour = (uint8_t)~character >> 1;
-			character = ((uint8_t)~character & 0x1u) << 8;
+			character_high = ((uint8_t)~character & 0x1u) << 8;
 		}
 		text = text->next;
 	}
@@ -2791,7 +2784,7 @@ uint16_t *test_mode_draw_hex_number(uint32_t number, uint8_t colour, uint32_t di
 		divux_pair(0x10u, &number, &digit);
 		digit = digit + zero_character;
 		if ((int8_t)digit > 0x39)
-			digit = (digit & ~0xFFu) | (uint8_t)(digit + 7u);
+			digit += 7u;
 		cell--;
 		video_text(cell, digit, colour);
 		if (number == 0u)

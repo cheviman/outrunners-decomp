@@ -127,8 +127,12 @@ typedef enum
 	ROM_MEMBER_NEXT,
 	ROM_MEMBER_BOARD_JUMP,
 	ROM_MEMBER_BITS,
-	ROM_MEMBER_STATE_BYTE    /* (step 9, r9d: ROM_MEMBER_STATE_LINK's byte with 'page' its page's offset in the state,
+	ROM_MEMBER_STATE_BYTE,   /* (step 9, r9d: ROM_MEMBER_STATE_LINK's byte with 'page' its page's offset in the state,
 	                            memory.STATE_BYTE_PAGES: the place from game's start, as ram() gives the address) */
+	ROM_MEMBER_CELL_BITS     /* (step 9, t9e: 'count' cells of the text layer, halfwords as the chip has them, of which
+	                            the member keeps one value each, a uint16_t: the halfword shifted right by 'unit' and
+	                            and-ed with 'closing', the characters below the colour's first bit or the colours from
+	                            it up; memory.CELL_RECORDS) */
 } rom_member_what;
 
 typedef struct

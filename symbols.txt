@@ -2217,7 +2217,7 @@ field background_setup 08 tile_bank u8
 field background_setup 09 second_tile_bank u8
 field background_setup 0A priority u8             # 0: off
 field background_setup 0B second_priority u8
-field background_setup 0C tile_pages u32 tile_page_entry        # the list of tile pages for queue_tile_pages
+field background_setup 0C tile_pages u32 tile_page_entry[]        # the list of tile pages for queue_tile_pages
 field background_setup 10 palette_list u32 palette_block_list        # for queue_palette_list
 param set_up_background R19 background_setup background_setup
 comment car_name_letter_update A letter of the presented car's name (font 346 at size A0, its colours cycling through 001D70 with step_palette, at y 14). By state: 0 sets itself up (its character from character, x + 8); 1 hidden until delay runs out; 2 slides in from the right, 24 pixels a frame for 14 frames (slide_frames); 3 stays until 120 frames after its start (frames_left); 4 slides out to the left, 24 pixels a frame, and ends once x is negative.
@@ -2818,19 +2818,19 @@ elements background_page_word_steps u32
 017B60  table stage_backgrounds  u8  # race_background_update "not.b 17B60[PC](R0), R0" (017592) by screen first_stage (not read for stage 0: none): background; census ROM 017B60-017B7E (FF, then 00-29)
 017B7F  table background_tile_banks  u8   # race_background_update "mov.b 17B7F[PC](R0), [24[R20]]" (01776B) by background, at a change; census ROM 017B7F-017BA8 (42 backgrounds, 0-3)
 017BA9  table stage_tile_banks  u8   # race_background_update "mov.b 17BA9[PC](R0), [24[R20]]" (0175EC) by screen first_stage, at the start; census ROM 017BA9-017BC7 (31 stages, 0-3)
-109694  table background_tile_page_lists  u32 tile_page_entry   # by background: the address of its list of tile pages (nine words, 36 bytes apart), "mov.w 109694(R0), R11" (race_background_update 0175AC, + 10: the last four at the start; 0176AC: all nine at a change), then "or.w [R11+], R1" into page_list (0175D1, 0176D1); ranking_background_load too (002B36); census ROM 109694-10973B (42 lists, 1097B8-109D7C)
+109694  table background_tile_page_lists  u32 tile_page_entry[]   # by background: the address of its list of tile pages (nine words, 36 bytes apart), "mov.w 109694(R0), R11" (race_background_update 0175AC, + 10: the last four at the start; 0176AC: all nine at a change), then "or.w [R11+], R1" into page_list (0175D1, 0176D1); ranking_background_load too (002B36); census ROM 109694-10973B (42 lists, 1097B8-109D7C)
 109E0C  table background_packed_tile_pages  u8   # the tile pages' packed data, to 12297B, which unpack and unpack_queued_step read a byte at a time (and halfwords of it) from the addresses the lists of background_tile_page_lists give
 0318CC  table background_palettes  u32 palette_block_list   # by background: its palette list for queue_palette_list, "mov.w 318CC(R0), R19" (race_background_update 01763E, 01775D; ranking_background_load 002B48); census ROM 0318CC-031973 (42, 13FA50-14063C)
 0319F0  table background_leaving_fades  u32 palette_fade_list   # by background: the fades started as the old background leaves the screen (change_step 1, at 2A0): race_background_update "mov.w 319F0(R0), R19" (017788) for start_palette_fades; census ROM 0319F0-031A97 (42, 1406FC-140B68)
 031B14  table background_palette_fades  u32 palette_fade_list   # by background: its palette fades (race_background_fade_palettes), "mov.w 31B14(R0), R19" (race_background_update 01762C, 0177DF; ranking_background_load 002B3E, with start_palette_fades); census ROM 031B14-031BBB (42, 140C50-14145C)
 031CB8  table background_road_palettes  u32 road_palette_record   # by background: as stage_road_palettes, at a change: race_background_update "mov.w 31CB8(R0), R19" (01779A; "test.w R19", 0 none), the fade list's address first ("mov.w [R19+], 208[R25]" 0177A7: screen road_palette_fades), then the fades to start (start_palette_fades); census ROM 031CB8-031D5F (42, 1472BC-14ADAC: no 0)
 01789C  func  race_background_start_lower_animation
-017904  table background_lower_animation_tile_pages  u32 tile_page_entry   # race_background_start_lower_animation "mov.w 17904[PC](R0), R10" (0178A0) by screen index: the tile pages of the lower animation, for queue_tile_pages; census ROM 017904-01790B (1095FC 109610)
+017904  table background_lower_animation_tile_pages  u32 tile_page_entry[]   # race_background_start_lower_animation "mov.w 17904[PC](R0), R10" (0178A0) by screen index: the tile pages of the lower animation, for queue_tile_pages; census ROM 017904-01790B (1095FC 109610)
 0178C9  func  race_background_lower_animation_wait
 0178D5  func  race_background_lower_animation_cycle
 01790C  table background_lower_animation_page_pairs  u16   # race_background_lower_animation_cycle "mov.h 1790C[PC](R0), 2[20[R20]]" (0178F3) by step (0-7, two on each time): the lower half of the page word; census ROM 01790C-01791B (3131 5959 3B3B 5A5A 4545 5B5B 4F4F 5C5C)
 01791C  func  race_background_start_upper_animation
-017988  table background_upper_animation_tile_pages  u32 tile_page_entry   # race_background_start_upper_animation "mov.w 17988[PC](R0), R10" (017923) by animation x 2 + screen index: the tile pages for queue_tile_pages; census ROM 017988-01799F (109624 109654 109634 109664 109644 109674)
+017988  table background_upper_animation_tile_pages  u32 tile_page_entry[]   # race_background_start_upper_animation "mov.w 17988[PC](R0), R10" (017923) by animation x 2 + screen index: the tile pages for queue_tile_pages; census ROM 017988-01799F (109624 109654 109634 109664 109644 109674)
 01794C  func  race_background_upper_animation_wait
 017958  func  race_background_upper_animation_cycle
 0179A0  table background_upper_animation_page_pairs  u16   # race_background_upper_animation_cycle "mov.h 179A0[PC](R0), [20[R20]]" (01797B) by step (0, 2, 4 and the screen's 1, 3, 5): the upper half of the page word; census ROM 0179A0-0179AB (3131 5959 3B3B 5A5A 4545 5B5B)
@@ -3590,8 +3590,8 @@ comment clear_video_ram Clears video RAM below its registers (300000-31FEFF): th
 comment clear_text_layer Clears the text layer's first 30 rows (64 cells each, 31F000-31FEFF).
 comment load_text_font Copies the text layer's characters (3000 bytes, 384 characters of 8x8 pixels) from 104020 into video RAM at 318000.
 comment print_text_layer Writes a string on the text layer: from the record R19, the cell's address (310000 + its first halfword), an attribute byte (the cells' high byte: palette) and the characters, closed by 0; returns the address after it.
-comment print_hex_byte Never runs in the scenarios (ISDN only): writes a number's low byte as two hex digits on the text layer, ending before the cell it is given, with the attribute byte it is given (print_hex_digits).
-comment print_hex_digits Writes a number in hex on the text layer, in as many cells as it is told, ending before the cell it is given, the lowest digit last: each digit a character ('0'-'9', 'A'-'F') with the attribute byte it is given; when the number runs out, the cells left before it are cleared (0). Only print_hex_byte runs it; the entries for four, six and eight digits before it (print_hex_halfword, print_hex_24_bits, print_hex_word) are unused.
+comment print_hex_byte Never runs in the scenarios (ISDN only): writes a number's low byte as two hex digits on the text layer, ending before the cell it is given, in the colour it is given (print_hex_digits).
+comment print_hex_digits Writes a number in hex on the text layer, in as many cells as it is told, ending before the cell it is given, the lowest digit last: each digit a character ('0'-'9', 'A'-'F') in the colour it is given (its callers hand the cell of character 0: isdn_status_update's 6000, colour 30); when the number runs out, the cells left before it are cleared (0). Only print_hex_byte runs it; the entries for four, six and eight digits before it (print_hex_halfword, print_hex_24_bits, print_hex_word) are unused.
 comment print_text_layer_list Writes the strings of the list R19 on the text layer (print_text_layer each) until an FFFF halfword. Not run in the scenarios.
 comment unpack Unpacks the packed data at R10 into R11: flag bits read the highest first, 8 to a byte as needed; 1 copies a byte; 01 takes a halfword (an offset back of its value >> 3, -1 to -8192, and a length of its low three bits + 2, or when they are 0 the next byte + 1; a 0 byte ends the data); 00 takes two bits more (a length of 2-5) and a byte (an offset back of -1 to -256); a length copies that many bytes from that far back in what has been unpacked.
 comment unpack_queued_step Unpacks a little of the screen's queued tile pages (queue_tile_pages), from the frame loop's wait while unpack_state says there is work: with none under way, takes the next request of the ring unpack_queue (unpack_read_place; unpack_state 0 when it is empty); else goes on where it stopped, by unpack_state's second byte: FF one byte of a match (unpack_copy_source, unpack_copy_count), 1 one step of unpack's format (unpack_flags, unpack_flags_left, unpack_source, unpack_destination): a byte, or a match's first byte.
@@ -3761,8 +3761,8 @@ comment test_mode_crt_test Starts the C.R.T. TEST's first page: a black backgrou
 comment test_mode_crt_test_bars_run The colour bars, each frame: TEST goes on to the second page (test_mode_crt_test_grid); the message blinks.
 comment test_mode_crt_test_grid The C.R.T. test's second page: the crosshatch (test_mode_crt_test_draw_grid), C.R.T. TEST 2/2 and the blinking PUSH TEST BUTTON TO EXIT; then test_mode_crt_test_grid_run.
 comment test_mode_crt_test_grid_run The crosshatch, each frame: TEST clears the text layer, gives the background back its blue (733) and goes back to the menu; the message blinks.
-comment test_mode_crt_test_draw_bars Draws the first page on the text layer: a frame around the screen and four bars of 32 steps (test_mode_crt_test_draw_bar, characters 8001-8004: red, green, blue and white).
-comment test_mode_crt_test_draw_bar Draws one colour bar: 5 rows of 32 cells of character R0, each column with the next palette (the cell + 200), so that the colour steps up across it; returns the place 5 rows down for the next bar.
+comment test_mode_crt_test_draw_bars Draws the first page on the text layer: a frame around the screen and four bars of 32 steps (test_mode_crt_test_draw_bar, characters 1-4 in colour 40 and up: red, green, blue and white).
+comment test_mode_crt_test_draw_bar Draws one colour bar: 5 rows of 32 cells of character R0 in colour R2, each column in the next colour (+ 1), so that the colour steps up across it; returns the place 5 rows down for the next bar.
 comment test_mode_crt_test_draw_grid Draws the crosshatch of the second page over the whole text layer (characters 1B-1F in colour 36: the edges and the inside), and blanks the cell after the exit message.
 comment test_mode_game_assignments Starts the GAME ASSIGNMENTS: the settings' names and values (test_mode_game_assignments_draw), EXIT, the prompt, the cursor on EXIT (test_mode_page_cursor 9); then test_mode_game_assignments_run.
 comment test_mode_game_assignments_run The game assignments, each frame: SERVICE moves the cursor through the ten items; TEST changes the setting under it: the game difficulty (test_mode_game_assignments_difficulty), a stage's time (test_mode_game_assignments_time), the steering wheel reaction (test_mode_game_assignments_steering), the advertise sound (test_mode_game_assignments_advertise), or EXIT (test_mode_game_assignments_exit); the arrow blinks.
@@ -4107,7 +4107,12 @@ local test_mode_coin_assignments_draw 01DDE9 r13 line_text test_mode_characters
 local test_mode_coin_assignments_draw 01DDF1 r13 line_text
 01CF9C  table  volume_adjustment_cursor_cells  u16   # by test_mode_page_cursor (01CE37): ADJUST F21C, CANCEL F31C
 01CF9E  table  volume_adjustment_cancel_cell  u16    # volume_adjustment_cursor_cells[1], where test_mode_volume_adjustment starts the cursor (01CE05, R0 = 1)
-01D3C0  table  input_test_on_off_cells  u32     # by the input's bit (active low: "mov.w 1D3C0[PC](R1), [R10]", 01D1E4, 01D1FA, 01D23B, 01D24E, 01D264): two cells, On (6411 6412) and Off (6013 6014)
+# Two cells of the text layer side by side, as the chip has them (the character in bits 0-8, the colour from bit 9
+# up): what the input and output tests show a state with, On or Off, moved whole into the two cells ("mov.w
+# 1D3C0[PC](R1), [R10]"); the loader makes their characters and colours (memory.CELL_RECORDS)
+struct text_cell_pair 4 rom
+field text_cell_pair 00 cells u16[2]
+01D3C0  table  input_test_on_off_cells  text_cell_pair     # by the input's bit (active low: "mov.w 1D3C0[PC](R1), [R10]", 01D1E4, 01D1FA, 01D23B, 01D24E, 01D264): On (6411 6412) and Off (6013 6014); four more pairs follow, which nothing reads (7211 7212, 7013 7014, 7A11 7A12, 7813 7814: On and Off in colours 39/38 and 3D/3C)
 # An output of the output test (01D5C0, closed by a cell of 0): its cell, its byte in the game's variables
 # (from 20E000) and its bit. test_mode_output_test_draw 01D4A1 "movea.b 1D5C0[PC], R11", then "mov.h
 # [R11+], R10", "movz.bw [R11+], R12", "movz.bw [R11+], R0", "test1 R0, [R12]" and "test.h [R11]";
@@ -4125,7 +4130,7 @@ local test_mode_output_test_draw 01D4A6,01D4A9,01D4AF r11 output
 local test_mode_output_test_toggle 01D4CC r10 output
 01D5AA  table  output_test_cursor_cells  u16    # by test_mode_page_cursor (01D406, 01D48E): F402 ... F828, EXIT FA22
 01D5BE  table  output_test_exit_cell  u16       # output_test_cursor_cells[10], where test_mode_output_test starts the cursor
-01D618  table  output_test_on_off_cells  u32    # by the output's bit ("mov.w 1D618[PC](R0), [R10]", 01D4BB): Off (6013 6014), On (6411 6412)
+01D618  table  output_test_on_off_cells  text_cell_pair    # by the output's bit ("mov.w 1D618[PC](R0), [R10]", 01D4BB): Off (6013 6014), On (6411 6412)
 01D7C0  table  sound_test_cursor_cells  u16     # by test_mode_page_cursor (01D642, 01D68F): MONITOR A F596, MONITOR B F696, EXIT F796
 01D7C4  table  sound_test_exit_cell  u16        # sound_test_cursor_cells[2], where test_mode_sound_test starts the cursor
 01DCCE  table  game_assignments_cursor_cells  u16   # by test_mode_page_cursor (01DA18, 01DA56): 10 items, EXIT FA8C
@@ -4270,7 +4275,7 @@ comment load_shadowed_text_font Unused: builds the text layer's first 128 charac
 comment erase_text_layer_to_blank_character Unused: erases a string from the text layer: from the cell of the print_text_layer record R19, writes 0 cells until the next cell's character is 0.
 comment print_text_layer_halfwords Unused: print_text_layer with the characters as halfwords: from the record R19, the cell's address (310000 + its first halfword), the attribute byte, then the characters, 16 bits each (ORed with the attribute << 8, so they can reach past 255: the font has 384), closed by a 0 halfword.
 comment erase_text_layer_to_blank_cell Unused: erases a string from the text layer as erase_text_layer_to_blank_character does, but until the next cell is all 0 (character and attribute).
-comment print_hex_halfword Unused: writes a number's low halfword as four hex digits on the text layer, ending before the cell it is given, with the attribute byte it is given (print_hex_digits).
+comment print_hex_halfword Unused: writes a number's low halfword as four hex digits on the text layer, ending before the cell it is given, in the colour it is given (print_hex_digits).
 comment print_hex_24_bits Unused: writes a number's low 24 bits as six hex digits on the text layer, as print_hex_halfword does (print_hex_digits).
 comment print_hex_word Unused: writes a 32-bit number as eight hex digits on the text layer, as print_hex_halfword does (print_hex_digits, which it runs on into).
 comment bcd_to_binary Unused: converts R0's eight decimal digits (four bits each, the highest first) into a number, returned in R0: eight times, the result so far times 10 plus the next digit. The inverse of binary_to_bcd.
@@ -4715,7 +4720,7 @@ local game_mode_isdn_connection 000E1F R10 seat   # GAME_VARIABLES + 4 * index: 
 local game_mode_isdn_connection 000E35 R10 handler_list
 local isdn_status_update 000EC6,000ECA,000ED0 R0 blink_frames
 local isdn_status_update 000ED7,000EDF,000EEB,000EF3,000F07,000F0A,000F10,000F13,000F19,000F1C,000F22,000F25 R19 text_record
-local isdn_status_update 000F2B R1 cell
+local isdn_status_update 000F2B R1 colour   # the players' digits' (step 9, t9f: the original's cell 6000)
 local isdn_status_update 000F3A,000F4F,000F60 R11 cell_place
 local isdn_status_update 000F37 R9 this_side_count
 local isdn_status_update 000F4C R8 other_side_count
@@ -5740,7 +5745,8 @@ param network_check_show_ics R2 self_test
 local network_check_show_ics 00D6C7,00D6E5 R1 ic
 local network_check_show_ics 00D6CD,00D6D5 R3 text_index
 local network_check_show_ics 00D6D7,00D6DF R19 text
-local network_check_blink_text 00D705,00D708 R18 character
+local network_check_blink_text 00D705 R18 character_high   # the character's ninth bit (step 9, t9f: its byte apart, R28)
+local network_check_blink_text 00D708 R28 character   # the character's byte (step 9, t9f: memory.CELL_CHARACTER_BYTES splits it off R18)
 local network_check_blink_text 00D6FF,00D710 R19 cell text_layer_cells
 local network_check_clear_status_line 00D716,00D724 R0 cell text_layer_cells
 local network_check_clear_status_line 00D71D,00D728 R1 cells_left
@@ -6561,7 +6567,8 @@ local load_shadowed_text_font 01181F,01185B R6 shadow     # the row's pixels in 
 local load_shadowed_text_font 011842 R7 shadow_pixels
 param print_text_layer R19 text_record text_layer_record
 local print_text_layer 01187B,01188B R18 cell_place text_layer_cells
-local print_text_layer 011881,011884,01188E R9 cell
+local print_text_layer 011881 R9 character_high   # the character's ninth bit (step 9, t9f: its byte apart, R28)
+local print_text_layer 011884,01188E R28 character   # the character's byte (step 9, t9f: memory.CELL_CHARACTER_BYTES splits it off R9)
 param erase_text_layer_to_blank_character R19 text_record text_layer_record
 local erase_text_layer_to_blank_character 0118C4,0118CA R18 cell_place text_layer_cells
 local erase_text_layer_to_blank_character 0118C7 R9 blank_cell
@@ -6573,23 +6580,24 @@ param erase_text_layer_to_blank_cell R19 text_record text_layer_record
 local erase_text_layer_to_blank_cell 0118FE,011904 R18 cell_place text_layer_cells
 local erase_text_layer_to_blank_cell 011901 R9 blank_cell
 param print_hex_byte R0 number
-param print_hex_byte R1 cell                               # the attribute in its high byte
+param print_hex_byte R1 colour                             # the digits' colour (the original's cell of character 0)
 param print_hex_byte R11 cell_place text_layer_cells
 local print_hex_byte 01190F R2 digit_count
 param print_hex_halfword R0 number
-param print_hex_halfword R1 cell
+param print_hex_halfword R1 colour
 param print_hex_halfword R11 cell_place text_layer_cells
 local print_hex_halfword 011917 R2 digit_count
 param print_hex_24_bits R0 number
-param print_hex_24_bits R1 cell
+param print_hex_24_bits R1 colour
 param print_hex_24_bits R11 cell_place text_layer_cells
 local print_hex_24_bits 011923 R2 digit_count
 param print_hex_word R0 number
-param print_hex_word R1 cell
+param print_hex_word R1 colour
 param print_hex_word R11 cell_place text_layer_cells
 local print_hex_word 011928 R2 digit_count
 param print_hex_digits R0 number
-param print_hex_digits R1 cell
+param print_hex_digits R1 colour   # the digits' colour (step 9, t9f: the original's cell of character 0, CELL_PARAMETERS' "cell")
+local print_hex_digits 01192F,011932,01193A,01193D R28 digit   # the digit's character (step 9, t9f: memory.CELL_CHARACTER_BYTES splits it off R1)
 param print_hex_digits R2 digit_count
 param print_hex_digits R11 cell_place text_layer_cells
 local print_hex_digits 011944 t4 higher_digits
@@ -7417,7 +7425,7 @@ local test_mode_memory_test_halfwords 01CAA9,01CAB2 R12 checked_address   # wher
 # the cells' high byte, a blank in that colour, which the pages keep as their character.
 # (Step 9, t9c: as every text starts with a colour code, test_mode_draw_texts reads none of it (the unread line below):
 # none of these R0 is a parameter or a result any longer, and the locals below that name them name nothing.)
-param test_mode_draw_texts R0 character
+param test_mode_draw_texts R0 character_high
 # test_mode_draw_texts keeps R0's high byte as the colour of the characters it writes until a colour code changes
 # it; every text record of the test mode (the 38 records of test_mode_text_line, and those their tables point at)
 # starts its first line with a colour code (a byte of 80 or more: 95-9F), so the R0 its callers leave (the cleared
@@ -7427,7 +7435,8 @@ unread test_mode_draw_texts R0
 param test_mode_draw_texts R10 text test_mode_text_line   # a text of the ROM (all its callers pass one), line by line: each line's cell, its characters, then the next line (memory.CLOSED_RECORD_WALKS)
 local test_mode_draw_texts 01F0D1,01F0DC R1 characters test_mode_text_characters   # the line's characters and colour changes, to their 0 (R1: the free register closed_nexts gives the walk of the values, memory.CLOSED_RECORD_WALKS; the original walks them with R10)
 local test_mode_draw_texts 01F0CA,01F0D1,01F0D9 R11 cell text_layer_cells
-local test_mode_draw_texts 01F0DC,01F0E5,01F0E8 R0 character   # a character, or a colour code's colour in the high byte (step 9, t9c: no
+local test_mode_draw_texts 01F0DC R28 character   # the character's byte (step 9, t9f: memory.CELL_CHARACTER_BYTES splits it off R0)
+local test_mode_draw_texts 01F0E5,01F0E8 R0 character_high   # the character's ninth bit, a colour code's (step 9, t9c: no
 #                                                                parameter: unread above)
 param test_mode_draw_instructions R0 character
 local test_mode_draw_instructions 01F02C R10 text
@@ -7631,11 +7640,13 @@ local test_mode_crt_test_grid 01D87D R10 text
 param test_mode_crt_test_draw_bars R0 character
 local test_mode_crt_test_draw_bars 01D8C0,01D8DA,01D8F5,01D8FA,01D900,01D907,01D913,01D91B,01D920,01D925 R0 drawn_character   # the frame's pieces (6C15-6C19), then the bars' (8001-8004)
 local test_mode_crt_test_draw_bars 01D8B9,01D8CE,01D8D5,01D8E7,01D8F0,01D90E,01D918,01D91D,01D922,01D925 R10 cell text_layer_cells
+local test_mode_crt_test_draw_bars 01D913,01D91B,01D920,01D925 R2 drawn_colour
 local test_mode_crt_test_draw_bars 01D8C5,01D8D1 R9 cells_left
 local test_mode_crt_test_draw_bars 01D8DC,01D8EC R9 rows_left
 param test_mode_crt_test_draw_bar R0 character
+param test_mode_crt_test_draw_bar R2 colour                 # the bar's colour, the next one a column (+ 1)
 param test_mode_crt_test_draw_bar R10 cell
-local test_mode_crt_test_draw_bar 01D92A,01D948 R1 column_character   # the character in the column's palette (+ 200 a column)
+local test_mode_crt_test_draw_bar 01D92A R1 column_character
 local test_mode_crt_test_draw_bar 01D927,01D945 R11 column_cell text_layer_cells
 local test_mode_crt_test_draw_bar 01D92D,01D94D R9 columns_left
 param test_mode_crt_test_draw_grid R0 character
@@ -8158,7 +8169,8 @@ elements packed_bytes u8
 # background_tile_page_lists' lists) or put together in work RAM (race_background page_list); census
 # 01AD34-210BC0 (unpack_tile_pages carries its pointer in R12 across unpack: untyped). The program's lists are the
 # loader's native records (the closing entry FFFFFFFF: no link, page FF); the lists an object puts together are the
-# same records in its host part (memory.WORD_RECORD_ARRAYS)
+# same records in its host part (memory.WORD_RECORD_ARRAYS). A pointer at a list says tile_page_entry[]: the assets
+# lay the list out up to what comes next (one record, the rest as the piece's own type, otherwise)
 struct tile_page_entry 4 rom
 field tile_page_entry 00 packed u32 packed_bytes   # the packed data ("xor.w R0, R12" 010F82, 010FF2: the word less its top byte)
 top tile_page_entry 00 page                        # the page ("and.w #FF000000, R0; rvbyt R0, R0" 010F7D, 010FEC)

@@ -98,11 +98,11 @@ endif()
 
 # The game's data: no executable carries the ROM or anything from it. The game loads its assets when it
 # starts (runtime/src/assets.c): the files extract_assets.py takes out of the player's ROM set (rom/, its
-# files or its .zip; ORUNNERS_ROM picks another) into assets/, in formats the usual tools open, where it
-# looks for them (beside the executable, or the current folder's). The reference and the scaffold run the
-# original code, so they read the ROM set themselves when they start (runtime/src/rom_set.c). The ROM never
-# goes into the repository. Without a ROM set (a build for another machine) nothing of the game's is made,
-# only the executables
+# files or its .zip; ORUNNERS_ROM picks another) into the executables' assets/ folder, in formats the usual
+# tools open, where it looks for them (beside the executable, or the current folder's). The reference and
+# the scaffold run the original code, so they read the ROM set themselves when they start
+# (runtime/src/rom_set.c). The ROM never goes into the repository. Without a ROM set (a build for another
+# machine) nothing of the game's is made, only the executables
 find_package(Python3 COMPONENTS Interpreter)
 set(ORUNNERS_ROM ${CMAKE_SOURCE_DIR}/rom CACHE PATH "The ROM set the assets are taken out of")
 set(ORUNNERS_ROM_FILES "")
@@ -114,12 +114,13 @@ endif()
 add_library(orunners_data STATIC runtime/src/game_data.c runtime/src/rom_set.c runtime/src/inflate.c)
 target_include_directories(orunners_data PUBLIC runtime/include)
 if(ORUNNERS_ROM_FILES AND Python3_FOUND)
-	set(ORUNNERS_ASSETS_STAMP ${CMAKE_SOURCE_DIR}/assets/.extracted)
-	add_custom_command(OUTPUT ${ORUNNERS_ASSETS_STAMP}
-		COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/extract_assets.py ${ORUNNERS_ROM}
-		DEPENDS ${ORUNNERS_ROM_FILES} ${CMAKE_SOURCE_DIR}/assets.json ${CMAKE_SOURCE_DIR}/extract_assets.py
-		COMMENT "Taking the assets out of the ROM set")
-	add_custom_target(orunners_assets ALL DEPENDS ${ORUNNERS_ASSETS_STAMP})
+	# (into the executables' folder, where the game looks first: ORUNNERS_BIN_DIR/assets; at every build,
+	# since the extractor alone knows what the assets were made from: it takes again an asset that a change of
+	# symbols.txt, the formats or the tools made out of date, and says the rest are up to date)
+	add_custom_target(orunners_assets ALL
+		COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/extract_assets.py --into ${ORUNNERS_BIN_DIR}/assets ${ORUNNERS_ROM}
+		WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+		COMMENT "Taking the assets out of the ROM set (what is missing or out of date)")
 else()
 	message(STATUS "No ROM set at ${ORUNNERS_ROM} (or no Python): no assets; the game needs them beside it")
 endif()
@@ -165,6 +166,10 @@ if(ORUNNERS_DECOMPILED AND ORUNNERS_SOUND_DECOMPILED)
 	option(ORUNNERS_MEMORY_CENSUS "Count the game's memory accesses by line of C" OFF)
 	if(ORUNNERS_MEMORY_CENSUS)
 		target_compile_definitions(orunners_game PUBLIC S32_MEMORY_CENSUS)
+	endif()
+
+	if(TARGET orunners_assets)
+		add_dependencies(orunners_game orunners_assets)    # (what runs the game runs on the assets of its symbols)
 	endif()
 
 	add_executable(orunners_game_headless ports/headless/main.c)

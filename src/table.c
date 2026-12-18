@@ -1986,6 +1986,12 @@ static const rom_record_member test_mode_text_line_members[] =
 	{ 0x02u, offsetof(struct test_mode_text_line, next), ROM_MEMBER_NEXT, 4u, 1u, ROM_RECORD_test_mode_text_line },
 };
 
+static const rom_record_member text_cell_pair_members[] =
+{
+	{ 0x00u, offsetof(struct text_cell_pair, characters), ROM_MEMBER_CELL_BITS, 2u, 2u, ROM_RECORD_NONE, 0u, 0u, 0u, 0x1FFu },
+	{ 0x00u, offsetof(struct text_cell_pair, colours), ROM_MEMBER_CELL_BITS, 2u, 2u, ROM_RECORD_NONE, 0u, 0u, 9u, 0x7Fu },
+};
+
 static const rom_record_member text_layer_halfword_record_members[] =
 {
 	{ 0x00u, offsetof(struct text_layer_halfword_record, cell), ROM_MEMBER_BOARD, 2u, 1u, ROM_RECORD_NONE, 0u, BOARD_ARRAY_text_layer },
@@ -2095,6 +2101,7 @@ const rom_record_kind game_record_kinds[ROM_RECORD_COUNT] =
 	[ROM_RECORD_stage_roadside_surfaces] = { "stage_roadside_surfaces", 0x8u, sizeof(struct stage_roadside_surfaces), stage_roadside_surfaces_members, 2u, NULL },
 	[ROM_RECORD_sunset_fade_record] = { "sunset_fade_record", 0x8u, sizeof(struct sunset_fade_record), sunset_fade_record_members, 2u, NULL },
 	[ROM_RECORD_test_mode_text_line] = { "test_mode_text_line", 0x2u, sizeof(struct test_mode_text_line), test_mode_text_line_members, 2u, NULL, 1u },
+	[ROM_RECORD_text_cell_pair] = { "text_cell_pair", 0x4u, sizeof(struct text_cell_pair), text_cell_pair_members, 2u, NULL },
 	[ROM_RECORD_text_layer_halfword_record] = { "text_layer_halfword_record", 0x3u, sizeof(struct text_layer_halfword_record), text_layer_halfword_record_members, 2u, NULL, 2u },
 	[ROM_RECORD_text_layer_record] = { "text_layer_record", 0x3u, sizeof(struct text_layer_record), text_layer_record_members, 3u, NULL, 1u },
 	[ROM_RECORD_tile_page_entry] = { "tile_page_entry", 0x4u, sizeof(struct tile_page_entry), tile_page_entry_members, 2u, NULL },
@@ -2168,8 +2175,10 @@ const game_record_table game_record_tables[] =
 	{ &input_test_page_text_data, ROM_RECORD_test_mode_text_line },
 	{ &input_test_bars_text_data, ROM_RECORD_test_mode_text_line },
 	{ &input_test_switches_data, ROM_RECORD_input_test_switch },
+	{ &input_test_on_off_cells_data, ROM_RECORD_text_cell_pair },
 	{ &output_test_page_text_data, ROM_RECORD_test_mode_text_line },
 	{ &output_test_outputs_data, ROM_RECORD_output_test_output },
+	{ &output_test_on_off_cells_data, ROM_RECORD_text_cell_pair },
 	{ &sound_test_page_text_data, ROM_RECORD_test_mode_text_line },
 	{ &crt_test_first_page_text_data, ROM_RECORD_test_mode_text_line },
 	{ &crt_test_second_page_text_data, ROM_RECORD_test_mode_text_line },
@@ -2200,7 +2209,7 @@ const game_record_table game_record_tables[] =
 	{ &no_background_palettes_data, ROM_RECORD_palette_block_list },
 };
 
-const size_t game_record_table_count = 86;
+const size_t game_record_table_count = 88;
 
 /* those of them that hold the low halves of the addresses of values of an array of the board's areas, which
    the loader makes arrays of pointers to those values of (memory.BOARD_LINK_TABLES: the page's high half) */

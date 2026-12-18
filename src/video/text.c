@@ -3,7 +3,7 @@
  *    Description: the text: the fonts, the text layer's strings, numbers in hexadecimal and BCD, text in sprites
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    17-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -85,25 +85,25 @@ void print_text_layer_list(const struct text_layer_record *text_record)
 const void *print_text_layer(const struct text_layer_record *text_record)
 {
 	uint8_t colour = 0;
-	uint16_t cell = 0;
+	uint16_t character = 0, character_high = 0;
 	const uint8_t *characters = NULL;
 	uint16_t *cell_place = NULL;
 
 	cell_place = text_record->cell;
 	colour = text_record->colour;
-	cell = (uint16_t)((uint32_t)text_record->character_high << 8);
+	character_high = (uint16_t)((uint32_t)text_record->character_high << 8);
 	characters = text_record->characters;
-	cell |= characters[0];
+	character = characters[0];
 	characters++;
-	if ((uint8_t)cell != 0u)
+	if (character != 0u)
 	{
 		do
 		{
-			video_text(cell_place, cell, colour);
-			cell = (uint16_t)((cell & ~0xFFu) | characters[0]);
-			cell_place++;
+			video_text(cell_place, character_high | character, colour);
+			character = characters[0];
 			characters++;
-		} while ((uint8_t)cell != 0u);
+			cell_place++;
+		} while (character != 0u);
 	}
 	return characters;
 }
@@ -167,67 +167,66 @@ void erase_text_layer_to_blank_cell(const struct text_layer_record *text_record)
 }
 
 /* Never runs in the scenarios (ISDN only): writes a number's low byte as two hex digits on the text
-   layer, ending before the cell it is given, with the attribute byte it is given (print_hex_digits). */
-void print_hex_byte(uint32_t number, uint16_t cell, uint16_t *cell_place)
+   layer, ending before the cell it is given, in the colour it is given (print_hex_digits). */
+void print_hex_byte(uint32_t number, uint16_t colour, uint16_t *cell_place)
 {
 	uint32_t digit_count = 0;
 
 	number = (uint8_t)number;
 	digit_count = 2u;
-	print_hex_digits(number, cell, digit_count, cell_place);
+	print_hex_digits(number, colour, digit_count, cell_place);
 }
 
 /* Unused: writes a number's low halfword as four hex digits on the text layer, ending before the cell it
-   is given, with the attribute byte it is given (print_hex_digits). */
-void print_hex_halfword(uint32_t number, uint16_t cell, uint16_t *cell_place)
+   is given, in the colour it is given (print_hex_digits). */
+void print_hex_halfword(uint32_t number, uint16_t colour, uint16_t *cell_place)
 {
 	uint32_t digit_count = 0;
 
 	number = (uint16_t)number;
 	digit_count = 4u;
-	print_hex_digits(number, cell, digit_count, cell_place);
+	print_hex_digits(number, colour, digit_count, cell_place);
 }
 
 /* Unused: writes a number's low 24 bits as six hex digits on the text layer, as print_hex_halfword does
    (print_hex_digits). */
-void print_hex_24_bits(uint32_t number, uint16_t cell, uint16_t *cell_place)
+void print_hex_24_bits(uint32_t number, uint16_t colour, uint16_t *cell_place)
 {
 	uint32_t digit_count = 0;
 
 	number &= 0xFFFFFFu;
 	digit_count = 6u;
-	print_hex_digits(number, cell, digit_count, cell_place);
+	print_hex_digits(number, colour, digit_count, cell_place);
 }
 
 /* Unused: writes a 32-bit number as eight hex digits on the text layer, as print_hex_halfword does
    (print_hex_digits, which it runs on into). */
-void print_hex_word(uint32_t number, uint16_t cell, uint16_t *cell_place)
+void print_hex_word(uint32_t number, uint16_t colour, uint16_t *cell_place)
 {
 	uint32_t digit_count = 0;
 
 	digit_count = 8u;
-	print_hex_digits(number, cell, digit_count, cell_place);
+	print_hex_digits(number, colour, digit_count, cell_place);
 }
 
 /* Writes a number in hex on the text layer, in as many cells as it is told, ending before the cell it is
-   given, the lowest digit last: each digit a character ('0'-'9', 'A'-'F') with the attribute byte it is
-   given; when the number runs out, the cells left before it are cleared (0). Only print_hex_byte runs
-   it; the entries for four, six and eight digits before it (print_hex_halfword, print_hex_24_bits,
-   print_hex_word) are unused. */
-void print_hex_digits(uint32_t number, uint16_t cell, uint32_t digit_count, uint16_t *cell_place)
+   given, the lowest digit last: each digit a character ('0'-'9', 'A'-'F') in the colour it is given (its
+   callers hand the cell of character 0: isdn_status_update's 6000, colour 30); when the number runs out,
+   the cells left before it are cleared (0). Only print_hex_byte runs it; the entries for four, six and
+   eight digits before it (print_hex_halfword, print_hex_24_bits, print_hex_word) are unused. */
+void print_hex_digits(uint32_t number, uint16_t colour, uint32_t digit_count, uint16_t *cell_place)
 {
+	uint16_t digit = 0;
 	uint32_t higher_digits = 0;
 
 	cell_place += digit_count;
 	do
 	{
-		cell = (uint16_t)((cell & ~0xFFu) | (uint8_t)number);
-		cell = (uint16_t)(cell & ~0xF0u);
-		if ((uint8_t)cell >= 0xAu)
-			cell = (uint16_t)((cell & ~0xFFu) | (uint8_t)(cell + 7u));
-		cell = (uint16_t)((cell & ~0xFFu) | (uint8_t)(cell + 0x30u));
+		digit = number & 0xFu;
+		if (digit >= 0xAu)
+			digit += 7u;
 		cell_place--;
-		cell_place[0] = cell;
+		video_text(cell_place, digit + 0x30u, colour);
 		higher_digits = number >> 4;
 		number = higher_digits;
 		digit_count--;
@@ -237,7 +236,7 @@ void print_hex_digits(uint32_t number, uint16_t cell, uint32_t digit_count, uint
 		do
 		{
 			cell_place--;
-			cell_place[0] = number;
+			video_text(cell_place, 0u, 0u);
 			digit_count--;
 		} while (digit_count != 0u);
 	}
