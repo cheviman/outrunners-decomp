@@ -3,7 +3,7 @@
  *    Description: prototypes of the game's functions and the addresses of the code it keeps in memory slots
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    17-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -729,7 +729,7 @@ void kanji_text_viewer_draw_line(const int16_t *text, uint16_t *place, uint32_t 
 void kanji_text_viewer_draw_character(uint16_t *place, const uint8_t *rows);
 const uint8_t *kanji_text_viewer_draw_quarter(uint16_t *bitmap_place, const uint8_t *rows);
 const uint8_t *kanji_text_viewer_character_address(uint32_t character);
-void kanji_text_viewer_draw_number(uint16_t *cell, uint16_t number);
+void kanji_text_viewer_draw_number(struct text_cell *cell, uint16_t number);
 
 /* scenes/name_entry.c: the name entry after a record: the certificate, the letters' drum, the LCD, the car, the drivers and the course's name */
 uint32_t course_record_beaten(void);
@@ -934,7 +934,7 @@ void test_mode_crt_test_bars_run(void);
 void test_mode_crt_test_grid(void);
 void test_mode_crt_test_grid_run(void);
 void test_mode_crt_test_draw_bars(void);
-uint16_t *test_mode_crt_test_draw_bar(uint16_t character, uint32_t colour, uint16_t *cell);
+struct text_cell *test_mode_crt_test_draw_bar(uint16_t character, uint32_t colour, struct text_cell *cell);
 void test_mode_crt_test_draw_grid(void);
 void test_mode_game_assignments(void);
 void test_mode_game_assignments_run(void);
@@ -952,7 +952,7 @@ void test_mode_coin_assignments_next_setting(void);
 void test_mode_coin_assignments_manual_start(void);
 void test_mode_coin_assignments_manual_run(void);
 void test_mode_coin_assignments_manual_draw(void);
-uint16_t *test_mode_draw_two_digits(uint32_t number, uint16_t *cell);
+struct text_cell *test_mode_draw_two_digits(uint32_t number, struct text_cell *cell);
 void test_mode_coin_assignments_step_coin_to_credit(void);
 void test_mode_coin_assignments_step_value(uint8_t *setting);
 void test_mode_coin_assignments_step_bonus_adder(void);
@@ -972,8 +972,8 @@ void test_mode_bookkeeping_second_page_start(void);
 void test_mode_bookkeeping_second_page_wait(void);
 void test_mode_bookkeeping_draw_totals(void);
 void test_mode_bookkeeping_draw_histogram(void);
-uint16_t *test_mode_draw_duration(uint32_t seconds, uint16_t *cell);
-uint16_t *test_mode_draw_minutes_seconds(uint32_t seconds, uint16_t *cell);
+struct text_cell *test_mode_draw_duration(uint32_t seconds, struct text_cell *cell);
+struct text_cell *test_mode_draw_minutes_seconds(uint32_t seconds, struct text_cell *cell);
 uint32_t test_mode_duration_to_seconds(struct stored_duration *duration);
 void test_mode_split_minutes_seconds(uint32_t seconds, struct stored_duration *stored_time);
 void test_mode_backup_data_clear_start(void);
@@ -986,13 +986,13 @@ void test_mode_draw_instructions(void);
 void test_mode_show_exit_prompt(void);
 void test_mode_show_continue_prompt(void);
 void test_mode_blink_prompt(void);
-void test_mode_set_cursor(uint16_t *cell);
+void test_mode_set_cursor(struct text_cell *cell);
 void test_mode_clear_cursor(void);
 void test_mode_draw_texts(const struct test_mode_text_line *text);
-uint16_t *test_mode_draw_count(uint32_t number, uint32_t colours, uint32_t digit_count, uint32_t plural_offset, uint16_t *cell);
-uint16_t *test_mode_draw_number(uint32_t number, uint8_t colour, uint32_t digit_count, uint16_t *cell);
-uint16_t *test_mode_draw_hex_number(uint32_t number, uint8_t colour, uint32_t digit_count, uint16_t *cell);
-void test_mode_colour_line(uint16_t colour, uint16_t *cell);
+struct text_cell *test_mode_draw_count(uint32_t number, uint32_t colours, uint32_t digit_count, uint32_t plural_offset, struct text_cell *cell);
+struct text_cell *test_mode_draw_number(uint32_t number, uint8_t colour, uint32_t digit_count, struct text_cell *cell);
+struct text_cell *test_mode_draw_hex_number(uint32_t number, uint8_t colour, uint32_t digit_count, struct text_cell *cell);
+void test_mode_colour_line(uint16_t colour, struct text_cell *cell);
 void test_mode_clear_text(void);
 void test_mode_read_controls(void);
 void test_mode_send_sound(void);
@@ -1025,16 +1025,16 @@ const void *print_text_layer(const struct text_layer_record *text_record);
 void erase_text_layer_to_blank_character(const struct text_layer_record *text_record);
 void print_text_layer_halfwords(const struct text_layer_halfword_record *text_record);
 void erase_text_layer_to_blank_cell(const struct text_layer_record *text_record);
-void print_hex_byte(uint32_t number, uint16_t colour, uint16_t *cell_place);
-void print_hex_halfword(uint32_t number, uint16_t colour, uint16_t *cell_place);
-void print_hex_24_bits(uint32_t number, uint16_t colour, uint16_t *cell_place);
-void print_hex_word(uint32_t number, uint16_t colour, uint16_t *cell_place);
-void print_hex_digits(uint32_t number, uint16_t colour, uint32_t digit_count, uint16_t *cell_place);
+void print_hex_byte(uint32_t number, uint16_t colour, struct text_cell *cell_place);
+void print_hex_halfword(uint32_t number, uint16_t colour, struct text_cell *cell_place);
+void print_hex_24_bits(uint32_t number, uint16_t colour, struct text_cell *cell_place);
+void print_hex_word(uint32_t number, uint16_t colour, struct text_cell *cell_place);
+void print_hex_digits(uint32_t number, uint16_t colour, uint32_t digit_count, struct text_cell *cell_place);
 uint32_t bcd_to_binary(uint32_t value);
 uint32_t binary_to_bcd(uint32_t number);
-void draw_text_at(uint32_t place, uint16_t attribute, const uint8_t *text);
+void draw_text_at(uint16_t x, uint16_t y, uint16_t attribute, const uint8_t *text);
 const void *draw_text(uint16_t text_record_x, uint16_t text_record_y, uint16_t text_record_attribute, const uint8_t *text_record_characters);
-const uint8_t *draw_text_sprites(uint32_t place, uint16_t attribute, struct sprite_entry *sprite, struct sprite_entry *sprite_copy, const uint8_t *text);
+const uint8_t *draw_text_sprites(uint16_t x, uint16_t y, uint16_t attribute, struct sprite_entry *sprite, struct sprite_entry *sprite_copy, const uint8_t *text);
 
 /* video/unpack.c: unpacking the tile pages and the lists of packed blocks, a step each frame */
 void unpack(const uint8_t *source, uint32_t destination);

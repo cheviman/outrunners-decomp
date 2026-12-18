@@ -1686,7 +1686,7 @@ local checkpoint_board_draw_row 00CD8F,00CDD5,00CE5C R10 place
 00CFA8  table  checkpoint_board_behind_places  checkpoint_board_place   # 00CE5C: BEHIND, x 112, y 49 59 ... B9
 00CFC8  table  checkpoint_board_car_sprites  u32  # checkpoint_board_update (00CBF5 "mov.w CFC8[PC](R1), 80[R20](R0)") by the car chosen (byte 49 of the player's race_copy record): the small image's animation (low half) and palette (high half)
 00CFE8  table  checkpoint_board_number_animations  u16  # checkpoint_board_draw_row (00CDAC "movz.hw CFE8[PC](R9), R9") by car_numbers[player]: animations 1D-24 for car numbers 0-7
-00CFF8  table  checkpoint_board_time_places  u32  # checkpoint_board_draw_row (00CE28 "mov.w CFF8[PC](R0), R3", draw_text_at's place) by row: x (low half) C0, y (high half) 40 50 ... B0
+00CFF8  table  checkpoint_board_time_places  checkpoint_board_place  # checkpoint_board_draw_row (00CE28 "mov.w CFF8[PC](R0), R3", draw_text_at's x and y, read as one word) by row: x C0, y 40 50 ... B0
 00E4D0  table  link_board_ic_texts  u32 text_layer_record           # network_check_show_ics (00D6D7 "mov.w E4D0(R3), R19", print_text_layer) by 2 * IC + its bit: IC17 GOOD E514, BAD E524; IC23 E534, E544; IC11 E554, E564; IC10 E574, E584; IC9 E594, E5A4
 00E4F8  data  link_board_ic_text_records   # COMMUNICATION BOARD TEST (characters alone, then FFFF), then the print_text_layer records link_board_ic_texts points at (IC17 GOOD ... IC9 BAD), each closed by FFFF
 00E0C4  table  race_copy_player_offsets  u32 race@20FC00  # players_not_ready (00DEE6 "mov.w E0C4[PC](R2), R2", then 1C5C[R24](R2): byte 5C of the record at 20FC00 + it) by player: 0, 80, 100 ... 380
@@ -2250,7 +2250,7 @@ comment route_map_sign_update A sign on the route map, by kind: 0 C.P where the 
 comment route_map_landmark_update One of the 32 animated pictures on the close-up route map (people, animals and vehicles by the landmarks): 0 from its record (route_map_landmarks: 16 * the index in 9, the second set of 32 (+ 200) when screen route_branches is 1): animation, palette, size, x_offset and y_offset from the map's place, then field 9 from the record (set for one record: it then shows only every other frame); 1 follows the map (its x and y plus the offsets), animation_advance and draw_object, with field 9 set only when toggle comes round; ends when the map zooms out (screen route_map_signals bit 4). Its depth layer follows its y (map_depth_from_y).
 comment stage_result_line_draw A line of the player's places by stage on the route map, with two players or more (ends at once with one): every frame, the stage's label (stage_result_labels by stage: PRESTG, STAGE1-4, RESULT) at x A8, y 40 + 16 * stage, and at x E8 the player's place at that stage (stage_result_places by screen 360 + player + 8 * stage: 1st-8th); the last line says Retire (stage_result_retire) instead, unless it is RESULT (the goal reached), where the player's final place (place_address) is drawn big (animation 4, draw mode 8, at x F0, y B0, size 160; palette 41 for 1st, 42 for the others).
 comment map_depth_from_y Sets the object's depth layer (3C) from its y: (y + D0) >> 3, at most 19F, so that what stands lower on the route map is drawn in front. Used by route_map_car and route_map_landmark.
-comment draw_text_at Draws the string at R18 as draw_text does (a sprite per character into the screen's sprite list), at the place R3 holds (x in its low half, y in its high half, as a text record's first 32 bits) with the attribute R5. Used by stage_result_line, stage_indicator_draw and song_title_show (the song title).
+comment draw_text_at Draws the string at R18 as draw_text does (a sprite per character into the screen's sprite list), at x, y (the machine's R3 holds them packed, x in its low half and y in its high, as a text record's first 32 bits) with the attribute R5. Used by stage_result_line, stage_indicator_draw and song_title_show (the song title).
 comment queue_tile_pages Queues the tilemap pages of the list R10 to be unpacked into video RAM: each 32-bit entry a page number in its top byte (the page at 300000 + 400 * page) and the address of its packed data below, closed by a negative entry; the requests go into the screen's ring of 64 at C00 (unpack_write_place the place) and unpack_state says there is work. Used by set_up_background, ranking_background_load and race_background_update.
 comment set_up_background Sets up the screen's two tilemaps (0 and 2 for screen 1, 1 and 3 for screen 2; their register copies listed at background_register_lists by screen) from the 20-byte record background_setup (R19): their pages (two words), their tile banks (two bytes) and their priorities in the mixer (two bytes, the low four bits of mixer registers 22 and 26, 24 and 28 for screen 2; 0 is off), zoom 1:1, zoom centre and scrolls 0, the second tilemap's row scroll and row select off (video_registers[2]), the registers and the mixer to be sent (send_video_registers, screen flags bit 2); then queues the pages of the list at the record's +C (queue_tile_pages) and the palette record at +10 (queue_palette_list). Used by car_presentation, name_entry, route_map, car_select_run, entry_countdown_start and title_screen_update.
 comment start_object_list Starts an object for each handler of the list R10 (a 32-bit count, then the handlers: the object_handlers_* tables), each with its place in the list at 9, and returns the last one. Used by the game modes (game_mode_car_presentation, game_mode_ranking, game_mode_play, initialise_board...), name_entry and ranking.
@@ -3576,7 +3576,7 @@ comment finish_sprite_list Finishes the screen's sprite list in the vertical bla
 comment init_sprite_chip Sets up the sprite chip at boot: its control registers 500000-50000C from 010B0A-010B0F (rendering every frame), the buffer's flip bits inverted when the screen is flipped (flip_screen), then init_sprite_lists.
 comment init_sprite_lists Sets up the sprite lists: sprite RAM entries 0-4 (0 clips to the whole screen, 1 sets the offset sprites can add, x A0 y DE (sprite_origin_x, sprite_origin_y), and jumps to 2; 2 and 3, the jumps to screen 1's and screen 2's lists, and 4 an end), an end at the start of the eight list buffers (404000, 40A000, 414000, 41A000 and their halfway copies 3000 on), each screen's list at its first buffer (sprite_list_last 404000 and 414000, sprite_list_buffers 0), its ring of sprite places at 20C000 and 21C000 (next_sprite_place), sprite_groups 0, and sprite_lists_set_up = 1 (nothing reads it).
 comment clear_sprite_group_count Sets the count of sprite groups drawn this frame (sprite_groups) to 0: unless something is drawn after it, the vertical blank (finish_sprite_list) ends the screen's list at its start, without sprites. Used as the game modes start.
-comment draw_text_sprites Draws a sprite per character of the string at R18 (closed by 0) into the sprite list and its halfway copy alike, as the video layer's text sprites (video_text_sprite: the font's 8x8 piece of the character, the screen's bit), at the place R3 (y, x; x 8 more each character) with the attribute R5; then links them into depth layer 19E (screen 5678, drawn after nearly all the others) and counts them (sprite_groups). Returns the address after the string. The end of draw_text and draw_text_at.
+comment draw_text_sprites Draws a sprite per character of the string at R18 (closed by 0) into the sprite list and its halfway copy alike, as the video layer's text sprites (video_text_sprite: the font's 8x8 piece of the character, the screen's bit), at x, y (packed in the machine's R3 the other way round, y in its low half; x 8 more each character) with the attribute R5; then links them into depth layer 19E (screen 5678, drawn after nearly all the others) and counts them (sprite_groups). Returns the address after the string. The end of draw_text and draw_text_at.
 comment load_sprite_ram_tables Copies data into sprite RAM outside the lists at boot: 1E0 bytes from 12297C to 410000, 2400 bytes from 107020 to 401000, and twelve tables of sixteen halfwords from 010C44 to 403400 (laid out as the indirect colour tables sprites can take from sprite RAM).
 comment note_road_crest Notes a crest of the road while player_car_project_road projects it, for crest_clip_update: when it is the first, or higher on the screen (R27) than the last one noted, crest_count goes up, its depth layer R28 goes into crest_layers (at the old count, with 3 in the next place) and its height into crest_heights (at the new count; entry 0 is the bottom of the screen).
 comment init_screen Sets up the constants of the screen's block at boot: index (0 for the block at 208000, 1 at 218000) and by it (screen_hardware_records) sprite_screen_bit, palette_ram, mixer and io_chip; eye_distance, draw_distance (the second of the draw distances at 010BE2), sprite_origin_x, sprite_origin_y and view_pitch_base from 010BCC (010BC8 holds the draw distances' address); and stage_lengths: for each of the 31 roads of stage_courses (the courses player_car_start_course starts by screen first_stage) the sum of its runs' lengths up to its fork or its goal (-2, -6), and branch_road_length (14A) after them.
@@ -4933,10 +4933,12 @@ local route_map_landmark_update 004106 t3 frame_toggle
 local stage_result_line_draw 0041C2 R0 place_index
 local stage_result_line_draw 00422A,004231 R0 place_palette
 local stage_result_line_draw 00423A R0 place_palette
-local stage_result_line_draw 004195,004199,0041A8 R3 text_place
+local stage_result_line_draw 004195,004199,0041A6,0041A8 R3 text_x
+local stage_result_line_draw 004195,0041A6 R22 text_y
 local stage_result_line_draw 004217 R9 animation
 local stage_result_line_draw 0041E6 R18 retire_text text_characters
-local stage_result_line_draw 00419E s4 saved_position
+local stage_result_line_draw 00419E s4 saved_x   # (the place's two halves kept apart: PACKED_PLACE_PARAMS)
+local stage_result_line_draw 00419E s2 saved_y
 local stage_result_line_draw 004226 t2 final_place
 local route_map_leg_show 004244,004249 R0 routine
 local route_map_leg_show 004365 R0 leg_stage
@@ -5666,6 +5668,7 @@ elements board_car_images u32 ram   # the checkpoint board's car images in its o
 local checkpoint_board_draw_row 00CDED R10 car_sprite board_car_images
 local checkpoint_board_draw_row 00CE48 R18 time_text object_text_characters
 local checkpoint_board_draw_row 00CE28,00CE2E R3 text_x
+local checkpoint_board_draw_row 00CE28 R22 text_y
 local checkpoint_board_draw_row 00CE34,00CE3D R5 text_attribute
 local checkpoint_board_draw_row 00CDAC,00CDF3,00CE74 R9 animation
 param checkpoint_board_leader_time R0 time
@@ -6609,24 +6612,26 @@ local binary_to_bcd 0119AD R0 bcd
 local binary_to_bcd 01197B,01197E R1 digit
 local binary_to_bcd 011978,011981,011984,011994 R2 digits
 local binary_to_bcd 011975,01198A,011998 R3 digits_left
-param draw_text_at R3 place                                # x in its low half, y in its high half
+param draw_text_at R3 x                                    # (PACKED_PLACE_PARAMS: R3's low half)
+param draw_text_at R22 y                                   # (PACKED_PLACE_PARAMS: R3's high half)
 param draw_text_at R5 attribute
 param draw_text_at R18 text
 local draw_text_at 0119FA R10 sprite
 local draw_text_at 011A09 R11 sprite_copy
 param draw_text R19 text_record sprite_text_record
-local draw_text 011A62,011A65 R3 place
+local draw_text 011A62,011A65 R3 x
+local draw_text 011A62,011A65 R22 y
 local draw_text 011A6F R5 attribute
 local draw_text 011A36 R10 sprite
 local draw_text 011A45 R11 sprite_copy
 local draw_text 011A32,011A6F R18 text
-param draw_text_sprites R3 place
+param draw_text_sprites R3 x                               # (PACKED_PLACE_PARAMS: R3's high half)
+param draw_text_sprites R22 y                              # (PACKED_PLACE_PARAMS: R3's low half)
 param draw_text_sprites R5 attribute
 param draw_text_sprites R10 sprite sprite_entry
 param draw_text_sprites R11 sprite_copy sprite_entry   # the sprite list's halfway copy (+ 3000)
 param draw_text_sprites R18 text
 local draw_text_sprites 011A72,011A7F,011AA3 R0 character
-local draw_text_sprites 011A75 R6 x_step
 local draw_text_sprites 011C27 R1 text_screen   # the screen again, whose depth layer 414 (screen + 5678, the last but one) the text's sprites go in
 local draw_text_sprites 011C37 R2 first_sprite
 local draw_text_sprites 011AA3 t1 next_character
@@ -7228,7 +7233,7 @@ local car_radio_song 0192EE R10 title
 param car_radio_show_title R10 title song_title_record
 local car_radio_show_title 019302 R21 title_object object
 local song_title_show 01939C R0 next_speed
-local song_title_show 01936E,019376,019394,01939E,0193BA,0193BE,0193D3,0193D7 R3 position   # slide in the low half, y in the high, then plus x: where draw_text_at writes
+local song_title_show 01936E,019376,019394,01939E,0193BA,0193BE,0193D3,0193D7 R3 position   # the slide, then plus x: the x draw_text_at writes at (the machine has y in R3's high half)
 local song_title_show 0193DB,0193DF,0193E5 R5 colour_step
 local song_title_show 0193EC R5 colour
 local song_title_show 01938A t3 new_time_left

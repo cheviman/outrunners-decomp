@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    17-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -260,8 +260,6 @@ extern const void *checkpoint_board_car_sprites_data;
 #define checkpoint_board_car_sprites ((const uint32_t *)checkpoint_board_car_sprites_data)
 extern const void *checkpoint_board_number_animations_data;
 #define checkpoint_board_number_animations ((const uint16_t *)checkpoint_board_number_animations_data)
-extern const void *checkpoint_board_time_places_data;
-#define checkpoint_board_time_places ((const uint32_t *)checkpoint_board_time_places_data)
 extern const void *gear_indicator_animations_data;
 #define gear_indicator_animations ((const uint16_t *)gear_indicator_animations_data)
 extern const void *stage_level_texts_data;
@@ -443,25 +441,25 @@ extern const void *test_mode_lcd_text_12_to_15_data;
 extern const void *test_mode_menu_headings_data;
 #define test_mode_menu_headings ((const struct test_mode_text_line *const *)test_mode_menu_headings_data)
 extern const void *test_mode_menu_cursor_cells_data;
-#define test_mode_menu_cursor_cells ((uint16_t *const *)test_mode_menu_cursor_cells_data)
+#define test_mode_menu_cursor_cells ((struct text_cell *const *)test_mode_menu_cursor_cells_data)
 extern const void *volume_adjustment_cursor_cells_data;
-#define volume_adjustment_cursor_cells ((uint16_t *const *)volume_adjustment_cursor_cells_data)
+#define volume_adjustment_cursor_cells ((struct text_cell *const *)volume_adjustment_cursor_cells_data)
 extern const void *volume_adjustment_cancel_cell_data;
-#define volume_adjustment_cancel_cell (*(uint16_t *const *)volume_adjustment_cancel_cell_data)
+#define volume_adjustment_cancel_cell (*(struct text_cell *const *)volume_adjustment_cancel_cell_data)
 extern const void *output_test_cursor_cells_data;
-#define output_test_cursor_cells ((uint16_t *const *)output_test_cursor_cells_data)
+#define output_test_cursor_cells ((struct text_cell *const *)output_test_cursor_cells_data)
 extern const void *output_test_exit_cell_data;
-#define output_test_exit_cell (*(uint16_t *const *)output_test_exit_cell_data)
+#define output_test_exit_cell (*(struct text_cell *const *)output_test_exit_cell_data)
 extern const void *sound_test_cursor_cells_data;
-#define sound_test_cursor_cells ((uint16_t *const *)sound_test_cursor_cells_data)
+#define sound_test_cursor_cells ((struct text_cell *const *)sound_test_cursor_cells_data)
 extern const void *sound_test_exit_cell_data;
-#define sound_test_exit_cell (*(uint16_t *const *)sound_test_exit_cell_data)
+#define sound_test_exit_cell (*(struct text_cell *const *)sound_test_exit_cell_data)
 extern const void *sound_test_codes_data;
 #define sound_test_codes ((const uint8_t *)sound_test_codes_data)
 extern const void *game_assignments_cursor_cells_data;
-#define game_assignments_cursor_cells ((uint16_t *const *)game_assignments_cursor_cells_data)
+#define game_assignments_cursor_cells ((struct text_cell *const *)game_assignments_cursor_cells_data)
 extern const void *game_assignments_exit_cell_data;
-#define game_assignments_exit_cell (*(uint16_t *const *)game_assignments_exit_cell_data)
+#define game_assignments_exit_cell (*(struct text_cell *const *)game_assignments_exit_cell_data)
 extern const void *steering_wheel_reaction_texts_data;
 #define steering_wheel_reaction_texts ((const struct test_mode_text_line *const *)steering_wheel_reaction_texts_data)
 extern const void *advertise_sound_texts_data;
@@ -469,19 +467,19 @@ extern const void *advertise_sound_texts_data;
 extern const void *game_assignments_setting_places_data;
 #define game_assignments_setting_places ((const uint8_t *)game_assignments_setting_places_data)
 extern const void *coin_assignments_cursor_cells_data;
-#define coin_assignments_cursor_cells ((uint16_t *const *)coin_assignments_cursor_cells_data)
+#define coin_assignments_cursor_cells ((struct text_cell *const *)coin_assignments_cursor_cells_data)
 extern const void *coin_manual_cursor_cells_data;
-#define coin_manual_cursor_cells ((uint16_t *const *)coin_manual_cursor_cells_data)
+#define coin_manual_cursor_cells ((struct text_cell *const *)coin_manual_cursor_cells_data)
 extern const void *coin_manual_exit_cell_data;
-#define coin_manual_exit_cell (*(uint16_t *const *)coin_manual_exit_cell_data)
+#define coin_manual_exit_cell (*(struct text_cell *const *)coin_manual_exit_cell_data)
 extern const void *coin_setting_descriptions_data;
 #define coin_setting_descriptions ((const uint8_t *const *)coin_setting_descriptions_data)
 extern const void *coin_assignments_setting_places_data;
 #define coin_assignments_setting_places ((const uint8_t *)coin_assignments_setting_places_data)
 extern const void *network_assignments_cursor_cells_data;
-#define network_assignments_cursor_cells ((uint16_t *const *)network_assignments_cursor_cells_data)
+#define network_assignments_cursor_cells ((struct text_cell *const *)network_assignments_cursor_cells_data)
 extern const void *network_assignments_exit_cell_data;
-#define network_assignments_exit_cell (*(uint16_t *const *)network_assignments_exit_cell_data)
+#define network_assignments_exit_cell (*(struct text_cell *const *)network_assignments_exit_cell_data)
 extern const void *communication_texts_data;
 #define communication_texts ((const struct test_mode_text_line *const *)communication_texts_data)
 extern const void *privilege_mode_texts_data;
@@ -489,9 +487,9 @@ extern const void *privilege_mode_texts_data;
 extern const void *network_assignments_setting_places_data;
 #define network_assignments_setting_places ((const uint8_t *)network_assignments_setting_places_data)
 extern const void *backup_data_clear_cursor_cells_data;
-#define backup_data_clear_cursor_cells ((uint16_t *const *)backup_data_clear_cursor_cells_data)
+#define backup_data_clear_cursor_cells ((struct text_cell *const *)backup_data_clear_cursor_cells_data)
 extern const void *backup_data_clear_no_cell_data;
-#define backup_data_clear_no_cell (*(uint16_t *const *)backup_data_clear_no_cell_data)
+#define backup_data_clear_no_cell (*(struct text_cell *const *)backup_data_clear_no_cell_data)
 extern const void *test_mode_palettes_1_bytes_data;
 #define test_mode_palettes_1_bytes (*(const uint16_t *)test_mode_palettes_1_bytes_data)
 extern const void *test_mode_palettes_1_data;
@@ -3793,7 +3791,7 @@ struct screen_view_default
 #pragma pack(push, 1)
 struct test_mode_text_line
 {
-	uint16_t *cell;
+	struct text_cell *cell;
 	const struct test_mode_text_line *next;
 	uint8_t characters[];
 };
@@ -3919,8 +3917,8 @@ struct input_test_switch
 {
 	uint8_t port;
 	uint8_t bit;
-	uint16_t *cell_a;
-	uint16_t *cell_b;
+	struct text_cell *cell_a;
+	struct text_cell *cell_b;
 };
 
 struct text_cell_pair
@@ -3931,7 +3929,7 @@ struct text_cell_pair
 
 struct output_test_output
 {
-	uint16_t *cell;
+	struct text_cell *cell;
 	uint8_t *variable;
 	uint8_t bit;
 };
@@ -3974,7 +3972,7 @@ struct tile_page_entry
 #pragma pack(push, 1)
 struct text_layer_record
 {
-	uint16_t *cell;
+	struct text_cell *cell;
 	uint8_t colour;
 	uint8_t character_high;
 	uint8_t characters[];
@@ -3984,7 +3982,7 @@ struct text_layer_record
 #pragma pack(push, 1)
 struct text_layer_halfword_record
 {
-	uint16_t *cell;
+	struct text_cell *cell;
 	uint8_t attribute;
 	uint16_t characters[];
 };
@@ -4335,7 +4333,7 @@ _Static_assert(sizeof(struct kept_course_record) == 0x6, "struct kept_course_rec
 #define PALETTE_FADE_DIFFERENCES(address) ((int8_t *)ram(address))
 #define BACKGROUND_FADES(address) ((uint32_t *)ram(address))
 #define UNPACKED_BYTES(address) ((uint8_t *)board_byte(address))
-#define TEXT_LAYER_CELLS(address) ((uint16_t *)board(address))
+#define TEXT_LAYER_CELLS(address) ((struct text_cell *)board(address))
 #define TEXT_LAYER_FONT_WORDS(address) ((uint16_t *)board(address))
 #define BOOT_REGISTER_VALUES(address) ((const uint8_t *)data_at(address))
 #define CLEARED_RAM_WORDS(address) ((uint32_t *)ram(address))
@@ -4485,6 +4483,8 @@ extern const void *checkpoint_board_number_places_data;
 #define checkpoint_board_number_places ((const struct checkpoint_board_place *)(checkpoint_board_number_places_data))
 extern const void *checkpoint_board_behind_places_data;
 #define checkpoint_board_behind_places ((const struct checkpoint_board_place *)(checkpoint_board_behind_places_data))
+extern const void *checkpoint_board_time_places_data;
+#define checkpoint_board_time_places ((const struct checkpoint_board_place *)(checkpoint_board_time_places_data))
 extern const void *total_time_text_data;
 #define total_time_text ((const struct sprite_text_record *)(total_time_text_data))
 extern const void *branch_arrow_palette_steps_data;
@@ -4628,7 +4628,7 @@ extern const void *test_mode_write_count_text_data;
 extern const void *memory_test_page_text_data;
 #define memory_test_page_text ((const struct test_mode_text_line *)(memory_test_page_text_data))
 extern const void *memory_test_result_cells_data;
-#define memory_test_result_cells ((uint16_t *const *)memory_test_result_cells_data)
+#define memory_test_result_cells ((struct text_cell *const *)memory_test_result_cells_data)
 extern const void *memory_test_result_texts_data;
 #define memory_test_result_texts ((const struct memory_test_result_text *)(memory_test_result_texts_data))
 extern const void *volume_adjustment_page_text_data;
@@ -4638,7 +4638,7 @@ extern const void *volume_adjustment_controls_text_data;
 extern const void *volume_adjusting_text_data;
 #define volume_adjusting_text ((const struct test_mode_text_line *)(volume_adjusting_text_data))
 extern const void *volume_adjustment_bar_cells_data;
-#define volume_adjustment_bar_cells ((uint16_t *const *)volume_adjustment_bar_cells_data)
+#define volume_adjustment_bar_cells ((struct text_cell *const *)volume_adjustment_bar_cells_data)
 extern const void *volume_adjustment_bars_text_data;
 #define volume_adjustment_bars_text ((const struct test_mode_text_line *)(volume_adjustment_bars_text_data))
 extern const void *input_test_page_text_data;
@@ -4646,15 +4646,15 @@ extern const void *input_test_page_text_data;
 extern const void *input_test_bars_text_data;
 #define input_test_bars_text ((const struct test_mode_text_line *)(input_test_bars_text_data))
 extern const void *input_test_number_cells_data;
-#define input_test_number_cells ((uint16_t *const *)input_test_number_cells_data)
+#define input_test_number_cells ((struct text_cell *const *)input_test_number_cells_data)
 extern const void *input_test_switches_data;
 #define input_test_switches ((const struct input_test_switch *)(input_test_switches_data))
 extern const void *input_test_service_test_cells_data;
-#define input_test_service_test_cells ((uint16_t *const *)input_test_service_test_cells_data)
+#define input_test_service_test_cells ((struct text_cell *const *)input_test_service_test_cells_data)
 extern const void *input_test_on_off_cells_data;
 #define input_test_on_off_cells ((const struct text_cell_pair *)(input_test_on_off_cells_data))
 extern const void *input_test_bar_cells_data;
-#define input_test_bar_cells ((uint16_t *const *)input_test_bar_cells_data)
+#define input_test_bar_cells ((struct text_cell *const *)input_test_bar_cells_data)
 extern const void *output_test_page_text_data;
 #define output_test_page_text ((const struct test_mode_text_line *)(output_test_page_text_data))
 extern const void *output_test_outputs_data;
@@ -5022,7 +5022,7 @@ struct video_ram
 			uint8_t pad_to_line_tables[0x1000];
 			uint16_t line_tables[0x1000];
 			uint8_t pad_to_text_layer[0x1000];
-			uint16_t text_layer[0x780];
+			struct text_cell text_layer[0x780];
 		};
 	};
 	uint16_t registers[0x80];
@@ -5823,7 +5823,7 @@ struct world
 	struct unpack_request_host screen_1_unpack_queue[0x40];
 	struct unpack_request_host screen_2_unpack_queue[0x40];
 	const struct test_mode_text_line *test_mode_prompt_text;
-	uint16_t *test_mode_blink_address;
+	struct text_cell *test_mode_blink_address;
 };
 extern struct world *world;
 void world_project(void);

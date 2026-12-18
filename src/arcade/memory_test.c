@@ -3,7 +3,7 @@
  *    Description: the memory test of the board's RAM chips, MEMORY TEST in the test mode's menu: the arcade's own, kept as the original and not translated (the measures leave arcade/ out)
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    16-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -29,10 +29,10 @@ void test_mode_memory_test_draw(void)
 	uint32_t results_left = 0;
 	uint8_t *result_place = NULL;
 	const struct memory_test_result_text *result_text = NULL;
-	uint16_t *const *result_cells = NULL;
+	struct text_cell *const *result_cells = NULL;
 	const struct test_mode_text_line *text = NULL;
-	uint16_t *text_place = NULL;
-	uint16_t *cell = NULL;
+	struct text_cell *text_place = NULL;
+	struct text_cell *cell = NULL;
 	uint8_t colour = 0, character = 0, character_1 = 0, character_2 = 0;
 
 	text = memory_test_page_text;
@@ -50,18 +50,18 @@ void test_mode_memory_test_draw(void)
 		text_place = cell;
 		character = result_text->character_0;
 		cell_contents = (uint16_t)((uint16_t)((uint32_t)colour << 8) | character);
-		text_place[0] = cell_contents;
+		video_text_word(text_place, cell_contents);
 		text_place++;
 		character_1 = result_text->character_1;
 		cell_contents = (uint16_t)((cell_contents & ~0xFFu) | character_1);
-		text_place[0] = cell_contents;
+		video_text_word(text_place, cell_contents);
 		text_place++;
 		character_2 = result_text->character_2;
 		cell_contents = (uint16_t)((cell_contents & ~0xFFu) | character_2);
-		text_place[0] = cell_contents;
+		video_text_word(text_place, cell_contents);
 		text_place++;
 		cell_contents = (uint16_t)((cell_contents & ~0xFFu) | result_text->character_3);
-		text_place[0] = cell_contents;
+		video_text_word(text_place, cell_contents);
 		text_place++;
 		results_left--;
 		result_place++;

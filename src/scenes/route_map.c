@@ -3,7 +3,7 @@
  *    Description: the route map after the race: the car, the signs, the landmarks, the legs of the route, the stage results and the GAME OVER banner
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    16-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -930,12 +930,12 @@ void map_depth_from_y(void)
    draw mode 8, at x F0, y B0, size 160; palette 41 for 1st, 42 for the others). */
 void stage_result_line_draw(void)
 {
-	uint16_t attribute = 0;
-	uint32_t animation = 0, place_index = 0, place_palette = 0, player = 0, text_place = 0;
+	uint16_t attribute = 0, text_x = 0, text_y = 0;
+	uint32_t animation = 0, place_index = 0, place_palette = 0, player = 0;
 	const struct stage_result_place_text *place_text = NULL;
 	const struct stage_result_text *stage_result_text = NULL;
 	const uint8_t *retire_text = NULL, *text = NULL;
-	uint32_t saved_position = 0;
+	uint16_t saved_y = 0, saved_x = 0;
 	uint8_t final_place = 0;
 
 	player = screen->player;
@@ -948,12 +948,14 @@ void stage_result_line_draw(void)
 	host_of(current_object)->stage_result_line.place_address = &screen->places[player];
 	stage_result_text = &stage_result_labels[(int32_t)current_object->stage_result_line.stage];
 	attribute = stage_result_text->attribute;
-	text_place = (0x40u + (current_object->stage_result_line.stage << 4)) << 16;
-	text_place |= (uint16_t)(text_place + 0xA8u);
+	text_y = (uint16_t)(0x40u + (current_object->stage_result_line.stage << 4));
+	text_x = 0xA8u;
 	text = stage_result_text->characters;
-	saved_position = text_place;
-	draw_text_at(text_place, attribute, text);
-	text_place = (saved_position & ~0xFFFFu) | (uint16_t)(saved_position + 0x40u);
+	saved_x = 0xA8u;
+	saved_y = text_y;
+	draw_text_at(text_x, text_y, attribute, text);
+	text_y = saved_y;
+	text_x = (uint16_t)(saved_x + 0x40u);
 	player = screen->player;
 	place_index = screen->progress.checkpoint_orders[(int32_t)(player + (current_object->stage_result_line.stage << 3))] * 3u;
 	if (current_object->stage_result_line.last == 0u)
@@ -961,14 +963,14 @@ void stage_result_line_draw(void)
 		place_text = &stage_result_places[place_index / 3u];
 		attribute = place_text->attribute;
 		text = place_text->characters;
-		draw_text_at(text_place, attribute, text);
+		draw_text_at(text_x, text_y, attribute, text);
 		return;
 	}
 	if (current_object->stage_result_line.stage != 5u)
 	{
 		attribute = stage_result_retire[0].attribute;
 		retire_text = stage_result_retire->characters;
-		draw_text_at(text_place, attribute, retire_text);
+		draw_text_at(text_x, text_y, attribute, retire_text);
 		return;
 	}
 	current_object->draw_mode = 8u;

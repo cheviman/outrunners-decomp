@@ -3,7 +3,7 @@
  *    Description: the car radio: the songs, the DJ and his messages, the songs' titles
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -537,8 +537,8 @@ struct object *start_song_title(const struct song_title_record *song_title)
 void song_title_show(void)
 {
 	uint32_t negative = 0;
-	uint16_t colour = 0, next_speed = 0, speed = 0, y = 0;
-	uint32_t colour_step = 0, position = 0;
+	uint16_t colour = 0, next_speed = 0, position = 0, speed = 0, y = 0;
+	uint32_t colour_step = 0;
 	const struct song_title_record *record = NULL;
 	const uint8_t *text = NULL, *title_text = NULL;
 	uint16_t time_left = 0, new_time_left = 0;
@@ -619,15 +619,14 @@ void song_title_show(void)
 		}
 		break;
 	}
-	position = (uint16_t)(position + current_object->x);
+	position += current_object->x;
 	colour_step = current_object->song_title.colour_step;
 	colour_step = (uint8_t)(colour_step + 1u);
 	current_object->song_title.colour_step = colour_step;
 	colour_step = colour_step >> 1;
 	colour = song_title_colours[colour_step & 7u];
 	text = host_of(current_object)->song_title.text;
-	position = position | ((uint32_t)y << 16);
-	draw_text_at(position, colour, text);
+	draw_text_at(position, y, colour, text);
 }
 
 /* Starts DJ message R0 (start_dj_message) unless one is being said (screen dj_mouth_shapes). */

@@ -3,7 +3,7 @@
  *    Description: the video chips set up and cleared: the screens, the tile layers, the sprite chip and its lists, the mixer, the I/O chips
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    16-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -145,14 +145,14 @@ void clear_video_ram(void)
 void clear_text_layer(void)
 {
 	uint32_t block_halfwords = 0, blocks_left = 0;
-	uint16_t *block = NULL;
+	struct text_cell *block = NULL;
 
 	block = &video->text_layer[TEXT_CELL(0, 0)];
 	blocks_left = 0xFu;
 	block_halfwords = 0x80u;
 	do
 	{
-		fill_halfwords(block, block_halfwords, 0u);
+		video_text_fill(block, block_halfwords, 0u, 0u);
 		block += 128;
 		blocks_left--;
 	} while (blocks_left != 0u);

@@ -119,14 +119,26 @@ uint8_t video_tile_byte_at(uint32_t place);
    calls): the place past the last */
 uint32_t video_tile_halfwords_set(uint32_t place, uint32_t count, uint32_t value);
 
+/* step 9, t9h: a cell of the text layer as the layer keeps it (memory.TEXT_CELL_STORAGE: video->text_layer's values):
+   its character of the text font (0-511) and its colour (its palette, 0-127), a halfword wide like the chip's cell, so
+   the layer's memory keeps the board's places. The game reaches it only through the calls below; the back-end packs
+   the chip's halfword (the character in the low 9 bits, the colour above) where it shows the layer to the board
+   (video_layer_show), so the cell's bits in memory are the host compiler's, never read as a word */
+struct text_cell
+{
+	uint16_t character : 9;
+	uint16_t colour : 7;
+};
+_Static_assert(sizeof(struct text_cell) == 2, "a text cell is a halfword wide, as the chip's");
+
 /* the text layer's cells (memory.TEXT_CELL_CALLS, step 9 t9): a cell of the game's text layer (video->text_layer) shows
    'character' of the text font (0-511) in 'colour' (its palette, 0-127); the game passes them apart, the back-end
    writes the board's halfword */
-void video_text(uint16_t *cell, uint16_t character, uint16_t colour);
+void video_text(struct text_cell *cell, uint16_t character, uint16_t colour);
 /* a cell's character and colour each xor-ed with those given (the cursor's blink): not 0 if the cell then shows
    something (its character or its colour is not 0); a cell given 'colour', its character kept */
-uint16_t video_text_flip(uint16_t *cell, uint16_t character, uint16_t colour);
-void video_text_colour(uint16_t *cell, uint16_t colour);
+uint16_t video_text_flip(struct text_cell *cell, uint16_t character, uint16_t colour);
+void video_text_colour(struct text_cell *cell, uint16_t colour);
 
 /* step 9, v9i: a move of the layer's tile memory, 'count' halfwords from the place 'from' to the place 'to', from the
    first up (road_tiles_change_update: a tile page into another, or 16 halfwords of it a frame); the places as
@@ -141,12 +153,21 @@ void video_sprite_command(struct sprite_entry *entry, const struct sprite_clip_c
 
 /* the text layer's cells filled (TEXT_CELL_CALLS' fill, step 9 t9b): 'count' cells from 'cell' on each given 'character'
    in 'colour' (the test mode's clears with a blank cell) */
-void video_text_fill(uint16_t *cell, uint32_t count, uint16_t character, uint16_t colour);
+void video_text_fill(struct text_cell *cell, uint32_t count, uint16_t character, uint16_t colour);
 
 /* step 9, t9d: a cell's character and colour each and-ed with those given (TEXT_CELL_CALLS' mask: the test mode's
    colour_line clears the colour's three low bits): not 0 if the cell then shows something (its character or its colour
    is not 0); and a colour or-ed into a cell's, its character kept (colour_or: the line's new colour) */
-uint16_t video_text_mask(uint16_t *cell, uint16_t character, uint16_t colour);
-void video_text_colour_or(uint16_t *cell, uint16_t colour);
+uint16_t video_text_mask(struct text_cell *cell, uint16_t character, uint16_t colour);
+void video_text_colour_or(struct text_cell *cell, uint16_t colour);
+
+/* step 9, t9h: a cell read back: not 0 if it shows something (its character or its colour is not 0); its character
+   (0-511). And the board's word of a cell, from the code that is not translated (memory.TEXT_CELL_WORDS: the unused
+   print_text_layer_halfwords, the arcade's memory test): the character in its low 9 bits, the colour above; and the
+   cell's word as the chip has it (the back-end's: video_layer_show) */
+uint16_t video_text_shows(const struct text_cell *cell);
+uint16_t video_text_character(const struct text_cell *cell);
+void video_text_word(struct text_cell *cell, uint16_t word);
+uint16_t video_text_cell_word(const struct text_cell *cell);
 
 #endif

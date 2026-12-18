@@ -3,7 +3,7 @@
  *    Description: the link between the cabinets: the ISDN connection, the network check at boot, the race's entries and progress, the course records, the records sent and received
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    17-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -137,7 +137,7 @@ void isdn_status_update(void)
 	uint8_t link_status = 0, other_side_count = 0, players_other_side = 0, players_this_side = 0, this_side_count = 0, total_players = 0;
 	uint16_t colour = 0;
 	uint32_t blink_frames = 0;
-	uint16_t *cell_place = NULL;
+	struct text_cell *cell_place = NULL;
 	const struct text_layer_record *text_record = NULL;
 
 	switch (current_object->state)
@@ -896,7 +896,7 @@ void network_check_blink_text(const struct text_layer_record *text_record)
 	uint8_t colour = 0;
 	uint16_t character = 0, character_high = 0;
 	const uint8_t *characters = NULL;
-	uint16_t *cell = NULL;
+	struct text_cell *cell = NULL;
 
 	world->network_check_blink_counter++;
 	if ((world->network_check_blink_counter & 0xFu) != 0u)
@@ -920,7 +920,7 @@ void network_check_blink_text(const struct text_layer_record *text_record)
 void network_check_clear_status_line(void)
 {
 	uint32_t cells_left = 0;
-	uint16_t *cell = NULL;
+	struct text_cell *cell = NULL;
 
 	cell = &video->text_layer[TEXT_CELL(0, 24)];
 	cells_left = 0x28u;
@@ -938,7 +938,7 @@ void network_check_toggle_memory_text(void)
 {
 	uint32_t character = 0;
 	const uint8_t *memory_text = NULL;
-	uint16_t *next_cell = NULL;
+	struct text_cell *next_cell = NULL;
 
 	next_cell = &video->text_layer[TEXT_CELL(8, 24)];
 	memory_text = check_dualport_ram_characters;

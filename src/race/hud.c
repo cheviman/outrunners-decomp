@@ -3,7 +3,7 @@
  *    Description: the race's display: the rev meter, the speedometer, the gear, the place, the lap timer, the time left, the stage and goal messages, the race result, the checkpoint board
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1386,8 +1386,8 @@ void checkpoint_board_update(void)
    time text (draw_text_at; another colour after the first row) and, after the first, BEHIND. */
 void checkpoint_board_draw_row(uint32_t player)
 {
-	uint16_t row_x = 0, text_attribute = 0;
-	uint32_t animation = 0, row = 0, row_x_2 = 0, text_x = 0;
+	uint16_t row_x = 0, text_attribute = 0, text_x = 0, text_y = 0;
+	uint32_t animation = 0, row = 0, row_x_2 = 0;
 	uint32_t *car_sprite = NULL;
 	const struct checkpoint_board_place *place = NULL;
 	uint8_t *time_text = NULL;
@@ -1415,13 +1415,13 @@ void checkpoint_board_draw_row(uint32_t player)
 	current_object->height_scale = 0x40u;
 	draw_object(row_x);
 	row = current_object->checkpoint_board.row;
-	text_x = checkpoint_board_time_places[row];
-	text_x = (text_x & ~0xFFFFu) | (uint16_t)(text_x + current_object->checkpoint_board.row_offsets[(int32_t)player]);
+	text_y = checkpoint_board_time_places[row].y;
+	text_x = (uint16_t)(checkpoint_board_time_places[row].x + current_object->checkpoint_board.row_offsets[(int32_t)player]);
 	text_attribute = 0xC0u;
 	if (row != 0u)
 		text_attribute = 0x90u;
 	time_text = &current_object->checkpoint_board.row_times[player].characters[0];
-	draw_text_at(text_x, text_attribute, time_text);
+	draw_text_at(text_x, text_y, text_attribute, time_text);
 	row_x_2 = current_object->checkpoint_board.row;
 	if (row_x_2 == 0u)
 		return;

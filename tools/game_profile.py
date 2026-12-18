@@ -1824,3 +1824,64 @@ NARROW_CARRY_ROUTINES = {
                                      "every object drawn on the other side of the screen's centre from its side of "
                                      "the road"),
 }
+# step 9, t9g: draw_text's packed place. draw_text_sprites takes the text's place in R3, y in the low half and x in the
+# high one ("add R6, R3", R6 = 0x80000: x 8 more each character), and draw_text_at in R3 too, x low and y high (a text
+# record's order: "rot #16, R3" before it hands it on). Both take x in R3 and y in R22, which neither of them nor any
+# caller of theirs uses, nor any function those callers call writes (R7, the first free one, draw_object writes: as an
+# input of draw_text_at's it kept the R0 checkpoint_board_draw_row hands draw_object): draw_text_at's swap is the two
+# read the other way (packed_places.py). song_title_show's R3 is the place's web whole (its slide and y kept in the song
+# title's record, then plus x for draw_text_at): this rule's, not REGISTER_HALVES' any more
+memory.PACKED_PLACE_PARAMS = {"draw_text_sprites": (3, 22, 3), "draw_text_at": (3, 3, 22)}
+memory.REGISTER_HALVES = memory.REGISTER_HALVES - {("song_title_show", 3)}
+# step 9, t9h: (2) the text cells the game still reads or writes as the chip's word (build/p2r9/par/notes_t9h.md, family
+# 1's census). The prompt's blink reads its first cell whole and tests it against 0, and blanks its cells until one is
+# 0 (test_mode_blink_prompt; the unused erase_text_layer_to_blank_cell the same); the unused
+# erase_text_layer_to_blank_character reads the cell's low byte, the character's: the layer's read calls
+# video_text_shows(cell) and video_text_character(cell) (memory.CELL_WORD_READS). clear_text_layer blanks the layer's
+# first 30 rows by fill_halfwords with 0, which it sets once before its loop (the C writes the constant: no definition
+# reaches the fill): TEXT_CELL_CALLS' fill, video_text_fill (memory.CONSTANT_CELL_FILLS)
+memory.CELL_WORD_READS = {"text_layer_cells": {"shows": "video_text_shows", "character": "video_text_character"}}
+memory.TEXT_CELL_CALLS["text_layer_cells"].update(
+    fill_functions=memory.TEXT_CELL_CALLS["text_layer_cells"]["fill_functions"] | frozenset(("clear_text_layer",)))
+memory.CONSTANT_CELL_FILLS = frozenset(("clear_text_layer",))
+# (and the unused print_text_layer_halfwords, whose characters are halfwords or-ed with the attribute byte << 8: a
+# character past 255 meets the attribute's low bit, and no record of the program's is one, so no value tells the
+# character and the colour apart; it hands the board's word to the layer, video_text_word (memory.TEXT_CELL_WORDS),
+# left out of the census by its reason)
+memory.TEXT_CELL_WORDS = {"text_layer_cells": {"call": "video_text_word", "functions": {
+    "print_text_layer_halfwords": "unused: its halfword characters or-ed with the attribute byte << 8 share the "
+                                  "character's ninth bit, and no record of the program's is one",
+    "test_mode_memory_test_draw": "the arcade's own memory test, kept as the original (src/arcade/): its words are the "
+                                  "board's"}}}    # (family 3, below)
+# step 9, t9h: (3) nothing of the game but the arcade's memory test (src/arcade/) is on a cell's word any more, so the
+# layer keeps its cells as its own records, struct text_cell (the character and the colour, runtime/include/video/
+# layer.h): the back-end packs the chip's halfword where it shows the layer to the board (memory.TEXT_CELL_STORAGE).
+# The memory test, the arcade's own and kept as the original, works out the board's word of each result cell and
+# hands it whole to the layer (video_text_word, memory.TEXT_CELL_WORDS above), which keeps it as its two parts
+memory.TEXT_CELL_STORAGE = {"text_layer_cells": "text_cell"}
+# step 9, r9h: (1) the car's model is a car of the eight (0 to 7): every store takes it from the program's tables of
+# models (FIELD_VALUE_DATA: car_select_default_cars by the player's place, attract_demo_races' model by the demo's car)
+# or from the turntable's angle in eighths; with it and the slide's range after its sign branch (VALUE_RANGE_FOLDS),
+# player_car_animate's frame of the wheel is the plain sum of the model's frames and the slide's
+memory.FIELD_VALUES = {**memory.FIELD_VALUES, "car.model": 0x7}
+memory.FIELD_VALUE_DATA = frozenset(("car_select_default_cars", "attract_demo_races"))
+memory.VALUE_RANGE_FOLDS = frozenset(("player_car_animate",))
+# step 9, r9h: (2) partial writes whose kept part the game's values never reach, counted apart from partial_writes
+# (UNREACHED_PART_ROUTINES; build/p2r9/par/notes_r9h.md, sections 1-4, gives each bound and what a rule taking it
+# would need)
+UNREACHED_PART_ROUTINES = {
+    "player_car_drive": (("road_x",), "the car's road x clamped to the road's edges: the half width is 0x108 to 0x1B8 "
+                         "(the courses' width codes 3 to 5 and the ramp toward them), so the edge's 16 bits have the "
+                         "sign the 16-bit road x has on that side and the high half kept is its sign extension"),
+    "road_surface_halfway_lines": (("stripe_count",), "the segment counter handed in the low half: the window's "
+                                   "segment plus the projected ones stays below 0x10000 (the longest route with the "
+                                   "goal's run is 27391 segments), so the high half kept is 0 and the 16-bit +1 never "
+                                   "carries"),
+    "race_car_draw_behind": (("scale",), "the distance behind times 3, shifted in its low half: the distance is the "
+                             "segment gap of two cars of a race, which the route's length (under 0x5456 segments "
+                             "apart) keeps below what would carry into the high half"),
+    "test_mode_coin_assignments_manual_draw": (("credits",), "the credits a chute's coins give, set to 9 in the low "
+                                               "byte: with the settings' choices (1-9 coins per credit and per chute, "
+                                               "bonus 0, 2-9 or free play) the credits are at most 234, so the high "
+                                               "bytes kept are 0"),
+}

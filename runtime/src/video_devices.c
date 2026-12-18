@@ -225,22 +225,24 @@ uint32_t video_tile_halfwords_set(uint32_t place, uint32_t count, uint32_t value
 
 /* ---- the text layer's cells (step 9 t9) ---- */
 /* (the chip's halfword of a cell: the character in the low 9 bits, the colour above; the sum cut to 16 bits is the
-   word the original wrote for every value it wrote, the game having moved only the constants' high bits out) */
+   word the original wrote for every value it wrote, the game having moved only the constants' high bits out. The layer
+   keeps a cell as its character and its colour, struct text_cell (step 9 t9h): each call works out the word as the
+   original's did and keeps its two parts, which give the word back whole) */
 
-void video_text(uint16_t *cell, uint16_t character, uint16_t colour)
+void video_text(struct text_cell *cell, uint16_t character, uint16_t colour)
 {
-	*cell = (uint16_t)(character + ((uint32_t)colour << 9u));
+	video_text_word(cell, (uint16_t)(character + ((uint32_t)colour << 9u)));
 }
 
-uint16_t video_text_flip(uint16_t *cell, uint16_t character, uint16_t colour)
+uint16_t video_text_flip(struct text_cell *cell, uint16_t character, uint16_t colour)
 {
-	*cell ^= (uint16_t)(character | ((uint32_t)colour << 9u));
-	return *cell != 0u;
+	video_text_word(cell, video_text_cell_word(cell) ^ (uint16_t)(character | ((uint32_t)colour << 9u)));
+	return video_text_shows(cell);
 }
 
-void video_text_colour(uint16_t *cell, uint16_t colour)
+void video_text_colour(struct text_cell *cell, uint16_t colour)
 {
-	*cell = (uint16_t)((*cell & 0x1FFu) | ((uint32_t)colour << 9u));
+	video_text_word(cell, (uint16_t)((video_text_cell_word(cell) & 0x1FFu) | ((uint32_t)colour << 9u)));
 }
 
 /* ---- the tile pages' moves (step 9 v9i) ---- */
@@ -270,23 +272,47 @@ void video_sprite_command(struct sprite_entry *entry, const struct sprite_clip_c
 
 /* ---- the text layer's cells filled (step 9 t9b) ---- */
 
-void video_text_fill(uint16_t *cell, uint32_t count, uint16_t character, uint16_t colour)
+void video_text_fill(struct text_cell *cell, uint32_t count, uint16_t character, uint16_t colour)
 {
 	uint16_t value = (uint16_t)(character + ((uint32_t)colour << 9u));
 
 	while (count-- != 0u)
-		*cell++ = value;
+		video_text_word(cell++, value);
 }
 
 /* ---- the text layer's cells masked and recoloured (step 9 t9d) ---- */
 
-uint16_t video_text_mask(uint16_t *cell, uint16_t character, uint16_t colour)
+uint16_t video_text_mask(struct text_cell *cell, uint16_t character, uint16_t colour)
 {
-	*cell &= (uint16_t)(character | ((uint32_t)colour << 9u));
-	return *cell != 0u;
+	video_text_word(cell, video_text_cell_word(cell) & (uint16_t)(character | ((uint32_t)colour << 9u)));
+	return video_text_shows(cell);
 }
 
-void video_text_colour_or(uint16_t *cell, uint16_t colour)
+void video_text_colour_or(struct text_cell *cell, uint16_t colour)
 {
-	*cell |= (uint16_t)((uint32_t)colour << 9u);
+	video_text_word(cell, video_text_cell_word(cell) | (uint16_t)((uint32_t)colour << 9u));
+}
+
+/* ---- a cell read back, and the board's word of a cell (step 9 t9h) ---- */
+/* (the word is 0 exactly when the character and the colour both are; the character is its low 9 bits) */
+
+uint16_t video_text_shows(const struct text_cell *cell)
+{
+	return (uint16_t)(cell->character != 0u || cell->colour != 0u);
+}
+
+uint16_t video_text_character(const struct text_cell *cell)
+{
+	return cell->character;
+}
+
+void video_text_word(struct text_cell *cell, uint16_t word)
+{
+	cell->character = (uint16_t)(word & 0x1FFu);
+	cell->colour = (uint16_t)(word >> 9u);
+}
+
+uint16_t video_text_cell_word(const struct text_cell *cell)
+{
+	return (uint16_t)(cell->character | ((uint32_t)cell->colour << 9u));
 }

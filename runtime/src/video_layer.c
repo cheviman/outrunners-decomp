@@ -10,7 +10,8 @@
  *    The game draws into the layer's memories (video/layer.h). The board's devices (the renderer, runtime/src/video.c;
  *    the sprite chip; the state's hash, which the comparison with the reference reads) read the board's memories only
  *    at the game's waits (runtime/src/machine.c: VBLANK, the sprite update, the hash), so the back-end copies the
- *    layer's into them there: at each of those moments they hold what the original's had, byte for byte.
+ *    layer's into them there: at each of those moments they hold what the original's had, byte for byte. The text
+ *    layer's cells are the layer's records (struct text_cell): the copy packs each one's chip halfword.
  */
 #include <string.h>
 
@@ -18,15 +19,38 @@
 
 struct video_layer video_layer;
 
+/* (the text layer's cells, 31F000-31FEFF: the layer keeps them as struct text_cell (step 9 t9h), the board's memory as
+   the chip's halfwords in the host's order; the rest of the video RAM is the same in both) */
+#define TEXT_PLACE 0x1F000u
+#define TEXT_CELLS 0x780u
+
+static struct text_cell *text_cells(void)
+{
+	return (struct text_cell *)&video_layer.video_ram[TEXT_PLACE];
+}
+
 void video_layer_start(void)
 {
 	/* (the board's power-on contents: MAME's video start sets a register of the video RAM) */
 	memcpy(video_layer.video_ram, s32_board.video_ram, sizeof(video_layer.video_ram));
 	memcpy(video_layer.sprite_ram, s32_board.sprite_ram, sizeof(video_layer.sprite_ram));
+	for (uint32_t number = 0; number < TEXT_CELLS; number++)
+	{
+		uint16_t word;
+
+		memcpy(&word, &s32_board.video_ram[TEXT_PLACE + number * 2u], sizeof word);
+		video_text_word(&text_cells()[number], word);
+	}
 }
 
 void video_layer_show(void)
 {
 	memcpy(s32_board.video_ram, video_layer.video_ram, sizeof(s32_board.video_ram));
 	memcpy(s32_board.sprite_ram, video_layer.sprite_ram, sizeof(s32_board.sprite_ram));
+	for (uint32_t number = 0; number < TEXT_CELLS; number++)
+	{
+		const uint16_t word = video_text_cell_word(&text_cells()[number]);
+
+		memcpy(&s32_board.video_ram[TEXT_PLACE + number * 2u], &word, sizeof word);
+	}
 }

@@ -3,7 +3,7 @@
  *    Description: the screen's car each frame: its place, the view, the rivals' warning, the crash physics
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -855,13 +855,13 @@ void player_car_animate(void)
 		{
 			if ((int8_t)slide > 0)
 				slide = (uint8_t)(0u - slide);
-			model_then_animation = player_car_skid_animations_wheel_low[(model_then_animation & ~0xFFu) | (uint8_t)(model_then_animation + (0u - slide))];
+			model_then_animation = player_car_skid_animations_wheel_low[model_then_animation + (uint8_t)(0u - slide)];
 		}
 		else
 		{
 			if ((int8_t)slide < 0)
 				slide = (uint8_t)(0u - slide);
-			model_then_animation = player_car_skid_animations_wheel_high[(model_then_animation & ~0xFFu) | (uint8_t)(model_then_animation + slide)];
+			model_then_animation = player_car_skid_animations_wheel_high[model_then_animation + (uint8_t)slide];
 		}
 		view_height = player_car_view_height();
 		model_then_animation = (uint16_t)(model_then_animation + view_height);
