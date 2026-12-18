@@ -396,6 +396,8 @@ field screen 24 race u32 race          # 20FB00 for screen 1, 20FB80 for screen 
 # ======== the frame loop ========
 # 0008F0-000912: the program waits for the next frame polling 23[R24] (20E023), which an interrupt sets,
 # and clears it; while B00[R25] says data is being unpacked it calls 010E42 for a piece of it each time
+012900  code  road_row_draw_state  # state 2 of scenery_state_jumps and fork_sign_state_jumps: the row drawn with no hit check
+01D138  code  test_mode_input_test_blink  # the input test's prompt blinks (test_mode_blink_prompt) until the buttons let go
 000908  code  frame_wait_loop    # "test.b 23[R24]": the poll
 00090D  code  frame_wait_done    # the wait is over: a frame is done
 
@@ -2253,7 +2255,7 @@ comment map_depth_from_y Sets the object's depth layer (3C) from its y: (y + D0)
 comment draw_text_at Draws the string at R18 as draw_text does (a sprite per character into the screen's sprite list), at x, y (the machine's R3 holds them packed, x in its low half and y in its high, as a text record's first 32 bits) with the attribute R5. Used by stage_result_line, stage_indicator_draw and song_title_show (the song title).
 comment queue_tile_pages Queues the tilemap pages of the list R10 to be unpacked into video RAM: each 32-bit entry a page number in its top byte (the page at 300000 + 400 * page) and the address of its packed data below, closed by a negative entry; the requests go into the screen's ring of 64 at C00 (unpack_write_place the place) and unpack_state says there is work. Used by set_up_background, ranking_background_load and race_background_update.
 comment set_up_background Sets up the screen's two tilemaps (0 and 2 for screen 1, 1 and 3 for screen 2; their register copies listed at background_register_lists by screen) from the 20-byte record background_setup (R19): their pages (two words), their tile banks (two bytes) and their priorities in the mixer (two bytes, the low four bits of mixer registers 22 and 26, 24 and 28 for screen 2; 0 is off), zoom 1:1, zoom centre and scrolls 0, the second tilemap's row scroll and row select off (video_registers[2]), the registers and the mixer to be sent (send_video_registers, screen flags bit 2); then queues the pages of the list at the record's +C (queue_tile_pages) and the palette record at +10 (queue_palette_list). Used by car_presentation, name_entry, route_map, car_select_run, entry_countdown_start and title_screen_update.
-comment start_object_list Starts an object for each handler of the list R10 (a 32-bit count, then the handlers: the object_handlers_* tables), each with its place in the list at 9, and returns the last one. Used by the game modes (game_mode_car_presentation, game_mode_ranking, game_mode_play, initialise_board...), name_entry and ranking.
+comment start_object_list Starts an object for each handler of the list R10 (a 32-bit count, then the handlers: the object_handlers_* tables), each with its place in the list at 9, and returns the last one. Used by the game modes (game_mode_car_presentation, game_mode_ranking, game_mode_play, initialise_devices...), name_entry and ranking.
 scoped object car_presentation 10 timer u16   # staff_credits_code_watch adds 1200 to it when the code is complete (0018D0 "add.h #4B0, 10[14[R20]]"), as to the screen's mode_timer
 scoped object car_presentation 12 palette_step u8
 scoped object car_presentation 14 staff_credits_code u32 object
@@ -3158,7 +3160,7 @@ scoped object car_select_entries 40 shown_players u32  # bit n: player n's choic
 0008F0  func  wait_for_frame
 000913  func  initialise_game
 000976  func  initialise_screen
-000995  func  initialise_board
+000995  func  initialise_devices
 0009F9  func  read_switches_and_analog
 000B16  func  pack_seat_inputs
 000BBC  func  link_send_seat_inputs
@@ -3191,9 +3193,9 @@ comment boot The reset's code (000006): SBR to the vector table, the stack 21FC0
 comment second_task The two tasks' frame loops, one function in the C: second_task(0) is the second task (from 0006B0), which runs screen 1; second_task(1) the boot task after boot (from 000637), which first sets up the link's race (link_take_master_settings), the interrupt controller's timer (D00008, D0000A), task_swapping, each screen's first attract car (screen next_attract_car from first_attract_car_lists by machine_count and the screen's car number) and the screens on (C0001C, C8001C), then runs screen 2 (second_task_frames, which comes back when the test mode starts). A frame of either: wait_for_frame (the VBLANK swaps the tasks meanwhile; the second task calls link_send_records before it with second_task_waiting set, and the boot task calls link_send_records and link_receive_records only while that is clear), the test mode when test_mode_on is set, link_receive_records, race_entries_update, race_progress_update and course_records_update (the link and the race records), game_frame_count + 1 (screen 1's loop), take_screen_inputs, check_game_start, the game mode's code (game_mode_jumps by game_mode: game_mode_power_on, game_mode_restart, game_mode_title, game_mode_car_presentation, game_mode_demo_race, game_mode_ranking, game_mode_play, entry_invitation_step (the entry countdown on a seat without a player), game_mode_isdn_connection), run_objects and lcd_update; with single_task set it goes on with the other screen's frame instead of waiting. The test mode: task_swapping off, test_mode_start, then test_mode_frame each frame while test_mode_on lasts; then the screens off, the variables cleared, the second task's frame written again, initialise_game, lcd_reset, both screens in game mode 1 with a fade in (fade 1), network_check_again, and the boot task's part again.
 comment second_task_frames Both screens' frames from screen 2's on, until the test button (test_mode_on) ends them: then back to second_task, for the test mode. Screen 2's frame (as second_task's, without game_frame_count) over and over; with single_task set, screen 1's frame after it (second_task_waiting set around its link_send_records and wait_for_frame, game_frame_count + 1), which goes on over and over while single_task is clear, and back to screen 2's when it is set.
 comment wait_for_frame Waits for the next frame: polls frame_ready (set by the VBLANK, which also swaps the tasks) and clears it; while the screen has tile pages to unpack (screen unpack_state) it unpacks them a piece at a time (unpack_queued_step) between the polls.
-comment initialise_game Sets the game up, at start-up and after the test mode: 13, 0, 0, 1F to C00074 (which the board does not map); for screen 2, then 1, its objects' page cleared (clear_screen_ram) and its constants (init_screen: index, its video registers, the view's, the courses' stage lengths at 700); initialise_board; then initialise_screen for screens 1 and 2.
+comment initialise_game Sets the game up, at start-up and after the test mode: 13, 0, 0, 1F to C00074 (which the board does not map); for screen 2, then 1, its objects' page cleared (clear_screen_ram) and its constants (init_screen: index, its video registers, the view's, the courses' stage lengths at 700); initialise_devices; then initialise_screen for screens 1 and 2.
 comment initialise_screen Sets a screen up: its sound off (reset_screen_sound), no objects (clear_objects), its tilemaps' registers and their copies (init_mixer), three palettes uploaded (upload_boot_palettes) and the courses' records (load_course_records).
-comment initialise_board Sets the board up: the I/O chips (init_io_chips), the settings (load_settings), the sprite chip and its RAM (init_sprite_chip, load_sprite_ram_tables), the video RAM and its control (init_video), the backup RAM checked (bookkeeping_check), the credits (init_coins), the sound requests (start_sound_program), three lists of tile pages unpacked at once (unpack_tile_pages: 109420, 109428, 109578), then the inputs read and taken twice (read_switches_and_analog, take_screen_inputs) so that their previous values hold.
+comment initialise_devices Sets the board up: the I/O chips (init_io_chips), the settings (load_settings), the sprite chip and its RAM (init_sprite_chip, load_sprite_ram_tables), the video RAM and its control (init_video), the backup RAM checked (bookkeeping_check), the credits (init_coins), the sound requests (start_sound_program), three lists of tile pages unpacked at once (unpack_tile_pages: 109420, 109428, 109578), then the inputs read and taken twice (read_switches_and_analog, take_screen_inputs) so that their previous values hold.
 comment read_switches_and_analog Reads the inputs in the VBLANK (int_vector_40; twice at start-up): the switches of both I/O chips (ports E and F: bits 0-1 the seats' service switches, 2-5 the coin switches, 7 a test switch) into switches, with previous_switches, switches_pressed and switches_released; then, on the turn of the screen whose task runs, half the analog inputs through the A/D converter (C00050 + 4 * index): screen 1's turn seat 1's wheel, gas and brake and seat 2's wheel, screen 2's seat 2's gas and brake (the converter's second bank), each raw into analog_raw on and scaled to 0-FF between its calibration (a low and a high byte from 20E638, in the settings) into analog_inputs on; then the converter's bank for the other turn (C00060).
 comment pack_seat_inputs Packs both seats' inputs for the coming frame (the VBLANK, on screen 1's turn) into their records: the screen's player + 1, the buttons (port A's high bits into 0-3, its low two into 4-5, the shift; port E bit 4 into bit 6, START), the wheel (analog_inputs inverted), the gas and the brake: seat_1_player to seat_1_inputs.brake and seat_2_player to seat_2_inputs.brake. On ISDN (isdn_mode) they go to the link board instead (link_send_seat_inputs).
 comment link_send_seat_inputs Never runs in the scenarios (ISDN only): writes a seat's five bytes as halfwords on the link board at R11 (800020 on): 0, the buttons (R0), the wheel (inverted), gas and brake from analog_inputs at R10; or, when its screen has a link_event (R2: screen + 40), the event and the four bytes after it, which it then clears (without moving R10 on, so the next seat would read this one's analog inputs).
@@ -4656,8 +4658,8 @@ local check_game_start entry,00085B R2 seat_credits seat_credits
 local check_game_start 00086C R3 lamp_blink
 local check_game_start 0008B0 R0 play_mode
 local initialise_game 000955 R0 checksum                             # what init_screen leaves in R0, which load_settings passes on as bookkeeping_reset's checksum
-param initialise_board R0 checksum
-local initialise_board 0009C5,0009D2,0009DF R10 tile_page_list
+param initialise_devices R0 checksum
+local initialise_devices 0009C5,0009D2,0009DF R10 tile_page_list
 local read_switches_and_analog 0009F9 t1 chip_1_port_e
 local read_switches_and_analog 000A00 t1 chip_1_port_f
 local read_switches_and_analog 000A16 t1 chip_2_port_e
@@ -5174,7 +5176,7 @@ local player_car_move 0070F5 R17 segment_length
 constant boot 16000 BOARD_OFF_LOOPS                    # the busy wait after the link board is turned off (00056C "mov.w #16000, R1", dbr): as network_check_again's
 031740  table  black_background_palette  palette_block                # a colour block for queue_palette / upload_palette: place 9C00, 20 bytes, 16 black colours (census ROM 031740: 9C00 0020 then zeros); game_mode_car_presentation 0014AD and game_mode_isdn_connection 000E0E "movea.b 31740, R19", upload_boot_palettes
 100800  data  zero_block                              # 400 bytes of zeros (100800-100BFF, sine_table follows): the source the clears copy (move_halfwords, move_string from 100800): clear_race_state, car_select_run (rowscroll), clear_objects, clear_screen_ram, race_record_clear...
-109420  table  boot_tile_pages_5d  tile_page_entry                 # a list of tile pages for unpack_tile_pages (initialise_board 0009C5 "movea.b 109420, R10"): page 5D (packed at 10B439), closed by FFFFFFFF
+109420  table  boot_tile_pages_5d  tile_page_entry                 # a list of tile pages for unpack_tile_pages (initialise_devices 0009C5 "movea.b 109420, R10"): page 5D (packed at 10B439), closed by FFFFFFFF
 109428  table  boot_tile_pages_5e  tile_page_entry                 # the same (0009D2): page 5E (10B57F)
 109578  table  boot_tile_pages_29_to_4e  tile_page_entry           # the same (0009DF): pages 29-30, 33-3A, 3D-44, 47-4E (10C072...), closed by FFFFFFFF at 1095F8
 13F66C  table  entry_countdown_palette_fades  palette_fade_list      # a palette fade list (palette_fade_list: length 26, three palette_fade_entry records) for start_palette_fades: entry_countdown_start 00636A "movea.b 13F66C, R19"
@@ -5813,8 +5815,8 @@ local link_receive_records 00E632,00E851,00E8D4 R1 pairs_left
 local link_receive_records 00E626,00E847,00E854,00E858,00E85C,00E860,00E864,00E868,00E86C,00E870,00E874,00E878,00E87C,00E880,00E884,00E888,00E88C,00E890,00E894,00E898,00E89C,00E8A0,00E8A4,00E8A8,00E8AC,00E8B0,00E8B4,00E8B8,00E8BC,00E8C0,00E8C4,00E8C8,00E8CC,00E8D0 R10 source race_record_words
 local link_receive_records 00E62D,00E84C,00E854,00E858,00E85C,00E860,00E864,00E868,00E86C,00E870,00E874,00E878,00E87C,00E880,00E884,00E888,00E88C,00E890,00E894,00E898,00E89C,00E8A0,00E8A4,00E8A8,00E8AC,00E8B0,00E8B4,00E8B8,00E8BC,00E8C0,00E8C4,00E8C8,00E8CC,00E8D0 R11 destination race_record_words
 local link_receive_records 00E667 R11 race_records race   # the race_copy records, where link_copy_records_in puts the link board's
-local link_receive_records 00E660,00E677 R10 board_records link_bytes   # the link board's records (800020, or 800720), for link_copy_records_in
-local link_receive_records 00E657 t1 board_error
+local link_receive_records 00E660,00E677 R10 link_records link_bytes   # the link board's records (800020, or 800720), for link_copy_records_in
+local link_receive_records 00E657 t1 link_error
 local link_receive_records 00E66F t1 second_buffer
 local link_receive_records 00E854 t2 block_00
 local link_receive_records 00E854 t4 bytes_04
@@ -5883,14 +5885,14 @@ local link_receive_records 00E8D0 t4 bytes_FC
 # ======== locals (batch L3) ========
 # The link board's race records (link_isdn_receive_records, link_copy_records_in, link_send_records)
 param link_copy_records_in R1 record_count            # dbr R1 (00E840): the records to copy
-param link_copy_records_in R10 board_records link_bytes   # the link board's memory (a byte in each halfword): 800600 (ISDN), 800020 or 800720
+param link_copy_records_in R10 link_records link_bytes   # the link board's memory (a byte in each halfword): 800600 (ISDN), 800020 or 800720
 param link_copy_records_in R11 race_records race   # where they go: 21E000 (ISDN), 20FC00 (race_copy)
 local link_isdn_receive_records 00E646 R1 record_count
-local link_isdn_receive_records 00E638 R10 board_records link_bytes
+local link_isdn_receive_records 00E638 R10 link_records link_bytes
 local link_isdn_receive_records 00E63F R11 race_records
 local link_send_records 00E90D R1 record_count        # 2: this machine's two records
-local link_send_records 00E906 R11 board_records link_bytes   # 800FE0 down: the link board's copy of them
-local link_send_records 00E8F8 t1 board_error         # "test.b 80000C": the link board's error byte
+local link_send_records 00E906 R11 link_records link_bytes   # 800FE0 down: the link board's copy of them
+local link_send_records 00E8F8 t1 link_error         # "test.b 80000C": the link board's error byte
 # draw_object and its draw modes: the object's sprites go into the screen's sprite list at sprite_entry (the next
 # free 16-byte entry past sprite_list_last); the road modes take the object's segment from the road's projected
 # list (screen + 3000: 16 bytes a segment out from the window: scale, width, x, y, depth layer)

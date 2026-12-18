@@ -547,7 +547,7 @@ void wait_for_frame(void)
 /* Sets the game up, at start-up and after the test mode: 13, 0, 0, 1F to C00074 (which the board does
    not map); for screen 2, then 1, its objects' page cleared (clear_screen_ram) and its constants
    (init_screen: index, its video registers, the view's, the courses' stage lengths at 700);
-   initialise_board; then initialise_screen for screens 1 and 2. */
+   initialise_devices; then initialise_screen for screens 1 and 2. */
 void initialise_game(void)
 {
 	uint32_t checksum = 0;
@@ -562,7 +562,7 @@ void initialise_game(void)
 	screen = &game->screen_1;
 	clear_screen_ram();
 	checksum = init_screen();
-	initialise_board(checksum);
+	initialise_devices(checksum);
 	screen = &game->screen_1;
 	initialise_screen();
 	screen = &game->screen_2;
@@ -587,7 +587,7 @@ void initialise_screen(void)
    (start_sound_program), three lists of tile pages unpacked at once (unpack_tile_pages: 109420, 109428,
    109578), then the inputs read and taken twice (read_switches_and_analog, take_screen_inputs) so that
    their previous values hold. */
-void initialise_board(uint32_t checksum)
+void initialise_devices(uint32_t checksum)
 {
 	const struct tile_page_entry *tile_page_list = NULL;
 

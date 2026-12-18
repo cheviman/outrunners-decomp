@@ -564,7 +564,7 @@ uint32_t players_not_ready(void);
 void course_records_update(void);
 void link_receive_records(void);
 void link_isdn_receive_records(void);
-void link_copy_records_in(uint32_t record_count, uint8_t *board_records, struct race *race_records);
+void link_copy_records_in(uint32_t record_count, uint8_t *link_records, struct race *race_records);
 void link_send_records(void);
 
 /* race/physics.c: the car's physics: the gears and torque curves, the controls, driving along the road, the engine, the road's drag and its edges, the wheels' effects */
@@ -868,7 +868,7 @@ uint32_t check_game_start(uint32_t mode);
 void wait_for_frame(void);
 void initialise_game(void);
 void initialise_screen(void);
-void initialise_board(uint32_t checksum);
+void initialise_devices(uint32_t checksum);
 void reset(void);
 
 /* system/settings.c: the settings in the EEPROM: loading, checking and saving them, and the EEPROM's serial lines */

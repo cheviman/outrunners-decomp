@@ -153,7 +153,7 @@ void free_object_slot(uint16_t object)
 
 /* Starts an object for each handler of the list R10 (a 32-bit count, then the handlers: the
    object_handlers_* tables), each with its place in the list at 9, and returns the last one. Used by the
-   game modes (game_mode_car_presentation, game_mode_ranking, game_mode_play, initialise_board...),
+   game modes (game_mode_car_presentation, game_mode_ranking, game_mode_play, initialise_devices...),
    name_entry and ranking. */
 struct object *start_object_list(const uint32_t *handler_list)
 {
