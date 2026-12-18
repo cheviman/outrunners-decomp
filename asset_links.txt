@@ -1,0 +1,356 @@
+# The links of the program's data as the game keeps them: tools/decompile.py writes this file and the
+# extractor reads it (tools/core/formats/links.py says what each line is)
+function 1 second_task
+function 2 isdn_status_update
+function 3 bar_picture_bar_start
+function 4 bar_picture_bar_fly
+function 5 bar_picture_bar_draw
+function 6 car_presentation_update
+function 7 staff_credits_code_start
+function 8 staff_credits_code_watch
+function 9 staff_credits_code_show
+function 10 staff_credits_code_done
+function 11 car_name_start
+function 12 car_name_letter_update
+function 13 name_entry_update
+function 14 name_entry_letter_update
+function 15 name_entry_lcd_update
+function 16 name_entry_car_update
+function 17 name_entry_drivers_update
+function 18 name_entry_course_name_update
+function 19 ranking_update
+function 20 ranking_background_update
+function 21 ranking_title_left_update
+function 22 ranking_title_right_update
+function 23 ranking_course_banner_update
+function 24 ranking_record_start
+function 25 ranking_record_character_update
+function 26 ranking_record_car_update
+function 27 passing_traffic_start
+function 28 passing_traffic_update
+function 29 passing_car_update
+function 30 route_map_update
+function 31 route_map_car_update
+function 32 route_map_sign_update
+function 33 route_map_landmark_update
+function 34 stage_result_line_draw
+function 35 route_map_leg_show
+function 36 route_map_leg_car_show
+function 37 route_map_checkpoint_show
+function 38 route_map_direction_sign_show
+function 39 route_map_wait_banner_show
+function 40 game_over_banner_show
+function 41 car_select_start
+function 42 car_select_run
+function 43 car_attendant_run
+function 44 turntable_car_show
+function 45 turntable_scenery_show
+function 46 welcome_letter_start
+function 47 welcome_letter_show
+function 48 select_car_heading_show
+function 49 select_instruction_show
+function 50 transmission_choice_run
+function 51 automatic_panel_show
+function 52 manual_panel_show
+function 53 transmission_label_start_automatic
+function 54 transmission_label_start_manual
+function 55 transmission_label_follow
+function 56 driver_couple_start
+function 57 car_caption_show
+function 58 car_gears_caption_show
+function 59 waiting_banner_show
+function 60 car_select_entries_run
+function 61 choice_flag_start
+function 62 choice_flag_follow
+function 63 stacked_choice_flag_start
+function 64 stacked_choice_flag_follow
+function 65 choice_flag_number_start
+function 66 choice_flag_number_follow
+function 67 entry_countdown_start
+function 68 entry_countdown_count
+function 69 entry_countdown_done
+function 70 entry_banner_start
+function 71 entry_banner_blink
+function 72 entry_car_ring_start
+function 73 entry_car_ring_draw
+function 74 entry_traffic_run
+function 75 entry_traffic_car_drive
+function 76 player_car_update
+function 77 rival_warning_update
+function 78 rival_alarm_update
+function 79 race_cars_start
+function 80 race_car_draw
+function 81 distance_offset_from_x
+function 82 distance_offset_from_z
+function 83 rev_meter_update
+function 84 speedometer_update
+function 85 speed_unit_update
+function 86 gear_indicator_update
+function 87 shift_up_hint_update
+function 88 place_count_update
+function 89 place_number_update
+function 90 lap_timer_update
+function 91 stage_indicator_start
+function 92 stage_indicator_draw
+function 93 start_message_update
+function 94 time_left_display_update
+function 95 extend_time_message_start
+function 96 extend_time_message_blink
+function 97 stage_entry_update
+function 98 goal_update
+function 99 race_result_start
+function 100 race_result_hold
+function 101 race_result_verdict_start
+function 102 race_result_verdict_blink
+function 103 branch_arrow_update
+function 104 checkpoint_board_update
+function 105 draw_object
+function 106 road_object_stream_read
+function 107 crest_clip_update
+function 108 scenery_update
+function 109 flashing_scenery_update
+function 110 scenery_pair_update
+function 111 overhead_scenery_update
+function 112 aurora_update
+function 113 fork_sign_update
+function 114 animated_scenery_update
+function 115 animated_scenery_pair_update
+function 116 road_crosser_update
+function 117 kangaroo_update
+function 118 moving_scenery_update
+function 119 swooping_helicopter_update
+function 120 start_gate_update
+function 121 start_flagman_update
+function 122 flagman_update
+function 123 start_balloon_update
+function 124 ambient_sound_update
+function 125 one_shot_sound_update
+function 126 west_east_panel_update
+function 127 santa_sleigh_update
+function 128 goal_parade_rightward_update
+function 129 sounding_scenery_update
+function 130 goal_parade_leftward_update
+function 131 goal_parade_dragon_update
+function 132 traffic_spawner_update
+function 133 traffic_car_start_convoy
+function 134 traffic_car_update
+function 135 traffic_follower_update
+function 136 pulled_vehicle_update
+function 137 traffic_stopping_car_update
+function 138 traffic_figure_start_team
+function 139 traffic_figure_update
+function 140 traffic_hit_sound_wait
+function 141 fork_branch_start_right
+function 142 fork_branch_start_left
+function 143 fork_branch_draw
+function 144 race_car_occupant_update
+function 145 rider_gesture_update
+function 146 race_opening_update
+function 147 stage_end_sounds_update
+function 148 fork_camera_update
+function 149 race_car_start_ending
+function 150 goal_actor_car_start
+function 151 goal_actor_driver_start
+function 152 goal_actor_passenger_start
+function 153 goal_actor_start
+function 154 goal_actor_run
+function 155 road_surface_update
+function 156 road_tiles_change_update
+function 157 race_background_update
+function 158 race_background_lower_animation_wait
+function 159 race_background_lower_animation_cycle
+function 160 race_background_upper_animation_wait
+function 161 race_background_upper_animation_cycle
+function 162 palette_cycle_update
+function 163 sunset_fade_start
+function 164 sunset_fade_wait
+function 165 backdrop_far_update
+function 166 backdrop_near_start
+function 167 backdrop_near_update
+function 168 backdrop_landmark_start
+function 169 backdrop_landmark_update
+function 170 backdrop_flashing_update
+function 171 backdrop_translucent_start
+function 172 backdrop_translucent_update
+function 173 race_background_fade_watch_update
+function 174 palette_fade_prepare
+function 175 palette_fade_step
+function 176 lcd_race_info_start
+function 177 lcd_race_info_update
+function 178 lcd_race_info_finish
+function 179 lcd_race_info_paused
+function 180 car_radio_start
+function 181 car_radio_wait_start
+function 182 car_radio_read_buttons
+function 183 car_radio_update
+function 184 car_radio_dj_leader
+function 185 car_radio_dj_own_car
+function 186 car_radio_dj_remark_2a
+function 187 car_radio_dj_remark_2b
+function 188 car_radio_dj_remark_2d
+function 189 car_radio_dj_remark_2f
+function 190 car_radio_dj_remark_2c
+function 191 song_title_show
+function 192 title_screen_update
+function 193 title_car_drive
+function 194 title_car_driver_update
+function 195 title_car_passenger_update
+function 196 title_palm_tree_update
+function 197 title_logo_update
+function 198 title_logo_copy_update
+function 199 title_logo_car_update
+function 200 title_logo_stripe_update
+function 201 title_board_palms_update
+function 202 title_seagull_fly
+function 203 title_picture_draw
+function 204 coin_prompt_update
+function 205 coin_prompt_car_drive
+function 206 coin_prompt_message_update
+function 207 ignition_key_prompt_update
+function 208 credit_display_update
+function 209 demo_captions_run
+function 210 demo_captions_head_to_head
+function 211 demo_captions_checkpoint
+function 212 demo_captions_music_select
+function 213 demo_caption_update
+function 214 test_mode_menu
+function 215 test_mode_menu_run
+function 216 test_mode_menu_toggle_continue
+function 217 test_mode_memory_test
+function 218 test_mode_memory_test_run
+function 219 test_mode_volume_adjustment
+function 220 test_mode_volume_adjustment_select
+function 221 test_mode_volume_adjustment_adjust
+function 222 test_mode_input_test
+function 223 test_mode_input_test_run
+function 224 test_mode_input_test_release
+function 225 test_mode_output_test
+function 226 test_mode_output_test_run
+function 227 test_mode_sound_test
+function 228 test_mode_sound_test_run
+function 229 test_mode_crt_test
+function 230 test_mode_crt_test_bars_run
+function 231 test_mode_crt_test_grid
+function 232 test_mode_crt_test_grid_run
+function 233 test_mode_game_assignments
+function 234 test_mode_game_assignments_run
+function 235 test_mode_coin_assignments
+function 236 test_mode_coin_assignments_show
+function 237 test_mode_coin_assignments_run
+function 238 test_mode_coin_assignments_manual_run
+function 239 test_mode_network_assignments_start
+function 240 test_mode_network_assignments_run
+function 241 test_mode_bookkeeping_start
+function 242 test_mode_bookkeeping_wait
+function 243 test_mode_bookkeeping_second_page_start
+function 244 test_mode_bookkeeping_second_page_wait
+function 245 test_mode_backup_data_clear_start
+function 246 test_mode_backup_data_clear_run
+function 247 test_mode_backup_data_clear_wait
+function 248 test_mode_exit
+function 249 test_mode_exit_caution_wait
+function 250 int_vector_40
+function 251 int_vector_41
+function 252 int_vector_42
+function 253 int_vector_43
+function 254 int_vector_44
+function 255 int_default
+function 256 int_vector_02
+object staff_credits_code_start 18 data
+object staff_credits_code_watch 18 data
+object staff_credits_code_show 18 data
+object staff_credits_code_done 18 data
+object car_name_letter_update 18 data
+object turntable_scenery_show 18 data
+object welcome_letter_start 18 data
+object welcome_letter_show 18 data
+object automatic_panel_show 18 data
+object manual_panel_show 18 data
+object branch_arrow_update 18 data
+object road_object_stream_read 80 road_object_stream_entry
+object scenery_update 18 data
+object flashing_scenery_update 18 flashing_scenery_record
+object scenery_pair_update 18 data
+object overhead_scenery_update 18 data
+object aurora_update 18 aurora_record
+object fork_sign_update 18 data
+object animated_scenery_update 18 data
+object animated_scenery_pair_update 18 data
+object road_crosser_update 18 data
+object kangaroo_update 18 data
+object moving_scenery_update 18 data
+object swooping_helicopter_update 18 data
+object start_gate_update 18 data
+object start_flagman_update 18 data
+object flagman_update 18 data
+object start_balloon_update 18 data
+object santa_sleigh_update 18 data
+object goal_parade_rightward_update 18 data
+object sounding_scenery_update 18 data
+object goal_parade_leftward_update 18 data
+object goal_parade_dragon_update 18 data
+object traffic_spawner_update 18 traffic_spawn_entry
+object traffic_car_start_convoy 18 traffic_line_record
+object traffic_car_update 18 traffic_record
+object traffic_follower_update 18 traffic_record
+object pulled_vehicle_update 18 traffic_record
+object traffic_stopping_car_update 18 traffic_record
+object traffic_figure_start_team 18 traffic_line_record
+object traffic_figure_update 18 traffic_record
+object race_opening_update 18 data-1
+object stage_end_sounds_update 18 data-1
+object goal_actor_car_start 80 data
+object goal_actor_driver_start 80 data
+object goal_actor_passenger_start 80 data
+object goal_actor_start 80 data
+object goal_actor_run 80 data
+object palette_cycle_update 80 palette_cycle_record
+object sunset_fade_start 80 sunset_fade_record
+object sunset_fade_wait 80 sunset_fade_record
+object backdrop_far_update 80 data
+object backdrop_near_start 80 data
+object backdrop_near_update 80 data
+object backdrop_landmark_start 80 data
+object backdrop_landmark_update 80 data
+object backdrop_flashing_update 80 data
+object backdrop_translucent_start 80 data
+object backdrop_translucent_update 80 data
+object palette_fade_prepare 18 data
+object palette_fade_step 18 data
+object song_title_show 18 song_title_record
+object title_screen_update 80 data
+object title_logo_update 80 data
+object title_logo_copy_update 80 data
+object demo_captions_run 80 demo_caption_cue
+object demo_captions_head_to_head 80 demo_caption_cue
+object demo_captions_checkpoint 80 demo_caption_cue
+object demo_captions_music_select 80 demo_caption_cue
+array bookkeeping 701F00 701FF8 2
+array entries 400000 41FFF0 10
+array line_tables 31C000 31DFFE 2
+array text_layer 31F000 31FEFE 2
+member car_select_tilemap_setup 10 array line_tables
+member car_select_tilemap_setup 14 array line_tables
+member coin_chute_variant 08 array bookkeeping
+member demo_caption_cue 04 function
+member input_test_switch 02 array text_layer
+member input_test_switch 04 array text_layer
+member object_list_pair 00 function
+member object_list_pair 04 object 00 80
+member output_test_output 00 array text_layer
+member remark_routines 00 function
+member road_surface_layer_setup 18 array line_tables
+member road_surface_layer_setup 1C array line_tables
+member sprite_list_switch 00 array entries
+member sprite_list_switch 04 jump entries
+member sprite_list_switch 06 jump entries
+member sprite_list_switch 08 jump entries
+member sprite_list_switch 0C array entries
+member sprite_list_switch 10 array entries
+member test_mode_text_line 00 array text_layer
+member text_layer_halfword_record 00 array text_layer
+member text_layer_record 00 array text_layer
+member traffic_spawn_entry 04 function
+member traffic_spawn_entry 0C object 04 18
+member road_object_stream_entry.object 04 function
+member road_object_stream_entry.object 08 object 04 18

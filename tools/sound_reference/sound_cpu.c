@@ -307,6 +307,7 @@ static void run_until(uint64_t until)
 
 static void on_time_passes(uint64_t until)
 {
+	sound_memory_find();
 	if (sound_game_requests)
 		requests_in();
 	run_until(until);
@@ -338,6 +339,7 @@ void sound_cpu_attach(bool at_fixed_rate)
 {
 	fixed_rate = at_fixed_rate;
 	sound_data_attach();
+	sound_memory_find();
 	z80.clock = z80_time(s32_board.cycles);
 	s32_board.time_passes = on_time_passes;
 	s32_board.sound_requested = s32_sound_requested;

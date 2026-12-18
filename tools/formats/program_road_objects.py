@@ -4,7 +4,7 @@ Description: the objects along the roads: the courses' object streams and the re
              with, the stages' traffic lists and the traffic's records, the stages' background objects
 Version:     0.1.0
 Created:     27-10-2026
-Modified:    11-11-2026
+Modified:    18-12-2026
 Author:      Sebastian Toyos
 
 Every format writes the typed format of tools/core/formats/typed.py (from_text is typed.from_text), read by
@@ -43,7 +43,7 @@ The formats (one dictionary for every module of tools/formats, so their names st
   12 bytes of backdrop_record), 'landmark' (backdrop_landmark_start: 16), 'palette_cycle'
   (palette_cycle_update), 'sunset_fade' (sunset_fade_start).
 """
-from formats import typed
+from formats import links, typed
 from formats.program_walk import Walk, address_table, declare, record_cells, record_columns, record_size, \
     value_text
 
@@ -73,6 +73,8 @@ STREAM_RECORDS = {      # handler -> (keyword, structure, columns that hold addr
     "aurora_update": ("aurora", "aurora_record", {"animations": "animations"}),
 }
 STEP_LISTS = {"palettes": "palette", "animations": "animation"}     # kind -> keyword of its steps
+OBJECT_PARAMETER = 0x18     # where struct object takes a stream's parameter (0x80: a background object's data)
+OBJECT_LIST_DATA = 0x80
 STREAM_COMMANDS = {1: "stage_end", 2: "end", 3: "fork"}
 
 
@@ -90,7 +92,8 @@ def _stream(walk, offset):
                 shown = walk.place(parameter)
             else:
                 shown = f"0x{parameter:08X}"
-            rows.append((["object", str(position), walk.place(handler), shown], None))
+            rows.append((["object", str(position), links.function_text(handler) or walk.place(handler),
+                          links.object_text(handler, OBJECT_PARAMETER, parameter, walk.place(parameter)) or shown], None))
             at += 12
             continue
         if command not in STREAM_COMMANDS:
@@ -299,7 +302,8 @@ def _background_list(walk, offset):
         kind = BACKGROUND_RECORDS.get(typed.name_for(handler))
         if kind is not None:
             walk.want(item, kind)
-        rows.append((["object", walk.place(handler), walk.place(item)], None))
+        rows.append((["object", links.function_text(handler) or walk.place(handler),
+                      links.object_text(handler, OBJECT_LIST_DATA, item, walk.place(item)) or walk.place(item)], None))
     return 4 + length, rows
 
 

@@ -9,7 +9,7 @@
  *    license:BSD-3-Clause
  *    The decompiled game (src/) draws by writing the layer's records: the sprite list's entries (struct
  *    sprite_entry, src/ram.h's struct sprite_ram), the text layer's cells, the tiles' pixels and pages, the layers'
- *    scrolls and line tables (struct video_ram). Its areas `video` and `sprites` (src/projection.c,
+ *    scrolls and line tables (struct video_ram). Its areas `video` and `sprites` (runtime/src/layer_memories.c,
  *    memory.BOARD_AREAS) are these memories, and so is every address of theirs it reads or writes (board(),
  *    s32_read16 and the rest). runtime/src/video_layer.c is the PC's back-end: it hands them to the board's devices
  *    when they read them, as their bytes; a port gives them to its own hardware.
@@ -41,7 +41,7 @@ void video_layer_show(void);
 /* What the game sets of the picture besides its memories, by the layer's calls (memory.DEVICE_CALLS); the PC's back-end
    (runtime/src/video_devices.c, with the game) writes the board's device at each call. A place is a device's number and
    the offset in it (DEVICE_PLACE: the screen's palette or mixer and the colour's or register's place there), a name a
-   register's (enum board_register), a colour the board's 15-bit colour. */
+   register's (enum device_register), a colour the board's 15-bit colour. */
 /* the palettes: a screen's background colour (BACKGROUND_COLOUR_1, _2); a colour at its place; two colours, the first
    at the place and the second after it (the low and high halves of 'colours'); 'count' places from 'place' in one
    colour; 'count' colours of a table: each fill and copy gives back the place past its last colour */

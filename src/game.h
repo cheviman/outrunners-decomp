@@ -284,8 +284,6 @@ enum game_function
 	FUNCTION_int_vector_02,
 	FUNCTION_COUNT    /* (how many numbers there are) */
 };
-uint32_t function_number(uint32_t address);     /* the number of the function at a V70 address read
-                                                   out of the program ROM's tables (the projection's) */
 
 /* the program's tables of code: the numbers (enum game_function) of the functions they hold */
 extern const uint32_t race_car_driver_handlers[8];

@@ -427,21 +427,21 @@ static void comm_tick(void)
 	ram[4] = 0x00;
 }
 
-static uint8_t comm_read(uint32_t address)
+static uint8_t comm_read(uint32_t offset)
 {
-	if (address < 0x801000)
-		return s32_board.comm_ram[(address & 0xfff) >> 1];
-	if (address == 0x801000)
+	if (offset < 0x1000)
+		return s32_board.comm_ram[offset >> 1];
+	if (offset == 0x1000)
 		return (uint8_t)(s32_board.comm_cn | 0xfe);
-	/* 0x801002: the flag the program sets, and the board's own (always clear: bit 7 reads 1) */
+	/* 0x1002: the flag the program sets, and the board's own (always clear: bit 7 reads 1) */
 	return (uint8_t)(s32_board.comm_fg | 0xfe);
 }
 
-static void comm_write(uint32_t address, uint8_t data)
+static void comm_write(uint32_t offset, uint8_t data)
 {
-	if (address < 0x801000)
-		s32_board.comm_ram[(address & 0xfff) >> 1] = data;
-	else if (address == 0x801000)
+	if (offset < 0x1000)
+		s32_board.comm_ram[offset >> 1] = data;
+	else if (offset == 0x1000)
 	{
 		s32_board.comm_cn = data & 1;
 		comm_tick();
@@ -478,9 +478,110 @@ static void unmapped_write(uint32_t address, uint16_t data, uint16_t mask)
 		s32_log("unmapped write %06X = %04X & %04X at PC %06X", address, data, mask, s32_board.pc);
 }
 
-static bool comm_mapped(uint32_t address)
+static bool comm_mapped(uint32_t offset)
 {
-	return address < 0x801000 || address == 0x801000 || address == 0x801002;
+	return offset < 0x1000 || offset == 0x1000 || offset == 0x1002;
+}
+
+/* ---- the chips, by their offsets (internal.h) ---- */
+
+uint16_t s32_chip_read(enum s32_chip chip, uint32_t offset, uint16_t mask)
+{
+	(void)mask;
+	switch (chip)
+	{
+		case S32_CHIP_SPRITES:
+			return 0xff00 | sprite_control_read((offset >> 1) & 7);
+		case S32_CHIP_PALETTE_1: case S32_CHIP_PALETTE_2:
+			return palette_read(chip - S32_CHIP_PALETTE_1, (offset >> 1) & 0x7fff);
+		case S32_CHIP_MIXER_1: case S32_CHIP_MIXER_2:
+			return s32_board.mixer[chip - S32_CHIP_MIXER_1][(offset >> 1) & 0x3f];
+		case S32_CHIP_LINK:
+			return comm_mapped(offset) ? (uint16_t)(0xff00 | comm_read(offset)) : unmapped_read(0x800000 + offset);
+		case S32_CHIP_IO_1: case S32_CHIP_IO_2:
+			return 0xff00 | s32_io_read(chip - S32_CHIP_IO_1, offset & 0x7f);
+		case S32_CHIP_INTERRUPTS:
+			return (uint16_t)(int_control_read(offset & 0xf) | (int_control_read((offset & 0xf) + 1) << 8));
+		case S32_CHIP_RANDOM:
+			return random_read();
+		case S32_CHIP_VIDEO_RAM:
+			return load16(&video_layer.video_ram[offset & (S32_VIDEO_RAM_SIZE - 1)]);
+		default:
+			s32_board.unmapped_reads++;
+			return 0xffff;
+	}
+}
+
+void s32_chip_write(enum s32_chip chip, uint32_t offset, uint16_t data, uint16_t mask)
+{
+	switch (chip)
+	{
+		case S32_CHIP_SPRITES:
+			if (mask & 0x00ff)
+				s32_board.sprite_control[(offset >> 1) & 7] = (uint8_t)data;
+			break;
+		case S32_CHIP_PALETTE_1: case S32_CHIP_PALETTE_2:
+			palette_write(chip - S32_CHIP_PALETTE_1, (offset >> 1) & 0x7fff, data, mask);
+			break;
+		case S32_CHIP_MIXER_1: case S32_CHIP_MIXER_2:
+		{
+			uint16_t *reg = &s32_board.mixer[chip - S32_CHIP_MIXER_1][(offset >> 1) & 0x3f];
+			*reg = (uint16_t)((*reg & ~mask) | (data & mask));
+			break;
+		}
+		case S32_CHIP_LINK:
+			if (!comm_mapped(offset))
+				unmapped_write(0x800000 + offset, data, mask);
+			else if (mask & 0x00ff)
+				comm_write(offset, (uint8_t)data);
+			break;
+		case S32_CHIP_IO_1: case S32_CHIP_IO_2:
+			if (mask & 0x00ff)
+				s32_io_write(chip - S32_CHIP_IO_1, offset & 0x7f, (uint8_t)data);
+			break;
+		case S32_CHIP_INTERRUPTS:
+			if (mask & 0x00ff)
+				int_control_write(offset & 0xf, (uint8_t)data);
+			if (mask & 0xff00)
+				int_control_write((offset & 0xf) + 1, (uint8_t)(data >> 8));
+			break;
+		case S32_CHIP_RANDOM:
+			break;    /* the random number seed write is ignored */
+		case S32_CHIP_VIDEO_RAM:
+			store16(&video_layer.video_ram[offset & (S32_VIDEO_RAM_SIZE - 1)], data, mask);
+			s32_order_bus_write(0x300000u + (offset & (S32_VIDEO_RAM_SIZE - 1)), mask);
+			break;
+		default:
+			s32_board.unmapped_writes++;    /* (counted, not logged) */
+			break;
+	}
+}
+
+/* the chip of those at 'address' of the bus, and the place's offset in it; S32_CHIP_NONE where none of them is */
+static enum s32_chip chip_at(uint32_t address, uint32_t *offset)
+{
+	const int second = (address >> 19) & 1;    /* (bit 19 picks the screen, or the I/O chip) */
+
+	*offset = address & 0xffff;
+	switch (address >> 20)
+	{
+		case 0x3:
+			*offset = address & (S32_VIDEO_RAM_SIZE - 1);
+			return S32_CHIP_VIDEO_RAM;
+		case 0x5:
+			return S32_CHIP_SPRITES;
+		case 0x6:    /* (bit 16 the mixer; bits 17-18 are mirrors) */
+			return (enum s32_chip)((address & 0x10000 ? S32_CHIP_MIXER_1 : S32_CHIP_PALETTE_1) + second);
+		case 0x8:
+			*offset = address & 0xfffff;
+			return S32_CHIP_LINK;
+		case 0xc:
+			return (enum s32_chip)(S32_CHIP_IO_1 + second);
+		case 0xd:
+			return second ? S32_CHIP_RANDOM : S32_CHIP_INTERRUPTS;
+		default:
+			return S32_CHIP_NONE;
+	}
 }
 
 /* The halfword of the program's chips at 'address' (even, below 0x200000): from the image, or through what
@@ -503,95 +604,44 @@ static uint16_t program_read(uint32_t address, uint16_t mask)
    plain_read and plain_write) */
 static uint16_t bus_read(uint32_t address, uint16_t mask)
 {
+	enum s32_chip chip;
+	uint32_t offset;
+
 	address &= 0xfffffe;
 	switch (address >> 20)
 	{
 		case 0x0: case 0x1:
 			return program_read(address, mask);
-		case 0x3:    /* (the game's video RAM and sprite RAM are the video layer's: video/layer.h) */
-			return load16(&video_layer.video_ram[address & 0x1ffff]);
-		case 0x4:
+		case 0x4:    /* (the game's sprite RAM is the video layer's, as its video RAM: video/layer.h) */
 			return load16(&video_layer.sprite_ram[address & 0x1ffff]);
-		case 0x5:
-			return 0xff00 | sprite_control_read((address >> 1) & 7);
-		case 0x6:
-		{
-			/* bit 19 picks the screen, bit 16 the mixer; bits 17-18 are mirrors */
-			const int screen = (address >> 19) & 1;
-			if (address & 0x10000)
-				return s32_board.mixer[screen][(address >> 1) & 0x3f];
-			return palette_read(screen, (address >> 1) & 0x7fff);
-		}
-		case 0x8:
-			if (comm_mapped(address))
-				return 0xff00 | comm_read(address);
-			return unmapped_read(address);
-		case 0xc:
-			return 0xff00 | s32_io_read((address >> 19) & 1, address & 0x7f);
-		case 0xd:
-			if (address < 0xd80000)
-				return (uint16_t)(int_control_read(address & 0xf) | (int_control_read((address & 0xf) + 1) << 8));
-			return random_read();
 		case 0xf:
 			return program_read(address & 0xfffff, mask);
 		default:
-			(void)mask;
-			return unmapped_read(address);
+			chip = chip_at(address, &offset);
+			return chip == S32_CHIP_NONE ? unmapped_read(address) : s32_chip_read(chip, offset, mask);
 	}
 }
 
 static void bus_write(uint32_t address, uint16_t data, uint16_t mask)
 {
+	enum s32_chip chip;
+	uint32_t offset;
+
 	address &= 0xfffffe;
 	switch (address >> 20)
 	{
-		case 0x3:    /* (the video layer's, as bus_read) */
-			store16(&video_layer.video_ram[address & 0x1ffff], data, mask);
-			s32_order_bus_write(address, mask);
-			break;
-		case 0x4:
+		case 0x4:    /* (the video layer's, as bus_read) */
 			store16(&video_layer.sprite_ram[address & 0x1ffff], data, mask);
 			s32_order_bus_write(address, mask);
 			break;
-		case 0x5:
-			if (mask & 0x00ff)
-				s32_board.sprite_control[(address >> 1) & 7] = (uint8_t)data;
-			break;
-		case 0x6:
-		{
-			const int screen = (address >> 19) & 1;
-			if (address & 0x10000)
-			{
-				uint16_t *reg = &s32_board.mixer[screen][(address >> 1) & 0x3f];
-				*reg = (uint16_t)((*reg & ~mask) | (data & mask));
-			}
-			else
-				palette_write(screen, (address >> 1) & 0x7fff, data, mask);
-			break;
-		}
-		case 0x8:
-			if (!comm_mapped(address))
-				unmapped_write(address, data, mask);
-			else if (mask & 0x00ff)
-				comm_write(address, (uint8_t)data);
-			break;
-		case 0xc:
-			if (mask & 0x00ff)
-				s32_io_write((address >> 19) & 1, address & 0x7f, (uint8_t)data);
-			break;
-		case 0xd:
-			if (address < 0xd80000)
-			{
-				if (mask & 0x00ff)
-					int_control_write(address & 0xf, (uint8_t)data);
-				if (mask & 0xff00)
-					int_control_write((address & 0xf) + 1, (uint8_t)(data >> 8));
-			}
-			break;                              /* the random number seed write is ignored */
 		case 0x0: case 0x1: case 0xf:
 			break;                              /* ROM */
 		default:
-			unmapped_write(address, data, mask);
+			chip = chip_at(address, &offset);
+			if (chip == S32_CHIP_NONE)
+				unmapped_write(address, data, mask);
+			else
+				s32_chip_write(chip, offset, data, mask);
 			break;
 	}
 }
@@ -743,9 +793,13 @@ void s32_init(const uint8_t *program)
 	/* the work RAM: the world a program keeps its state in (the decompiled game's), or the board's own */
 	static uint8_t own_work_ram[S32_WORK_RAM_SIZE];
 	uint8_t *work_ram = s32_board.work_ram ? s32_board.work_ram : own_work_ram;
+	/* the RAM the sound program shares and the link board's memory: the layers' of the decompiled game, or the board's */
+	static uint8_t own_shared_ram[S32_SHARED_RAM_SIZE], own_comm_ram[S32_COMM_RAM_SIZE];
+	uint8_t *shared_ram = s32_board.shared_ram ? s32_board.shared_ram : own_shared_ram;
+	uint8_t *comm_ram = s32_board.comm_ram ? s32_board.comm_ram : own_comm_ram;
 
-	/* callbacks, the sound's data, the timing and where the work RAM is survive; everything
-	   else starts from power-on, the work RAM's contents too. A saved EEPROM is loaded after this. */
+	/* callbacks, the sound's data, the timing and where those memories are survive; everything
+	   else starts from power-on, the memories' contents too. A saved EEPROM is loaded after this. */
 	memset(&s32_board, 0, sizeof(s32_board));
 	s32_board.irq_changed = irq_changed;
 	s32_board.controls_update = controls_update;
@@ -762,7 +816,11 @@ void s32_init(const uint8_t *program)
 	s32_board.work_ram = work_ram;
 	memset(work_ram, 0, S32_WORK_RAM_SIZE);
 	s32_order_bytes(work_ram, S32_WORK_RAM_SIZE);
-	s32_order_bytes(s32_board.shared_ram, sizeof(s32_board.shared_ram));
+	s32_board.shared_ram = shared_ram;
+	memset(shared_ram, 0, S32_SHARED_RAM_SIZE);
+	s32_order_bytes(shared_ram, S32_SHARED_RAM_SIZE);
+	s32_board.comm_ram = comm_ram;
+	memset(comm_ram, 0, S32_COMM_RAM_SIZE);
 	memset(s32_board.eeprom.data, 0xff, sizeof(s32_board.eeprom.data));
 
 	/* power-on contents, as in MAME's video start */

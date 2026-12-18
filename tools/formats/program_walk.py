@@ -4,7 +4,7 @@ Description: reads a piece of the program's data by what points into it: a table
              the lists they reach, the records the lists' entries point at; for the format modules
 Version:     0.1.0
 Created:     27-10-2026
-Modified:    27-10-2026
+Modified:    18-12-2026
 Author:      Sebastian Toyos
 
 A module of helpers only (no FORMATS: data_formats gathers none from it).
@@ -21,7 +21,7 @@ byte for byte whatever its readers make of it.
 import struct
 from bisect import bisect_right
 
-from formats import common, typed
+from formats import common, links, typed
 
 
 def nearest_place(value):
@@ -175,13 +175,17 @@ RECORDS = []    # (address, structure) of the records the walks read (typed.poin
 
 def record_cells(walk, offset, structure, pointers=()):
     """The cells of the structure's record at 'offset': its values, the u32 columns named in 'pointers' (the
-    ones that hold addresses) as places."""
+    ones that hold addresses) as places, a member the game keeps as a link as that (links.py)."""
     if walk.base is not None:
         RECORDS.append((walk.base + offset, structure))
     cells = []
     for name, at, kind in record_columns(structure):
         value = struct.unpack_from("<" + typed.VALUE_TYPES[kind], walk.data, offset + at)[0]
-        if kind == "u32" and name in pointers:
+        link = links.member_text(structure, at, value, typed.SIZES[kind] * 8, lambda other: walk.u32(offset + other),
+                                 walk.place)
+        if link is not None:
+            cells.append(link)
+        elif kind == "u32" and name in pointers:
             cells.append(walk.place(value))
         else:
             cells.append(value_text(value, kind))

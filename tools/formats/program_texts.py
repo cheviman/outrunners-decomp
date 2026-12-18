@@ -4,7 +4,7 @@ Description: the program's texts as quoted strings: the test mode's pages, the t
              sprite texts, the song titles, the LCD's texts and the DJ's messages
 Version:     0.1.0
 Created:     27-10-2026
-Modified:    11-11-2026
+Modified:    18-12-2026
 Author:      Sebastian Toyos
 
 Every format writes the typed format of tools/core/formats/typed.py (from_text is typed.from_text): 'record'
@@ -40,7 +40,7 @@ The formats (one dictionary for every module of tools/formats, so their names st
 """
 import struct
 
-from formats import typed
+from formats import links, typed
 
 TEXT_LAYER_CELL = 0xF000        # the text layer's first cell (31F000), the low half of its address
 TEXT_LAYER_END = 0x10000        # 64 x 32 cells of a halfword
@@ -57,6 +57,11 @@ def _string_end(data, at):
 def _cell_comment(cell):
     index = (cell - TEXT_LAYER_CELL) // 2
     return f"row {index // 64}, column {index % 64}"
+
+
+def _cell_text(cell):
+    """A text layer cell as the game keeps it, a value of the layer (links.py), or the low half of its address."""
+    return links.array_text("text_layer", cell, 16) or f"0x{cell:04X}"
 
 
 def _is_cell(data, at):
@@ -92,15 +97,15 @@ def _test_mode_list(data, at):
         characters = data[at + 2:end]
         attributes = [f"{~byte & 0xFF:02X}" for byte in characters if byte & 0x80]
         comment = _cell_comment(cell) + (f"; attribute {', '.join(attributes)}" if attributes else "")
-        rows.append((["text", f"0x{cell:04X}", typed.string_text(characters)], comment))
+        rows.append((["text", _cell_text(cell), typed.string_text(characters)], comment))
         at = end + 1
 
 
 def test_mode_texts_to_text(data):
     out = typed.Writer()
-    out.comment("test_mode_draw_texts' lists: 'text' CELL \"CHARACTERS\", CELL the low half of the text layer cell's")
-    out.comment("address (F000 + (row * 64 + column) * 2); a character from 80 up (\\xNN) sets the attribute of the")
-    out.comment("ones after it to its complement; 'end' closes a list")
+    out.comment("test_mode_draw_texts' lists: 'text' CELL \"CHARACTERS\", CELL the text layer's (row * 64 + column);")
+    out.comment("a character from 80 up (\\xNN) sets the attribute of the ones after it to its complement; 'end'")
+    out.comment("closes a list")
     # (u16: the cell is a halfword, the link of the line's native record, test_mode_text_line, which the loader reads)
     out.record("text", 0, [typed.column("cell", "u16"), typed.column("characters", "text")])
     out.record("end", 2, [typed.column("end", "u16", fixed=0)])
@@ -128,9 +133,9 @@ def test_mode_texts_to_text(data):
 
 def text_layer_texts_to_text(data):
     out = typed.Writer()
-    out.comment("print_text_layer's records: 'text' CELL ATTRIBUTE \"CHARACTERS\", CELL the cell's address less 310000")
-    out.comment("(F000 + (row * 64 + column) * 2), ATTRIBUTE the cells' high byte; 'end' (FFFF) closes a list;")
-    out.comment("'characters' a string alone; a 0 byte between them is padding")
+    out.comment("print_text_layer's records: 'text' CELL ATTRIBUTE \"CHARACTERS\", CELL the text layer's (row * 64 +")
+    out.comment("column), ATTRIBUTE the cells' high byte; 'end' (FFFF) closes a list; 'characters' a string alone; a 0")
+    out.comment("byte between them is padding")
     out.record("text", 0, [typed.column("cell", "u16"), typed.column("attribute", "u8"),
                            typed.column("characters", "text")])
     out.record("characters", 0, [typed.column("characters", "text")])
@@ -145,7 +150,7 @@ def text_layer_texts_to_text(data):
         end = _string_end(data, at + 3)
         if _is_cell(data, at) and end is not None:
             cell = struct.unpack_from("<H", data, at)[0]
-            out.row(["text", f"0x{cell:04X}", f"0x{data[at + 2]:02X}", typed.string_text(data[at + 3:end])],
+            out.row(["text", _cell_text(cell), f"0x{data[at + 2]:02X}", typed.string_text(data[at + 3:end])],
                     _cell_comment(cell))
             at = end + 1
             continue

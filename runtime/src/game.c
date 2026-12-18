@@ -5,7 +5,7 @@
  *                 moves and searches
  *    Version:     0.1.0
  *    Created:     11-10-2026
- *    Modified:    02-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -142,13 +142,14 @@ static uint32_t world_link_region(uintptr_t place, uint32_t *offset)
 {
 	static const struct { const void *start; size_t size; } memories[] = {
 		{ NULL, S32_WORK_RAM_SIZE }, { NULL, 0 }, { video_layer.video_ram, S32_VIDEO_RAM_SIZE },
-		{ video_layer.sprite_ram, S32_SPRITE_RAM_SIZE }, { s32_board.shared_ram, S32_SHARED_RAM_SIZE },
-		{ s32_board.comm_ram, S32_COMM_RAM_SIZE } };
+		{ video_layer.sprite_ram, S32_SPRITE_RAM_SIZE }, { NULL, S32_SHARED_RAM_SIZE },
+		{ NULL, S32_COMM_RAM_SIZE } };
 	uint32_t data_address;
 
 	for (uint32_t region = 0; region < sizeof memories / sizeof memories[0]; region++)
 	{
 		const uintptr_t start = (uintptr_t)(region == 0 ? (const void *)game : region == 1 ? (const void *)world
+		                                     : region == 4 ? (const void *)shared : region == 5 ? (const void *)link
 		                                     : memories[region].start);
 		const size_t size = region == 1 ? world_size : memories[region].size;
 
@@ -347,29 +348,7 @@ static void switch_task(void)
 	host_task_switch(to->native);
 }
 
-/* ---- calls by address ---- */
-
-void call_code(uint32_t address)
-{
-	const uint32_t key = address & 0xffffff;
-	size_t low = 0;
-	size_t high = game_code_count;
-
-	while (low < high)
-	{
-		const size_t middle = (low + high) / 2;
-		if (game_code[middle].address < key)
-			low = middle + 1;
-		else
-			high = middle;
-	}
-	if (low < game_code_count && game_code[low].address == key)
-	{
-		game_code[low].function();
-		return;
-	}
-	unknown_code(address);
-}
+/* ---- calls by number ---- */
 
 static void print_recent_calls(void);
 
@@ -462,8 +441,8 @@ uint32_t address_outside(const void *pointer)
 		return 0x300000u + (uint32_t)(place - (uintptr_t)video_layer.video_ram);
 	if (place - (uintptr_t)video_layer.sprite_ram < S32_SPRITE_RAM_SIZE)
 		return 0x400000u + (uint32_t)(place - (uintptr_t)video_layer.sprite_ram);
-	if (place - (uintptr_t)s32_board.shared_ram < S32_SHARED_RAM_SIZE)
-		return 0x700000u + (uint32_t)(place - (uintptr_t)s32_board.shared_ram);
+	if (place - (uintptr_t)shared < S32_SHARED_RAM_SIZE)    /* (the sound's: runtime/src/layer_memories.c) */
+		return 0x700000u + (uint32_t)(place - (uintptr_t)shared);
 	if (program_data_address(pointer, &data_address))
 		return data_address;
 	for (unsigned copy = 0; copy < OUTSIDE_COPIES; copy++)
@@ -509,58 +488,9 @@ GAME_NORETURN void board_outside(uint32_t address)
 	exit(3);
 }
 
-/* where on the bus a place of a device is (game/support.h): the device's start plus the offset; a place outside its
-   device stops the program */
-uint32_t device_address_if_any(uint32_t place)
+GAME_NORETURN void device_outside(uint32_t place)
 {
-	uint32_t device = place >> 16, offset = place & 0xFFFFu;
-
-	if (device == 0u || device >= board_device_windows_count
-	    || offset - (board_device_windows[device][0] & 0xFFFFu) >= board_device_windows[device][1])
-		return 0u;
-	return (board_device_windows[device][0] & 0xFFFF0000u) | offset;
-}
-
-uint32_t device_address_of(uint32_t place)
-{
-	uint32_t address = device_address_if_any(place);
-
-	if (address == 0u)
-	{
-		fprintf(stderr, "No device has the place %08X (frame %llu)\n", place, (unsigned long long)frames);
-		print_recent_calls();
-		exit(3);
-	}
-	return address;
-}
-
-/* the place of the device that the bus address 'address' is in; an address no device has stops the program */
-uint32_t device_place_if_any(uint32_t address)
-{
-	uint32_t device;
-
-	for (device = 1u; device < board_device_windows_count; device++)
-		if (address - board_device_windows[device][0] < board_device_windows[device][1])
-			return DEVICE_PLACE(device, address & 0xFFFFu);
-	return 0u;
-}
-
-uint32_t device_place_of(uint32_t address)
-{
-	uint32_t place = device_place_if_any(address);
-
-	if (place == 0u)
-	{
-		fprintf(stderr, "No device is at %06X (frame %llu)\n", address & 0xffffff, (unsigned long long)frames);
-		print_recent_calls();
-		exit(3);
-	}
-	return place;
-}
-
-GAME_NORETURN void unknown_code(uint32_t address)
-{
-	fprintf(stderr, "No code at %06X (frame %llu)\n", address & 0xffffff, (unsigned long long)frames);
+	fprintf(stderr, "No device has the place %08X (frame %llu)\n", place, (unsigned long long)frames);
 	print_recent_calls();
 	exit(3);
 }
@@ -817,12 +747,6 @@ void fill_halfwords(uint16_t *values, uint32_t count, uint32_t value)
 
 /* ---- the string moves out of the program's data ---- */
 
-/* the place 'end' (an address past a move from the address of 'place') is in the same device: the move's length on */
-uint32_t place_after(uint32_t place, uint32_t end)
-{
-	return place + (end - device_address_of(place));
-}
-
 void copy_table_low_bytes(uint8_t *values, const void *table, uint32_t count)
 {
 	const uint16_t *halfwords = table;
@@ -1064,6 +988,15 @@ void program_reset(void)
 	/* the board's work RAM is the game's state from here on (s32_init left it cleared, as the world is
 	   before its first run; from then on s32_init clears the world) */
 	s32_board.work_ram = (uint8_t *)game;
+	/* ... and the sound's memory and the link's are the layers' (layer_memories.c), which the machine reads and writes,
+	   with what a port put there since s32_init (the records it keeps: ports/sdl2/main.c) */
+	if (s32_board.shared_ram != (uint8_t *)shared)
+	{
+		memcpy(shared, s32_board.shared_ram, S32_SHARED_RAM_SIZE);
+		memcpy(link, s32_board.comm_ram, S32_COMM_RAM_SIZE);
+	}
+	s32_board.shared_ram = (uint8_t *)shared;
+	s32_board.comm_ram = (uint8_t *)link;
 #ifdef S32_BYTE_ORDER_CHECK
 	s32_order_data = assets_places;
 #endif

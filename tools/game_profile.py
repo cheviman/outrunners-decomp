@@ -1906,11 +1906,30 @@ memory.HOST_WRITES_UNFOLLOWED = frozenset(("unrolled_copy",))
 # the board's bytes, and with the projection gone the C keeps the byte alone (memory.DROPPED_HIGH_BYTES)
 memory.DROPPED_HIGH_BYTES = {"turntable_scenery_show": "leftover"}
 # step 9, p9: host.c is not kept apart from the measures (Sebas, 18-12: "si es como proyection, afuera"): what the C
-# needs as it runs, in world.c, and what only the runtime's bus and asset loader still ask in the board's addresses,
-# in board.c, both counted; board.c goes when the extractor hands the loader its links resolved
+# needs as it runs is world.c, counted; what only the runtime's bus and asset loader asked in the board's addresses
+# went with round b9 (ASSET_LINKS and REGISTER_PLACES below), so nothing of host.c is left for a board.c
 memory.HOST_FILES = {
     "world.c": "what the C keeps in the host's memory beside the game's state: struct world's host parts, their "
                "accessors and clears, and the records' halfwords as the program reads them",
-    "board.c": "what the runtime's bus and asset loader still ask in the board's addresses: the code's V70 addresses, "
-               "the registers' and devices' places, the layers' areas and the links of the program's data",
 }
+
+# step 9, b9a: the links of the program's data are the extractor's, not the C's (memory.ASSET_LINKS): asset_links.txt
+# says the functions' numbers, what each object starts with and the arrays, the assets hold each link as what it is,
+# and game_code, function_number, function_families, object_link and game_board_arrays are gone
+memory.ASSET_LINKS = True
+# step 9, b9b: the runtime reaches the devices with no bus address (runtime/include/devices/layer.h): each register is
+# its place, a device's number and the offset in it (enum device_register's values), the extractor writes such places in
+# the assets where the program's data has a device's address (screen_hardware_records, route_map_sea_colour_addresses),
+# and what each device is, with its size, is the layer's back-end's (runtime/src/devices.c)
+memory.REGISTER_PLACES = True
+memory.DEVICE_ENUM, memory.DEVICE_PLACE_ENUM = "device_register", "device"
+# ... and the four areas are the layers' own memories, whose pointers the runtime has (runtime/src/layer_memories.c):
+# the video layer's two, the link's and the sound's
+memory.BOARD_AREAS = {area: (pointer, struct, None) for area, (pointer, struct, _bytes) in memory.BOARD_AREAS.items()}
+memory.NOTES["hardware"] = [
+    "/* the devices' registers, each its place in its device: device_read8(NAME), device_write8(NAME, value)..., and",
+    "   register_place(NAME) where the code works a place out from one */"]
+memory.NOTES["areas"] = [
+    "/* the layers' memories the game draws and keeps into: the video layer's two (the tiles, the text and the video's",
+    "   registers; the sprites' list), the sound's and the link's, each a structure with its variables at their places;",
+    "   the runtime has them (runtime/src/layer_memories.c) */"]

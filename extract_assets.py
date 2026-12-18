@@ -5,7 +5,7 @@ Description: extracts the game's assets from the user's own ROM set, driven by a
              n64decomp/sm64)
 Version:     0.1.2
 Created:     25-10-2026
-Modified:    17-12-2026
+Modified:    18-12-2026
 Author:      Sebastian Toyos
 
 Usage:
@@ -407,12 +407,21 @@ def subjects_of(places, symbols_path, sources, folder, code_size):
 
 def write_names(folder):
     """names.txt beside the program's data: the address of every name symbols.txt gives (functions, code,
-    data, variables), which a piece may give for an address; the game reads it to read those pieces."""
-    from formats import common
+    data, variables), which a piece may give for an address; and functions.txt, the numbers of the functions the
+    game calls by number, which a piece gives as name(). The game reads them to read those pieces."""
+    from formats import common, links
     lines = ["# NAME ADDRESS: the names a piece of assets/data may give for an address (symbols.txt)"]
     lines += [f"{name} {address:06X}" for name, address in sorted(common._names()["name"].items())]
+    # (and the devices, whose places the data holds: each device's number over 16 bits, src/ram.h's enum device)
+    places = common.device_places()
+    if set(places) & set(common._names()["name"]):
+        raise SystemExit("write_names: a device of DEVICES has a name of symbols.txt's")
+    lines += [f"{name} {place:06X}" for name, (_start, place) in sorted(places.items())]
     (folder / "names.txt").write_text("\n".join(lines) + "\n", encoding="ascii")
-    return 1
+    lines = ["# NAME NUMBER: the game's number (hex) of each function a piece of assets/data may give, name() (asset_links.txt)"]
+    lines += [f"{name} {number:X}" for name, number in sorted(links.numbers().items())]
+    (folder / "functions.txt").write_text("\n".join(lines) + "\n", encoding="ascii")
+    return 2
 
 
 def walked_records(places, data, start, kept):

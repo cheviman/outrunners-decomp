@@ -828,7 +828,7 @@ names in brackets) or, for the ones it does not count, from the C as it is now.
 | The program's data reached through an address (the rest of `table_addresses` and some of `pointer_conversions`) | 6 places | 4 `rom_pointer` (a sprite piece's place kept in R12, a palette list's colours, which may be a fade's own in its object, and 2 entries of the lists of tile pages, whose 24-bit address has a page number above it) and the 2 casts of the memory test's sum of the ROM chips, which the board puts its own function in place of (the row above on `board_replaced`). The V70's addresses of the tables are in `src/table.c` (where the loader finds each table) and in `src/projection.c` (which writes the state's links back as the original holds them, for each frame's comparison), not in the game's code |
 | Data without a name of its own | 186 pieces, 1 to 6 bytes | The `data_XXXXXX` sections of `assets/data/`: the alignment between the code and the tables (zeros), the V60's `nop`s at 000000-000005, and dead code bytes in two places (00E8D9, after `halt`s) that the code reaches by no way. Every table has a name, and every piece with a structure a format of its own |
 | Board registers without a name | 6 uses | The interrupt controller's register 5 (`IRQ_D00005`, which MAME does not know either) and the bytes boot writes to E00000 and E80000-E80003, where the board maps nothing |
-| Calls through a slot that holds a function's address | 11 wrappers | `src/table.c`: how `call_code()` runs a function from a code address it reads (`call_0006B0` runs `second_task`), named after that address |
+| Calls through a slot that holds a function's number | 2 wrappers | `src/table.c`: how `call_function()` runs a function that takes something or hands something back (`call_second_task` runs `second_task`) |
 
 ## Getting started
 
@@ -985,7 +985,11 @@ then a record a line; `record` lines give the kinds of the records a list mixes,
 its kind's name. Values: numbers (hex unsigned, decimal signed), addresses as the names of what they reach
 (`game_mode_title`, `isdn_total_text+0x4`), texts in quotes, colours as `#RRGGBB`, a value split in two as
 `HIGH:LOW` (an FM channel's block and frequency number, `4:1EE`). `names.txt` beside the data gives the
-names' addresses.
+names' addresses. A link is what it leads to, as the game keeps it: a function by its name (`aurora_update()`),
+a native record by its kind and place (`traffic_record:traffic_records+0x18`, `data:` for data read in place), a value of
+the text layer, the sprite entries or another of the game's arrays by its index (`text_layer[0x312]`). What each
+link is comes from `asset_links.txt`, which `tools/decompile.py` writes; `functions.txt` beside the data gives the
+functions' numbers.
 
 ## Tools
 

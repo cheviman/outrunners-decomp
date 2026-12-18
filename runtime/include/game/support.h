@@ -5,7 +5,7 @@
  *                 and searches, and the screen's edges
  *    Version:     0.1.0
  *    Created:     11-10-2026
- *    Modified:    25-11-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -22,6 +22,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "devices/layer.h"
 #include "game/assets.h"
 #include "s32/bus.h"
 #include "s32/machine.h"
@@ -152,6 +153,14 @@ GAME_NORETURN void data_outside(uint32_t address);
    the one being put together in the work RAM, or 0x100000 when there are none). A structure of the
    board's anywhere else stops the program */
 GAME_NORETURN void board_outside(uint32_t address);
+/* the stop for a place no device has (devices/layer.h, runtime/src/devices.c) */
+GAME_NORETURN void device_outside(uint32_t place);
+
+/* (the sound's memory the game keeps its bookkeeping in: ram.h, runtime/src/layer_memories.c) */
+struct shared_ram;
+extern struct shared_ram *shared;
+struct link_ram;
+extern struct link_ram *link;
 
 /* the stop for a place no host part is for (world.c's accessors and clears, memory.HOST_FILES): it tells the place
    by the game's state, as an offset into struct game, or by its pointer where it is outside it */
@@ -175,7 +184,7 @@ static inline uint8_t *board(uint32_t address)
 	case 0x4:
 		return &video_layer.sprite_ram[address & (S32_SPRITE_RAM_SIZE - 1)];
 	case 0x7:
-		return &s32_board.shared_ram[address & (S32_SHARED_RAM_SIZE - 1)];
+		return &((uint8_t *)shared)[address & (S32_SHARED_RAM_SIZE - 1)];
 	default:
 		board_outside(address);
 	}
@@ -224,53 +233,6 @@ static inline uint8_t *board_byte_at(uint32_t address, const char *file, int lin
 #define BOARD8S(address)  (*(int8_t *)board_byte(address))
 #define BOARD16S(address) (*(int16_t *)board(address))
 #define BOARD32S(address) (*(int32_t *)board(address))
-
-/* A register of a device of the board (the I/O chips, the interrupt controller, the link board, the
-   palettes and mixers...), by its name: the bus hands it the read or the write */
-#define io_read8(address)          mem_read8(address)
-#define io_read16(address)         mem_read16(address)
-#define io_read32(address)         mem_read32(address)
-#define io_write8(address, data)   mem_write8(address, data)
-#define io_write16(address, data)  mem_write16(address, data)
-#define io_write32(address, data)  mem_write32(address, data)
-
-/* A register of a device of the board by its number (ram.h's enum board_register): the address each is at is
-   projection.c's (board_register_addresses), the only place it is; the bus hands it the read or the write */
-extern const uint32_t board_register_addresses[];
-#define device_address(name)       board_register_addresses[name]
-#define device_read8(name)         mem_read8(device_address(name))
-#define device_read16(name)        mem_read16(device_address(name))
-#define device_read32(name)        mem_read32(device_address(name))
-#define device_write8(name, data)  mem_write8(device_address(name), data)
-#define device_write16(name, data) mem_write16(device_address(name), data)
-#define device_write32(name, data) mem_write32(device_address(name), data)
-
-/* A place in a device of the board (ram.h's enum board_device): its number and its offset, never its address,
-   which only projection.c's board_device_windows has. Each device lies in one 64 KB page of the bus and the offset
-   is the low halfword of the address, so a place's low byte or halfword is its address's (the memory tests' patterns
-   of it), and a place moved within its device, or with its low byte or halfword replaced (IN_PAGE, LINKED), is a
-   place in the same device */
-#define DEVICE_PLACE(device, offset) (((uint32_t)(device) << 16) | (uint32_t)(offset))
-/* the place at the same offset as 'place' in another device (the same colour in the first screen's palette) */
-#define PLACE_IN(device, place) DEVICE_PLACE(device, (place) & 0xFFFFu)
-/* the place at 'offset' in the device 'place' is in (its low halfword replaced: a colour block's place in the
-   screen's palette) */
-#define PLACE_AT(place, offset) (((place) & 0xFFFF0000u) | (uint32_t)(offset))
-extern const uint32_t board_device_windows[][2];    /* (start, bytes) of each, by its number */
-extern const uint32_t board_device_windows_count;
-uint32_t device_address_of(uint32_t place);
-uint32_t device_place_of(uint32_t address);
-/* the same, 0 where there is none (the loader's tables, the projection's fields: memory.DEVICE_FIELDS) */
-uint32_t device_address_if_any(uint32_t place);
-uint32_t device_place_if_any(uint32_t address);
-/* the place of a register of the board, by its number (enum board_register) */
-#define register_place(name)          device_place_of(device_address(name))
-#define device_read8_at(place)        mem_read8(device_address_of(place))
-#define device_read16_at(place)       mem_read16(device_address_of(place))
-#define device_read32_at(place)       mem_read32(device_address_of(place))
-#define device_write8_at(place, data)  mem_write8(device_address_of(place), data)
-#define device_write16_at(place, data) mem_write16(device_address_of(place), data)
-#define device_write32_at(place, data) mem_write32(device_address_of(place), data)
 
 #define DATA8(address)  (*(const uint8_t *)data_at(address))
 #define DATA16(address) (*(const uint16_t *)data_at(address))
@@ -433,35 +395,13 @@ static inline void halt(void)
 {
 }
 
-/* Calls through addresses the program keeps in memory (object handlers, interrupt hooks) */
-typedef struct game_code_entry
-{
-	uint32_t address;
-	void (*function)(void);
-} game_code_entry;
-
-/* The arrays of the board's areas the loader's descriptors (table.c) name by number (enum board_array, ram.h;
-   memory.BOARD_ARRAY_NUMBERS): their first and last values' addresses and the bytes of a value, kept on the board's
-   side (src/projection.c). A descriptor's number is below 0x10000, which no page of the board's memories is */
-typedef struct game_board_array
-{
-	uint32_t first, last;
-	uint32_t step;
-} game_board_array;
-
-extern const game_board_array game_board_arrays[];
-
-extern const game_code_entry game_code[];      /* sorted by address; written by tools/decompile.py */
-extern const size_t game_code_count;
 void game_entry(void);                          /* the code at the reset vector */
 
-void call_code(uint32_t address);
-/* ... and through slots that hold a function's number (a game with memory.CODE_FIELDS): game_functions[number],
-   0 and past the table refused */
+/* Calls through slots of the state that hold a function's number (object handlers, interrupt hooks):
+   game_functions[number], 0 and past the table refused */
 extern void (*const game_functions[])(void);    /* written by tools/decompile.py (table.c) */
 extern const size_t game_function_count;
 void call_function(uint32_t number);
-GAME_NORETURN void unknown_code(uint32_t address);    /* a jump or call to an address no code was found at */
 /* the default of a switch on a jump table's index: the original checks nothing, and an index past the table
    would jump to 'address', which no case handles */
 GAME_NORETURN void invalid_jump(uint32_t address);
@@ -508,27 +448,6 @@ void copy_table_backward(uint32_t dest, const uint16_t *table, uint32_t count);
 /* copy_table into an array of bytes of a memory the board reaches on the low lane of its halfwords (the link
    board's): each of the table's 'count' halfwords as the bus writes it, its low byte one byte of the array */
 void copy_table_low_bytes(uint8_t *values, const void *table, uint32_t count);
-/* The fills and the copies out of the program's data into a device's places (DEVICE_PLACE): the helpers above at the
-   address of 'place', each giving back the place past its last value, in the same device (place_after) */
-uint32_t place_after(uint32_t place, uint32_t end);
-#define set_bytes_at(place, count, value)     place_after((place), set_bytes(device_address_of(place), (count), (value)))
-#define set_halfwords_at(place, count, value) \
-	place_after((place), set_halfwords(device_address_of(place), (count), (value)))
-#define copy_table_at(place, table, count)    place_after((place), copy_table(device_address_of(place), (table), (count)))
-#define copy_table_backward_at(place, table, count) copy_table_backward(device_address_of(place), (table), (count))
-/* the copies into a device's places whose ends nothing reads */
-#define move_bytes_at(place, source, count)     move_bytes(device_address_of(place), (source), (count))
-#define move_halfwords_at(place, source, count) move_halfwords(device_address_of(place), (source), (count))
-#define move_bytes_backward_at(place, source, count) move_bytes_backward(device_address_of(place), (source), (count))
-#define move_halfwords_backward_at(place, source, count) \
-	move_halfwords_backward(device_address_of(place), (source), (count))
-/* the copy of 'count' values of an array the C names (the state's) into a device's places, from 'values' up: each
-   value as the C has it, written at its place as the bus writes it (copy_table's) */
-#define copy_values_at(place, values, count) ((void)_Generic((values), \
-	uint8_t *: copy_table_bytes, \
-	uint16_t *: copy_table_halfwords, \
-	uint32_t *: copy_table_words)(device_address_of(place), (values), (count)))
-
 /* MOVBSD / MOVBSU: bit strings, the offsets already split into byte address and bit */
 void move_bits_down(uint32_t source, uint32_t source_offset, uint32_t dest, uint32_t dest_offset, uint32_t length,
                     uint32_t *dest_end, uint32_t *source_end);

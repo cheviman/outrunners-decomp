@@ -4,7 +4,7 @@ Description: the program's lists of routines: start_object_list's handler lists,
              demo's captions
 Version:     0.1.0
 Created:     27-10-2026
-Modified:    27-10-2026
+Modified:    18-12-2026
 Author:      Sebastian Toyos
 
 Every format writes the typed format of tools/core/formats/typed.py (from_text is typed.from_text): 'record'
@@ -23,7 +23,7 @@ The formats (one dictionary for every module of tools/formats, so their names st
 """
 import struct
 
-from formats import typed
+from formats import links, typed
 from formats.program_walk import Walk, address_table
 
 
@@ -71,7 +71,8 @@ def timeline_to_text(data):
             continue
         if at + 8 > len(data) or frame > 0xFFFF:
             break
-        out.row(["cue", str(frame), _address(struct.unpack_from("<I", data, at + 4)[0])])
+        routine = struct.unpack_from("<I", data, at + 4)[0]
+        out.row(["cue", str(frame), links.function_text(routine) or _address(routine)])
         at += 8
     out.raw(data[at:])
     return out.text()
@@ -87,7 +88,7 @@ def _remark_list(walk, offset):
         if routine == 0:
             rows.append((["end"], None))
             return at - offset, rows
-        rows.append((["routine", walk.place(routine)], None))
+        rows.append((["routine", links.function_text(routine) or walk.place(routine)], None))
     return None
 
 

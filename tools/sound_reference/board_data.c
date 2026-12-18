@@ -15,8 +15,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* the sound program's state is the RAM it shares with the game (sound/support.h) */
-struct sound *sound = (struct sound *)s32_board.shared_ram;
+/* the sound program's state is the RAM it shares with the game (sound/support.h): the machine's, which the game's
+   program_reset may have put elsewhere since the last run (sound_memory_find, before the program's C runs) */
+struct sound *sound;
+
+void sound_memory_find(void)
+{
+	sound = (struct sound *)s32_board.shared_ram;
+}
 
 const uint8_t *s32_sound_data_at(uint32_t offset)
 {

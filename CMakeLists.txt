@@ -150,7 +150,8 @@ endif()
 
 if(ORUNNERS_DECOMPILED AND ORUNNERS_SOUND_DECOMPILED)
 	add_library(orunners_game STATIC runtime/src/game.c runtime/src/assets.c runtime/src/assets_media.c
-		runtime/src/assets_midi.c runtime/src/game_sound.c runtime/src/game_tests.c runtime/src/video_devices.c runtime/src/json.c runtime/src/png.c runtime/src/inflate.c ${ORUNNERS_DECOMPILED})
+		runtime/src/assets_midi.c runtime/src/game_sound.c runtime/src/game_tests.c runtime/src/video_devices.c runtime/src/devices.c
+		runtime/src/layer_memories.c runtime/src/json.c runtime/src/png.c runtime/src/inflate.c ${ORUNNERS_DECOMPILED})
 	set_source_files_properties(${ORUNNERS_DECOMPILED} runtime/src/game_tests.c PROPERTIES COMPILE_OPTIONS "${ORUNNERS_BYTE_ORDER_FLAGS}")
 	target_include_directories(orunners_game PUBLIC runtime/include ${ORUNNERS_DECOMPILED_DIR})
 	target_link_libraries(orunners_game PUBLIC s32runtime)

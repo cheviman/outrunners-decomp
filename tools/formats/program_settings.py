@@ -5,7 +5,7 @@ Description: the program's defaults and small tables: the settings' and the book
              test mode's cells and items, the time's digits, the signature
 Version:     0.1.0
 Created:     27-10-2026
-Modified:    12-12-2026
+Modified:    18-12-2026
 Author:      Sebastian Toyos
 
 Every format writes the typed format of tools/core/formats/typed.py (from_text is typed.from_text): a
@@ -40,7 +40,7 @@ The formats (one dictionary for every module of tools/formats, so their names st
 import struct
 from pathlib import Path
 
-from formats import common, typed
+from formats import common, links, typed
 from formats.program_walk import record_columns, value_text
 
 TEXT_LAYER_CELL = 0xF000
@@ -271,6 +271,13 @@ def _chute_columns():
     return size, columns
 
 
+def _chute_link(offset, value, kind):
+    """The link the column at 'offset' of a chute's entry holds as the game keeps it (links.py), or None."""
+    size = typed.element_size("coin_chute_variant")
+    structure, place = ("coin_chute", offset) if offset < 8 else ("coin_chute_variant", (offset - 8) % size)
+    return links.member_text(structure, place, value, typed.SIZES[kind] * 8, None, None)
+
+
 def coin_chutes_to_text(data):
     out = typed.Writer()
     out.comment("insert_coin's chute entries: the switch's bit, the seat's coin sounds, then what the chute does")
@@ -284,7 +291,7 @@ def coin_chutes_to_text(data):
         for name, offset, kind in columns:
             value = struct.unpack_from("<" + typed.VALUE_TYPES[kind], data, index * size + offset)[0]
             named = typed.name_for(value) if kind == "u32" else None
-            cells.append(named or value_text(value, kind))
+            cells.append(_chute_link(offset, value, kind) or named or value_text(value, kind))
         out.row(cells)
     out.raw(data[count * size:])
     return out.text()
@@ -301,12 +308,12 @@ def _cell_comment(cell):
 
 def text_cells_to_text(data):
     out = typed.Writer()
-    out.comment("text layer cells: the low half of each one's address (F000 + (row * 64 + column) * 2)")
+    out.comment("the text layer's cells, by number (row * 64 + column)")
     out.layout("u16")
     count = len(data) // 2
     for index in range(count):
         cell = struct.unpack_from("<H", data, index * 2)[0]
-        out.row([f"0x{cell:04X}"], _cell_comment(cell))
+        out.row([links.array_text("text_layer", cell, 16) or f"0x{cell:04X}"], _cell_comment(cell))
     out.raw(data[count * 2:])
     return out.text()
 

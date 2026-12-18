@@ -147,7 +147,9 @@ typedef struct s32_machine
 	uint8_t sprite_ram[S32_SPRITE_RAM_SIZE];        /* 16-bit words, little endian */
 	uint16_t palette[S32_SCREENS][S32_PALETTE_ENTRIES];    /* stored as xBBBBBGGGGGRRRRR */
 	uint16_t mixer[S32_SCREENS][S32_MIXER_REGISTERS];
-	uint8_t shared_ram[S32_SHARED_RAM_SIZE];        /* shared with the sound program */
+	uint8_t *shared_ram;                            /* S32_SHARED_RAM_SIZE bytes shared with the sound program: the
+	                                                  game's layer's (runtime/src/layer_memories.c), or the board's
+	                                                  own; s32_init keeps it and clears it, as the work RAM */
 
 	uint8_t sprite_control[8];
 	uint8_t sprite_control_latched[8];
@@ -177,8 +179,9 @@ typedef struct s32_machine
 	uint8_t adc_shift;                              /* the A/D converter's shift register */
 	s32_eeprom eeprom;
 
-	uint8_t comm_ram[S32_COMM_RAM_SIZE];            /* the link board: its memory and registers, with no other
-	                                                   cabinet on the line */
+	uint8_t *comm_ram;                              /* the link board, with no other cabinet on the line: its memory,
+	                                                  S32_COMM_RAM_SIZE bytes (the game's layer's or its own, as
+	                                                  shared_ram), and its registers */
 	uint8_t comm_cn;
 	uint8_t comm_fg;
 

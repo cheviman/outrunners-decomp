@@ -49,6 +49,8 @@ extern const size_t sound_link_table_counts[];
 
 /* Sets them all; the data (s32_board.sound_rom) has to be set */
 void sound_data_attach(void);
+/* ... and the pointer to the state, where the machine has the shared RAM now */
+void sound_memory_find(void);
 
 /* Where an address of the state or a place of the data is: the program's arrays and structures
    (sound.h) are laid over these bytes, so the state compares byte for byte with the reference */

@@ -567,55 +567,9 @@ extern const void *kanji_row_pixels_data;
 extern const void *kanji_font_data;
 #define kanji_font ((const uint8_t *)kanji_font_data)
 
-/* the board's registers by their numbers: device_read8(NAME), device_write8(NAME, value)...; the address
-   of each is projection.c's (board_register_addresses), and register_place(NAME) where the code
-   works a place out from one */
-enum board_register
-{
-	NO_REGISTER,
-	SPRITE_RENDER_REQUEST,
-	BACKGROUND_COLOUR_1,
-	MIXER_1_OFFSET_0_RED,
-	MIXER_1_OFFSET_0_BLUE,
-	MIXER_1_OFFSET_1_GREEN,
-	BACKGROUND_COLOUR_2,
-	MIXER_2_OFFSET_0_RED,
-	MIXER_2_OFFSET_0_BLUE,
-	MIXER_2_OFFSET_1_GREEN,
-	LINK_ISDN_RECORDS_READY,
-	LINK_BOARD_ON,
-	LINK_BOARD_FLAGS,
-	IO_1_PORT_A,
-	IO_1_PORT_D,
-	IO_1_PORT_E,
-	IO_1_PORT_F,
-	IO_1_PORT_G,
-	IO_1_PORT_H,
-	IO_1_CNT,
-	IO_1_DIRECTION,
-	ANALOG_INPUTS,
-	ANALOG_BANK,
-	EVENT_CODE,
-	IO_2_PORT_A,
-	IO_2_PORT_D,
-	IO_2_PORT_E,
-	IO_2_PORT_F,
-	IO_2_PORT_G,
-	IO_2_PORT_H,
-	IO_2_CNT,
-	IO_2_DIRECTION,
-	IRQ_REGISTER_5,
-	IRQ_ACKNOWLEDGE,
-	IRQ_TIMER_0,
-	IRQ_TIMER_1,
-	RANDOM_NUMBER,
-	BOARD_REGISTER_COUNT
-};
-
-/* the board's devices by their numbers: a place in one is DEVICE_PLACE(DEVICE, offset), read and
-   written through device_read8_at(place)...; where each is on the bus is projection.c's
-   (board_device_windows), the only place it is */
-enum board_device
+/* the devices by their numbers: a place in one is DEVICE_PLACE(DEVICE, offset), read and written through
+   device_read8_at(place)... (devices/layer.h); what each is, and its size, is the layer's back-end's */
+enum device
 {
 	NO_DEVICE,
 	SPRITE_CONTROLLER,
@@ -633,7 +587,50 @@ enum board_device
 	UNMAPPED_E80000,
 	TILE_PAGES,
 	TILE_PAGES_HIGH,
-	BOARD_DEVICE_COUNT
+	DEVICE_COUNT
+};
+
+/* the devices' registers, each its place in its device: device_read8(NAME), device_write8(NAME, value)..., and
+   register_place(NAME) where the code works a place out from one */
+enum device_register
+{
+	NO_REGISTER,
+	SPRITE_RENDER_REQUEST = DEVICE_PLACE(SPRITE_CONTROLLER, 0x00u),
+	BACKGROUND_COLOUR_1 = DEVICE_PLACE(PALETTE_1, 0x9C00u),
+	MIXER_1_OFFSET_0_RED = DEVICE_PLACE(MIXER_1, 0x40u),
+	MIXER_1_OFFSET_0_BLUE = DEVICE_PLACE(MIXER_1, 0x44u),
+	MIXER_1_OFFSET_1_GREEN = DEVICE_PLACE(MIXER_1, 0x48u),
+	BACKGROUND_COLOUR_2 = DEVICE_PLACE(PALETTE_2, 0x9C00u),
+	MIXER_2_OFFSET_0_RED = DEVICE_PLACE(MIXER_2, 0x40u),
+	MIXER_2_OFFSET_0_BLUE = DEVICE_PLACE(MIXER_2, 0x44u),
+	MIXER_2_OFFSET_1_GREEN = DEVICE_PLACE(MIXER_2, 0x48u),
+	LINK_ISDN_RECORDS_READY = DEVICE_PLACE(LINK_MEMORY, 0x6E1u),
+	LINK_BOARD_ON = DEVICE_PLACE(LINK_REGISTERS, 0x00u),
+	LINK_BOARD_FLAGS = DEVICE_PLACE(LINK_REGISTERS, 0x02u),
+	IO_1_PORT_A = DEVICE_PLACE(IO_CHIP_1, 0x00u),
+	IO_1_PORT_D = DEVICE_PLACE(IO_CHIP_1, 0x06u),
+	IO_1_PORT_E = DEVICE_PLACE(IO_CHIP_1, 0x08u),
+	IO_1_PORT_F = DEVICE_PLACE(IO_CHIP_1, 0x0Au),
+	IO_1_PORT_G = DEVICE_PLACE(IO_CHIP_1, 0x0Cu),
+	IO_1_PORT_H = DEVICE_PLACE(IO_CHIP_1, 0x0Eu),
+	IO_1_CNT = DEVICE_PLACE(IO_CHIP_1, 0x1Cu),
+	IO_1_DIRECTION = DEVICE_PLACE(IO_CHIP_1, 0x1Eu),
+	ANALOG_INPUTS = DEVICE_PLACE(IO_CHIP_1, 0x50u),
+	ANALOG_BANK = DEVICE_PLACE(IO_CHIP_1, 0x60u),
+	EVENT_CODE = DEVICE_PLACE(IO_CHIP_1, 0x74u),
+	IO_2_PORT_A = DEVICE_PLACE(IO_CHIP_2, 0x00u),
+	IO_2_PORT_D = DEVICE_PLACE(IO_CHIP_2, 0x06u),
+	IO_2_PORT_E = DEVICE_PLACE(IO_CHIP_2, 0x08u),
+	IO_2_PORT_F = DEVICE_PLACE(IO_CHIP_2, 0x0Au),
+	IO_2_PORT_G = DEVICE_PLACE(IO_CHIP_2, 0x0Cu),
+	IO_2_PORT_H = DEVICE_PLACE(IO_CHIP_2, 0x0Eu),
+	IO_2_CNT = DEVICE_PLACE(IO_CHIP_2, 0x1Cu),
+	IO_2_DIRECTION = DEVICE_PLACE(IO_CHIP_2, 0x1Eu),
+	IRQ_REGISTER_5 = DEVICE_PLACE(INTERRUPT_CONTROLLER, 0x05u),
+	IRQ_ACKNOWLEDGE = DEVICE_PLACE(INTERRUPT_CONTROLLER, 0x07u),
+	IRQ_TIMER_0 = DEVICE_PLACE(INTERRUPT_CONTROLLER, 0x08u),
+	IRQ_TIMER_1 = DEVICE_PLACE(INTERRUPT_CONTROLLER, 0x0Au),
+	RANDOM_NUMBER = DEVICE_PLACE(RANDOM_NUMBERS, 0x00u)
 };
 
 /* the board's memories the code uses as plain memory (the video RAM, the sprite RAM, the RAM the
@@ -4918,11 +4915,9 @@ static inline struct object_area *object_area_of(const struct screen *screen)
 	board_outside(address_of(screen));
 }
 
-/* the board's plain memories as the areas of the game's video and sound layer: the video RAM, the
-   sprite RAM, the RAM the sound program shares and the link board's memory, each a structure with its
-   variables at their places
-   (memory.BOARD_AREAS); their bytes are the board's own, which its devices read as the program runs
-   (projection.c points them there) */
+/* the layers' memories the game draws and keeps into: the video layer's two (the tiles, the text and the video's
+   registers; the sprites' list), the sound's and the link's, each a structure with its variables at their places;
+   the runtime has them (runtime/src/layer_memories.c) */
 enum link_ram_bytes {
 	LINK_MACHINE_COUNT = 0x0,
 	LINK_MACHINE_NUMBER = 0x1,
@@ -5859,15 +5854,15 @@ void race_state_to_halfwords(const struct race_state *record, uint16_t *halfword
 
 
 
-/* the arrays of the board's areas table.c's descriptors name by number (memory.BOARD_ARRAY_NUMBERS): their
-   addresses are projection.c's, game_board_arrays */
-enum board_array
+/* the arrays of the layers' memories the assets' links lead into, by number (table.c's descriptors) */
+enum asset_array
 {
-	BOARD_ARRAY_NONE,
-	BOARD_ARRAY_bookkeeping,
-	BOARD_ARRAY_entries,
-	BOARD_ARRAY_line_tables,
-	BOARD_ARRAY_text_layer,
+	ASSET_ARRAY_NONE,
+	ASSET_ARRAY_bookkeeping,
+	ASSET_ARRAY_entries,
+	ASSET_ARRAY_line_tables,
+	ASSET_ARRAY_text_layer,
+	ASSET_ARRAY_COUNT
 };
 
 #endif

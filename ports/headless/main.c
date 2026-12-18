@@ -178,8 +178,8 @@ static void dump_state(void)
 	write_file("sprite_ram.bin", s32_order_words(s32_board.sprite_ram), sizeof(s32_board.sprite_ram));
 	write_file("palette.bin", s32_board.palette, sizeof(s32_board.palette));
 	write_file("mixer.bin", s32_board.mixer, sizeof(s32_board.mixer));
-	write_file("shared_ram.bin", s32_order_v70(s32_board.shared_ram), sizeof(s32_board.shared_ram));
-	write_file("comm_ram.bin", s32_board.comm_ram, sizeof(s32_board.comm_ram));
+	write_file("shared_ram.bin", s32_order_v70(s32_board.shared_ram), S32_SHARED_RAM_SIZE);
+	write_file("comm_ram.bin", s32_board.comm_ram, S32_COMM_RAM_SIZE);
 	eeprom_bytes(eeprom);
 	write_file("eeprom.bin", eeprom, sizeof(eeprom));
 }

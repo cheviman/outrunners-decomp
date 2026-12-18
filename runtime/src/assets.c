@@ -4,7 +4,7 @@
  *                 reaches (game/assets.h)
  *    Version:     0.1.0
  *    Created:     27-10-2026
- *    Modified:    01-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -13,7 +13,8 @@
  *    every name a piece may give for an address. The formats are the extractor's (tools/core/data_formats.py
  *    and tools/core/formats/typed.py): 'words' (16-bit hex), 'bytes' (hex), 'fill' ('bytes' and 'fill XX N'
  *    lines) and 'typed TYPE' (a layout line, then values or records in columns; an address may be a name,
- *    or name+0xNN). The code ('kept' pieces) is no asset: the C replaces it. The tables of links and the
+ *    or name+0xNN, and a link what the game keeps: a function name(), a record kind:name, a value of an
+ *    array array[0xNN]). The code ('kept' pieces) is no asset: the C replaces it. The tables of links and the
  *    records with links the C reads as pointers (game_link_tables, game_record_kinds) are made once from the
  *    pieces, in the host's memory (read_links, rom_view); the pieces keep the chips' bytes.
  */
@@ -30,6 +31,24 @@
 #include <string.h>
 
 
+/* A link a piece holds as what it is (tools/core/formats/links.py): a function's number (enum game_function); the
+   record of a kind at an address of the program's data, or the data there (ROM_RECORD_NONE); a value of an array (enum
+   asset_array) by its index */
+typedef enum
+{
+	LINK_FUNCTION,
+	LINK_RECORD,
+	LINK_ARRAY
+} link_what;
+
+typedef struct
+{
+	uint32_t at;        /* where it lies in the piece */
+	link_what what;
+	unsigned of;        /* the record's kind, the array */
+	uint32_t value;     /* the function's number, the record's address, the index */
+} piece_link;
+
 /* A piece of the program's data: its values in the host's order at the width the asset gives each (a 24-bit
    value and the byte after it one 32-bit word, as the C reads them), and where each one lies (units: for each
    byte its value's width and its place in it as the V70 holds it, low byte first, UNIT(); 0 for a byte; NULL
@@ -40,6 +59,8 @@ typedef struct
 	uint32_t size;
 	uint8_t *data;
 	uint8_t *units;
+	piece_link *links;    /* those its values hold, in the order of their places */
+	size_t link_count;
 } piece;
 
 #define UNIT(width, place) ((uint8_t)((width) << 4 | (place)))
@@ -77,6 +98,8 @@ typedef struct
 
 static data_region program = { .folder = "data" }, sound = { .folder = "sound/data" };
 static data_region *reading = &program;    /* the region whose files are being read (address_of_name) */
+static named_address *functions;    /* the functions' names and numbers (functions.txt) */
+static size_t function_count;
 static section_file *files;
 static size_t file_count;
 char assets_problem[ASSETS_PROBLEM_SIZE];
@@ -188,17 +211,21 @@ static int by_name(const void *first, const void *second)
 	return strcmp(((const named_address *)first)->name, ((const named_address *)second)->name);
 }
 
-/* The region's names.txt: NAME ADDRESS lines (hex) */
-static int read_names(const char *folder, data_region *region)
+/* A region's file of names, NAME NUMBER lines (hex), into 'names', sorted */
+static int read_names(const char *folder, const data_region *region, const char *file, named_address **names,
+                      size_t *count)
 {
 	char path[256];
 	char *text;
 	char *line;
 	size_t room = 0;
 
-	snprintf(path, sizeof(path), "%s/names.txt", region->folder);
+	snprintf(path, sizeof(path), "%s/%s", region->folder, file);
 	if (!(text = assets_read_file(assets_path(folder, path))))
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "%s cannot be read", assets_path(folder, path));
 		return 0;
+	}
 	for (line = text; *line;)
 	{
 		char *end = strchr(line, '\n');
@@ -209,25 +236,25 @@ static int read_names(const char *folder, data_region *region)
 			*end = 0;
 		if (line[0] != '#' && sscanf(line, "%255s %lx", name, &address) == 2)
 		{
-			if (region->name_count == room)
+			if (*count == room)
 			{
 				named_address *grown;
 
 				room = room ? room * 2 : 1024;
-				if (!(grown = realloc(region->names, room * sizeof(*grown))))
+				if (!(grown = realloc(*names, room * sizeof(*grown))))
 					return 0;
-				region->names = grown;
+				*names = grown;
 			}
-			if (!(region->names[region->name_count].name = malloc(strlen(name) + 1)))
+			if (!((*names)[*count].name = malloc(strlen(name) + 1)))
 				return 0;
-			strcpy(region->names[region->name_count].name, name);
-			region->names[region->name_count].address = (uint32_t)address;
-			region->name_count++;
+			strcpy((*names)[*count].name, name);
+			(*names)[*count].address = (uint32_t)address;
+			(*count)++;
 		}
 		line = end ? end + 1 : line + strlen(line);
 	}
 	free(text);
-	qsort(region->names, region->name_count, sizeof(*region->names), by_name);
+	qsort(*names, *count, sizeof(**names), by_name);
 	return 1;
 }
 
@@ -249,6 +276,20 @@ static int64_t address_of_name(const char *token)
 	if (!found)
 		return -1;
 	return (int64_t)found->address + (plus ? strtoll(plus + 1, NULL, 16) : 0);
+}
+
+/* The functions' numbers (functions.txt), which have to be this game's */
+static int read_functions(const char *folder, const data_region *region)
+{
+	if (!read_names(folder, region, "functions.txt", &functions, &function_count))
+		return 0;
+	if (function_count + 1 != game_function_count)
+	{
+		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets are of another version of the game (%u functions, not %u)",
+		         (unsigned)function_count, (unsigned)game_function_count - 1u);
+		return 0;
+	}
+	return 1;
 }
 
 /* ---- the formats ---- */
@@ -303,6 +344,8 @@ typedef struct
 	uint32_t at;
 	const char *piece;
 	uint8_t *units;    /* the piece's (piece's units), made at its first value wider than a byte */
+	piece_link *links;    /* the piece's */
+	size_t link_count, link_room;
 } writer;
 
 /* A value of 'bytes' as the V70 holds it, the low byte first (the piece goes to the host's order once it is
@@ -450,12 +493,81 @@ static int color_value(writer *into, const char *token, int alternate)
 	return put(into, value, 2);
 }
 
+/* What the text of a link says (name(), kind:name, array[0xNN], jump:array[0xNN]: tools/core/formats/links.py), its
+   place apart; 0 where the token is no link, or one of something this game has not */
+static int link_of(const char *token, piece_link *link)
+{
+	char name[256];
+	const char *jump = strncmp(token, "jump:", 5) == 0 ? token + 5 : token;
+	const size_t length = strcspn(jump, "([:");
+	const char *rest = jump + length;
+
+	if (length >= sizeof(name))
+		return 0;
+	memcpy(name, jump, length);
+	name[length] = 0;
+	if (strcmp(rest, "()") == 0)
+	{
+		const named_address key = { name, 0u };
+		const named_address *found = bsearch(&key, functions, function_count, sizeof(*functions), by_name);
+
+		link->what = LINK_FUNCTION;
+		link->of = 0u;
+		link->value = found ? found->address : 0u;
+		return found != NULL && found->address < game_function_count;
+	}
+	if (rest[0] == '[')
+	{
+		/* (a jump of a list is to the record of that index: the pointer to it) */
+		link->what = LINK_ARRAY;
+		link->value = (uint32_t)strtoul(rest + 1, NULL, 0);
+		for (link->of = 1u; link->of < asset_array_count && strcmp(asset_array_names[link->of], name) != 0; link->of++)
+			;
+		return link->of < asset_array_count && asset_array_value(link->of, link->value) != NULL;
+	}
+	if (rest[0] == ':')
+	{
+		const int64_t address = isdigit((unsigned char)rest[1]) ? strtoll(rest + 1, NULL, 0) : address_of_name(rest + 1);
+
+		link->what = LINK_RECORD;
+		link->value = (uint32_t)address;
+		link->of = ROM_RECORD_NONE;
+		if (strcmp(name, "data") == 0)
+			return address >= 0;
+		for (link->of = 0u; link->of < game_record_kind_count && strcmp(game_record_kinds[link->of].name, name) != 0; link->of++)
+			;
+		return link->of < game_record_kind_count && address >= 0;
+	}
+	return 0;
+}
+
+/* Notes the link where the piece's next value goes */
+static int put_link(writer *into, piece_link link)
+{
+	if (into->link_count == into->link_room)
+	{
+		piece_link *grown = realloc(into->links, (into->link_room ? into->link_room * 2 : 16) * sizeof(*grown));
+
+		if (!grown)
+		{
+			snprintf(assets_problem, sizeof(assets_problem), "no memory for the asset %s", into->piece);
+			return 0;
+		}
+		into->links = grown;
+		into->link_room = into->link_room ? into->link_room * 2 : 16;
+	}
+	link.at = into->at;
+	into->links[into->link_count++] = link;
+	return 1;
+}
+
 /* A value of a typed piece as the bytes of its type: a number (0x.. or decimal, with a sign), a name, a
-   quoted string (text) or a colour */
+   quoted string (text), a colour, or a link: its number, index or address, and what it is beside it (put_link) */
 static int typed_value(writer *into, const char *token, const char *type)
 {
 	const int bytes = strstr(type, "32") ? 4 : strstr(type, "24") ? 3 : strstr(type, "16") ? 2 : 1;
 	const int is_signed = type[0] == 's';
+	piece_link link;
 	int64_t value;
 
 	if (strcmp(type, "text") == 0)
@@ -464,6 +576,12 @@ static int typed_value(writer *into, const char *token, const char *type)
 		return color_value(into, token, strcmp(type, "rgb555alt") == 0);
 	if (isdigit((unsigned char)token[0]) || token[0] == '-' || token[0] == '+')
 		value = strtoll(token, NULL, 0);
+	else if (reading == &program && link_of(token, &link))
+	{
+		if (!put_link(into, link))
+			return 0;
+		value = link.value;
+	}
 	else if ((value = address_of_name(token)) < 0)
 	{
 		snprintf(assets_problem, sizeof(assets_problem), "the asset %s names %s, which the game does not know", into->piece, token);
@@ -541,11 +659,13 @@ static int read_column(writer *into, char *text, typed_column *column)
 	if (equals)
 	{
 		/* (the fixed value: the bytes typed_value writes, kept aside) */
-		writer aside = { column->value, FIXED_BYTES, 0u, into->piece, NULL };
+		writer aside = { column->value, FIXED_BYTES, 0u, into->piece, NULL, NULL, 0u, 0u };
 		int read;
 
 		read = strcmp(column->type, "text") != 0 && typed_value(&aside, equals + 1, column->type);
 		free(aside.units);    /* (where its bytes lie is the record's, when they go into it) */
+		read = read && !aside.links;    /* (no record has a link it does not write) */
+		free(aside.links);
 		if (!read)
 			return 0;
 		column->fixed = 1;
@@ -875,7 +995,7 @@ static int read_piece(const char *folder, const data_region *region, const json_
 		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "%s has no section %s", file, section);
 		return 0;
 	}
-	output = (writer){ into->data, into->size, 0u, name, NULL };
+	output = (writer){ into->data, into->size, 0u, name, NULL, NULL, 0u, 0u };
 	if (strcmp(format, "words") == 0)
 		read = hex_values(&output, body, 2, 0);
 	else if (strcmp(format, "bytes") == 0)
@@ -885,6 +1005,8 @@ static int read_piece(const char *folder, const data_region *region, const json_
 	else
 		read = typed_values(&output, body);    /* (every other text format is the typed one) */
 	into->units = output.units;
+	into->links = output.links;
+	into->link_count = output.link_count;
 	if (read)
 		host_order(into);
 	if (!read)
@@ -911,10 +1033,11 @@ static int read_region(const char *folder, data_region *region)
 	char error[128];
 
 	reading = region;
-	if (!read_names(folder, region))
+	if (!read_names(folder, region, "names.txt", &region->names, &region->name_count)
+	    || (region == &program && !read_functions(folder, region)))
 	{
-		snprintf(path, sizeof(path), "%s/names.txt", region->folder);
-		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "%s cannot be read", assets_path(folder, path));
+		if (!assets_problem[0])
+			snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
 		return 0;
 	}
 	snprintf(path, sizeof(path), "%s/layout.json", region->folder);
@@ -1225,20 +1348,41 @@ static size_t record_members_at(const rom_record_kind *kind, const piece *holder
 	return kind->member_count;
 }
 
-/* A descriptor's page of the board's memories: the page itself, or the page of the array whose number it is
-   (memory.BOARD_ARRAY_NUMBERS: below 0x10000, which no page of the board's memories is) */
-static uint32_t board_page(uint32_t page)
+/* The link the value at 'at' of the piece is, when it is one of that sort; or NULL */
+static const piece_link *link_at(const piece *holder, uint32_t at, link_what what)
 {
-	return page < 0x10000u ? game_board_arrays[page].first & 0xFFFF0000u : page;
+	size_t low = 0, high = holder->link_count;
+
+	while (low < high)
+	{
+		const size_t middle = (low + high) / 2;
+
+		if (holder->links[middle].at < at)
+			low = middle + 1;
+		else
+			high = middle;
+	}
+	return low < holder->link_count && holder->links[low].at == at && holder->links[low].what == what
+		? &holder->links[low] : NULL;
 }
 
-/* A descriptor's array of the board's for a whole address: its first and last values' addresses, halfwords; or the
-   array whose number 'first' is (memory.BOARD_ARRAY_NUMBERS) */
-static game_board_array board_array_of(uint32_t first, uint32_t last)
+/* The number of the function at 'at' of the piece: 0, none (NO_FUNCTION), where it holds none the game calls */
+static uint32_t function_at(const piece *holder, uint32_t at)
 {
-	const game_board_array given = { first, last, 2u };
+	const piece_link *link = link_at(holder, at, LINK_FUNCTION);
 
-	return first < 0x10000u ? game_board_arrays[first] : given;
+	return link ? link->value : 0u;
+}
+
+static const void *link_target(uint32_t address, unsigned kind);
+
+/* The link an object starts with, at 'at' of the piece: a native record, or the data in place; NULL where the objects
+   that run its function keep none there */
+static const void *object_link_at(const piece *holder, uint32_t at)
+{
+	const piece_link *link = link_at(holder, at, LINK_RECORD);
+
+	return link ? link_target(link->value, link->of) : NULL;
 }
 
 /* The 32-bit value of the piece at 'at' (in the host's order already) */
@@ -1334,8 +1478,6 @@ static uint8_t *stream_record(unsigned kind, const piece *holder, uint32_t place
 	return NULL;
 }
 
-static const void *link_target(uint32_t address, unsigned kind);
-
 /* Fills the members of a record of several sizes at 'place' of the piece: the kind's own ones, or its case's */
 static void fill_members(const rom_record_member *members, size_t count, const piece *holder, uint32_t place, uint8_t *record)
 {
@@ -1348,14 +1490,13 @@ static void fill_members(const rom_record_member *members, size_t count, const p
 		for (uint32_t element = 0; element < member->count; element++, at += member->width)
 		{
 			const uint32_t number = chip_number(holder, at, member->width);
-			const uint32_t function = member->what == ROM_MEMBER_FUNCTION ? function_number(number) : number;
+			const uint32_t function = member->what == ROM_MEMBER_FUNCTION ? function_at(holder, at) : number;
 			const uint16_t halfword = (uint16_t)number;
 			const void *pointer;
 
 			if (member->what == ROM_MEMBER_LINK || member->what == ROM_MEMBER_OBJECT_LINK)
 			{
-				pointer = member->what == ROM_MEMBER_LINK ? link_target(number, member->kind)
-					: object_link(function_number(chip_number(holder, place + member->kind, 4)), member->object_place, number);
+				pointer = member->what == ROM_MEMBER_LINK ? link_target(number, member->kind) : object_link_at(holder, at);
 				memcpy(into + element * sizeof(pointer), &pointer, sizeof(pointer));
 			}
 			else if (member->width == 4)
@@ -1469,8 +1610,8 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			memcpy(into, holder->data + at, (size_t)member->width * member->count);
 			break;
 		case ROM_MEMBER_FUNCTION:
-			/* (the address of code: the function's number, which call_function and the C's switches go by) */
-			number = function_number(word_at(holder, at));
+			/* (the function's number, which call_function and the C's switches go by) */
+			number = function_at(holder, at);
 			memcpy(into, &number, sizeof(number));
 			break;
 		case ROM_MEMBER_RECORDS_AFTER:
@@ -1530,8 +1671,7 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			*into = (uint8_t)(word_at(holder, at) >> 24);
 			break;
 		case ROM_MEMBER_OBJECT_LINK:
-			pointer = object_link(function_number(word_at(holder, place + member->kind)), member->object_place,
-			                      word_at(holder, at));
+			pointer = object_link_at(holder, at);
 			memcpy(into, &pointer, sizeof(pointer));
 			break;
 		case ROM_MEMBER_LINK_SELF:
@@ -1560,45 +1700,23 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 			pointer = (uint8_t *)game + (member->page | holder->data[at]);
 			memcpy(into, &pointer, sizeof(pointer));
 			break;
-		case ROM_MEMBER_DEVICE:
-			/* (a device's address: its place, DEVICE_PLACE; 0 for any other value) */
-			number = device_place_if_any(word_at(holder, at));
-			memcpy(into, &number, sizeof(number));
-			break;
-		case ROM_MEMBER_BOARD:
-			if (member->width == 4u)
-			{
-				/* (the whole address of a value of the board's array, from 'first' to 'last', or of the array whose
-				   number 'first' is: the pointer to it; none for 0) */
-				const game_board_array array = board_array_of(member->first, member->last);
+		case ROM_MEMBER_ARRAY:
+		{
+			/* (a value of an array, or the record a list's jump goes on at: the pointer to it; none for the value that
+			   is none, 0 or the member's closing one) */
+			const piece_link *link = link_at(holder, at, LINK_ARRAY);
 
-				number = word_at(holder, at);
-				if (number != 0u && (number < array.first || number > array.last || (number - array.first) % array.step))
-				{
-					snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets' link at %06X is in no array of the board's",
-					         (unsigned)(holder->address + at));
-					return 0;
-				}
-				pointer = number == 0u ? NULL : (const void *)board(number);
-				memcpy(into, &pointer, sizeof(pointer));
-				break;
-			}
-			/* (the low half of the address of a halfword of the board's, in the page the descriptor says: the pointer
-			   to it; none for 0, a list's end, or for the member's closing value where it has one) */
-			memcpy(&distance, holder->data + at, sizeof(distance));
-			if (member->closing && distance != member->closing
-			    && (distance < member->first || distance > member->last || (distance - member->first) % 2))
+			if (link ? link->of != member->array : chip_number(holder, at, member->width) != member->closing)
 			{
-				/* (a member with a closing value: none of its array's halfwords, BOARD_LINK_CLOSINGS) */
-				snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets' link at %06X is in no array of the board's",
-				         (unsigned)(holder->address + at));
+				snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets' link at %06X is to no value of %s",
+				         (unsigned)(holder->address + at), asset_array_names[member->array]);
 				return 0;
 			}
-			pointer = (member->closing ? distance == member->closing : distance == 0) ? NULL
-			          : (const void *)board(board_page(member->page) | distance);
+			pointer = link ? asset_array_value(link->of, link->value) : NULL;
 			memcpy(into, &pointer, sizeof(pointer));
 			break;
-		case ROM_MEMBER_BOARD_STEP:
+		}
+		case ROM_MEMBER_STEP:
 			/* (a number of bytes of an array's values: the number of values) */
 			number = word_at(holder, at);
 			if (number % member->unit)
@@ -1613,24 +1731,6 @@ static int fill_record(const rom_record_kind *kind, const piece *holder, uint32_
 		case ROM_MEMBER_NEXT:
 			/* (the record after it in its stream: closed_view sets it once the stream is made) */
 			break;
-		case ROM_MEMBER_BOARD_JUMP:
-		{
-			/* (a jump word of a list of the board's records: the pointer to the record it goes on at, the number in
-			   its low 15 bits counted from the array's first) */
-			const game_board_array array = board_array_of(member->first, member->last);
-
-			memcpy(&distance, holder->data + at, sizeof(distance));
-			number = array.first + (uint32_t)(distance & 0x7fffu) * array.step;
-			if (!(distance & 0x8000u) || number > array.last)
-			{
-				snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets' jump at %06X is to no record of the board's",
-				         (unsigned)(holder->address + at));
-				return 0;
-			}
-			pointer = (const void *)board(number);
-			memcpy(into, &pointer, sizeof(pointer));
-			break;
-		}
 		case ROM_MEMBER_BITS:
 			/* (one of the values a byte holds: its bits from 'unit' up, as many as 'closing' keeps; step 9 t9b) */
 			*into = (uint8_t)((holder->data[at] >> member->unit) & member->closing);
@@ -1698,32 +1798,29 @@ static const rom_record_member *closed_next(const rom_record_kind *kind)
 	return NULL;
 }
 
-/* 1 where the record of the kind at 'place' of the piece is its stream's end: its first member a board's link that
+/* 1 where the record of the kind at 'place' of the piece is its stream's end: its first member an array's link that
    holds its closing value (or 0, none, in a kind whose records have the one after them, ROM_MEMBER_NEXT) */
 static int closed_end(const rom_record_kind *kind, const piece *holder, uint32_t place)
 {
 	const rom_record_member *first = kind->member_count ? &kind->members[0] : NULL;
 	uint16_t value;
 
-	if (!first || first->what != ROM_MEMBER_BOARD || (!first->closing && !closed_next(kind))
+	if (!first || first->what != ROM_MEMBER_ARRAY || (!first->closing && !closed_next(kind))
 	    || place + first->offset + 2 > holder->size
 	    || !holder->units || holder->units[place + first->offset] != UNIT(2, 0))
 		return 0;
 	memcpy(&value, holder->data + place + first->offset, sizeof(value));
-	return value == first->closing;
+	return value == first->closing && !link_at(holder, place + first->offset, LINK_ARRAY);
 }
 
-/* 1 where the record of the kind at 'place' of the piece is none of its kind: its first member a board's link with a
-   closing value that holds neither that nor a value of its array (what follows a stream of texts with no FFFF) */
+/* 1 where the record of the kind at 'place' of the piece is none of its kind: its first member an array's link that
+   holds neither a value of it nor the closing one (what follows a stream of texts with no FFFF) */
 static int closed_other(const rom_record_kind *kind, const piece *holder, uint32_t place)
 {
 	const rom_record_member *first = kind->member_count ? &kind->members[0] : NULL;
-	uint16_t value;
 
-	if (!first || first->what != ROM_MEMBER_BOARD || !first->closing || place + first->offset + 2 > holder->size)
-		return 0;
-	memcpy(&value, holder->data + place + first->offset, sizeof(value));
-	return value != first->closing && (value < first->first || value > first->last || (value - first->first) % 2);
+	return first && first->what == ROM_MEMBER_ARRAY && !link_at(holder, place + first->offset, LINK_ARRAY)
+	       && !closed_end(kind, holder, place);
 }
 
 /* The native record of a kind of values closed by 0 at 'place' of the piece, made with the ones that follow it */
@@ -1958,57 +2055,23 @@ static int read_links(const void **table, unsigned kind)
 	return 1;
 }
 
-/* Makes a table of the devices' addresses (game_device_tables) an array of their places, as many as the 32-bit values
-   at its address in its piece */
-static int read_device_places(const void **table)
-{
-	uint32_t address, place, count = 0;
-	const piece *holder;
-	uint32_t *places;
-
-	if (!program_data_address(*table, &address) || !find(&program, address))
-	{
-		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
-		return 0;
-	}
-	holder = &program.pieces[program.last];
-	place = address - holder->address;
-	while (holder->units && place + count * 4 + 4 <= holder->size && holder->units[place + count * 4] == UNIT(4, 0))
-		count++;
-	if (count == 0)
-	{
-		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets have no addresses in the table at %06X",
-			(unsigned)address);
-		return 0;
-	}
-	if (!(places = malloc(count * sizeof(*places))))
-	{
-		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
-		return 0;
-	}
-	for (uint32_t index = 0; index < count; index++)
-		places[index] = device_place_if_any(word_at(holder, place + index * 4));
-	*table = places;
-	return 1;
-}
-
-/* The arrays read_board_links makes, by game_board_link_tables' index: where each is, how many pointers, and the
+/* The arrays of pointers read_array_links makes, by game_array_tables' index: where each is, how many pointers, and the
    address of the program's data it was made from (a pointer that walks one stands for that address: view_address) */
 typedef struct
 {
-	uint16_t *const *cells;
+	const void *const *values;
 	uint32_t count, address;
-} board_link_array;
+} array_links;
 
-static board_link_array *board_link_arrays;
+static array_links *links_made;
 
-/* Makes a table of the low halves of the addresses of halfwords of the board's (game_board_link_tables) an array of
-   pointers to those halfwords, as many as the 16-bit values at its address in its piece */
-static int read_board_links(const game_board_link_table *table)
+/* Makes a table of links into an array (game_array_tables) an array of pointers to its values, as many as the 16-bit
+   values at its address in its piece (none for one that is no link: what follows the table) */
+static int read_array_links(const game_array_table *table)
 {
 	uint32_t address, place, count = 0;
 	const piece *holder;
-	uint16_t **cells;
+	const void **values;
 
 	if (!program_data_address(*table->data, &address) || !find(&program, address))
 	{
@@ -2019,30 +2082,29 @@ static int read_board_links(const game_board_link_table *table)
 	place = address - holder->address;
 	while (holder->units && place + count * 2 + 2 <= holder->size && holder->units[place + count * 2] == UNIT(2, 0))
 		count++;
-	if (count == 0)
+	if (count == 0 || !link_at(holder, place, LINK_ARRAY))
 	{
 		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "the assets have no links in the table at %06X", (unsigned)address);
 		return 0;
 	}
-	if (!(cells = malloc(count * sizeof(*cells))))
+	if (!(values = malloc(count * sizeof(*values))))
 	{
 		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
 		return 0;
 	}
 	for (uint32_t index = 0; index < count; index++)
 	{
-		uint16_t link;
+		const piece_link *link = link_at(holder, place + index * 2, LINK_ARRAY);
 
-		memcpy(&link, holder->data + place + index * 2, sizeof(link));
-		cells[index] = (uint16_t *)(void *)board(board_page(table->page) | link);
+		values[index] = link && link->of == table->array ? asset_array_value(link->of, link->value) : NULL;
 	}
-	*table->data = (const void *)cells;
-	if (!board_link_arrays && !(board_link_arrays = calloc(game_board_link_table_count, sizeof(*board_link_arrays))))
+	*table->data = (const void *)values;
+	if (!links_made && !(links_made = calloc(game_array_table_count, sizeof(*links_made))))
 	{
 		snprintf(assets_problem, ASSETS_PROBLEM_SIZE, "no memory for the assets");
 		return 0;
 	}
-	board_link_arrays[table - game_board_link_tables] = (board_link_array){ cells, count, address };
+	links_made[table - game_array_tables] = (array_links){ values, count, address };
 	return 1;
 }
 
@@ -2051,16 +2113,16 @@ static int read_board_links(const game_board_link_table *table)
    a record of several sizes, the record's only */
 static int view_address(const void *pointer, uint32_t *address)
 {
-	for (size_t index = 0; board_link_arrays && index < game_board_link_table_count; index++)
+	for (size_t index = 0; links_made && index < game_array_table_count; index++)
 	{
-		/* (a pointer that walks an array of board_link_arrays, up to just past its end: its link's address) */
-		const board_link_array *array = &board_link_arrays[index];
-		const uintptr_t offset = (uintptr_t)pointer - (uintptr_t)array->cells;
+		/* (a pointer that walks an array of links_made, up to just past its end: its link's address) */
+		const array_links *array = &links_made[index];
+		const uintptr_t offset = (uintptr_t)pointer - (uintptr_t)array->values;
 
-		if (array->cells && offset <= (uintptr_t)array->count * sizeof(*array->cells)
-		    && offset % sizeof(*array->cells) == 0)
+		if (array->values && offset <= (uintptr_t)array->count * sizeof(*array->values)
+		    && offset % sizeof(*array->values) == 0)
 		{
-			*address = array->address + (uint32_t)(offset / sizeof(*array->cells)) * 2u;
+			*address = array->address + (uint32_t)(offset / sizeof(*array->values)) * 2u;
 			return 1;
 		}
 	}
@@ -2117,8 +2179,8 @@ static int view_address(const void *pointer, uint32_t *address)
 		{
 			const rom_record_member *found = &kind->members[member];
 
-			if ((found->what == ROM_MEMBER_VALUE || found->what == ROM_MEMBER_FUNCTION
-			     || found->what == ROM_MEMBER_DEVICE) && within >= found->place
+			if ((found->what == ROM_MEMBER_VALUE || found->what == ROM_MEMBER_FUNCTION)
+			    && within >= found->place
 			    && within < found->place + (size_t)found->width * found->count)
 			{
 				*address += found->offset + (within - (uint32_t)found->place);
@@ -2166,11 +2228,8 @@ const char *assets_load(const char *folder)
 	for (size_t index = 0; index < game_link_table_count; index++)
 		if (!read_links(game_link_tables[index], game_link_table_kinds[index]))
 			return assets_problem;
-	for (size_t index = 0; index < game_device_table_count; index++)
-		if (!read_device_places(game_device_tables[index]))
-			return assets_problem;
-	for (size_t index = 0; index < game_board_link_table_count; index++)
-		if (!read_board_links(&game_board_link_tables[index]))
+	for (size_t index = 0; index < game_array_table_count; index++)
+		if (!read_array_links(&game_array_tables[index]))
 			return assets_problem;
 	for (size_t index = 0; index < game_record_table_count; index++)
 	{

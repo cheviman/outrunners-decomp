@@ -9,8 +9,8 @@
  *
  *    license:BSD-3-Clause
  *    The game's C hands the layer what it sets of the picture by the layer's calls (video/layer.h: video_colour,
- *    video_mixer_copy, video_sprite_chip...; memory.DEVICE_CALLS writes them). On the PC each call writes the board's
- *    device at once, at the place or the register the game names, as the original wrote it there: the palette's own
+ *    video_mixer_copy, video_sprite_chip...; memory.DEVICE_CALLS writes them). On the PC each call writes the
+ *    device at once (devices/layer.h), at the place or the register the game names, as the original did: the palette's own
  *    behaviour (the mirror into the other half while blending, the alternate format) and the mixer's stay the board's
  *    (runtime/src/machine.c), and the state compared with the reference is the same byte for byte. A port writes
  *    its own back-end: the place is the device's number and the offset in it (DEVICE_PLACE), the colour the board's
@@ -24,61 +24,67 @@
 
 void video_background(uint32_t name, uint16_t colour)
 {
-	mem_write16(device_address(name), colour);
+	device_write16(name, colour);
 }
 
 void video_colour(uint32_t place, uint16_t colour)
 {
-	mem_write16(device_address_of(place), colour);
+	device_write16_at(place, colour);
 }
 
 void video_colours(uint32_t place, uint32_t colours)
 {
-	mem_write32(device_address_of(place), colours);
+	device_write32_at(place, colours);
 }
 
 uint32_t video_colour_fill(uint32_t place, uint32_t count, uint32_t colour)
 {
-	return place_after(place, set_halfwords(device_address_of(place), count, colour));
+	for (; count != 0u; count--, place += 2u)
+		device_write16_at(place, (uint16_t)colour);
+	return place;
 }
 
 uint32_t video_colour_copy(uint32_t place, const uint16_t *colours, uint32_t count)
 {
-	return place_after(place, copy_table_halfwords(device_address_of(place), colours, count));
+	for (; count != 0u; count--, place += 2u)
+		device_write16_at(place, *colours++);
+	return place;
 }
 
 /* ---- the mixers ---- */
 
 void video_mixer_pair(uint32_t name, uint32_t values)
 {
-	mem_write32(device_address(name), values);
+	device_write32(name, values);
 }
 
 void video_mixer(uint32_t place, uint16_t value)
 {
-	mem_write16(device_address_of(place), value);
+	device_write16_at(place, value);
 }
 
 void video_mixer_copy(uint32_t place, uint16_t *values, uint32_t count)
 {
-	copy_table_halfwords(device_address_of(place), values, count);
+	for (uint32_t number = 0; number < count; number++)
+		device_write16_at(place + number * 2u, values[number]);
 }
 
 void video_mixer_table_down(uint32_t place, const uint16_t *table, uint32_t count)
 {
-	copy_table_backward(device_address_of(place), table, count);
+	while (count-- != 0u)
+		device_write16_at(place + count * 2u, table[count]);
 }
 
 /* ---- the sprite chip ---- */
 
 void video_sprite_chip(uint32_t name, uint16_t value)
 {
-	mem_write16(device_address(name), value);
+	device_write16(name, value);
 }
 
 void video_sprite_chip_at(uint32_t place, uint16_t value)
 {
-	mem_write16(device_address_of(place), value);
+	device_write16_at(place, value);
 }
 
 /* ---- the sprite list's links ---- */
@@ -210,17 +216,19 @@ void video_registers_send(uint32_t number, const uint16_t *values, uint32_t coun
 
 void video_tile_byte(uint32_t place, uint8_t value)
 {
-	*board_byte(device_address_of(place)) = value;    /* (the layer's video RAM, the byte's lane: game/support.h) */
+	device_write8_at(place, value);
 }
 
 uint8_t video_tile_byte_at(uint32_t place)
 {
-	return *board_byte(device_address_of(place));
+	return device_read8_at(place);
 }
 
 uint32_t video_tile_halfwords_set(uint32_t place, uint32_t count, uint32_t value)
 {
-	return place_after(place, set_halfwords(device_address_of(place), count, value));
+	for (; count != 0u; count--, place += 2u)
+		device_write16_at(place, (uint16_t)value);
+	return place;
 }
 
 /* ---- the text layer's cells (step 9 t9) ---- */
@@ -246,12 +254,13 @@ void video_text_colour(struct text_cell *cell, uint16_t colour)
 }
 
 /* ---- the tile pages' moves (step 9 v9i) ---- */
-/* (the board's halfwords at the two places' addresses, a halfword at a time from the first up, as the original's
-   string move did: in the host's order on both sides, so a big-endian host moves the same values) */
+/* (a halfword at a time from the first up, as the original's string move did: in the host's order on both sides,
+   so a big-endian host moves the same values) */
 
 void video_tile_halfwords_move(uint32_t to, uint32_t from, uint32_t count)
 {
-	move_halfwords(device_address_of(to), device_address_of(from), count);
+	for (; count != 0u; count--, to += 2u, from += 2u)
+		device_write16_at(to, device_read16_at(from));
 }
 
 /* ---- a clip command an object keeps (step 9 v9i) ---- */

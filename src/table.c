@@ -3,7 +3,7 @@
  *    Description: the registers the whole program shares, the code calls through memory slots reach (by address), and the reset entry
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    17-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -22,14 +22,14 @@ const game_register game_context[] = { { &road_projection, 0 }, { &current_objec
 const uint8_t game_context_registers[] = { 14, 20, 23, 25 };
 const size_t game_context_count = 4;
 
-/* How call_code() runs second_task from a slot that holds its address: with 0 for what it takes, and
+/* How call_function() runs second_task from a slot that holds its number: with 0 for what it takes, and
    what it hands back dropped. */
 void call_second_task(void)
 {
 	second_task(0u);
 }
 
-/* How call_code() runs draw_object from a slot that holds its address: with 0 for what it takes, and
+/* How call_function() runs draw_object from a slot that holds its number: with 0 for what it takes, and
    what it hands back dropped. */
 void call_draw_object(void)
 {
@@ -1582,7 +1582,7 @@ static const rom_record_member coin_chute_variant_members[] =
 {
 	{ 0x00u, offsetof(struct coin_chute_variant, credits), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x04u, offsetof(struct coin_chute_variant, pulses_owed), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x08u, offsetof(struct coin_chute_variant, counter), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_bookkeeping, 0u },
+	{ 0x08u, offsetof(struct coin_chute_variant, counter), ROM_MEMBER_ARRAY, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_bookkeeping },
 	{ 0x0Cu, offsetof(struct coin_chute_variant, coin_units), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x10u, offsetof(struct coin_chute_variant, event_code), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
 };
@@ -1642,8 +1642,8 @@ static const rom_record_member car_select_tilemap_setup_members[] =
 	{ 0x04u, offsetof(struct car_select_tilemap_setup, scroll_y_address), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x08u, offsetof(struct car_select_tilemap_setup, second_scroll_x_address), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x0Cu, offsetof(struct car_select_tilemap_setup, second_scroll_y_address), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x10u, offsetof(struct car_select_tilemap_setup, rowscroll_address), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_line_tables, 0u },
-	{ 0x14u, offsetof(struct car_select_tilemap_setup, rowselect_address), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_line_tables, 0u },
+	{ 0x10u, offsetof(struct car_select_tilemap_setup, rowscroll_address), ROM_MEMBER_ARRAY, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_line_tables },
+	{ 0x14u, offsetof(struct car_select_tilemap_setup, rowselect_address), ROM_MEMBER_ARRAY, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_line_tables },
 	{ 0x18u, offsetof(struct car_select_tilemap_setup, background), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_background_setup },
 	{ 0x1Cu, offsetof(struct car_select_tilemap_setup, video_register_bits), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
 };
@@ -1654,12 +1654,12 @@ static const rom_record_member coin_chute_members[] =
 	{ 0x04u, offsetof(struct coin_chute, coin_sounds), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x08u, offsetof(struct coin_chute, variants[0].credits), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x0Cu, offsetof(struct coin_chute, variants[0].pulses_owed), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x10u, offsetof(struct coin_chute, variants[0].counter), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_bookkeeping, 0u },
+	{ 0x10u, offsetof(struct coin_chute, variants[0].counter), ROM_MEMBER_ARRAY, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_bookkeeping },
 	{ 0x14u, offsetof(struct coin_chute, variants[0].coin_units), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x18u, offsetof(struct coin_chute, variants[0].event_code), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
 	{ 0x1Cu, offsetof(struct coin_chute, variants[1].credits), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x20u, offsetof(struct coin_chute, variants[1].pulses_owed), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x24u, offsetof(struct coin_chute, variants[1].counter), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_bookkeeping, 0u },
+	{ 0x24u, offsetof(struct coin_chute, variants[1].counter), ROM_MEMBER_ARRAY, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_bookkeeping },
 	{ 0x28u, offsetof(struct coin_chute, variants[1].coin_units), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x2Cu, offsetof(struct coin_chute, variants[1].event_code), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
 };
@@ -1741,14 +1741,14 @@ static const rom_record_member input_test_switch_members[] =
 {
 	{ 0x00u, offsetof(struct input_test_switch, port), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
 	{ 0x01u, offsetof(struct input_test_switch, bit), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
-	{ 0x02u, offsetof(struct input_test_switch, cell_a), ROM_MEMBER_BOARD, 2u, 1u, ROM_RECORD_NONE, 0u, BOARD_ARRAY_text_layer },
-	{ 0x04u, offsetof(struct input_test_switch, cell_b), ROM_MEMBER_BOARD, 2u, 1u, ROM_RECORD_NONE, 0u, BOARD_ARRAY_text_layer },
+	{ 0x02u, offsetof(struct input_test_switch, cell_a), ROM_MEMBER_ARRAY, 2u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_text_layer },
+	{ 0x04u, offsetof(struct input_test_switch, cell_b), ROM_MEMBER_ARRAY, 2u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_text_layer },
 };
 
 static const rom_record_member object_list_pair_members[] =
 {
 	{ 0x00u, offsetof(struct object_list_pair, handler), ROM_MEMBER_FUNCTION, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x04u, offsetof(struct object_list_pair, data), ROM_MEMBER_OBJECT_LINK, 4u, 1u, 0x00u, offsetof(struct object, list_data) },
+	{ 0x04u, offsetof(struct object_list_pair, data), ROM_MEMBER_OBJECT_LINK, 4u, 1u, ROM_RECORD_NONE },
 };
 
 static const rom_record_member object_start_list_members[] =
@@ -1759,8 +1759,8 @@ static const rom_record_member object_start_list_members[] =
 
 static const rom_record_member output_test_output_members[] =
 {
-	{ 0x00u, offsetof(struct output_test_output, cell), ROM_MEMBER_BOARD, 2u, 1u, ROM_RECORD_NONE, 0u, BOARD_ARRAY_text_layer },
-	{ 0x02u, offsetof(struct output_test_output, variable), ROM_MEMBER_STATE_BYTE, 1u, 1u, ROM_RECORD_NONE, 0u, offsetof(struct game, waiting_task_frame) },
+	{ 0x00u, offsetof(struct output_test_output, cell), ROM_MEMBER_ARRAY, 2u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_text_layer },
+	{ 0x02u, offsetof(struct output_test_output, variable), ROM_MEMBER_STATE_BYTE, 1u, 1u, ROM_RECORD_NONE, offsetof(struct game, waiting_task_frame) },
 	{ 0x03u, offsetof(struct output_test_output, bit), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
 };
 
@@ -1768,7 +1768,7 @@ static const rom_record_member packed_block_entry_members[] =
 {
 	{ 0x00u, offsetof(struct packed_block_entry, source), ROM_MEMBER_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x00u, offsetof(struct packed_block_entry, end), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x04u, offsetof(struct packed_block_entry, destination), ROM_MEMBER_DEVICE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x04u, offsetof(struct packed_block_entry, destination), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
 };
 
 static const rom_record_member palette_block_entry_members[] =
@@ -1859,7 +1859,7 @@ static const rom_record_member road_object_stream_entry_members[] =
 static const rom_record_member road_object_stream_entry_object_members[] =
 {
 	{ 0x04u, offsetof(struct road_object_stream_entry, handler), ROM_MEMBER_FUNCTION, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x08u, offsetof(struct road_object_stream_entry, record), ROM_MEMBER_OBJECT_LINK, 4u, 1u, 0x04u, offsetof(struct object, parameter) },
+	{ 0x08u, offsetof(struct road_object_stream_entry, record), ROM_MEMBER_OBJECT_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x08u, offsetof(struct road_object_stream_entry, parameter), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
 };
 
@@ -1897,8 +1897,8 @@ static const rom_record_member road_surface_layer_setup_members[] =
 	{ 0x0Cu, offsetof(struct road_surface_layer_setup, tile_bank_address), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x10u, offsetof(struct road_surface_layer_setup, page_register), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x14u, offsetof(struct road_surface_layer_setup, mixer_address), ROM_MEMBER_STATE_LINK, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x18u, offsetof(struct road_surface_layer_setup, line_scroll_table), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_line_tables, 0u },
-	{ 0x1Cu, offsetof(struct road_surface_layer_setup, line_select_table), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_line_tables, 0u },
+	{ 0x18u, offsetof(struct road_surface_layer_setup, line_scroll_table), ROM_MEMBER_ARRAY, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_line_tables },
+	{ 0x1Cu, offsetof(struct road_surface_layer_setup, line_select_table), ROM_MEMBER_ARRAY, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_line_tables },
 };
 
 static const rom_record_member route_map_registers_members[] =
@@ -1924,9 +1924,9 @@ static const rom_record_member route_map_registers_members[] =
 static const rom_record_member screen_hardware_members[] =
 {
 	{ 0x00u, offsetof(struct screen_hardware, sprite_screen_bit), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
-	{ 0x02u, offsetof(struct screen_hardware, palette_ram), ROM_MEMBER_DEVICE, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x06u, offsetof(struct screen_hardware, mixer), ROM_MEMBER_DEVICE, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x0Au, offsetof(struct screen_hardware, io_chip), ROM_MEMBER_DEVICE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x02u, offsetof(struct screen_hardware, palette_ram), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x06u, offsetof(struct screen_hardware, mixer), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
+	{ 0x0Au, offsetof(struct screen_hardware, io_chip), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
 };
 
 static const rom_record_member screen_view_default_members[] =
@@ -1953,13 +1953,13 @@ static const rom_record_member sprite_animation_members[] =
 
 static const rom_record_member sprite_list_switch_members[] =
 {
-	{ 0x00u, offsetof(struct sprite_list_switch, list), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_entries, 0u },
-	{ 0x04u, offsetof(struct sprite_list_switch, end_entry), ROM_MEMBER_BOARD_JUMP, 2u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_entries, 0u },
-	{ 0x06u, offsetof(struct sprite_list_switch, entry_2_target), ROM_MEMBER_BOARD_JUMP, 2u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_entries, 0u },
-	{ 0x08u, offsetof(struct sprite_list_switch, entry_3_target), ROM_MEMBER_BOARD_JUMP, 2u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_entries, 0u },
+	{ 0x00u, offsetof(struct sprite_list_switch, list), ROM_MEMBER_ARRAY, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_entries },
+	{ 0x04u, offsetof(struct sprite_list_switch, end_entry), ROM_MEMBER_ARRAY, 2u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_entries },
+	{ 0x06u, offsetof(struct sprite_list_switch, entry_2_target), ROM_MEMBER_ARRAY, 2u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_entries },
+	{ 0x08u, offsetof(struct sprite_list_switch, entry_3_target), ROM_MEMBER_ARRAY, 2u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_entries },
 	{ 0x0Au, offsetof(struct sprite_list_switch, next_buffers), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
-	{ 0x0Cu, offsetof(struct sprite_list_switch, next_list), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_entries, 0u },
-	{ 0x10u, offsetof(struct sprite_list_switch, next_limit), ROM_MEMBER_BOARD, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0u, BOARD_ARRAY_entries, 0u },
+	{ 0x0Cu, offsetof(struct sprite_list_switch, next_list), ROM_MEMBER_ARRAY, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_entries },
+	{ 0x10u, offsetof(struct sprite_list_switch, next_limit), ROM_MEMBER_ARRAY, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_entries },
 };
 
 static const rom_record_member stage_road_palette_record_members[] =
@@ -1982,27 +1982,27 @@ static const rom_record_member sunset_fade_record_members[] =
 
 static const rom_record_member test_mode_text_line_members[] =
 {
-	{ 0x00u, offsetof(struct test_mode_text_line, cell), ROM_MEMBER_BOARD, 2u, 1u, ROM_RECORD_NONE, 0u, BOARD_ARRAY_text_layer },
+	{ 0x00u, offsetof(struct test_mode_text_line, cell), ROM_MEMBER_ARRAY, 2u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_text_layer },
 	{ 0x02u, offsetof(struct test_mode_text_line, next), ROM_MEMBER_NEXT, 4u, 1u, ROM_RECORD_test_mode_text_line },
 };
 
 static const rom_record_member text_cell_pair_members[] =
 {
-	{ 0x00u, offsetof(struct text_cell_pair, characters), ROM_MEMBER_CELL_BITS, 2u, 2u, ROM_RECORD_NONE, 0u, 0u, 0u, 0x1FFu },
-	{ 0x00u, offsetof(struct text_cell_pair, colours), ROM_MEMBER_CELL_BITS, 2u, 2u, ROM_RECORD_NONE, 0u, 0u, 9u, 0x7Fu },
+	{ 0x00u, offsetof(struct text_cell_pair, characters), ROM_MEMBER_CELL_BITS, 2u, 2u, ROM_RECORD_NONE, 0u, 0u, 0x1FFu },
+	{ 0x00u, offsetof(struct text_cell_pair, colours), ROM_MEMBER_CELL_BITS, 2u, 2u, ROM_RECORD_NONE, 0u, 9u, 0x7Fu },
 };
 
 static const rom_record_member text_layer_halfword_record_members[] =
 {
-	{ 0x00u, offsetof(struct text_layer_halfword_record, cell), ROM_MEMBER_BOARD, 2u, 1u, ROM_RECORD_NONE, 0u, BOARD_ARRAY_text_layer },
+	{ 0x00u, offsetof(struct text_layer_halfword_record, cell), ROM_MEMBER_ARRAY, 2u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, ASSET_ARRAY_text_layer },
 	{ 0x02u, offsetof(struct text_layer_halfword_record, attribute), ROM_MEMBER_VALUE, 1u, 1u, ROM_RECORD_NONE },
 };
 
 static const rom_record_member text_layer_record_members[] =
 {
-	{ 0x00u, offsetof(struct text_layer_record, cell), ROM_MEMBER_BOARD, 2u, 1u, ROM_RECORD_NONE, 0u, BOARD_ARRAY_text_layer, 0u, 0xFFFFu, 0xF000u, 0xFEFEu },
-	{ 0x02u, offsetof(struct text_layer_record, colour), ROM_MEMBER_BITS, 1u, 1u, ROM_RECORD_NONE, 0u, 0u, 1u, 0x7Fu },
-	{ 0x02u, offsetof(struct text_layer_record, character_high), ROM_MEMBER_BITS, 1u, 1u, ROM_RECORD_NONE, 0u, 0u, 0u, 0x1u },
+	{ 0x00u, offsetof(struct text_layer_record, cell), ROM_MEMBER_ARRAY, 2u, 1u, ROM_RECORD_NONE, 0u, 0u, 0xFFFFu, ASSET_ARRAY_text_layer },
+	{ 0x02u, offsetof(struct text_layer_record, colour), ROM_MEMBER_BITS, 1u, 1u, ROM_RECORD_NONE, 0u, 1u, 0x7Fu },
+	{ 0x02u, offsetof(struct text_layer_record, character_high), ROM_MEMBER_BITS, 1u, 1u, ROM_RECORD_NONE, 0u, 0u, 0x1u },
 };
 
 static const rom_record_member tile_page_entry_members[] =
@@ -2014,7 +2014,7 @@ static const rom_record_member tile_page_entry_members[] =
 static const rom_record_member time_digit_step_members[] =
 {
 	{ 0x00u, offsetof(struct time_digit_step, divisor), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x04u, offsetof(struct time_digit_step, cell_step), ROM_MEMBER_BOARD_STEP, 4u, 1u, ROM_RECORD_NONE, 0u, 0u, 2u },
+	{ 0x04u, offsetof(struct time_digit_step, cell_step), ROM_MEMBER_STEP, 4u, 1u, ROM_RECORD_NONE, 0u, 2u },
 };
 
 static const rom_record_member title_screen_layer_setup_members[] =
@@ -2049,7 +2049,7 @@ static const rom_record_member traffic_spawn_entry_members[] =
 	{ 0x02u, offsetof(struct traffic_spawn_entry, level), ROM_MEMBER_VALUE, 2u, 1u, ROM_RECORD_NONE },
 	{ 0x04u, offsetof(struct traffic_spawn_entry, handler), ROM_MEMBER_FUNCTION, 4u, 1u, ROM_RECORD_NONE },
 	{ 0x08u, offsetof(struct traffic_spawn_entry, stop_distance), ROM_MEMBER_VALUE, 4u, 1u, ROM_RECORD_NONE },
-	{ 0x0Cu, offsetof(struct traffic_spawn_entry, record), ROM_MEMBER_OBJECT_LINK, 4u, 1u, 0x04u, offsetof(struct object, parameter) },
+	{ 0x0Cu, offsetof(struct traffic_spawn_entry, record), ROM_MEMBER_OBJECT_LINK, 4u, 1u, ROM_RECORD_NONE },
 };
 
 static const rom_record_member turntable_scenery_group_members[] =
@@ -2211,43 +2211,63 @@ const game_record_table game_record_tables[] =
 
 const size_t game_record_table_count = 88;
 
-/* those of them that hold the low halves of the addresses of values of an array of the board's areas, which
-   the loader makes arrays of pointers to those values of (memory.BOARD_LINK_TABLES: the page's high half) */
-const game_board_link_table game_board_link_tables[] =
+/* those of them that hold links into an array of the layers' memories, which the loader makes arrays
+   of pointers to its values */
+const game_array_table game_array_tables[] =
 {
-	{ &test_mode_menu_cursor_cells_data, BOARD_ARRAY_text_layer },
-	{ &memory_test_result_cells_data, BOARD_ARRAY_text_layer },
-	{ &volume_adjustment_cursor_cells_data, BOARD_ARRAY_text_layer },
-	{ &volume_adjustment_cancel_cell_data, BOARD_ARRAY_text_layer },
-	{ &volume_adjustment_bar_cells_data, BOARD_ARRAY_text_layer },
-	{ &input_test_number_cells_data, BOARD_ARRAY_text_layer },
-	{ &input_test_service_test_cells_data, BOARD_ARRAY_text_layer },
-	{ &input_test_bar_cells_data, BOARD_ARRAY_text_layer },
-	{ &output_test_cursor_cells_data, BOARD_ARRAY_text_layer },
-	{ &output_test_exit_cell_data, BOARD_ARRAY_text_layer },
-	{ &sound_test_cursor_cells_data, BOARD_ARRAY_text_layer },
-	{ &sound_test_exit_cell_data, BOARD_ARRAY_text_layer },
-	{ &game_assignments_cursor_cells_data, BOARD_ARRAY_text_layer },
-	{ &game_assignments_exit_cell_data, BOARD_ARRAY_text_layer },
-	{ &coin_assignments_cursor_cells_data, BOARD_ARRAY_text_layer },
-	{ &coin_manual_cursor_cells_data, BOARD_ARRAY_text_layer },
-	{ &coin_manual_exit_cell_data, BOARD_ARRAY_text_layer },
-	{ &network_assignments_cursor_cells_data, BOARD_ARRAY_text_layer },
-	{ &network_assignments_exit_cell_data, BOARD_ARRAY_text_layer },
-	{ &backup_data_clear_cursor_cells_data, BOARD_ARRAY_text_layer },
-	{ &backup_data_clear_no_cell_data, BOARD_ARRAY_text_layer },
+	{ &test_mode_menu_cursor_cells_data, ASSET_ARRAY_text_layer },
+	{ &memory_test_result_cells_data, ASSET_ARRAY_text_layer },
+	{ &volume_adjustment_cursor_cells_data, ASSET_ARRAY_text_layer },
+	{ &volume_adjustment_cancel_cell_data, ASSET_ARRAY_text_layer },
+	{ &volume_adjustment_bar_cells_data, ASSET_ARRAY_text_layer },
+	{ &input_test_number_cells_data, ASSET_ARRAY_text_layer },
+	{ &input_test_service_test_cells_data, ASSET_ARRAY_text_layer },
+	{ &input_test_bar_cells_data, ASSET_ARRAY_text_layer },
+	{ &output_test_cursor_cells_data, ASSET_ARRAY_text_layer },
+	{ &output_test_exit_cell_data, ASSET_ARRAY_text_layer },
+	{ &sound_test_cursor_cells_data, ASSET_ARRAY_text_layer },
+	{ &sound_test_exit_cell_data, ASSET_ARRAY_text_layer },
+	{ &game_assignments_cursor_cells_data, ASSET_ARRAY_text_layer },
+	{ &game_assignments_exit_cell_data, ASSET_ARRAY_text_layer },
+	{ &coin_assignments_cursor_cells_data, ASSET_ARRAY_text_layer },
+	{ &coin_manual_cursor_cells_data, ASSET_ARRAY_text_layer },
+	{ &coin_manual_exit_cell_data, ASSET_ARRAY_text_layer },
+	{ &network_assignments_cursor_cells_data, ASSET_ARRAY_text_layer },
+	{ &network_assignments_exit_cell_data, ASSET_ARRAY_text_layer },
+	{ &backup_data_clear_cursor_cells_data, ASSET_ARRAY_text_layer },
+	{ &backup_data_clear_no_cell_data, ASSET_ARRAY_text_layer },
 };
 
-const size_t game_board_link_table_count = 21;
+const size_t game_array_table_count = 21;
 
-/* those of them that hold the addresses of the board's devices, which the loader makes arrays of
-   their places of (memory.DEVICE_FIELDS: DEVICE_PLACE, 0 as it is) */
-const void **const game_device_tables[] =
+/* the arrays, as the assets name them */
+const char *const asset_array_names[ASSET_ARRAY_COUNT] =
 {
-	&route_map_sea_colour_addresses_data,
+	[ASSET_ARRAY_bookkeeping] = "bookkeeping",
+	[ASSET_ARRAY_entries] = "entries",
+	[ASSET_ARRAY_line_tables] = "line_tables",
+	[ASSET_ARRAY_text_layer] = "text_layer",
 };
 
-const size_t game_device_table_count = 1;
+const size_t asset_array_count = ASSET_ARRAY_COUNT;
+
+/* the place of a value of one of them, by its index; none past its end */
+void *asset_array_value(unsigned array, uint32_t index)
+{
+	switch (array)
+	{
+	case ASSET_ARRAY_bookkeeping:
+		return index < 0x7Du ? &shared->bookkeeping[index] : NULL;
+	case ASSET_ARRAY_entries:
+		return index < 0x2000u ? &sprites->entries[index] : NULL;
+	case ASSET_ARRAY_line_tables:
+		return index < 0x1000u ? &video->line_tables[index] : NULL;
+	case ASSET_ARRAY_text_layer:
+		return index < 0x780u ? &video->text_layer[index] : NULL;
+	default:
+		return NULL;
+	}
+}
 
 /* the code at the reset vector */
 void game_entry(void)
