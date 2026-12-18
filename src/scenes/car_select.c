@@ -3,7 +3,7 @@
  *    Description: the car select: the attendant and the turntable, the cars, the transmission, the flags of the other cabinets' choices, the countdown and the entry traffic
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    17-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -890,14 +890,14 @@ void turntable_scenery_show(void)
 		down = item_place->height;
 		point_depth += 0x140u;
 		kept_saved_place = saved_place;
-		host_set_item_previous_place(current_object, item_previous_place[0]);
+		host_of(current_object)->previous_place = item_previous_place[0];
 		current_object->flags = (current_object->flags & 0xDFu) | saved_place[1];
 		kept_item_place = item_place + 1;
-		leftover = turntable_draw(across, down, point_depth);
+		turntable_draw(across, down, point_depth);
 		item_place = kept_item_place;
 		saved_place = kept_saved_place;
 		item_previous_place[0] = host_of(current_object)->previous_place;
-		leftover = (uint16_t)((leftover & ~0xFFu) | current_object->flags);
+		leftover = current_object->flags;
 		saved_place++;
 		saved_place[0] = leftover & ~0xDFu;
 		saved_place++;

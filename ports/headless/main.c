@@ -250,7 +250,7 @@ static void on_log(const char *message)
 static void on_frame_done(void)
 {
 	if (hashes)
-		fprintf(hashes, "%" PRIu64 " %016" PRIx64 "\n", program_frames() - 1, s32_state_hash());
+		fprintf(hashes, "%" PRIu64 " %016" PRIx64 "\n", program_frames() - 1, program_state_hash());
 	if (dump_dir && program_frames() - 1 == dump_frame)
 		dump_state();
 	if (video_hashes)

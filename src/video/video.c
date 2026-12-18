@@ -82,10 +82,10 @@ uint32_t init_screen(void)
    lists) to 6000 into it. */
 void clear_screen_ram(void)
 {
-	world_ram_begin();
 	memset(object_area_of(screen), 0, sizeof(struct object_area));
+	host_clear(object_area_of(screen), sizeof(struct object_area));
 	memset(screen, 0, sizeof *screen);
-	world_ram_end();
+	host_clear(screen, sizeof *screen);
 }
 
 /* Sets up video RAM: cleared (clear_video_ram), the text font (load_text_font), the video control
@@ -303,7 +303,6 @@ void load_sprite_ram_tables(void)
    the data at 010AB5. */
 void unrolled_copy(uint16_t byte_count, uint32_t source, uint32_t destination)
 {
-	world_ram_begin();
 	uint32_t move_destination = 0, second_word = 0, second_word_64 = 0;
 
 	switch (0u - (((byte_count & 0x3F8u) >> 1) - 0x200u))
@@ -323,5 +322,4 @@ void unrolled_copy(uint16_t byte_count, uint32_t source, uint32_t destination)
 	second_word_64 = COPIED_WORDS(source)[1];
 	COPIED_WORDS(destination)[0] = COPIED_WORDS(source)[0];
 	COPIED_WORDS(destination)[1] = second_word_64;
-	world_ram_end();
 }

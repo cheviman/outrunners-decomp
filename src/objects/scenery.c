@@ -3,7 +3,7 @@
  *    Description: the road's objects: the streams that start them along the course, the scenery, the signs, the start gate and flagmen, the goal parades, the fork's branch
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    16-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -88,7 +88,6 @@ const struct road_object_stream_entry *road_object_stream_start_object(uint16_t 
 
 	object = start_object();
 	object->position = position + current_object->road_object_stream.stage_start;
-	object_sync_field(object, &object->position);
 	object->handler = entry->handler;
 	object->parameter = entry->parameter;
 	host_of(object)->parameter = entry->record;

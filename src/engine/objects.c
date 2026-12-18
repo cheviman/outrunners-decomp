@@ -3,7 +3,7 @@
  *    Description: the objects: the object loop, starting and freeing objects and their lists, the random numbers
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    14-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -31,11 +31,11 @@ void clear_objects(void)
 	halfword_count = (uint8_t)object_area_of(screen)->object_lists[0].count;
 	halfword_count = (uint16_t)(halfword_count + 1u);
 	memset(&object_area_of(screen)->object_lists[0], 0, halfword_count * 2u);
-	object_list_sync(&object_area_of(screen)->object_lists[0]);
+	host_clear(&object_area_of(screen)->object_lists[0], halfword_count * 2u);
 	halfword_count = (uint8_t)object_area_of(screen)->object_lists[1].count;
 	halfword_count = (uint16_t)(halfword_count + 1u);
 	memset(&object_area_of(screen)->object_lists[1], 0, halfword_count * 2u);
-	object_list_sync(&object_area_of(screen)->object_lists[1]);
+	host_clear(&object_area_of(screen)->object_lists[1], halfword_count * 2u);
 	screen->palette_upload_count &= 0xFFFF0000u;
 }
 
@@ -74,7 +74,7 @@ void run_objects(void)
 	blocks_left = (uint16_t)(blocks_left + 4u);
 	blocks_left = blocks_left >> 2;
 	memset(host_of(object_area_of(screen))->frame_list, 0, blocks_left * sizeof (struct object_list_block));
-	object_list_sync(host_of(object_area_of(screen))->frame_list);
+	host_clear(host_of(object_area_of(screen))->frame_list, blocks_left * sizeof (struct object_list_block));
 	host_of(object_area_of(screen))->frame_list = &object_area_of(screen)->object_lists[(host_of(object_area_of(screen))->frame_list - object_area_of(screen)->object_lists) ^ 1];
 	host_of(object_area_of(screen))->next_frame_list = &object_area_of(screen)->object_lists[(host_of(object_area_of(screen))->next_frame_list - object_area_of(screen)->object_lists) ^ 1];
 	count = host_of(object_area_of(screen))->frame_list->count;
@@ -106,10 +106,9 @@ struct object *start_object(void)
 	free_flag[0] = 0xFFu;
 	object = &object_area_of(screen)->objects[free_index];
 	memset(object, 0, sizeof *object);
-	object_sync(object);
+	host_clear(object, sizeof *object);
 	object->flags |= 1u;
 	object->slot = free_index;
-	object_sync(object);
 	frame_list = host_of(object_area_of(screen))->frame_list;
 	frame_list->count++;
 	host_of(host_of(object_area_of(screen))->frame_list)->objects[(int32_t)(host_of(object_area_of(screen))->frame_list->count - 1u)] = object;
@@ -140,7 +139,7 @@ uint32_t reserve_object_slot(void)
 	free_flag[0] = 0xFFu;
 	object = LINKED(address_of(free_flag), (uint16_t)(address_of(free_flag) << 8));
 	set_halfwords(object, 0x80u, 0u);
-	host_sync_at(object);
+	host_clear(ram(object), 0x100u);
 	return object;
 }
 

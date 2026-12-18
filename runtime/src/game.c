@@ -127,34 +127,133 @@ void take_interrupts(void)
 	}
 }
 
-/* The work RAM holds the variables struct world keeps while code reaches memory by its address (the memory
-   test, a copy, the string moves): world_ram_begin puts them there, world_ram_end takes back
-   what that code left, and a frame that ends in between hashes them as it left them */
-static unsigned world_ram_depth;
-
-void world_ram_begin(void)
+/* A clear of the state's bytes that covers a variable or a host part's member of struct world's in part */
+void host_cleared_in_part(const void *place)
 {
-	if (world_ram_depth++ == 0)
-		world_project();
+	fprintf(stderr, "A clear of the work RAM covers in part what struct world keeps of its bytes at %zX\n",
+		(size_t)((const uint8_t *)place - (const uint8_t *)game));
+	exit(3);
 }
 
-void world_ram_end(void)
+/* A pointer of struct world's as a number no run changes: which of the game's memories it points into (1 the
+   work RAM's struct game, 2 struct world, 3 the video layer's video RAM, 4 its sprite RAM, 5 the shared RAM, 6 the
+   link board's, 7 the program's data, by its place there) and how far into it; 0 where it points into none */
+static uint32_t world_link_region(uintptr_t place, uint32_t *offset)
 {
-	if (--world_ram_depth == 0)
-		world_unproject();
+	static const struct { const void *start; size_t size; } memories[] = {
+		{ NULL, S32_WORK_RAM_SIZE }, { NULL, 0 }, { video_layer.video_ram, S32_VIDEO_RAM_SIZE },
+		{ video_layer.sprite_ram, S32_SPRITE_RAM_SIZE }, { s32_board.shared_ram, S32_SHARED_RAM_SIZE },
+		{ s32_board.comm_ram, S32_COMM_RAM_SIZE } };
+	uint32_t data_address;
+
+	for (uint32_t region = 0; region < sizeof memories / sizeof memories[0]; region++)
+	{
+		const uintptr_t start = (uintptr_t)(region == 0 ? (const void *)game : region == 1 ? (const void *)world
+		                                     : memories[region].start);
+		const size_t size = region == 1 ? world_size : memories[region].size;
+
+		if (place - start <= size)    /* (one past the end is a walk's end) */
+		{
+			*offset = (uint32_t)(place - start);
+			return region + 1;
+		}
+	}
+	if (program_data_address((const void *)place, &data_address))
+	{
+		*offset = data_address;
+		return 7;
+	}
+	return 0;
+}
+
+static uint64_t hash_value(uint64_t hash, uint64_t value, unsigned bytes)
+{
+	for (unsigned index = 0; index < bytes; index++)
+		hash = (hash ^ ((value >> (8 * index)) & 0xffu)) * 0x100000001b3ull;
+	return hash;
+}
+
+/* The state as the C keeps it, for the scenarios' state compare: the work RAM's struct game as the C wrote it (the
+   handlers as the functions' numbers), the board's memories the game's layers write (s32_state_hash: the same
+   ranges), and struct world: its variables by value, its host parts' links by where they point (world_link_region),
+   a slot that is none of them (a value of a host's record: a palette list's length, a tile page's number) by its
+   halfwords. A slot that looks like a pointer into none of them stops the game: the hash would change from run to
+   run */
+static uint64_t native_state_hash(void)
+{
+	const uint8_t *bytes = (const uint8_t *)world;
+	uint64_t hash = s32_state_hash();
+
+	for (size_t number = 0; number < world_values_count; number++)
+	{
+		const struct world_value *value = &world_values[number];
+
+		for (uint32_t index = 0; index < value->count; index++)
+		{
+			const uint8_t *place = bytes + value->place + (size_t)index * value->width;
+			uint32_t word = 0;
+
+			if (value->width == 1)
+				word = *place;
+			else if (value->width == 2)
+			{
+				uint16_t halfword;
+				memcpy(&halfword, place, 2);
+				word = halfword;
+			}
+			else
+				memcpy(&word, place, 4);
+			hash = hash_value(hash, word, value->width);
+		}
+	}
+	for (size_t place = world_links_start; place + sizeof(uintptr_t) <= world_size; place += sizeof(uintptr_t))
+	{
+		uintptr_t slot;
+		uint32_t region, offset = 0;
+
+		memcpy(&slot, bytes + place, sizeof slot);
+		region = slot == 0 ? 0 : world_link_region(slot, &offset);
+		if (region != 0 || slot == 0)
+		{
+			hash = hash_value(hash, region, 1);
+			hash = hash_value(hash, offset, 4);
+			continue;
+		}
+		if ((uint64_t)slot > 0xffffffffu)
+		{
+			fprintf(stderr, "A link of struct world's (at %zX) points into none of the game's memories (frame %llu)\n",
+				place, (unsigned long long)frames);
+			exit(3);
+		}
+		hash = hash_value(hash, 0xff, 1);
+		for (unsigned half = 0; half < sizeof slot / 2; half++)
+		{
+			uint16_t halfword;
+			memcpy(&halfword, bytes + place + 2 * half, 2);
+			if (halfword != 0)
+			{
+				hash = hash_value(hash, half, 1);
+				hash = hash_value(hash, halfword, 2);
+			}
+		}
+	}
+	return hash;
+}
+
+/* the frame's hash: the state as the C keeps it (native_state_hash) */
+static uint64_t frame_hash;
+
+uint64_t program_state_hash(void)
+{
+	return frame_hash;
 }
 
 void frame_end(void)
 {
 	frames++;
-	if (world_ram_depth == 0)
-		world_project();    /* (the port hashes the state and dumps it there) */
+	frame_hash = native_state_hash();
 	if (program_frame_done)
 		program_frame_done();
-	/* and back: the projection also puts the code's addresses in place of the function numbers the C
-	   keeps in the work RAM (the objects' handlers), which the C goes on reading */
-	if (world_ram_depth == 0)
-		world_unproject();
 }
 
 /* ---- the game's two tasks ---- */
@@ -357,7 +456,7 @@ uint32_t address_outside(const void *pointer)
 
 	if (pointer == NULL)
 		return 0;
-	/* (the board's memories first: three ranges, where the projection's pointers into the sprite RAM are by the
+	/* (the board's memories first: three ranges, where the state's pointers into the sprite RAM are by the
 	   hundred each frame; the program's data, a search, are none of them) */
 	if (place - (uintptr_t)video_layer.video_ram < S32_VIDEO_RAM_SIZE)    /* (the video layer's: video/layer.h) */
 		return 0x300000u + (uint32_t)(place - (uintptr_t)video_layer.video_ram);
@@ -386,6 +485,19 @@ GAME_NORETURN void data_outside(uint32_t address)
 {
 	fprintf(stderr, "Game data read at %06X, where no asset has data (frame %llu)\n", address & 0xffffff,
 		(unsigned long long)frames);
+	print_recent_calls();
+	exit(3);
+}
+
+GAME_NORETURN void host_outside(const void *place)
+{
+	const uintptr_t offset = (uintptr_t)place - (uintptr_t)game;
+
+	if (offset < S32_WORK_RAM_SIZE)    /* (struct game, the work RAM's bytes) */
+		fprintf(stderr, "No host part for the state's byte %zX (frame %llu)\n", (size_t)offset,
+			(unsigned long long)frames);
+	else
+		fprintf(stderr, "No host part for %p, outside the state (frame %llu)\n", place, (unsigned long long)frames);
 	print_recent_calls();
 	exit(3);
 }
@@ -647,37 +759,10 @@ static void move_string_in_place(uint32_t source, uint32_t source_length, uint32
 	}
 }
 
-/* whether a string of 'length' elements of 'element_size' bytes from 'address', either way, may reach the work
-   RAM or the RAM the sound program shares, which repeat over their megabytes (2xxxxx, 7xxxxx: machine.c's
-   plain_memory), with room for the whole string on each side */
-static int string_in_work_ram(uint32_t address, uint32_t length, uint32_t element_size)
-{
-	const uint64_t span = ((uint64_t)length + 1u) * element_size;
-	const uint64_t low = address >= span ? address - span : 0u;
-	const uint64_t high = (uint64_t)address + span;
-
-	for (uint64_t megabyte = low >> 20; megabyte <= high >> 20; megabyte++)
-		if ((megabyte & 0xFu) == 0x2u || (megabyte & 0xFu) == 0x7u)
-			return 1;
-	return 0;
-}
-
-/* (the variables struct world keeps are in the work RAM while the routine reaches memory by its address,
-   and what it wrote there comes back; a string that reaches no work RAM, a sprite of the program ROM into the
-   sprite RAM, needs none of that) */
 void move_string(uint32_t source, uint32_t source_length, uint32_t dest, uint32_t dest_length, uint32_t element_size,
                  uint32_t fill_rest, uint32_t downward, uint32_t fill, uint32_t *dest_end, uint32_t *source_end)
 {
-	if (!string_in_work_ram(dest, dest_length, element_size)
-	    && (source_length == 0u || !string_in_work_ram(source, source_length, element_size)))
-	{
-		move_string_in_place(source, source_length, dest, dest_length, element_size, fill_rest, downward, fill,
-		                     dest_end, source_end);
-		return;
-	}
-	world_ram_begin();
 	move_string_in_place(source, source_length, dest, dest_length, element_size, fill_rest, downward, fill, dest_end, source_end);
-	world_ram_end();
 }
 
 void move_bytes(uint32_t dest, uint32_t source, uint32_t count)
@@ -751,7 +836,6 @@ static uint32_t copy_values(uint32_t dest, const void *table, uint32_t width, ui
 {
 	const uint8_t *values = (const uint8_t *)table;
 
-	world_ram_begin();
 	for (uint32_t number = 0; number < count; number++)
 	{
 		const uint32_t place = (backward ? count - number - 1 : number) * width;
@@ -770,7 +854,6 @@ static uint32_t copy_values(uint32_t dest, const void *table, uint32_t width, ui
 		else
 			mem_write32(dest + place, *(const uint32_t *)value);
 	}
-	world_ram_end();
 	return dest + count * width;
 }
 
@@ -844,9 +927,7 @@ static void move_bits_down_in_place(uint32_t source, uint32_t source_offset, uin
 void move_bits_down(uint32_t source, uint32_t source_offset, uint32_t dest, uint32_t dest_offset, uint32_t length,
                     uint32_t *dest_end, uint32_t *source_end)
 {
-	world_ram_begin();
 	move_bits_down_in_place(source, source_offset, dest, dest_offset, length, dest_end, source_end);
-	world_ram_end();
 }
 
 static void move_bits_up_in_place(uint32_t source, uint32_t source_offset, uint32_t dest, uint32_t dest_offset, uint32_t length,
@@ -890,9 +971,7 @@ static void move_bits_up_in_place(uint32_t source, uint32_t source_offset, uint3
 void move_bits_up(uint32_t source, uint32_t source_offset, uint32_t dest, uint32_t dest_offset, uint32_t length,
                   uint32_t *dest_end, uint32_t *source_end)
 {
-	world_ram_begin();
 	move_bits_up_in_place(source, source_offset, dest, dest_offset, length, dest_end, source_end);
-	world_ram_end();
 }
 
 /* ---- SCH0BSU / SCH1BSU (op7a.hxx, opSCHBS) ---- */
@@ -925,9 +1004,7 @@ uint32_t search_bits_up(uint32_t address, uint32_t offset, uint32_t length, uint
 {
 	uint32_t result;
 
-	world_ram_begin();
 	result = search_bits_up_in_place(address, offset, length, bit, work);
-	world_ram_end();
 	return result;
 }
 
@@ -948,9 +1025,7 @@ static void search_bytes_in_place(uint32_t address, uint32_t length, uint32_t va
 void search_bytes(uint32_t address, uint32_t length, uint32_t value, uint32_t until_equal, uint32_t *index,
 	uint32_t *found)
 {
-	world_ram_begin();
 	search_bytes_in_place(address, length, value, until_equal, index, found);
-	world_ram_end();
 }
 
 /* ---- DIVX / DIVUX ---- */
@@ -1000,7 +1075,6 @@ void program_reset(void)
 
 void program_reset_cpu(void)
 {
-	world_ram_depth = 0;
 	interrupt_table = NULL;
 	for (int number = 0; number < PRIVILEGED; number++)
 		privileged[number] = 0;

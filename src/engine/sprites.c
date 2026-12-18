@@ -3,7 +3,7 @@
  *    Description: drawing an object: its draw modes, its sprites from its animation's frame, the rows of sprites along the road
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    16-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -578,7 +578,7 @@ void draw_object_smoothed(struct sprite_entry *sprite_entry, uint32_t *p_leftove
 		halfway_width_scale = (halfway_width_scale + width_scale) >> 1;
 		halfway_height_scale = (halfway_height_scale + height_scale) >> 1;
 	}
-	host_set_previous_place(current_object, sprite_place);
+	host_of(current_object)->previous_place = sprite_place;
 	sprite_place->height = height_scale;
 	sprite_place->width = width_scale;
 	sprite_place->y = y;
@@ -887,7 +887,7 @@ void road_row_draw(void)
 			previous_sprites &= places_mask;
 		}
 	}
-	host_set_previous_place(current_object, sprite_place);
+	host_of(current_object)->previous_place = sprite_place;
 	ring_segment = &screen->road_segments[((item_position << 5) & 0xFFFu) / 0x20u];
 	projected_segment = &screen->projected_segments[(item_position - window_then_screen_bit)];
 	projected_step = spacing << 4;
@@ -1079,7 +1079,7 @@ void road_row_pair_draw(void)
 			previous_sprites &= places_mask;
 		}
 	}
-	host_set_previous_place(current_object, sprite_place);
+	host_of(current_object)->previous_place = sprite_place;
 	ring_segment = &screen->road_segments[((item_position << 5) & 0xFFFu) / 0x20u];
 	projected_segment = &screen->projected_segments[(item_position - window_then_screen_bit)];
 	projected_step = spacing << 4;

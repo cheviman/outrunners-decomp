@@ -3,7 +3,7 @@
  *    Description: the backgrounds: their layers and animations, the palette cycles, the sunset, the backdrops
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    17-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -504,7 +504,7 @@ void race_background_start_objects(uint32_t stage)
 			object = start_object();
 			object->handler = pair->handler;
 			host_of(object)->list_data = pair->data;
-			host_set_parent(object, current_object);
+			host_of(object)->parent = current_object;
 			objects_left--;
 			pair++;
 		} while (objects_left != 0u);
@@ -643,7 +643,7 @@ void sunset_fade_start(void)
 	case 0:
 		sunset_fade_record = host_of(current_object)->sunset_fade.data;
 		current_object->sunset_fade.count = sunset_fade_record->delay;
-		host_set_sunset_fade_fade_list(current_object, sunset_fade_record->fade_list);
+		host_of(current_object)->sunset_fade.fade_list = sunset_fade_record->fade_list;
 		current_object->state++;
 		if ((uint16_t)current_object->sunset_fade.count != 0u)
 		{

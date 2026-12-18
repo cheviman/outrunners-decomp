@@ -417,7 +417,7 @@ static void on_frame_done(void)
 
 	/* (in the headless runs' order: the board's hashes, then the sound) */
 	if (hashes)
-		fprintf(hashes, "%" PRIu64 " %016" PRIx64 "\n", frame, s32_state_hash());
+		fprintf(hashes, "%" PRIu64 " %016" PRIx64 "\n", frame, program_state_hash());
 	if (video_hashes)
 		fprintf(video_hashes, "%" PRIu64 " %016" PRIx64 "\n", frame, s32_video_frame_hash());
 

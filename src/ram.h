@@ -5658,6 +5658,11 @@ union object_host
 		const void *unused_before_previous_place[0x14];
 		struct sprite_place *previous_place;
 	};
+	struct
+	{
+		const void *unused_before_parent[0x5];
+		struct object *parent;
+	};
 };
 
 /* a struct car_hit_box's fields that hold an address in the program ROM, as the pointers the C keeps
@@ -5749,8 +5754,8 @@ struct unpack_request_host
 	const uint8_t *packed_data;
 };
 
-/* the game's variables the code reaches only by name, in the host's memory (their places in the work
-   RAM, struct game, are where world_project puts them) */
+/* the game's variables the code reaches only by name, and the host parts of its records, in the host's
+   memory (host.c's) */
 struct world
 {
 	uint32_t waiting_task_stack;
@@ -5826,33 +5831,21 @@ struct world
 	struct text_cell *test_mode_blink_address;
 };
 extern struct world *world;
-void world_project(void);
-void world_unproject(void);
 void world_clear(void);
 union object_host *object_host(const struct object *object);
-void object_sync(const struct object *object);
-void object_sync_field(const struct object *object, const void *place);
-void host_set_parent(struct object *object, const void *parent);
-void host_set_previous_place(struct object *object, const void *previous_place);
-void host_set_sunset_fade_fade_list(struct object *object, const struct palette_fade_list *fade_list);
 struct race_car_rider_host *race_car_rider_host(const struct race_car_rider *race_car_rider);
 struct race_car_spray_host *race_car_spray_host(const struct race_car_spray *race_car_spray);
 struct car_hit_box_host *car_hit_box_host(const struct car_hit_box *car_hit_box);
 struct depth_list_host *depth_list_host(const struct depth_list *depth_list);
 struct object_list_host *object_list_host(const struct object_list *object_list);
-void object_list_sync(const struct object_list *object_list);
 struct car_host *car_host(const struct car *car);
-void car_sync(const struct car *car);
 struct object_area_host *object_area_host(const struct object_area *object_area);
-void object_area_sync(const struct object_area *object_area);
 struct palette_upload_host *palette_upload_host(const struct palette_upload *palette_upload);
-void host_set_palette_upload(struct palette_upload *palette_upload, const void *link, uint32_t bits);
 struct screen_host *screen_host(const struct screen *screen);
-void screen_sync(const struct screen *screen);
 struct unpack_request_host *unpack_request_host(const struct unpack_request *unpack_request);
-void host_set_unpack_request(struct unpack_request *unpack_request, const uint8_t *link);
 #define host_of(record) _Generic((record), struct object *: object_host, const struct object *: object_host, struct race_car_rider *: race_car_rider_host, const struct race_car_rider *: race_car_rider_host, struct race_car_spray *: race_car_spray_host, const struct race_car_spray *: race_car_spray_host, struct car_hit_box *: car_hit_box_host, const struct car_hit_box *: car_hit_box_host, struct depth_list *: depth_list_host, const struct depth_list *: depth_list_host, struct object_list *: object_list_host, const struct object_list *: object_list_host, struct car *: car_host, const struct car *: car_host, struct object_area *: object_area_host, const struct object_area *: object_area_host, struct palette_upload *: palette_upload_host, const struct palette_upload *: palette_upload_host, struct screen *: screen_host, const struct screen *: screen_host, struct unpack_request *: unpack_request_host, const struct unpack_request *: unpack_request_host)(record)
-void host_sync_at(uint32_t address);
+void host_clear(const void *place, size_t bytes);
+void host_clear_to(const void *place, const void *end);
 
 uint16_t eeprom_contents_halfword(const struct eeprom_contents *record, uint32_t number);
 void eeprom_contents_set_halfword(struct eeprom_contents *record, uint32_t number, uint16_t value);
@@ -5864,7 +5857,7 @@ void race_from_bytes(struct race *record, const uint8_t *bytes);
 void race_state_from_halfwords(struct race_state *record, const uint16_t *halfwords);
 void race_state_to_halfwords(const struct race_state *record, uint16_t *halfwords);
 
-void host_set_item_previous_place(struct object *object, const void *place);
+
 
 /* the arrays of the board's areas table.c's descriptors name by number (memory.BOARD_ARRAY_NUMBERS): their
    addresses are projection.c's, game_board_arrays */

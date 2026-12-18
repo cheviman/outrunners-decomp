@@ -103,9 +103,8 @@ memory.ZERO_BLOCK = (0x100800, 0x100C00)
 # past, none sharing bytes with another name, none read with the next ones at once; the ones it writes by their
 # address stay in the work RAM: the settings the EEPROM is read into, the screens' VBLANK counts, the analog inputs,
 # the coin sounds, the tile banks, and the seats' bookkeeping bytes, read as the halfword the backup keeps) live in
-# struct world in the host's memory. The work RAM keeps their places, where world_project puts them for the state's
-# hash each frame, and where they are while code reaches memory by its address (the memory test of the work RAM in
-# place, with the interrupts off; unrolled_copy; the runtime's string moves: world_ram_begin and world_ram_end)
+# struct world in the host's memory, and only there (step 9, p9: the projection that put them at their places in the
+# work RAM for the board's hash is gone; the state's hash reads struct world)
 memory.HOST = "world"
 memory.HOST_VARIABLES = frozenset(("waiting_task_stack", "vblanks_since_start", "debug_timer_rounds",
                                    "sprite_list_buffers", "sprite_lists_set_up", "single_task", "game_frame_count",
@@ -496,8 +495,8 @@ memory.NOTES = {
               "   so that each frame's state compares byte for byte with the original's. The code reaches it",
               "   through game: game->game_frame_count; the runtime keeps one (runtime/src/game.c). The stacks are",
               "   the V70's, which the decompiled program does not use */"],
-    "host": ["/* the game's variables the code reaches only by name, in the host's memory (their places in the work",
-             "   RAM, struct game, are where world_project puts them) */"],
+    "host": ["/* the game's variables the code reaches only by name, and the host parts of its records, in the host's",
+             "   memory (host.c's) */"],
     "scoped": ["/* work RAM as one family of functions uses it (their scratch variables) */"],
     "tables": ["/* the program's data */"],
     "hardware": ["/* the board's registers by their numbers: device_read8(NAME), device_write8(NAME, value)...; the address",
@@ -1666,10 +1665,10 @@ memory.STATE_BYTE_PAGES = {"output_test_output.variable": "waiting_task_frame"}
 SOUND_CARRY_TESTS = {"play_midi_message": "bend_down"}
 # step 9, 16-12-2026 (Sebas): the measures leave out the memory test of the board's RAM chips, arcade/ (symbols.txt's
 # file line at 01C5DB: the arcade's own, not translated), and projection.c, the conversion of the state to the board's
-# bytes for the comparison only, which goes at phase 2's end (noise_report's MEASURES_APART)
+# bytes for the comparison only, which went at phase 2's end (step 9, p9); what was left of it, world.c and board.c,
+# is counted (memory.HOST_FILES) (noise_report's MEASURES_APART)
 MEASURES_APART = {
     "arcade/": "the arcade's own code, kept as the original and not translated: the memory test of the board's RAM",
-    "projection.c": "the state as the board's bytes, for the comparison only: it goes at phase 2's end",
 }
 # step 9, r9e: the colour counters of the WEST BOUND / EAST BOUND panel and of the route map's sign are the low byte of a
 # halfword of their objects (10), which inc.b steps alone and mov.h stores back with the high byte as it came, which
@@ -1884,4 +1883,34 @@ UNREACHED_PART_ROUTINES = {
                                                "byte: with the settings' choices (1-9 coins per credit and per chute, "
                                                "bonus 0, 2-9 or free play) the credits are at most 234, so the high "
                                                "bytes kept are 0"),
+}
+
+# step 9, p9: the state compared as the C keeps it (the runtime's native hash of struct game, the board's memories the
+# layers write and struct world, by its description: memory.NATIVE_STATE_HASH), against references made from the
+# game's own state, not the board's bytes
+memory.NATIVE_STATE_HASH = True
+# the scenarios' state references are the game's own (tools/state_references.py), made from the build checked
+# against MAME through the projection for the last time; check_scenarios.py and check_sound.py compare them whole
+STATE_REFERENCE = "state_hashes.txt"
+
+# step 9, p9: the C writes the host's alone (memory.HOST_WRITES): no setter writes an address into the bytes, a clear
+# of the bytes clears the host's of the same range (host_clear), and unrolled_copy, unused, copies by address with
+# no host part following it
+memory.HOST_WRITES = True
+memory.HOST_WRITES_UNFOLLOWED = frozenset(("unrolled_copy",))
+
+# step 9, p9: turntable_scenery_show's leftover, what turntable_draw hands back with the object's flags put in its low
+# byte, goes into each item's second halfword of item_places, where only flags bit 5 is read back: the original reads
+# the halfword whole (00582A or.h) but stores only its low byte into the flags (00582D mov.b), so the high byte reaches
+# nothing (and start_object clears an object's 100 bytes before another family has the slot); it was there only for
+# the board's bytes, and with the projection gone the C keeps the byte alone (memory.DROPPED_HIGH_BYTES)
+memory.DROPPED_HIGH_BYTES = {"turntable_scenery_show": "leftover"}
+# step 9, p9: host.c is not kept apart from the measures (Sebas, 18-12: "si es como proyection, afuera"): what the C
+# needs as it runs, in world.c, and what only the runtime's bus and asset loader still ask in the board's addresses,
+# in board.c, both counted; board.c goes when the extractor hands the loader its links resolved
+memory.HOST_FILES = {
+    "world.c": "what the C keeps in the host's memory beside the game's state: struct world's host parts, their "
+               "accessors and clears, and the records' halfwords as the program reads them",
+    "board.c": "what the runtime's bus and asset loader still ask in the board's addresses: the code's V70 addresses, "
+               "the registers' and devices' places, the layers' areas and the links of the program's data",
 }

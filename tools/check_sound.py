@@ -40,6 +40,9 @@ EXE = ".exe" if os.name == "nt" else ""
 GAME = ROOT / "build" / "bin" / f"orunners_game_headless{EXE}"
 REFERENCE = ROOT / "build" / "bin" / f"orunners_sound_reference{EXE}"
 TIME_EVENTS = {"sound_layer_open", "sound_tick_start"}    # the original's alone (game_profile.SOUND_TIME_EVENTS)
+# (step 9, p9) the game's state is compared with the reference tools/state_references.py made from the game's own
+# state (game_profile.STATE_REFERENCE), whole; without one, with MAME's (hashes.txt) up to the board's test
+STATE_REFERENCE = getattr(game_profile, "STATE_REFERENCE", None)
 
 
 def lines_of(path):
@@ -76,7 +79,7 @@ def difference(one, other, what):
 
 def state_until(name, one, other):
     """The two lists of the state's hashes up to the scenario's frame of the board's test, when both run whole."""
-    until = game_profile.BOARD_TEST_FRAMES.get(name)
+    until = None if STATE_REFERENCE else game_profile.BOARD_TEST_FRAMES.get(name)
     return (one, other) if until is None or len(one) != len(other) else (one[:until], other[:until])
 
 
@@ -86,9 +89,11 @@ def check(name):
         try:
             exact, exact_state, _ = run(REFERENCE, name, folder)
             stored = ROOT / "build" / "scenarios" / name
-            # (the state up to the board's test of its chips, game_profile.BOARD_TEST_FRAMES: the game has its own)
+            # (the state up to the board's test of its chips, game_profile.BOARD_TEST_FRAMES, against MAME's: the
+            # game has its own; whole against the game's own references)
             problem = difference(lines_of(stored / "sound_hashes.txt"), exact, "frame") \
-                or difference(*state_until(name, lines_of(stored / "hashes.txt"), exact_state), "the game's state, frame")
+                or difference(*state_until(name, lines_of(stored / (STATE_REFERENCE or "hashes.txt")), exact_state),
+                              "the game's state, frame")
             if problem:
                 return f"not the reference's at its cycles, {problem}"
             fixed, fixed_state, fixed_events = run(REFERENCE, name, folder, "fixed")

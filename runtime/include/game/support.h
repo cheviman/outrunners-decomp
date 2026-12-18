@@ -43,15 +43,24 @@ extern "C" {
    reaches it, and the board's memories as s32/machine.h says. */
 struct game;
 extern struct game *game;
-/* the game's variables the code reaches only by name, in the host's memory (ram.h's struct world): cleared
-   with the work RAM, put into it at their places for the state's hash and the routines that reach memory by
-   its address (world_project), and taken back (world_unproject) */
+/* the game's variables the code reaches only by name, and the host parts of its records, in the host's memory
+   (ram.h's struct world): cleared with the work RAM; the state's hash reads them there */
+struct world;
+extern struct world *world;
 void world_clear(void);
-void world_project(void);
-void world_unproject(void);
-/* (runtime/src/game.c) while code reaches memory by its address: the variables in the work RAM */
-void world_ram_begin(void);
-void world_ram_end(void);
+/* struct world for the state's hash (runtime/src/game.c, written by tools/decompile.py beside struct world): its
+   variables by value (each one's place, the width of one value and how many), and from world_links_start to its
+   end the host parts, pointer-sized slots of links (and the few values of the host's own records) */
+struct world_value
+{
+	uint32_t place;
+	uint8_t width;
+	uint16_t count;
+};
+extern const struct world_value world_values[];
+extern const size_t world_values_count;
+extern const size_t world_links_start;
+extern const size_t world_size;
 /* Functions that stop the game: the C compiler knows they do not come back */
 #if defined(_MSC_VER)
 #define GAME_NORETURN __declspec(noreturn)
@@ -143,6 +152,14 @@ GAME_NORETURN void data_outside(uint32_t address);
    the one being put together in the work RAM, or 0x100000 when there are none). A structure of the
    board's anywhere else stops the program */
 GAME_NORETURN void board_outside(uint32_t address);
+
+/* the stop for a place no host part is for (world.c's accessors and clears, memory.HOST_FILES): it tells the place
+   by the game's state, as an offset into struct game, or by its pointer where it is outside it */
+GAME_NORETURN void host_outside(const void *place);
+
+/* host_clear's stop (the generated C's, memory.HOST_WRITES): a clear of the state's bytes that covers a variable
+   or a host part's member of struct world's in part, which the C has no way to clear */
+GAME_NORETURN void host_cleared_in_part(const void *place);
 
 static inline uint8_t *board(uint32_t address)
 {

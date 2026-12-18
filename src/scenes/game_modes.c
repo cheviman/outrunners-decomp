@@ -3,7 +3,7 @@
  *    Description: the game modes: the title, the power on, the car presentation, the demo race, the ranking and the game itself
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    15-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -757,7 +757,7 @@ void clear_race_state(void)
 {
 	race_record_clear();
 	memset(player_car, 0, sizeof *player_car);
-	car_sync(player_car);
+	host_clear(player_car, sizeof *player_car);
 	memset(&screen->progress, 0, sizeof screen->progress);
 	memset(screen->views, 0, sizeof screen->views);
 }

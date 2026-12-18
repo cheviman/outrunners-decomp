@@ -43,6 +43,11 @@ void program_irq_line(bool asserted);
 uint64_t program_frames(void);          /* frames the program finished */
 uint32_t program_interrupts(void);      /* interrupts it took */
 
+/* The hash of the state at the end of the frame program_frame_done is called for, the one the scenarios compare with
+   their references: the decompiled game's, the state as its C keeps it (runtime/src/game.c); the translation
+   scaffold's, the board's bytes */
+uint64_t program_state_hash(void);
+
 /* Called each time the program finishes a frame */
 extern void (*program_frame_done)(void);
 

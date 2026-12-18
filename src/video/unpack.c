@@ -3,7 +3,7 @@
  *    Description: unpacking the tile pages and the lists of packed blocks, a step each frame
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    16-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -337,7 +337,7 @@ void queue_unpack_list(const struct packed_block_entry *block_list)
 		request = &screen->unpack_queue[unpack_write_place];
 		screen->unpack_write_place = (unpack_write_place + 1u) & 0x3Fu;
 		destination = block_list->destination;
-		host_set_unpack_request(request, block_list->source);
+		host_of(request)->packed_data = block_list->source;
 		request->destination = destination;
 		screen->unpack_state = (screen->unpack_state & 0xFF00u) | 0xFFu;
 		block_list++;
@@ -361,7 +361,7 @@ void queue_tile_pages(const struct tile_page_entry *page_list)
 		request = &screen->unpack_queue[unpack_write_place];
 		screen->unpack_write_place = (unpack_write_place + 1u) & 0x3Fu;
 		entry = page_list;
-		host_set_unpack_request(request, entry->packed);
+		host_of(request)->packed_data = entry->packed;
 		request->destination = DEVICE_PLACE(TILE_PAGES, 0u) + ((uint32_t)entry->page << 8) * 4u;
 		screen->unpack_state = (screen->unpack_state & 0xFF00u) | 0xFFu;
 		page_list++;

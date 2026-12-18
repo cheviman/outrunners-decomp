@@ -261,6 +261,11 @@ uint64_t program_frames(void)
 	return cpu.frame;
 }
 
+uint64_t program_state_hash(void)
+{
+	return s32_state_hash();
+}
+
 uint32_t program_interrupts(void)
 {
 	return cpu.interrupts;

@@ -3,7 +3,7 @@
  *    Description: the machine's main program: the boot and its checks, the second task, the frame wait, the start of a game, a screen and the board, the reset
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    16-12-2026
+ *    Modified:    18-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -79,7 +79,6 @@ void boot(void)
 	fill_high = 0u;
 	block_count = 0x100u;
 	clear_address = &game->waiting_task_frame;
-	world_ram_begin();
 	do
 	{
 		clear_address[0] = fill;
@@ -96,7 +95,7 @@ void boot(void)
 		clear_address += 2;
 		block_count--;
 	} while (block_count != 0u);
-	world_ram_end();
+	host_clear_to(&game->waiting_task_frame, clear_address);
 	task_start(second_task_start);
 	player_car = &game->screen_2.car;
 	initialise_game();
@@ -293,7 +292,6 @@ void second_task(uint32_t entry_point)
 		fill_high = 0u;
 		block_count = 0x100u;
 		clear_address = &game->waiting_task_frame;
-		world_ram_begin();
 		do
 		{
 			clear_address[0] = fill;
@@ -310,7 +308,7 @@ void second_task(uint32_t entry_point)
 			clear_address += 2;
 			block_count--;
 		} while (block_count != 0u);
-		world_ram_end();
+		host_clear_to(&game->waiting_task_frame, clear_address);
 		task_start(second_task_start);
 		player_car = &game->screen_2.car;
 		initialise_game();
