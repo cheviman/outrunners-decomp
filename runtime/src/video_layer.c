@@ -3,7 +3,7 @@
  *    Description: the video layer's back-end for the PC: the board's video RAM and sprite RAM from the layer's
  *    Version:     0.1.0
  *    Created:     14-12-2026
- *    Modified:    14-12-2026
+ *    Modified:    19-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -29,6 +29,21 @@ static struct text_cell *text_cells(void)
 	return (struct text_cell *)&video_layer.video_ram[TEXT_PLACE];
 }
 
+/* a cell from the chip's halfword (the character in its low 9 bits, the colour above), and the chip's halfword of a
+   cell: the back-end's own packing, so the board's runtime needs nothing of the game's (runtime/src/video_devices.c's
+   video_text_word and video_text_cell_word are the game's, for the code that is not translated; the reference tools
+   link this library without the game) */
+static void cell_from_word(struct text_cell *cell, uint16_t word)
+{
+	cell->character = (uint16_t)(word & 0x1FFu);
+	cell->colour = (uint16_t)(word >> 9u);
+}
+
+static uint16_t cell_word(const struct text_cell *cell)
+{
+	return (uint16_t)(cell->character | ((uint32_t)cell->colour << 9u));
+}
+
 void video_layer_start(void)
 {
 	/* (the board's power-on contents: MAME's video start sets a register of the video RAM) */
@@ -39,7 +54,7 @@ void video_layer_start(void)
 		uint16_t word;
 
 		memcpy(&word, &s32_board.video_ram[TEXT_PLACE + number * 2u], sizeof word);
-		video_text_word(&text_cells()[number], word);
+		cell_from_word(&text_cells()[number], word);
 	}
 }
 
@@ -49,7 +64,7 @@ void video_layer_show(void)
 	memcpy(s32_board.sprite_ram, video_layer.sprite_ram, sizeof(s32_board.sprite_ram));
 	for (uint32_t number = 0; number < TEXT_CELLS; number++)
 	{
-		const uint16_t word = video_text_cell_word(&text_cells()[number]);
+		const uint16_t word = cell_word(&text_cells()[number]);
 
 		memcpy(&s32_board.video_ram[TEXT_PLACE + number * 2u], &word, sizeof word);
 	}

@@ -164,7 +164,7 @@ void video_text_colour_or(struct text_cell *cell, uint16_t colour);
 /* step 9, t9h: a cell read back: not 0 if it shows something (its character or its colour is not 0); its character
    (0-511). And the board's word of a cell, from the code that is not translated (memory.TEXT_CELL_WORDS: the unused
    print_text_layer_halfwords, the arcade's memory test): the character in its low 9 bits, the colour above; and the
-   cell's word as the chip has it (the back-end's: video_layer_show) */
+   cell's word as the chip has it (the back-end packs its own: video_layer_show) */
 uint16_t video_text_shows(const struct text_cell *cell);
 uint16_t video_text_character(const struct text_cell *cell);
 void video_text_word(struct text_cell *cell, uint16_t word);
