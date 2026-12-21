@@ -3,7 +3,7 @@
  *    Description: the memory test of the board's RAM chips, MEMORY TEST in the test mode's menu: the arcade's own, kept as the original and not translated (the measures leave arcade/ out)
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    18-12-2026
+ *    Modified:    21-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by

@@ -145,7 +145,7 @@ member screen 3000 projected_segments projected_segment[80]
 field screen 3800 road_buffer u16[300]   # the race's points buffer (road_points: its two halves by road_surface points_buffer), the car select's floor line offsets (floor_line_offsets, 120 of them)
 member screen 4000 sprite_places sprite_place[100]    # the ring of sprite places (next_sprite_place), & EFFF
 field screen 4000 sprite_place_words u16[800]    # the ring's halfwords: the road rows read the places of the frame before from them, 8 bytes a step (memory.ROW_PLACES)
-member screen 5000 depth_layers depth_list[200]    # finish_sprite_list walks the first 1A0; a car out of view goes in 1C0, never drawn
+member screen 5000 depth_layers depth_list[201]    # finish_sprite_list walks the first 1A0; a car out of view goes in 1C0, never drawn; the goal's actors start in 200 (goal_actor_scripts), past the 200 layers: its record is the bytes of route_map_signals (BAD BOY's winning ending draws one there on the screen, unseen)
 member object_area 100 spare_object object
 member object_area 200 object_lists object_list[2]
 member object_area 400 objects object[7C]

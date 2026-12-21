@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    18-12-2026
+ *    Modified:    21-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -3000,15 +3000,22 @@ struct screen
 			uint16_t sprite_place_words[0x800];
 		};
 	};
-	struct depth_list depth_layers[0x200];
 	union
 	{
-		uint32_t route_map_signals;
+		struct depth_list depth_layers[0x201];
 		struct
 		{
-			uint8_t pad_5800[0x1];
-			uint8_t title_logo_shine;
-			int16_t kanji_text_units;
+			uint8_t pad_5000[0x800];
+			union
+			{
+				uint32_t route_map_signals;
+				struct
+				{
+					uint8_t pad_5800[0x1];
+					uint8_t title_logo_shine;
+					int16_t kanji_text_units;
+				};
+			};
 		};
 	};
 	int16_t kanji_text_tens;
@@ -5737,7 +5744,7 @@ struct screen_host
 	const uint8_t *lcd_scroll_request;
 	const uint8_t *lcd_scroll;
 	uint8_t *traffic_racer_list;
-	struct depth_list_host depth_layers[0x200];
+	struct depth_list_host depth_layers[0x201];
 	struct car_hit_box_host car_hit_boxes[0x8];
 	struct car_hit_box_host player_car_hit_box;
 };

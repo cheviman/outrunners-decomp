@@ -3,7 +3,7 @@
  *    Description: what the C keeps in the host's memory beside the game's state: struct world's host parts, their accessors and clears, and the records' halfwords as the program reads them
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    18-12-2026
+ *    Modified:    21-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -102,9 +102,9 @@ struct car_hit_box_host *car_hit_box_host(const struct car_hit_box *car_hit_box)
 /* the host part of a struct depth_list of the state's (host_of): its struct depth_list_host in struct world, by its place */
 struct depth_list_host *depth_list_host(const struct depth_list *depth_list)
 {
-	if (depth_list >= game->screen_1.depth_layers && depth_list < game->screen_1.depth_layers + 0x200)
+	if (depth_list >= game->screen_1.depth_layers && depth_list < game->screen_1.depth_layers + 0x201)
 		return &world->screen_1.depth_layers[depth_list - game->screen_1.depth_layers];
-	if (depth_list >= game->screen_2.depth_layers && depth_list < game->screen_2.depth_layers + 0x200)
+	if (depth_list >= game->screen_2.depth_layers && depth_list < game->screen_2.depth_layers + 0x201)
 		return &world->screen_2.depth_layers[depth_list - game->screen_2.depth_layers];
 	host_outside(depth_list);
 }
@@ -383,7 +383,7 @@ static void screen_host_clear(uintptr_t low, uintptr_t high, const struct screen
 		memset(&host->lcd_scroll, 0, sizeof host->lcd_scroll);
 	if (host_covered(low, high, &record->traffic_racer_list, sizeof record->traffic_racer_list))
 		memset(&host->traffic_racer_list, 0, sizeof host->traffic_racer_list);
-	for (size_t index = 0; index < 0x200; index++)
+	for (size_t index = 0; index < 0x201; index++)
 		depth_list_host_clear(low, high, &record->depth_layers[index], &host->depth_layers[index]);
 	for (size_t index = 0; index < 0x8; index++)
 		car_hit_box_host_clear(low, high, &record->car_hit_boxes[index], &host->car_hit_boxes[index]);
