@@ -5,7 +5,7 @@
  *                 moves and searches
  *    Version:     0.1.0
  *    Created:     11-10-2026
- *    Modified:    18-12-2026
+ *    Modified:    23-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -241,18 +241,16 @@ static uint64_t native_state_hash(void)
 	return hash;
 }
 
-/* the frame's hash: the state as the C keeps it (native_state_hash) */
-static uint64_t frame_hash;
-
+/* the frame's hash: the state as the C keeps it (native_state_hash), worked out when it is asked for, in
+   program_frame_done: the runs that write no hashes do without it (it took ten times the game's own frame) */
 uint64_t program_state_hash(void)
 {
-	return frame_hash;
+	return native_state_hash();
 }
 
 void frame_end(void)
 {
 	frames++;
-	frame_hash = native_state_hash();
 	if (program_frame_done)
 		program_frame_done();
 }

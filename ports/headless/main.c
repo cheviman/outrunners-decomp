@@ -173,6 +173,7 @@ static void dump_state(void)
 {
 	uint8_t eeprom[S32_EEPROM_WORDS * 2];
 
+	(void)program_state_hash();    /* (the video's memories into the board's, as the game has left them) */
 	write_file("work_ram.bin", s32_order_v70(s32_board.work_ram), S32_WORK_RAM_SIZE);
 	write_file("video_ram.bin", s32_order_words(s32_board.video_ram), sizeof(s32_board.video_ram));
 	write_file("sprite_ram.bin", s32_order_words(s32_board.sprite_ram), sizeof(s32_board.sprite_ram));
