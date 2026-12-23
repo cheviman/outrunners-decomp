@@ -1,9 +1,9 @@
 /**
  *    Name:        sampler.c
  *    Description: the game's sampler: 32 voices of looped samples with an envelope, vibrato and tremolo, in stereo
- *    Version:     0.1.0
+ *    Version:     0.1.1
  *    Created:     12-12-2026
- *    Modified:    12-12-2026
+ *    Modified:    23-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -15,6 +15,7 @@
 #include "sound/sampler.h"
 
 #include <math.h>
+#include <string.h>
 
 #define UNIT_BITS      12                      /* below the unit: positions, steps, levels, gains */
 #define UNIT           (1 << UNIT_BITS)
@@ -357,16 +358,32 @@ static int32_t clamp(int32_t value)
 	return value < -32768 ? -32768 : value > 32767 ? 32767 : value;
 }
 
+/* 'count' samples of a voice, added to every other value of 'sum' (its side's), or to nothing (NULL: on neither side
+   it goes on as the others do, unheard) */
+static void voice_render(voice *of, int32_t *sum, size_t count)
+{
+	voice now = *of;    /* (a copy of its own, which the sums cannot change: it stays in the processor's registers) */
+
+	for (size_t index = 0; index < count && now.playing; index++)
+	{
+		const int32_t value = voice_next(&now);
+
+		if (sum)
+			sum[index * 2] += value;
+	}
+	*of = now;
+}
+
 void sampler_render(int32_t *samples, size_t count)
 {
-	for (; count; count--, samples += 2)
+	memset(samples, 0, count * 2 * sizeof(*samples));
+	for (unsigned number = 0; number < SAMPLER_VOICES; number++)
 	{
-		int32_t sides[3] = { 0, 0, 0 };
+		voice *const of = &voices[number];
 
-		for (unsigned number = 0; number < SAMPLER_VOICES; number++)
-			if (voices[number].playing && voices[number].sample)
-				sides[voices[number].side] += voice_next(&voices[number]);
-		samples[0] = clamp(sides[SAMPLER_LEFT]);
-		samples[1] = clamp(sides[SAMPLER_RIGHT]);
+		if (of->playing && of->sample)
+			voice_render(of, of->side == SAMPLER_NO_SIDE ? NULL : &samples[of->side == SAMPLER_RIGHT], count);
 	}
+	for (size_t index = 0; index < count * 2; index++)
+		samples[index] = clamp(samples[index]);
 }
